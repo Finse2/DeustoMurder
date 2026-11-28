@@ -1,5 +1,5 @@
 
-package mockClasses;
+package mockClasses.JDBC.DAO;
 
 import game.settings.SettingKey;
 import game.settings.SettingsService;

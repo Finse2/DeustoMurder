@@ -1,27 +1,51 @@
-package activation.Screen.lobby;
+package activation.Screen.Lobby;
 
-import javax.imageio.ImageIO;
-import javax.swing.*;
-import javax.swing.filechooser.FileNameExtensionFilter;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Graphics2D;
+import java.awt.GridLayout;
+import java.awt.Image;
+import java.awt.RenderingHints;
+import java.awt.Toolkit;
 import java.awt.datatransfer.StringSelection;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 
-import activation.Screen.*;
-import model.Player;
-import utils.AllThemes;
+import javax.imageio.ImageIO;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JFileChooser;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.filechooser.FileNameExtensionFilter;
+
+import activation.Screen.BackGround;
+import activation.Screen.CluedoTableTheme;
+import activation.Screen.CustomOptionPane;
+import activation.Screen.InlaidMenuButton;
+import activation.Screen.ProfileButton;
+import activation.Screen.ServerCode;
+import activation.Screen.connectionValues;
 import utils.AllFonts;
+import utils.AllThemes;
 
 public class LobbyScreen extends JFrame {
     private static final Path PROFILE_PATH = Path.of(System.getProperty("user.home"), ".deustoCluedo", "profile.png");
     private static final Path DEFAULT_PROFILE_PATH = Path.of("innerProy", "ressources", "DefaultProfile.jpg");
     private ProfileButton profileButton;
-    private activation.Screen.lobby.LoadingSpinner loadingSpinner;
-    private activation.Screen.lobby.LobbyRoster roster;
+    private LoadingSpinner loadingSpinner;
+    private LobbyRoster roster;
     private JPanel playerListPanel;
     private JLabel playerCountLabel;
     private String ServerIP = connectionValues.getIpAddress();
@@ -30,11 +54,11 @@ public class LobbyScreen extends JFrame {
     private BackGround lobbyBackGround;
 
 
-    public LobbyScreen(activation.Screen.lobby.LobbyRoster roster) throws Exception {
+    public LobbyScreen(LobbyRoster roster) throws Exception {
         this(roster, false,null);
 
     }
-    public LobbyScreen(activation.Screen.lobby.LobbyRoster roster, boolean isHost, Runnable onStartGame) throws Exception {
+    public LobbyScreen(LobbyRoster roster, boolean isHost, Runnable onStartGame) throws Exception {
         this.roster = java.util.Objects.requireNonNull(roster, "roster required");
         setTitle("Lobby");
         setSize(1200, 900);
@@ -160,7 +184,7 @@ public class LobbyScreen extends JFrame {
         JLabel empty = new JLabel();
         loadingPanel.add(empty);
 
-       loadingSpinner = new activation.Screen.lobby.LoadingSpinner();
+       loadingSpinner = new LoadingSpinner();
         loadingPanel.add(loadingSpinner);
         JPanel spinnerContainer = new JPanel(new BorderLayout());
         spinnerContainer.setOpaque(false);
@@ -288,7 +312,7 @@ public class LobbyScreen extends JFrame {
                 "Connected Players (" + connectedPlayers.size() + ")"
         );
 
-        for (activation.Screen.lobby.LobbyRoster.Entry player : connectedPlayers) {
+        for (LobbyRoster.Entry player : connectedPlayers) {
 
             JPanel playerPanel = new JPanel(
                     new BorderLayout(10, 5)

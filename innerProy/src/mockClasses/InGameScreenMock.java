@@ -1,7 +1,11 @@
 package mockClasses;
 
-import activation.Screen.lobby.LobbyRoster;
-import ui.chat.Chat;
+import java.util.ArrayList;
+import java.util.List;
+
+import javax.swing.SwingUtilities;
+
+import activation.Screen.Lobby.LobbyRoster;
 import game.core.Game;
 import game.core.GameSetup;
 import game.core.GameStartResult;
@@ -12,14 +16,11 @@ import model.Room;
 import model.Weapon;
 import model.board.BoardFactory;
 import model.board.RawPiece;
+import ui.chat.Chat;
 import ui.match.BoardLayout;
 import ui.match.cardDisplayer.PlayersCardsRenderer;
 import ui.match.cardDisplayer.PlayersHandsRendererHeader;
 import ui.match.inGameScreen.InGameScreen;
-
-import javax.swing.*;
-import java.util.ArrayList;
-import java.util.List;
 
 public class InGameScreenMock {
 

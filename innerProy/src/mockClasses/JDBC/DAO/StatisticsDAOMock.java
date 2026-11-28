@@ -1,4 +1,4 @@
-package mockClasses;
+package mockClasses.JDBC.DAO;
 
 import game.statistics.StatisticsSnapshot;
 

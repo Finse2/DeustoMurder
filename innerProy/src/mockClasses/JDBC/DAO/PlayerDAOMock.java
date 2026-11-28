@@ -1,5 +1,5 @@
 
-package mockClasses;
+package mockClasses.JDBC.DAO;
 
 import model.PlayerProfile;
 import utils.JDBC.DatabaseService;

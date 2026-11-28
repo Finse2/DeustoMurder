@@ -1,6 +1,21 @@
 package mockClasses;
 
-import activation.Screen.lobby.LobbyRoster;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.Point;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import javax.swing.SwingUtilities;
+import javax.swing.Timer;
+
+import activation.Screen.Lobby.LobbyRoster;
 import game.core.Game;
 import game.core.GameSetup;
 import game.core.GameStartResult;
@@ -15,30 +30,17 @@ import model.Weapon;
 import model.board.BoardFactory;
 import model.board.RawPiece;
 import model.board.Tile;
+import ui.NoirToastManager;
 import ui.chat.Chat;
+import ui.match.AccusationCard;
 import ui.match.BoardLayout;
 import ui.match.cardDisplayer.PlayersCardsRenderer;
 import ui.match.cardDisplayer.PlayersHandsRendererHeader;
 import ui.match.inGameScreen.GameActionsPanel;
 import ui.match.inGameScreen.InGameScreen;
-import ui.match.AccusationCard;
-import ui.NoirToastManager;
 import utils.AllPaths.DefaultCardModels.ActorsData;
 import utils.AllPaths.DefaultCardModels.RoomsData;
 import utils.AllPaths.DefaultCardModels.WeaponsData;
-import javax.swing.SwingUtilities;
-import javax.swing.Timer;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Container;
-import java.awt.Point;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.awt.event.WindowAdapter;
-import java.awt.event.WindowEvent;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
 
 /**
  * Mock de una partida LOCAL. Los cuatro personajes son simulados y la misma

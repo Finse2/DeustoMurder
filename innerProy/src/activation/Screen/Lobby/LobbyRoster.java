@@ -1,4 +1,4 @@
-package activation.Screen.lobby;
+package activation.Screen.Lobby;
 
 import javax.swing.SwingUtilities;
 import java.util.Comparator;
