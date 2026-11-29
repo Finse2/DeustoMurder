@@ -23,7 +23,6 @@ public final class AllThemes {
 
 //fondos
 
-    public static final Color VerdeTierraDM = new Color(70, 69, 48);
     public static final Color MarronDM = new Color(85, 65, 55);
     public static final Color MielDM = new Color(122, 90, 59);
     public static final Color MarronOscuroDM = new Color(74, 49, 35);
@@ -34,6 +33,5 @@ public final class AllThemes {
     public static final Color AzulVerdosoDM = new Color(25, 52, 67);
     public static final Color AzulOscuroDM = new Color(16, 30, 38);
     public static final Color AzulOscuro2DM = new Color(6, 25, 39);
-    public static final Color MarinoDM = new Color(20, 22, 27);
     public static final Color MoradoOscuroDM = new Color(30, 28, 37, 235);
 }

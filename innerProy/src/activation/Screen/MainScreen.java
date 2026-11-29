@@ -37,6 +37,7 @@ import javax.swing.SwingWorker;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 import Networking.Client;
+import Networking.packets.GameStartPacket;
 import Networking.packets.LobbyStatePacket;
 import Networking.packets.GameOverPacket;
 import activation.Screen.AnimatedBackGround.AnimatedBackGround;
@@ -44,6 +45,7 @@ import activation.Screen.Lobby.LobbyControl;
 import activation.Screen.Lobby.LobbyRoster;
 import activation.Screen.Lobby.LobbyScreen;
 import game.statistics.ProfileMatchTracker;
+import ui.match.inGameScreen.InGameScreen;
 import utils.AllFonts;
 import utils.AllThemes;
 
@@ -71,6 +73,7 @@ public class MainScreen extends JFrame {
     private boolean animationFinished = false;
     private boolean connectionFinished = false;
     private JPanel[] menuPanels;
+    private InGameScreen visibleGame;
 
     private Runnable pendingLobbyAction;
 
@@ -949,6 +952,7 @@ public class MainScreen extends JFrame {
             @Override public void onGameStarted() {
                 tracker.onGameStarted();
                 roster.markMatchStarted();
+                SwingUtilities.invokeLater(() -> beginMatchTransition(roster,packet));
             }
 
             @Override public void onGameOverPacket(GameOverPacket result) {
@@ -1088,6 +1092,35 @@ public class MainScreen extends JFrame {
         SwingUtilities.invokeLater(MainScreen::new);
     }
 
+    private void beginMatchTransition(
+            LobbyRoster roster, GameStartPacket packet
+    ){ if( visibleLobby == null || visibleGame != null || !packet.isConfirmed()){
+        return;
+    }
+        Client client = roster == hostRoster ? hostClient : joinedClient;
+        if(client == null || !client.isConnected()){
+            return;
+        }
+        LobbyScreen previousLobby = visibleLobby;
+        visibleLobby = null;
+        previousLobby.dispose();
+        visibleGame= createGameScreen(roster,client);
+        InGameScreen screen = visibleGame;
+        screen.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosed(WindowEvent e) {
+                if(visibleGame != screen){
+                return;}
+            visibleGame = null;
+            roster.setOnChanged(null);
+            releaseSession(()->{
+                resetTransition();
+                MainScreen.this.setVisible(true);
+            });
+        }});
+        screen.setVisible(true);
+
+    }
 }
 /**
  * A record to encapsulate the result of a connection attempt, including the connection values and the generated server code.
@@ -1123,3 +1156,4 @@ record Settings(String option, Object value) {
  * @param playerId The unique identifier for the host player.
  */
 record HostedSession(LobbyControl lobby, Client client, int playerId){};
+
