@@ -971,7 +971,7 @@ public class MainScreen extends JFrame {
             @Override public void onGameStarted(GameStartPacket packet) {
                 tracker.onGameStarted();
                 roster.markMatchStarted();
-                SwingUtilities.invokeLater(() -> beginMatchTransition(roster,packet));
+                SwingUtilities.invokeLater(() -> beginMatchTransition(roster, packet));
             }
 
             @Override public void onGameOverPacket(GameOverPacket result) {
