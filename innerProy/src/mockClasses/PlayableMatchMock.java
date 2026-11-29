@@ -100,7 +100,7 @@ public final class PlayableMatchMock {
         board = new BoardLayout(BoardLayout.GRID_ROWS, BoardLayout.GRID_COLUMNS,
                 BoardFactory.createRawRooms(), raw);
         game.setBoard(board);
-        game.setTurnDurationSeconds(3600); // evita que el temporizador de produccion adelante el mock.
+        game.setTurnDurationSeconds(60); // evita que el temporizador de produccion adelante el mock.
 
         PlayersHandsRendererHeader[] headers = {
                 new PlayersHandsRendererHeader(Actor.class, 0),
