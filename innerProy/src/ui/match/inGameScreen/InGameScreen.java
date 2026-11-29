@@ -1,6 +1,5 @@
 package ui.match.inGameScreen;
 
-import activation.Screen.CluedoTableTheme;
 import activation.Screen.Lobby.LobbyRoster;
 import activation.Screen.ProfileButton;
 import game.history.GameHistory;
@@ -43,6 +42,9 @@ import ui.settings.SettingsDialog;
 import utils.AllFonts;
 import utils.AllPaths.DefaultCardModels.ActorsData;
 import utils.AllThemes;
+import ui.noir.NoirWindowResizer;
+import ui.noir.NoirFullscreenManager;
+import ui.noir.NoirSplitPane;
 
 /**
  * Contenedor principal de la partida. El tablero se muestra dentro de un
@@ -58,10 +60,13 @@ public final class InGameScreen extends JFrame {
     private JPanel playersPanel;
     private JPanel rightColumnPanel;
     private JPanel controlsPanel;
-    private JPanel historyChatPanel;
+    private NoirSplitPane historyChatPanel;
     private JPanel footerPanel;
     private JPanel handPanel;
     private JPanel panelJugadores;
+    private JScrollPane evidenceScrollPane;
+    private JScrollPane sidebarScrollPane;
+    private final Timer responsiveTimer = new Timer(90, e -> applyResponsiveLayout());
 
     // Visible content of the named regions.
     private final BoardLayout board;
@@ -76,6 +81,8 @@ public final class InGameScreen extends JFrame {
     private final DiceRollPanel diceRollPanel;
     private JPanel boardCanvas;
     private NoirTitleBar titleBar;
+    private NoirWindowResizer windowResizer;
+    private NoirFullscreenManager fullscreenManager;
 
     private static final int GAP = 10;
     private static final int LEFT_COLUMN_WIDTH = 240;
@@ -151,6 +158,11 @@ public final class InGameScreen extends JFrame {
 
         installTitleBar();
 
+        windowResizer = new NoirWindowResizer(this);
+
+        installFullscreenManager();
+        installResponsiveLayout();
+
         SwingUtilities.invokeLater(
                 this::fitBoardToViewport
         );
@@ -166,6 +178,51 @@ public final class InGameScreen extends JFrame {
                 : actors.get(0).getName();
 
         return new Chat(names, currentPlayer);
+    }
+
+    private void installFullscreenManager() {
+
+        fullscreenManager = new NoirFullscreenManager(
+                this,
+                titleBar,
+                windowResizer
+        );
+
+        fullscreenManager.setOnFullscreenChanged(enabled -> {
+
+            gameSettings.setFullscreen(enabled);
+
+            gameSettings.save();
+
+            SwingUtilities.invokeLater(
+                    this::fitBoardToViewport
+            );
+
+            if (enabled) {
+
+                showNotification(
+                        NoirToastManager.Type.INFO,
+                        "FULLSCREEN ENABLED",
+                        "Press F11 or Escape to exit."
+                );
+            }
+        });
+
+        addWindowListener(
+                new java.awt.event.WindowAdapter() {
+
+                    @Override
+                    public void windowOpened(
+                            java.awt.event.WindowEvent event
+                    ) {
+
+                        if (gameSettings.isFullscreen()) {
+
+                            fullscreenManager.setFullscreen(true);
+                        }
+                    }
+                }
+        );
     }
 
     /** Window settings, independent of the screen's panel hierarchy. */
@@ -221,7 +278,7 @@ public final class InGameScreen extends JFrame {
 
         setTitle("DeustoMurder");
         setSize(1500, 900);
-        setMinimumSize(new Dimension(900, 600));
+        setMinimumSize(new Dimension(1000, 650));
         setLocationRelativeTo(null);
     }
 
@@ -347,23 +404,47 @@ public final class InGameScreen extends JFrame {
         toastManager = new NoirToastManager(boardLayer);
 
         // RIGHT: top controls, with the history and chat below.
-        rightColumnPanel = new JPanel(new BorderLayout(0, GAP));
+        rightColumnPanel = new ResponsiveSidebar();
         rightColumnPanel.setName("area.rightColumn");
         rightColumnPanel.setOpaque(false);
-        rightColumnPanel.setPreferredSize(new Dimension(RIGHT_COLUMN_WIDTH, 0));
+        rightColumnPanel.setPreferredSize(new Dimension(RIGHT_COLUMN_WIDTH, 650));
 
         controlsPanel = createHeaderControlsPanel();
         controlsPanel.setName("area.headerControls");
         controlsPanel.setBackground(AllThemes.AzulOscuroDM);
         controlsPanel.setPreferredSize(new Dimension(RIGHT_COLUMN_WIDTH, CONTROL_HEIGHT));
 
-        historyChatPanel = new JPanel(
-                new GridBagLayout()
-        );
-        historyChatPanel.setName("area.historyAndChat");
-        historyChatPanel.setOpaque(false);
         historyPanel.setName("area.history");
+
         chatRenderer.setName("area.chat");
+
+// MINIMUM PANEL DIMENSIONS
+
+        historyPanel.setMinimumSize(
+                new Dimension(0, 170)
+        );
+
+        chatRenderer.setMinimumSize(
+                new Dimension(0, 200)
+        );
+
+        // ADJUSTABLE HISTORY AND CHAT
+
+        historyChatPanel = new NoirSplitPane(
+                JSplitPane.VERTICAL_SPLIT,
+                historyPanel,
+                chatRenderer
+        );
+
+        historyChatPanel.setName(
+                "area.historyAndChat"
+        );
+
+        historyChatPanel.setMinimumSize(
+                new Dimension(0, 380)
+        );
+
+        historyChatPanel.setResizeWeight(0.45);
 
         // BOTTOM: the player's cards on the left and game actions on the right.
         footerPanel = new JPanel(new BorderLayout(GAP, 0));
@@ -374,7 +455,11 @@ public final class InGameScreen extends JFrame {
         handPanel.setName("area.hand");
         handPanel.setOpaque(false);
         handPanel.setPreferredSize(new Dimension(0, HAND_HEIGHT));
-        handPanel.add(hand, BorderLayout.CENTER);
+        evidenceScrollPane = new JScrollPane(hand,
+                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+        styleResponsiveScroll(evidenceScrollPane);
+        handPanel.add(evidenceScrollPane, BorderLayout.CENTER);
         handPanel.add(
                 createEvidenceHeader(),
                 BorderLayout.NORTH
@@ -398,6 +483,67 @@ public final class InGameScreen extends JFrame {
         styleSectionPanel(historyPanel);
         styleSectionPanel(chatRenderer);
         styleSectionPanel(actionsPanel);
+    }
+
+    private static final class ResponsiveSidebar extends JPanel implements Scrollable {
+        ResponsiveSidebar() { super(new BorderLayout(0, GAP)); }
+        public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }
+        public int getScrollableUnitIncrement(Rectangle r, int orientation, int direction) { return 20; }
+        public int getScrollableBlockIncrement(Rectangle r, int orientation, int direction) {
+            return Math.max(20, (orientation == SwingConstants.VERTICAL ? r.height : r.width) - 20);
+        }
+        public boolean getScrollableTracksViewportWidth() { return true; }
+        public boolean getScrollableTracksViewportHeight() {
+            return getParent() instanceof JViewport viewport
+                    && viewport.getHeight() >= getPreferredSize().height;
+        }
+    }
+
+    private void styleResponsiveScroll(JScrollPane scroll) {
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.setOpaque(false);
+        scroll.getViewport().setOpaque(false);
+        scroll.getVerticalScrollBar().setUI(new NoirScrollBarUI());
+        scroll.getHorizontalScrollBar().setUI(new NoirScrollBarUI());
+        scroll.getVerticalScrollBar().setPreferredSize(new Dimension(10, 10));
+        scroll.getHorizontalScrollBar().setPreferredSize(new Dimension(10, 10));
+        scroll.getVerticalScrollBar().setUnitIncrement(20);
+        scroll.getHorizontalScrollBar().setUnitIncrement(20);
+    }
+
+    private void installResponsiveLayout() {
+        responsiveTimer.setRepeats(false);
+        rootPanel.addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent event) {
+                responsiveTimer.restart();
+            }
+        });
+        SwingUtilities.invokeLater(this::applyResponsiveLayout);
+    }
+
+    private void applyResponsiveLayout() {
+        int width = rootPanel.getWidth();
+        int height = rootPanel.getHeight();
+        if (width <= 0 || height <= 0) return;
+
+        int left = Math.max(175, Math.min(260, width * 16 / 100));
+        int right = Math.max(290, Math.min(430, width * 24 / 100));
+        int handHeight = Math.max(180, Math.min(260, height * 27 / 100));
+        int logoHeight = height < 750 ? 85 : 125;
+        int controlsHeight = height < 750 ? 68 : 80;
+
+        playersColumnPanel.setPreferredSize(new Dimension(left, 0));
+        logoPanel.setPreferredSize(new Dimension(left, logoHeight));
+        handPanel.setPreferredSize(new Dimension(0, handHeight));
+        controlsPanel.setPreferredSize(new Dimension(right - 10, controlsHeight));
+        actionsPanel.setPreferredSize(new Dimension(right - 10, 235));
+        sidebarScrollPane.setPreferredSize(new Dimension(right, 0));
+        rightColumnPanel.setPreferredSize(new Dimension(right - 10,
+                Math.max(720, height - GAP * 2)));
+        rootPanel.revalidate();
+        rootPanel.repaint();
+        SwingUtilities.invokeLater(this::fitBoardToViewport);
     }
 
     private JPanel createEvidenceHeader() {
@@ -480,27 +626,6 @@ public final class InGameScreen extends JFrame {
         playersColumnPanel.add(logoPanel, BorderLayout.NORTH);
         playersColumnPanel.add(playersPanel, BorderLayout.CENTER);
 
-        // RIGHT COLUMN
-        GridBagConstraints gbc = new GridBagConstraints();
-
-        gbc.gridx = 0;
-        gbc.weightx = 1.0;
-        gbc.fill = GridBagConstraints.BOTH;
-
-        // CASE JOURNAL
-        gbc.gridy = 0;
-        gbc.weighty = 0.45;
-        gbc.insets = new Insets(0, 0, 5, 0);
-
-        historyChatPanel.add(historyPanel, gbc);
-
-        // COMMUNICATIONS
-        gbc.gridy = 1;
-        gbc.weighty = 0.55;
-        gbc.insets = new Insets(5, 0, 0, 0);
-
-        historyChatPanel.add(chatRenderer, gbc);
-
         rightColumnPanel.add(controlsPanel, BorderLayout.NORTH);
         rightColumnPanel.add(historyChatPanel, BorderLayout.CENTER);
         rightColumnPanel.add(actionsPanel, BorderLayout.SOUTH);
@@ -539,7 +664,11 @@ public final class InGameScreen extends JFrame {
         mainContent.add(footerPanel, BorderLayout.SOUTH);
 
         rootPanel.add(mainContent, BorderLayout.CENTER);
-        rootPanel.add(rightColumnPanel, BorderLayout.EAST);
+        sidebarScrollPane = new JScrollPane(rightColumnPanel,
+                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        styleResponsiveScroll(sidebarScrollPane);
+        rootPanel.add(sidebarScrollPane, BorderLayout.EAST);
 
         setContentPane(rootPanel);
 
@@ -646,7 +775,7 @@ public final class InGameScreen extends JFrame {
         JPanel header = new JPanel(new BorderLayout());
 
         JPanel topButtons = new JPanel(
-                new FlowLayout(FlowLayout.CENTER, 18, 0)
+                new FlowLayout(FlowLayout.CENTER, 8, 0)
         );
 
         topButtons.setOpaque(false);
@@ -1466,8 +1595,12 @@ public final class InGameScreen extends JFrame {
     private void fitBoardToViewport() {
         if (boardScrollPane.getWidth() <= 0 || boardScrollPane.getHeight() <= 0) return;
 
-        int width = boardScrollPane.getWidth() - BoardLayout.FRAME_MARGIN * 2 - 25;
-        int height = boardScrollPane.getHeight() - BoardLayout.FRAME_MARGIN * 2 - 25;
+        Insets border = boardScrollPane.getInsets();
+        Insets padding = boardCanvas.getInsets();
+        int width = boardScrollPane.getWidth() - border.left - border.right
+                - padding.left - padding.right - BoardLayout.FRAME_MARGIN * 2;
+        int height = boardScrollPane.getHeight() - border.top - border.bottom
+                - padding.top - padding.bottom - BoardLayout.FRAME_MARGIN * 2;
         if (width <= 0 || height <= 0) return;
 
         baseTileSize = Math.max(3, Math.min(
@@ -1782,12 +1915,12 @@ public final class InGameScreen extends JFrame {
 
         card.setOpaque(false);
 
-        card.setPreferredSize(new Dimension(200, 52));
+        card.setPreferredSize(new Dimension(200, 48));
 
-        card.setMinimumSize(new Dimension(160, 52));
+        card.setMinimumSize(new Dimension(150, 48));
 
         card.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 52)
+                new Dimension(Integer.MAX_VALUE, 48)
         );
 
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -1928,25 +2061,11 @@ public final class InGameScreen extends JFrame {
     }
 
     private void applyGameSettings() {
-
-        // WINDOW MODE
-
-        if (gameSettings.isFullscreen()) {
-
-            setExtendedState(JFrame.MAXIMIZED_BOTH);
-
-        } else {
-
-            setExtendedState(JFrame.NORMAL);
+        if (fullscreenManager != null) {
+            fullscreenManager.setFullscreen(gameSettings.isFullscreen());
         }
-
-        // SETTINGS NOTIFICATION
-
-        showNotification(
-                NoirToastManager.Type.SUCCESS,
-                "SETTINGS SAVED",
-                "Your investigation preferences have been saved."
-        );
+        showNotification(NoirToastManager.Type.SUCCESS,
+                "SETTINGS APPLIED", "Your investigation preferences have been saved.");
     }
 
     public void openSettings() {
@@ -2009,9 +2128,14 @@ public final class InGameScreen extends JFrame {
         );
 
         if (confirmed) {
+            responsiveTimer.stop();
             board.cancelMovementAnimation();
             stopTurnTransition();
             clearNotifications();
+            if (fullscreenManager != null && fullscreenManager.isFullscreen()) {
+                fullscreenManager.setOnFullscreenChanged(enabled -> {});
+                fullscreenManager.setFullscreen(false);
+            }
             dispose();
         }
 
