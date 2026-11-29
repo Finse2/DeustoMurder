@@ -32,11 +32,7 @@ import ui.chat.ChatRenderer;
 import ui.match.AccusationCard;
 import ui.match.BoardLayout;
 import ui.match.PlayerTokenRenderer;
-import ui.noir.NoirConfirmDialog;
-import ui.noir.NoirScrollBarUI;
-import ui.noir.NoirTheme;
-import ui.noir.NoirTitleBar;
-import ui.noir.NoirToastManager;
+import ui.noir.*;
 import ui.profile.ProfileData;
 import ui.profile.ProfileDialog;
 import ui.settings.GameSettings;
@@ -44,11 +40,7 @@ import ui.settings.SettingsDialog;
 import utils.AllFonts;
 import utils.AllPaths.DefaultCardModels.ActorsData;
 import utils.AllThemes;
-import ui.noir.NoirWindowResizer;
-import ui.noir.NoirFullscreenManager;
-import ui.noir.NoirSplitPane;
 import ui.curtain.NoirCurtainPanel;
-import ui.noir.NoirConnectionPanel;
 
 /**
  * Contenedor principal de la partida. El tablero se muestra dentro de un
@@ -72,7 +64,8 @@ public final class InGameScreen extends JFrame {
     private JScrollPane sidebarScrollPane;
     private final Timer responsiveTimer = new Timer(90, e -> applyResponsiveLayout());
     private final MusicManager musicManager = MusicManager.getInstance();
-
+    private final NoirBrightnessOverlay brightnessOverlay =
+            new NoirBrightnessOverlay();
 
     // Visible content of the named regions.
     private final BoardLayout board;
@@ -171,7 +164,12 @@ public final class InGameScreen extends JFrame {
 
         installFullscreenManager();
         installResponsiveLayout();
+        installBrightnessOverlay();
         applyAudioSettings();
+        applyGameplaySettings();
+
+        SwingUtilities.invokeLater(
+            this::applyDisplaySettings);
 
         addWindowListener(new java.awt.event.WindowAdapter() {
             @Override
@@ -184,6 +182,44 @@ public final class InGameScreen extends JFrame {
         SwingUtilities.invokeLater(
                 this::fitBoardToViewport
         );
+    }
+
+    private void applyDisplaySettings() {
+
+        // BRIGHTNESS
+
+        brightnessOverlay.setBrightness(
+                gameSettings.getBrightness()
+        );
+
+        // FULLSCREEN
+
+        if (fullscreenManager != null) {
+
+            fullscreenManager.setFullscreen(
+                    gameSettings.isFullscreen()
+            );
+        }
+
+        revalidate();
+        repaint();
+    }
+
+    private void applyGameplaySettings() {
+
+        // HIGHLIGHT POSSIBLE MOVES
+
+        board.setHighlightMovesEnabled(
+                gameSettings.isHighlightMoves()
+        );
+
+        // MOVEMENT ANIMATIONS
+
+        board.setMovementAnimationsEnabled(
+                gameSettings.isMovementAnimations()
+        );
+
+        board.repaint();
     }
 
     private static Chat createDefaultChat(List<Actor> actors) {
@@ -240,6 +276,46 @@ public final class InGameScreen extends JFrame {
                         }
                     }
                 }
+        );
+    }
+
+    private void installBrightnessOverlay() {
+
+        JLayeredPane layeredPane =
+                getRootPane().getLayeredPane();
+
+        layeredPane.add(
+                brightnessOverlay,
+                Integer.valueOf(500)
+        );
+
+        brightnessOverlay.setBounds(
+                0,
+                0,
+                layeredPane.getWidth(),
+                layeredPane.getHeight()
+        );
+
+        layeredPane.addComponentListener(
+                new ComponentAdapter() {
+
+                    @Override
+                    public void componentResized(
+                            ComponentEvent event
+                    ) {
+
+                        brightnessOverlay.setBounds(
+                                0,
+                                0,
+                                layeredPane.getWidth(),
+                                layeredPane.getHeight()
+                        );
+                    }
+                }
+        );
+
+        brightnessOverlay.setBrightness(
+                gameSettings.getBrightness()
         );
     }
 
@@ -2146,20 +2222,11 @@ public final class InGameScreen extends JFrame {
 
     private void applyGameSettings() {
 
-        // AUDIO SETTINGS
-
         applyAudioSettings();
 
-        // DISPLAY SETTINGS
+        applyDisplaySettings();
 
-        if (fullscreenManager != null) {
-
-            fullscreenManager.setFullscreen(
-                    gameSettings.isFullscreen()
-            );
-        }
-
-        // SUCCESS NOTIFICATION
+        applyGameplaySettings();
 
         showNotification(
                 NoirToastManager.Type.SUCCESS,

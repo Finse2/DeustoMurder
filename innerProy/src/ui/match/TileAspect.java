@@ -23,6 +23,7 @@ class TileAspect extends JPanel {
     private final Tile tile;
     private Color color = Color.WHITE;
     private boolean reachable;
+    private boolean highlightEnabled = true;
     private boolean tokenHidden;
 
     void setTokenHidden(boolean hidden) {
@@ -56,6 +57,13 @@ class TileAspect extends JPanel {
         }
         this.color = color;
         setOpaque(false);
+        repaint();
+    }
+
+    void setHighlightEnabled(boolean enabled) {
+
+        this.highlightEnabled = enabled;
+
         repaint();
     }
 
@@ -155,7 +163,7 @@ class TileAspect extends JPanel {
         super.paintComponent(graphics);
         paintTileIndicator(graphics);
 
-        if (reachable) {
+        if (reachable && highlightEnabled) {
             Graphics2D overlay = (Graphics2D) graphics.create();
             try {
                 overlay.setColor(new Color(60, 205, 115, 105));

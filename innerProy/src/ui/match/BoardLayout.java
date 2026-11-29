@@ -53,6 +53,8 @@ public final class BoardLayout extends JPanel {
     private Image animatedPortrait;
     private TileAspect hiddenTile;
     private String activePlayerName;
+    private boolean highlightMovesEnabled = true;
+    private boolean movementAnimationsEnabled = true;
 
     private record PlacedTile(TileAspect look, JPanel container, int column, int row) {
     }
@@ -133,7 +135,12 @@ public final class BoardLayout extends JPanel {
 
     public void clearPreviewPath() {
 
-        if (previewPath.isEmpty()) return;
+        if (!highlightMovesEnabled
+                || previewPath.size() < 2
+                || movementAnimator.isRunning()) {
+
+            return;
+        }
 
         previewPath = List.of();
 
@@ -167,25 +174,104 @@ public final class BoardLayout extends JPanel {
         );
     }
 
+    // GAMEPLAY SETTINGS
 
-    public void animatePieceMovement(Piece piece, List<Point> path, Runnable onFinished) {
-        if (piece == null || path == null || path.size() < 2 || movementAnimator.isRunning()) return;
+    public void setHighlightMovesEnabled(boolean enabled) {
+        this.highlightMovesEnabled = enabled;
+
+        for (PlacedTile tile : visibleTiles) {
+            tile.look().setHighlightEnabled(enabled);
+        }
+
+        repaint();
+    }
+
+    public boolean isHighlightMovesEnabled() {
+
+        return highlightMovesEnabled;
+    }
+
+    public void setMovementAnimationsEnabled(boolean enabled) {
+
+        this.movementAnimationsEnabled = enabled;
+    }
+
+    public boolean isMovementAnimationsEnabled() {
+
+        return movementAnimationsEnabled;
+    }
+
+
+
+    public void animatePieceMovement(
+            Piece piece,
+            List<Point> path,
+            Runnable onFinished
+    ) {
+
+        // VALIDATION
+
+        if (piece == null
+                || path == null
+                || path.size() < 2
+                || movementAnimator.isRunning()) {
+
+            return;
+        }
 
         Point origin = path.getFirst();
-        if (piece.getX() != origin.x || piece.getY() != origin.y) return;
+
+        if (piece.getX() != origin.x
+                || piece.getY() != origin.y) {
+
+            return;
+        }
 
         clearPreviewPath();
+
+        // MOVEMENT ANIMATIONS DISABLED
+
+        if (!movementAnimationsEnabled) {
+
+            if (onFinished != null) {
+
+                onFinished.run();
+            }
+
+            repaint();
+
+            return;
+        }
+
+        // PREPARE ANIMATED PIECE
+
         animatedPiece = piece;
-        animatedPortrait = TileAspect.getPlayerPortrait(piece);
-        animatedPosition = new Point2D.Double(origin.x, origin.y);
+
+        animatedPortrait =
+                TileAspect.getPlayerPortrait(piece);
+
+        animatedPosition =
+                new Point2D.Double(
+                        origin.x,
+                        origin.y
+                );
+
+        // HIDE ORIGINAL TOKEN
 
         for (PlacedTile placedTile : visibleTiles) {
-            if (placedTile.column() == origin.x && placedTile.row() == origin.y) {
+
+            if (placedTile.column() == origin.x
+                    && placedTile.row() == origin.y) {
+
                 hiddenTile = placedTile.look();
+
                 hiddenTile.setTokenHidden(true);
+
                 break;
             }
         }
+
+        // START MOVEMENT ANIMATION
 
         movementAnimator.animate(
 
@@ -218,6 +304,7 @@ public final class BoardLayout extends JPanel {
                 }
         );
     }
+
 
     private void clearMovementAnimation() {
         if (hiddenTile != null) hiddenTile.setTokenHidden(false);
