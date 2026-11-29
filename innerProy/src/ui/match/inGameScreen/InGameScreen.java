@@ -45,6 +45,7 @@ import utils.AllThemes;
 import ui.noir.NoirWindowResizer;
 import ui.noir.NoirFullscreenManager;
 import ui.noir.NoirSplitPane;
+import ui.curtain.NoirCurtainPanel;
 
 /**
  * Contenedor principal de la partida. El tablero se muestra dentro de un
@@ -76,6 +77,7 @@ public final class InGameScreen extends JFrame {
     private final GameActionsPanel actionsPanel;
     private JScrollPane boardScrollPane;
     private JLayeredPane boardLayer;
+    private final NoirCurtainPanel curtainPanel = new NoirCurtainPanel();
     private NoirToastManager toastManager;
     private final TurnTransitionOverlay turnTransitionOverlay = new TurnTransitionOverlay();
     private final DiceRollPanel diceRollPanel;
@@ -380,6 +382,10 @@ public final class InGameScreen extends JFrame {
                         0, 0, getWidth(), getHeight()
                 );
 
+                curtainPanel.setBounds(
+                        0, 0, getWidth(), getHeight()
+                );
+
                 diceRollPanel.setBounds(
                         0, 0, getWidth(), getHeight()
                 );
@@ -397,6 +403,11 @@ public final class InGameScreen extends JFrame {
         boardLayer.add(
                 boardScrollPane,
                 JLayeredPane.DEFAULT_LAYER
+        );
+
+        boardLayer.add(
+                curtainPanel,
+                Integer.valueOf(50)
         );
 
         boardLayer.add(
@@ -1480,7 +1491,13 @@ public final class InGameScreen extends JFrame {
                 JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
                 JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED
         );
-        boardScrollPane.setBorder(BorderFactory.createLineBorder(AllThemes.MarronOscuro3DM, 6));
+        boardScrollPane.setBorder(
+                BorderFactory.createEmptyBorder(6, 6, 6, 6)
+        );
+
+        boardScrollPane.setViewportBorder(null);
+        boardScrollPane.setOpaque(false);
+        boardScrollPane.getViewport().setOpaque(false);
         boardScrollPane.getViewport().setBackground(AllThemes.Granate2DM);
         boardScrollPane.setWheelScrollingEnabled(false);
         boardScrollPane.getVerticalScrollBar().setUnitIncrement(30);

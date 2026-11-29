@@ -94,9 +94,7 @@ public final class MusicManager implements AutoCloseable {
         return INSTANCE;
     }
 
-    // ==============================
     // PLAY MUSIC
-    // ==============================
 
     public void play(Track track) {
         play(track, true);
@@ -273,9 +271,7 @@ public final class MusicManager implements AutoCloseable {
         }
     }
 
-    // ==============================
     // SOUNDTRACK SHORTCUTS
-    // ==============================
 
     public void playMenuMusic() {
         play(Track.MENU);
@@ -297,9 +293,7 @@ public final class MusicManager implements AutoCloseable {
         play(Track.DEFEAT, false);
     }
 
-    // ==============================
     // PAUSE AND RESUME
-    // ==============================
 
     public void pause() {
 
@@ -336,9 +330,7 @@ public final class MusicManager implements AutoCloseable {
         }
     }
 
-    // ==============================
     // MUSIC VOLUME
-    // ==============================
 
     public void setVolume(int volume) {
 
@@ -419,9 +411,7 @@ public final class MusicManager implements AutoCloseable {
         );
     }
 
-    // ==============================
     // MUTE
-    // ==============================
 
     public void setMuted(boolean muted) {
 
@@ -458,9 +448,7 @@ public final class MusicManager implements AutoCloseable {
         }
     }
 
-    // ==============================
     // MUSIC INFORMATION
-    // ==============================
 
     public Track getCurrentTrack() {
 
@@ -479,9 +467,7 @@ public final class MusicManager implements AutoCloseable {
         }
     }
 
-    // ==============================
     // STOP MUSIC
-    // ==============================
 
     public void stop() {
 
@@ -514,9 +500,7 @@ public final class MusicManager implements AutoCloseable {
         previousClip.close();
     }
 
-    // ==============================
     // RESOURCE LOADING
-    // ==============================
 
     private InputStream openMusicResource(
             String fileName
@@ -545,9 +529,7 @@ public final class MusicManager implements AutoCloseable {
         );
     }
 
-    // ==============================
     // APPLICATION SHUTDOWN
-    // ==============================
 
     @Override
     public void close() {
