@@ -49,6 +49,10 @@ public final class SettingsDialog extends NoirDialog {
 
     private final Runnable onApplied;
 
+    public SettingsDialog(Window owner) {
+        this(owner, SettingsManager.getInstance().getSettings(), null);
+    }
+
     public SettingsDialog(
             Window owner,
             GameSettings settings,
@@ -63,54 +67,55 @@ public final class SettingsDialog extends NoirDialog {
         );
 
         this.settings = Objects.requireNonNull(settings, "settings");
+        GameSettings initial = SettingsManager.getInstance().getSettings();
         this.onApplied = onApplied;
 
         // AUDIO
 
         musicSlider = new NoirSlider(
-                0, 100, settings.getMusicVolume()
+                0, 100, initial.getMusicVolume()
         );
 
         soundSlider = new NoirSlider(
-                0, 100, settings.getSoundVolume()
+                0, 100, initial.getSoundVolume()
         );
 
         muteSwitch = new NoirToggleSwitch(
-                settings.isMuted()
+                initial.isMuted()
         );
 
         // DISPLAY
 
         brightnessSlider = new NoirSlider(
-                20, 100, settings.getBrightness()
+                20, 100, initial.getBrightness()
         );
 
         fullscreenSwitch = new NoirToggleSwitch(
-                settings.isFullscreen()
+                initial.isFullscreen()
         );
 
         // GAMEPLAY
 
         highlightSwitch = new NoirToggleSwitch(
-                settings.isHighlightMoves()
+                initial.isHighlightMoves()
         );
 
         animationsSwitch = new NoirToggleSwitch(
-                settings.isMovementAnimations()
+                initial.isMovementAnimations()
         );
 
         // NETWORK
 
         playerNameField = new NoirTextField(
-                settings.getPlayerName()
+                initial.getPlayerName()
         );
 
         serverAddressField = new NoirTextField(
-                settings.getServerAddress()
+                initial.getServerAddress()
         );
 
         serverPortField = new NoirTextField(
-                String.valueOf(settings.getServerPort())
+                String.valueOf(initial.getServerPort())
         );
 
         setBody(createBody());
@@ -389,14 +394,6 @@ public final class SettingsDialog extends NoirDialog {
                 "NETWORK",
                 "Manage your connection preferences."
         );
-
-        panel.add(createTextRow(
-                "Player Name",
-                "Your investigator display name.",
-                playerNameField
-        ));
-
-        panel.add(Box.createVerticalStrut(10));
 
         panel.add(createTextRow(
                 "Player Name",
@@ -727,7 +724,7 @@ public final class SettingsDialog extends NoirDialog {
 
     private void restoreDefaults() {
 
-        GameSettings defaults = new GameSettings(settings);
+        GameSettings defaults = SettingsManager.getInstance().getSettings();
 
         defaults.resetDefaults();
 
@@ -802,7 +799,7 @@ public final class SettingsDialog extends NoirDialog {
         // TEMPORARY SETTINGS
 
         GameSettings updatedSettings =
-                new GameSettings(settings);
+                SettingsManager.getInstance().getSettings();
 
         // AUDIO
 
@@ -850,13 +847,13 @@ public final class SettingsDialog extends NoirDialog {
 
         // UPDATE ACTIVE SETTINGS
 
+        // Keep the legacy caller snapshot in sync before notifying listeners.
         settings.copyFrom(updatedSettings);
 
-        settings.save();
-
-        // CLOSE DIALOG
-
+        // Close before applying fullscreen or other window changes.
         dispose();
+
+        SettingsManager.getInstance().applySettings(updatedSettings);
 
         // APPLY TO GAME
 

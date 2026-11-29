@@ -1,4 +1,3 @@
-
 package ui.audio;
 
 import javax.sound.sampled.*;
@@ -75,6 +74,8 @@ public final class MusicManager implements AutoCloseable {
 
     private Track requestedTrack;
 
+    private boolean requestedLoop;
+
     private int musicVolume = 65;
 
     private boolean muted;
@@ -113,11 +114,12 @@ public final class MusicManager implements AutoCloseable {
             // Avoid restarting the same soundtrack.
 
             if (requestedTrack == track
-                    && looping == loop) {
+                    && requestedLoop == loop) {
                 return;
             }
 
-            if (currentTrack == track
+            if (requestedTrack == null
+                    && currentTrack == track
                     && currentClip != null
                     && looping == loop
                     && (currentClip.isRunning()
@@ -129,7 +131,7 @@ public final class MusicManager implements AutoCloseable {
 
             requestedTrack = track;
 
-            looping = loop;
+            requestedLoop = loop;
 
             long version = ++playbackVersion;
 
@@ -223,7 +225,7 @@ public final class MusicManager implements AutoCloseable {
 
             synchronized (lock) {
 
-                if (currentClip == newClip) {
+                if (newClip != null && currentClip == newClip) {
 
                     closeCurrentClip();
 
@@ -254,8 +256,13 @@ public final class MusicManager implements AutoCloseable {
                 || !currentClip.isOpen()
                 || muted
                 || paused
-                || musicVolume == 0) {
+                || musicVolume == 0
+                || currentClip.isRunning()) {
 
+            return;
+        }
+
+        if (!looping && currentClip.getFramePosition() >= currentClip.getFrameLength()) {
             return;
         }
 

@@ -19,6 +19,7 @@ import java.awt.Paint;
 import java.awt.Image;
 import java.awt.geom.Point2D;
 import java.util.Objects;
+import javax.swing.SwingUtilities;
 import java.awt.Point;
 import java.awt.RenderingHints;
 import java.awt.Shape;
@@ -122,9 +123,14 @@ public final class BoardLayout extends JPanel {
 
     public void setPreviewPath(List<Point> path) {
 
+        if (!highlightMovesEnabled || movementAnimator.isRunning()) {
+            clearPreviewPath();
+            return;
+        }
+
         previewPath = path == null
                 ? List.of()
-                : List.copyOf(path);
+                : path.stream().map(Point::new).toList();
 
         if (isShowing()) {
             paintImmediately(getVisibleRect());
@@ -135,9 +141,7 @@ public final class BoardLayout extends JPanel {
 
     public void clearPreviewPath() {
 
-        if (!highlightMovesEnabled
-                || previewPath.size() < 2
-                || movementAnimator.isRunning()) {
+        if (previewPath.isEmpty()) {
 
             return;
         }
@@ -149,7 +153,8 @@ public final class BoardLayout extends JPanel {
 
     private void paintPathPreview(Graphics graphics) {
 
-        if (previewPath.size() < 2
+        if (!highlightMovesEnabled
+                || previewPath.size() < 2
                 || movementAnimator.isRunning()) {
 
             return;
@@ -177,7 +182,13 @@ public final class BoardLayout extends JPanel {
     // GAMEPLAY SETTINGS
 
     public void setHighlightMovesEnabled(boolean enabled) {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(() -> setHighlightMovesEnabled(enabled));
+            return;
+        }
+
         this.highlightMovesEnabled = enabled;
+        if (!enabled) clearPreviewPath();
 
         for (PlacedTile tile : visibleTiles) {
             tile.look().setHighlightEnabled(enabled);
@@ -193,6 +204,12 @@ public final class BoardLayout extends JPanel {
 
     public void setMovementAnimationsEnabled(boolean enabled) {
 
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(() -> setMovementAnimationsEnabled(enabled));
+            return;
+        }
+
+        // An ongoing movement finishes normally; the setting affects the next one.
         this.movementAnimationsEnabled = enabled;
     }
 

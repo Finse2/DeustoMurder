@@ -1,7 +1,6 @@
 package ui.match.inGameScreen;
 
 import ui.audio.MusicManager;
-import ui.SoundEffect;
 import activation.Screen.Lobby.LobbyRoster;
 import activation.Screen.ProfileButton;
 import game.history.GameHistory;
@@ -37,6 +36,8 @@ import ui.profile.ProfileData;
 import ui.profile.ProfileDialog;
 import ui.settings.GameSettings;
 import ui.settings.SettingsDialog;
+import ui.settings.SettingsManager;
+import java.util.function.Consumer;
 import utils.AllFonts;
 import utils.AllPaths.DefaultCardModels.ActorsData;
 import utils.AllThemes;
@@ -96,8 +97,10 @@ public final class InGameScreen extends JFrame {
     private double zoom = 1.0;
     private final JLabel zoomLabel = new JLabel("100%");
     private int baseTileSize = 25;
-    private final GameSettings gameSettings =
-            new GameSettings();
+    private final SettingsManager settingsManager = SettingsManager.getInstance();
+    private final GameSettings gameSettings = settingsManager.getSettings();
+    private final Consumer<GameSettings> settingsListener = this::applyManagedSettings;
+    private boolean settingsRegistered;
 
     private LobbyRoster roster;
     private JLabel playerCountLabel;
@@ -165,15 +168,17 @@ public final class InGameScreen extends JFrame {
         installFullscreenManager();
         installResponsiveLayout();
         installBrightnessOverlay();
-        applyAudioSettings();
         applyGameplaySettings();
-
-        SwingUtilities.invokeLater(
-            this::applyDisplaySettings);
 
         addWindowListener(new java.awt.event.WindowAdapter() {
             @Override
             public void windowOpened(java.awt.event.WindowEvent event) {
+                if (!settingsRegistered) {
+                    settingsRegistered = true;
+                    settingsManager.addSettingsListener(settingsListener);
+                    settingsManager.applyCurrentSettings();
+                    musicManager.playInvestigationMusic();
+                }
                 SwingUtilities.invokeLater(() ->
                         historyChatPanel.setDividerLocation(0.45));
             }
@@ -194,7 +199,8 @@ public final class InGameScreen extends JFrame {
 
         // FULLSCREEN
 
-        if (fullscreenManager != null) {
+        if (fullscreenManager != null
+                && fullscreenManager.isFullscreen() != gameSettings.isFullscreen()) {
 
             fullscreenManager.setFullscreen(
                     gameSettings.isFullscreen()
@@ -245,8 +251,11 @@ public final class InGameScreen extends JFrame {
         fullscreenManager.setOnFullscreenChanged(enabled -> {
 
             gameSettings.setFullscreen(enabled);
-
-            gameSettings.save();
+            GameSettings current = settingsManager.getSettings();
+            if (current.isFullscreen() != enabled) {
+                current.setFullscreen(enabled);
+                settingsManager.applySettings(current);
+            }
 
             SwingUtilities.invokeLater(
                     this::fitBoardToViewport
@@ -262,21 +271,6 @@ public final class InGameScreen extends JFrame {
             }
         });
 
-        addWindowListener(
-                new java.awt.event.WindowAdapter() {
-
-                    @Override
-                    public void windowOpened(
-                            java.awt.event.WindowEvent event
-                    ) {
-
-                        if (gameSettings.isFullscreen()) {
-
-                            fullscreenManager.setFullscreen(true);
-                        }
-                    }
-                }
-        );
     }
 
     private void installBrightnessOverlay() {
@@ -1304,41 +1298,6 @@ public final class InGameScreen extends JFrame {
         }
     }
 
-    private void applyAudioSettings() {
-
-        boolean muted = gameSettings.isMuted();
-
-        // MUTE FIRST
-
-        if (muted) {
-
-            musicManager.setMuted(true);
-
-            SoundEffect.setMuted(true);
-        }
-
-        // MUSIC VOLUME
-
-        musicManager.setVolume(
-                gameSettings.getMusicVolume()
-        );
-
-        // SOUND EFFECTS VOLUME
-
-        SoundEffect.setVolume(
-                gameSettings.getSoundVolume()
-        );
-
-        // RESTORE SOUND IF NOT MUTED
-
-        if (!muted) {
-
-            musicManager.setMuted(false);
-
-            SoundEffect.setMuted(false);
-        }
-    }
-
     private JButton createBoardControl(String text) {
 
         JButton button = new JButton(text);
@@ -2220,30 +2179,43 @@ public final class InGameScreen extends JFrame {
         return gameSettings;
     }
 
-    private void applyGameSettings() {
-
-        applyAudioSettings();
-
+    private void applyManagedSettings(GameSettings current) {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(() -> applyManagedSettings(current));
+            return;
+        }
+        if (!settingsRegistered) return;
+        gameSettings.copyFrom(current);
         applyDisplaySettings();
-
         applyGameplaySettings();
-
-        showNotification(
-                NoirToastManager.Type.SUCCESS,
-                "SETTINGS APPLIED",
-                "Your investigation preferences have been saved."
-        );
     }
 
     public void openSettings() {
-
         SettingsDialog dialog = new SettingsDialog(
                 this,
-                gameSettings,
-                this::applyGameSettings
+                settingsManager.getSettings(),
+                () -> showNotification(
+                        NoirToastManager.Type.SUCCESS,
+                        "SETTINGS APPLIED",
+                        "Your investigation preferences have been saved."
+                )
         );
-
         dialog.setVisible(true);
+    }
+
+    @Override
+    public void dispose() {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(this::dispose);
+            return;
+        }
+        if (settingsRegistered) {
+            settingsRegistered = false;
+            settingsManager.removeSettingsListener(settingsListener);
+            musicManager.stop();
+        }
+        responsiveTimer.stop();
+        super.dispose();
     }
 
     public void openProfileStats() {

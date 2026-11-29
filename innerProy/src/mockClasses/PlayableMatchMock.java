@@ -83,6 +83,8 @@ public final class PlayableMatchMock {
     private Room enteredRoomThisMove;
     private long lastInvalidMoveNotification = 0;
     private Point lastHoveredTile;
+    private Player displayedPlayer;
+    private final Timer turnSyncTimer = new Timer(100, event -> synchronizeTurn());
 
 
     public PlayableMatchMock() {
@@ -100,7 +102,7 @@ public final class PlayableMatchMock {
         board = new BoardLayout(BoardLayout.GRID_ROWS, BoardLayout.GRID_COLUMNS,
                 BoardFactory.createRawRooms(), raw);
         game.setBoard(board);
-        game.setTurnDurationSeconds(60); // evita que el temporizador de produccion adelante el mock.
+        game.setTurnDurationSeconds(60); // Un minuto por turno.
 
         PlayersHandsRendererHeader[] headers = {
                 new PlayersHandsRendererHeader(Actor.class, 0),
@@ -122,7 +124,11 @@ public final class PlayableMatchMock {
         installEntranceListener();
         installBoardClicks();
         screen.addWindowListener(new WindowAdapter() {
-            @Override public void windowClosed(WindowEvent event) { game.closeGame(); }
+            @Override public void windowClosed(WindowEvent event) {
+                turnSyncTimer.stop();
+                board.cancelMovementAnimation();
+                game.closeGame();
+            }
         });
         screen.setVisible(true);
         joinPlayersOneByOne();
@@ -132,8 +138,7 @@ public final class PlayableMatchMock {
             AccusationCard.AccusationSelection selection
     ) {
 
-        if (game.isGameOver()
-                || !screen.isDisplayable()
+        if (!isCurrentTurn()
                 || step != Step.FINISHED) {
 
             screen.showNotification(
@@ -262,7 +267,10 @@ public final class PlayableMatchMock {
 
         // NEXT PLAYER
 
-        beginTurn();
+        synchronized (game) {
+            if (isCurrentTurn()) game.nextTurn();
+        }
+        synchronizeTurn();
     }
 
     /** Simula que cada jugador entra al lobby por separado, con aviso en chat. */
@@ -331,14 +339,34 @@ public final class PlayableMatchMock {
         }
         screen.getHistoryPanel().bindTimer(game);
         beginTurn();
+        turnSyncTimer.start();
         screen.notifyInvestigationReady(connected.size());
     }
 
+    /** Synchronizes the mock with the backend timer, without advancing it twice. */
+    private void synchronizeTurn() {
+        if (!screen.isDisplayable() || game.isGameOver()) {
+            turnSyncTimer.stop();
+            return;
+        }
+        if (game.getCurrentPlayer() != displayedPlayer) {
+            beginTurn();
+        }
+    }
+
+    private boolean isCurrentTurn() {
+        return displayedPlayer != null && !game.isGameOver()
+                && screen.isDisplayable()
+                && game.getCurrentPlayer() == displayedPlayer;
+    }
+
     private void beginTurn() {
+        board.cancelMovementAnimation();
         board.clearPreviewPath();
         lastHoveredTile = null;
         Player current = game.getCurrentPlayer();
         if (current == null || game.isGameOver() || !screen.isDisplayable()) return;
+        displayedPlayer = current;
         SoundEffect.playTurnStart();
         rolledTotal = 0;
         step = Step.WAIT_ROLL;
@@ -352,7 +380,7 @@ public final class PlayableMatchMock {
         );
         screen.setTitle("DeustoMurder | " + current.getName() + "'s turn");
         actions.getEndTurnButton().setEnabled(false);
-        actions.getDiceButton().setEnabled(true);
+        actions.getDiceButton().setEnabled(false);
         actions.getAccusationButton().setEnabled(false);
         chat.addSystemMessage("Turno de " + current.getName()
                 + ": agita los dados. Si no haces nada, "
@@ -374,7 +402,10 @@ public final class PlayableMatchMock {
                 return;
             }
 
-            if (screen.isTurnTransitionActive()) {
+            if (screen.isTurnTransitionActive()
+                    || screen.getDiceRollPanel().isVisible()
+                    || screen.getDiceRollPanel().isHolding()
+                    || screen.getDiceRollPanel().isRolling()) {
 
                 return;
             }
@@ -395,7 +426,9 @@ public final class PlayableMatchMock {
     }
 
     private void requestRoll() {
-        if (step != Step.WAIT_ROLL || game.isGameOver() || !screen.isDisplayable()) return;
+        if (step != Step.WAIT_ROLL || !isCurrentTurn()
+                || screen.getDiceRollPanel().isHolding()
+                || screen.getDiceRollPanel().isRolling()) return;
         step = Step.ANIMATING;
         screen.getTurnHUD().setPhase("ROLLING DICE");
         actions.getDiceButton().setEnabled(false);
@@ -404,7 +437,7 @@ public final class PlayableMatchMock {
 
     private void diceFinished(int first, int second) {
 
-        if (step != Step.ANIMATING || game.isGameOver() || !screen.isDisplayable()) return;
+        if (step != Step.ANIMATING || !isCurrentTurn()) return;
 
         rolledTotal = first + second;
 
@@ -437,7 +470,7 @@ public final class PlayableMatchMock {
                 current.getName() + " ha sacado "
                         + first + " + " + second
                         + " = " + rolledTotal
-                        + ". Haz clic en una casilla verde para moverte."
+                        + ". Selecciona una casilla alcanzable para moverte."
         );
 
         step = Step.MOVING;
@@ -567,7 +600,9 @@ public final class PlayableMatchMock {
 
     private void previewDestination(Point destination) {
 
-        if (step != Step.MOVING
+        if (!isCurrentTurn()
+                || !board.isHighlightMovesEnabled()
+                || step != Step.MOVING
                 || board.isMovementAnimating()
                 || destination == null
                 || !reachable.containsKey(destination)) {
@@ -579,9 +614,7 @@ public final class PlayableMatchMock {
             return;
         }
 
-        if (destination.equals(lastHoveredTile)) {
-            return;
-        }
+
 
         Player current = game.getCurrentPlayer();
 
@@ -609,7 +642,7 @@ public final class PlayableMatchMock {
 
     private void selectDestination(Point destination) {
 
-        if (step != Step.MOVING
+        if (!isCurrentTurn() || step != Step.MOVING
                 || board.isMovementAnimating()) {
 
             return;
@@ -632,7 +665,7 @@ public final class PlayableMatchMock {
                 screen.showNotification(
                         NoirToastManager.Type.WARNING,
                         "INVALID MOVE",
-                        "Select an available highlighted tile."
+                        "Select a reachable, unoccupied tile."
                 );
 
                 SoundEffect.playError();
@@ -696,7 +729,9 @@ public final class PlayableMatchMock {
 
         // START MOVEMENT ANIMATION
 
-        SoundEffect.playMovement();
+        if (board.isMovementAnimationsEnabled()) {
+            SoundEffect.playMovement();
+        }
 
         board.animatePieceMovement(
                 piece,
@@ -812,10 +847,12 @@ public final class PlayableMatchMock {
 
 
     private void nextTurn() {
-        if (step != Step.FINISHED || game.isGameOver() || !screen.isDisplayable()) return;
+        if (step != Step.FINISHED || !isCurrentTurn()) return;
         actions.getEndTurnButton().setEnabled(false);
-        game.nextTurn();
-        beginTurn();
+        synchronized (game) {
+            if (isCurrentTurn()) game.nextTurn();
+        }
+        synchronizeTurn();
     }
 
     private void decorateDealtCards() {
@@ -855,4 +892,3 @@ public final class PlayableMatchMock {
         SwingUtilities.invokeLater(PlayableMatchMock::new);
     }
 }
-

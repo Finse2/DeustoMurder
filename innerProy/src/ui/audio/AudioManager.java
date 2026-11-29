@@ -1,8 +1,6 @@
-
 package ui.audio;
 
 import javax.sound.sampled.*;
-import java.io.ByteArrayInputStream;
 import java.io.BufferedInputStream;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -72,6 +70,8 @@ public final class AudioManager implements AutoCloseable {
 
     private volatile boolean closed;
 
+    private long playbackVersion;
+
     private AudioManager() {
     }
 
@@ -90,6 +90,9 @@ public final class AudioManager implements AutoCloseable {
 
         try {
 
+            synchronized (audioLock) {
+                if (closed || muted || soundVolume == 0 || loopRequests.get(fileName) != request) return;
+            }
             AudioData data = loadAudio(fileName);
 
             clip = AudioSystem.getClip();
@@ -275,99 +278,58 @@ public final class AudioManager implements AutoCloseable {
             return;
         }
 
-        try {
-
-            executor.execute(
-                    () -> playInternal(fileName)
-            );
-
-        } catch (RejectedExecutionException exception) {
-
-            availableSounds.release();
+        synchronized (audioLock) {
+            if (closed || muted || soundVolume == 0) {
+                availableSounds.release();
+                return;
+            }
+            long version = playbackVersion;
+            try {
+                executor.execute(() -> playInternal(fileName, version));
+            } catch (RejectedExecutionException exception) {
+                availableSounds.release();
+            }
         }
     }
 
     // INTERNAL PLAYBACK
 
-    private void playInternal(String fileName) {
-
+    private void playInternal(String fileName, long version) {
         Clip clip = null;
-
+        boolean registered = false;
         try {
-
-            if (closed || muted || soundVolume == 0) {
-
-                availableSounds.release();
-
-                return;
-            }
-
-            AudioData data = loadAudio(fileName);
-
-            clip = AudioSystem.getClip();
-
-            Clip currentClip = clip;
-
-            clip.open(
-                    data.format(),
-                    data.bytes(),
-                    0,
-                    data.bytes().length
-            );
-
             synchronized (audioLock) {
-
-                if (closed || muted || soundVolume == 0) {
-
-                    clip.close();
-
-                    availableSounds.release();
-
-                    return;
-                }
-
+                if (closed || muted || soundVolume == 0 || version != playbackVersion) return;
+            }
+            AudioData data = loadAudio(fileName);
+            clip = AudioSystem.getClip();
+            clip.open(data.format(), data.bytes(), 0, data.bytes().length);
+            synchronized (audioLock) {
+                if (closed || muted || soundVolume == 0
+                        || version != playbackVersion) return;
+                Clip currentClip = clip;
                 activeClips.add(clip);
-
+                registered = true;
                 clip.addLineListener(event -> {
-
-                    if (event.getType()
-                            == LineEvent.Type.STOP
-                            || event.getType()
-                            == LineEvent.Type.CLOSE) {
-
+                    if (event.getType() == LineEvent.Type.STOP
+                            || event.getType() == LineEvent.Type.CLOSE) {
                         releaseClip(currentClip);
                     }
                 });
-
                 applyVolume(clip);
-
                 clip.start();
             }
-
         } catch (Exception exception) {
-
-            if (clip != null) {
-
-                boolean registered = activeClips.remove(clip);
-
-                clip.close();
-
-                if (registered) {
-                    availableSounds.release();
-                } else {
+            if (registered) releaseClip(clip);
+            LOGGER.log(Level.FINE, "Unable to play sound: " + fileName, exception);
+        } finally {
+            if (!registered) {
+                try {
+                    if (clip != null) clip.close();
+                } finally {
                     availableSounds.release();
                 }
-
-            } else {
-
-                availableSounds.release();
             }
-
-            LOGGER.log(
-                    Level.FINE,
-                    "Unable to play sound: " + fileName,
-                    exception
-            );
         }
     }
 
@@ -433,9 +395,8 @@ public final class AudioManager implements AutoCloseable {
 
             if (failedFiles.add(fileName)) {
 
-                LOGGER.warning(
-                        "Audio file unavailable: " + fileName
-                );
+                LOGGER.log(Level.WARNING,
+                        "Audio file unavailable: " + fileName, exception);
             }
 
             throw exception;
@@ -544,7 +505,11 @@ public final class AudioManager implements AutoCloseable {
         for (Clip clip : activeClips) {
 
             if (clip.isOpen()) {
-                applyVolume(clip);
+                try {
+                    applyVolume(clip);
+                } catch (IllegalStateException | IllegalArgumentException ex) {
+                    LOGGER.log(Level.FINE, "Clip closed during volume update", ex);
+                }
             }
         }
     }
@@ -597,6 +562,7 @@ public final class AudioManager implements AutoCloseable {
 
         synchronized (audioLock) {
 
+            playbackVersion++;
             loopRequests.clear();
 
             loopingClips.clear();
@@ -643,7 +609,8 @@ public final class AudioManager implements AutoCloseable {
 
             stopAll();
 
-            executor.shutdownNow();
+            // Each queued task owns a permit. Let it finish cleanup.
+            executor.shutdown();
 
             clearCache();
         }
