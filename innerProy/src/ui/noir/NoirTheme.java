@@ -97,4 +97,44 @@ public final class NoirTheme {
     public static final Font CARD_CATEGORY_FONT =
             new Font("Georgia", Font.BOLD, 10);
 
+    // CHAT COLORS
+
+    public static final Color CHAT_BACKGROUND =
+            new Color(16, 13, 16);
+
+    public static final Color CHAT_MY_BUBBLE =
+            new Color(58, 34, 43);
+
+    public static final Color CHAT_OTHER_BUBBLE =
+            new Color(36, 27, 32);
+
+    public static final Color CHAT_SYSTEM_BUBBLE =
+            new Color(48, 40, 29);
+
+    public static final Color CHAT_MY_BORDER =
+            new Color(133, 67, 82);
+
+    public static final Color CHAT_OTHER_BORDER =
+            new Color(78, 48, 56);
+
+    public static final Color CHAT_SYSTEM_BORDER =
+            new Color(137, 112, 77);
+
+    public static final Color CHAT_ONLINE =
+            new Color(101, 187, 135);
+
+// CHAT FONTS
+
+    public static final Font CHAT_MESSAGE_FONT =
+            new Font("Arial", Font.PLAIN, 12);
+
+    public static final Font CHAT_USERNAME_FONT =
+            new Font("Georgia", Font.BOLD, 12);
+
+    public static final Font CHAT_TIMESTAMP_FONT =
+            new Font("Monospaced", Font.PLAIN, 10);
+
+    public static final Font CHAT_CHANNEL_FONT =
+            new Font("Georgia", Font.BOLD, 11);
+
 }

@@ -657,7 +657,7 @@ public class CardRenderer extends JPanel {
         if (fm.stringWidth(text) > maxWidth) {
 
             while (!text.isEmpty()
-                    && fm.stringWidth(text + "\u2026")
+                    && fm.stringWidth(text + "…")
                     > maxWidth) {
 
                 text = text.substring(
@@ -666,7 +666,7 @@ public class CardRenderer extends JPanel {
                 );
             }
 
-            text += "\u2026";
+            text += "…";
         }
 
         g2.drawString(

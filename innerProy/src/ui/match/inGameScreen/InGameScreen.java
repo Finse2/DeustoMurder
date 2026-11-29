@@ -1,55 +1,11 @@
-
 package ui.match.inGameScreen;
 
-<<<<<<< HEAD
-import ui.settings.GameSettings;
-import ui.settings.SettingsDialog;
-import ui.TurnTransitionOverlay;
-import ui.match.PlayerTokenRenderer;
-import utils.AllPaths.DefaultCardModels.ActorsData;
-import ui.noir.NoirToastManager;
-import ui.noir.NoirConfirmDialog;
-import ui.noir.NoirTheme;
 import activation.Screen.CluedoTableTheme;
-import activation.Screen.lobby.LobbyRoster;
-import model.Player;
-import model.Room;
-import model.Weapon;
-import ui.chat.Chat;
-import game.history.GameHistory;
-import ui.chat.ChatRenderer;
-import model.Actor;
-import ui.match.AccusationCard;
-import ui.match.BoardLayout;
+import activation.Screen.Lobby.LobbyRoster;
 import activation.Screen.ProfileButton;
-import ui.noir.NoirScrollBarUI;
-import java.awt.image.BufferedImage;
-import javax.imageio.ImageIO;
-import java.io.IOException;
-import javax.swing.*;
-import java.nio.file.Path;
+import game.history.GameHistory;
+import game.turns.RoundManager;
 import java.awt.*;
-=======
-import java.awt.BasicStroke;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Container;
-import java.awt.Cursor;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.Font;
-import java.awt.FontMetrics;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Image;
-import java.awt.Insets;
-import java.awt.Point;
-import java.awt.Polygon;
-import java.awt.RenderingHints;
->>>>>>> origin/main
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.event.InputEvent;
@@ -63,55 +19,30 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
-
 import javax.imageio.ImageIO;
-import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.Icon;
-import javax.swing.ImageIcon;
-import javax.swing.JButton;
-import javax.swing.JComponent;
-import javax.swing.JDialog;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JLayeredPane;
-import javax.swing.JPanel;
-import javax.swing.JScrollBar;
-import javax.swing.JScrollPane;
-import javax.swing.JSeparator;
-import javax.swing.JTable;
-import javax.swing.JViewport;
-import javax.swing.SwingConstants;
-import javax.swing.SwingUtilities;
-
-import activation.Screen.CluedoTableTheme;
-import activation.Screen.ProfileButton;
-import activation.Screen.Lobby.LobbyRoster;
-import game.history.GameHistory;
-import game.turns.RoundManager;
-<<<<<<< HEAD
-import ui.profile.ProfileData;
-import ui.profile.ProfileDialog;
-=======
+import javax.swing.*;
 import model.Actor;
 import model.Player;
 import model.Room;
 import model.Weapon;
-import ui.NoirConfirmDialog;
-import ui.NoirScrollBarUI;
-import ui.NoirTheme;
-import ui.NoirToastManager;
 import ui.TurnTransitionOverlay;
 import ui.chat.Chat;
 import ui.chat.ChatRenderer;
 import ui.match.AccusationCard;
 import ui.match.BoardLayout;
 import ui.match.PlayerTokenRenderer;
+import ui.noir.NoirConfirmDialog;
+import ui.noir.NoirScrollBarUI;
+import ui.noir.NoirTheme;
+import ui.noir.NoirTitleBar;
+import ui.noir.NoirToastManager;
+import ui.profile.ProfileData;
+import ui.profile.ProfileDialog;
+import ui.settings.GameSettings;
+import ui.settings.SettingsDialog;
 import utils.AllFonts;
 import utils.AllPaths.DefaultCardModels.ActorsData;
 import utils.AllThemes;
->>>>>>> origin/main
 
 /**
  * Contenedor principal de la partida. El tablero se muestra dentro de un
@@ -144,6 +75,7 @@ public final class InGameScreen extends JFrame {
     private final TurnTransitionOverlay turnTransitionOverlay = new TurnTransitionOverlay();
     private final DiceRollPanel diceRollPanel;
     private JPanel boardCanvas;
+    private NoirTitleBar titleBar;
 
     private static final int GAP = 10;
     private static final int LEFT_COLUMN_WIDTH = 240;
@@ -212,10 +144,16 @@ public final class InGameScreen extends JFrame {
         actionsPanel.setOnDiceRequested(() -> diceRollPanel.prepareRoll());
 
         configureWindow();
+
         defineScreenPanels(hand);
+
         assembleScreenPanels();
 
-        SwingUtilities.invokeLater(this::fitBoardToViewport);
+        installTitleBar();
+
+        SwingUtilities.invokeLater(
+                this::fitBoardToViewport
+        );
     }
 
     private static Chat createDefaultChat(List<Actor> actors) {
@@ -232,6 +170,25 @@ public final class InGameScreen extends JFrame {
 
     /** Window settings, independent of the screen's panel hierarchy. */
     private void configureWindow() {
+
+        setUndecorated(true);
+
+        setDefaultCloseOperation(
+                JFrame.DO_NOTHING_ON_CLOSE
+        );
+
+        addWindowListener(
+                new java.awt.event.WindowAdapter() {
+
+                    @Override
+                    public void windowClosing(
+                            java.awt.event.WindowEvent event
+                    ) {
+
+                        exitGame();
+                    }
+                }
+        );
 
         UIManager.put(
                 "ToolTip.background",
@@ -263,10 +220,57 @@ public final class InGameScreen extends JFrame {
         );
 
         setTitle("DeustoMurder");
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(1500, 900);
         setMinimumSize(new Dimension(900, 600));
         setLocationRelativeTo(null);
+    }
+
+    private void installTitleBar() {
+
+        Container originalContent = getContentPane();
+
+        // NEW WINDOW CONTAINER
+
+        JPanel windowContainer = new JPanel(
+                new BorderLayout()
+        );
+
+        windowContainer.setBackground(
+                NoirTheme.BACKGROUND
+        );
+
+        windowContainer.setBorder(
+                BorderFactory.createLineBorder(
+                        NoirTheme.BORDER,
+                        1
+                )
+        );
+
+        // CUSTOM TITLE BAR
+
+        titleBar = new NoirTitleBar(
+                this,
+                "DeustoMurder",
+                this::exitGame
+        );
+
+        setContentPane(windowContainer);
+
+        windowContainer.add(
+                titleBar,
+                BorderLayout.NORTH
+        );
+
+        // EXISTING GAME INTERFACE
+
+        windowContainer.add(
+                originalContent,
+                BorderLayout.CENTER
+        );
+
+        revalidate();
+
+        repaint();
     }
 
     /**

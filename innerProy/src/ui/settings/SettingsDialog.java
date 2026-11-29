@@ -1,4 +1,3 @@
-
 package ui.settings;
 
 import ui.noir.NoirDialog;
@@ -11,6 +10,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 
 public final class SettingsDialog extends NoirDialog {
 
@@ -61,7 +61,7 @@ public final class SettingsDialog extends NoirDialog {
                 Dialog.ModalityType.APPLICATION_MODAL
         );
 
-        this.settings = settings;
+        this.settings = Objects.requireNonNull(settings, "settings");
         this.onApplied = onApplied;
 
         // AUDIO
@@ -81,7 +81,7 @@ public final class SettingsDialog extends NoirDialog {
         // DISPLAY
 
         brightnessSlider = new NoirSlider(
-                0, 100, settings.getBrightness()
+                20, 100, settings.getBrightness()
         );
 
         fullscreenSwitch = new NoirToggleSwitch(
@@ -646,6 +646,8 @@ public final class SettingsDialog extends NoirDialog {
         apply.addActionListener(
                 event -> applySettings()
         );
+
+        getRootPane().setDefaultButton(apply);
 
         right.add(cancel);
         right.add(apply);

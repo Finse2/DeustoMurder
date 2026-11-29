@@ -30,7 +30,7 @@ import model.Weapon;
 import model.board.BoardFactory;
 import model.board.RawPiece;
 import model.board.Tile;
-import ui.NoirToastManager;
+import ui.noir.NoirToastManager;
 import ui.chat.Chat;
 import ui.match.AccusationCard;
 import ui.match.BoardLayout;
@@ -38,11 +38,6 @@ import ui.match.cardDisplayer.PlayersCardsRenderer;
 import ui.match.cardDisplayer.PlayersHandsRendererHeader;
 import ui.match.inGameScreen.GameActionsPanel;
 import ui.match.inGameScreen.InGameScreen;
-<<<<<<< HEAD
-import ui.match.AccusationCard;
-import ui.noir.NoirToastManager;
-=======
->>>>>>> origin/main
 import utils.AllPaths.DefaultCardModels.ActorsData;
 import utils.AllPaths.DefaultCardModels.RoomsData;
 import utils.AllPaths.DefaultCardModels.WeaponsData;
@@ -127,7 +122,6 @@ public final class PlayableMatchMock {
         installBoardClicks();
         screen.addWindowListener(new WindowAdapter() {
             @Override public void windowClosed(WindowEvent event) { game.closeGame(); }
-            @Override public void windowClosing(WindowEvent event) { game.closeGame(); }
         });
         screen.setVisible(true);
         joinPlayersOneByOne();
@@ -138,6 +132,7 @@ public final class PlayableMatchMock {
     ) {
 
         if (game.isGameOver()
+                || !screen.isDisplayable()
                 || step != Step.FINISHED) {
 
             screen.showNotification(
@@ -306,10 +301,6 @@ public final class PlayableMatchMock {
                 ((Timer) event.getSource()).stop();
 
                 startGame();
-
-                screen.notifyInvestigationReady(
-                        connected.size()
-                );
             }
         });
 
@@ -322,6 +313,8 @@ public final class PlayableMatchMock {
         GameStartResult result = game.startGame();
         if (!result.isSuccessful()) {
             chat.addSystemMessage("Error al iniciar: " + result.getMessage());
+            screen.showNotification(NoirToastManager.Type.ERROR, "START FAILED", result.getMessage());
+            return;
         }
 
         // El modelo Game y DeckManager reparten 4 cartas al azar por jugador,
@@ -333,13 +326,14 @@ public final class PlayableMatchMock {
         }
         screen.getHistoryPanel().bindTimer(game);
         beginTurn();
+        screen.notifyInvestigationReady(connected.size());
     }
 
     private void beginTurn() {
         board.clearPreviewPath();
         lastHoveredTile = null;
         Player current = game.getCurrentPlayer();
-        if (current == null) return;
+        if (current == null || game.isGameOver() || !screen.isDisplayable()) return;
         rolledTotal = 0;
         step = Step.WAIT_ROLL;
         reachable = Map.of();
@@ -395,7 +389,7 @@ public final class PlayableMatchMock {
     }
 
     private void requestRoll() {
-        if (step != Step.WAIT_ROLL) return;
+        if (step != Step.WAIT_ROLL || game.isGameOver() || !screen.isDisplayable()) return;
         step = Step.ANIMATING;
         screen.getTurnHUD().setPhase("ROLLING DICE");
         actions.getDiceButton().setEnabled(false);
@@ -404,13 +398,14 @@ public final class PlayableMatchMock {
 
     private void diceFinished(int first, int second) {
 
-        if (step != Step.ANIMATING) return;
+        if (step != Step.ANIMATING || game.isGameOver() || !screen.isDisplayable()) return;
 
         rolledTotal = first + second;
 
         screen.getTurnHUD().setDiceResult(first, second);
 
         Player current = game.getCurrentPlayer();
+        if (current == null) return;
 
         Piece piece = current.getPiece();
 
@@ -432,8 +427,7 @@ public final class PlayableMatchMock {
                         + " = " + rolledTotal + "."
         );
 
-        chat.getHistory().add(
-                "Sistema",
+        chat.addSystemMessage(
                 current.getName() + " ha sacado "
                         + first + " + " + second
                         + " = " + rolledTotal
@@ -446,8 +440,7 @@ public final class PlayableMatchMock {
 
             screen.getTurnHUD().setRemainingMoves(0);
 
-            chat.getHistory().add(
-                    "Sistema",
+            chat.addSystemMessage(
                     "No hay casillas libres alcanzables. Puedes pasar turno."
             );
 
@@ -621,8 +614,7 @@ public final class PlayableMatchMock {
 
         if (pathLength == null) {
 
-            chat.getHistory().add(
-                    "Sistema",
+            chat.addSystemMessage(
                     "Movimiento rechazado: destino fuera de alcance, ocupado o bloqueado."
             );
 
@@ -678,6 +670,7 @@ public final class PlayableMatchMock {
         // PREPARE MOVEMENT
 
         enteredRoomThisMove = null;
+        step = Step.MOVEMENT_ANIMATING;
 
         screen.getTurnHUD().setPhase("MOVING INVESTIGATOR");
 
@@ -768,8 +761,7 @@ public final class PlayableMatchMock {
 
         // CHAT HISTORY
 
-        chat.getHistory().add(
-                "Sistema",
+        chat.addSystemMessage(
                 current.getName() + " se ha movido "
                         + pathLength + " casillas"
                         + (enteredRoomThisMove != null
@@ -810,7 +802,7 @@ public final class PlayableMatchMock {
 
 
     private void nextTurn() {
-        if (step != Step.FINISHED) return;
+        if (step != Step.FINISHED || game.isGameOver() || !screen.isDisplayable()) return;
         actions.getEndTurnButton().setEnabled(false);
         game.nextTurn();
         beginTurn();
@@ -853,3 +845,4 @@ public final class PlayableMatchMock {
         SwingUtilities.invokeLater(PlayableMatchMock::new);
     }
 }
+

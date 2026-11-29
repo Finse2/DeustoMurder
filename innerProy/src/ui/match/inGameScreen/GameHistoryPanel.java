@@ -6,9 +6,6 @@ import game.core.Game;
 import game.history.GameEvent;
 import game.history.GameHistory;
 import model.Actor;
-import javax.swing.plaf.basic.BasicComboBoxUI;
-import javax.swing.plaf.basic.BasicComboPopup;
-import javax.swing.plaf.basic.ComboPopup;
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -27,6 +24,12 @@ import java.util.TreeSet;
 import java.util.function.Consumer;
 import java.util.concurrent.atomic.AtomicBoolean;
 import ui.noir.NoirPopupMenu;
+import ui.noir.NoirFileChooser;
+import ui.noir.NoirComboBox;
+import ui.history.CaseSummaryDialog;
+import ui.noir.NoirMessageDialog;
+import ui.noir.NoirImportDialog;
+import java.util.concurrent.ExecutionException;
 
 /** Vista del historial real: búsqueda, filtros, contador, CSV y turno actual. */
 public final class GameHistoryPanel extends JPanel {
@@ -53,10 +56,10 @@ public final class GameHistoryPanel extends JPanel {
     private final JPanel turnBox = new JPanel(new BorderLayout(8, 0));
     private final JScrollPane scrollPane;
     private final JTextField searchField = createSearchField();
-    private final JComboBox<Object> typeFilter = new JComboBox<>();
-    private final JComboBox<String> playerFilter = new JComboBox<>();
-    private final JComboBox<String> dateFilter = new JComboBox<>(new String[]{"Todo", "1 h", "24 h", "7 d"});
-    private final JComboBox<String> limitFilter = new JComboBox<>(new String[]{"Últ. 200", "Todos"});
+    private final NoirComboBox<Object> typeFilter = new NoirComboBox<>();
+    private final NoirComboBox<String> playerFilter = new NoirComboBox<>();
+    private final NoirComboBox<String> dateFilter = new NoirComboBox<>(new String[]{"Todo", "1 h", "24 h", "7 d"});
+    private final NoirComboBox<String> limitFilter = new NoirComboBox<>(new String[]{"Últ. 200", "Todos"});
     private final AtomicBoolean refreshPending = new AtomicBoolean();
     private final Runnable historyChanged = this::refreshFromHistory;
     private final Consumer<Integer> timerChanged = this::updateRemainingTime;
@@ -195,9 +198,10 @@ public final class GameHistoryPanel extends JPanel {
         playerFilter.setToolTipText("Filtrar por jugador");
         dateFilter.setToolTipText("Filtrar por antigüedad del evento");
         limitFilter.setToolTipText("Número máximo de eventos visibles");
-        for (JComboBox<?> combo : List.of(
+        for (NoirComboBox<?> combo : List.of(
                 typeFilter, playerFilter, dateFilter, limitFilter)) {
-            styleComboBox(combo);
+            combo.setPreferredSize(new Dimension(140, 34));
+            combo.setMaximumRowCount(8);
         }
 
         JPanel filters = new JPanel(new GridLayout(2, 2, 6, 5));
@@ -216,9 +220,9 @@ public final class GameHistoryPanel extends JPanel {
         heading.setLayout(new BoxLayout(heading, BoxLayout.Y_AXIS));
         titleRow.setAlignmentX(LEFT_ALIGNMENT);
         searchField.setAlignmentX(LEFT_ALIGNMENT);
-        filters.setPreferredSize(new Dimension(280, 59));
+        filters.setPreferredSize(new Dimension(280, 73));
         filters.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 59)
+                new Dimension(Integer.MAX_VALUE, 73)
         );
 
         filters.setAlignmentX(LEFT_ALIGNMENT);
@@ -244,10 +248,9 @@ public final class GameHistoryPanel extends JPanel {
         JButton filterButton = new JButton("Filters");
 
         filterButton.setFont(
-                new Font("Arial", Font.BOLD, 11)
+                new Font("Georgia", Font.BOLD, 11)
         );
 
-        filterButton.setForeground(GOLD);
         filterButton.setBackground(NoirTheme.SURFACE);
         filterButton.setForeground(NoirTheme.GOLD);
         filterButton.setFocusPainted(false);
@@ -439,179 +442,6 @@ public final class GameHistoryPanel extends JPanel {
         return button;
     }
 
-    private void styleComboBox(JComboBox<?> combo) {
-
-        // GENERAL APPEARANCE
-        combo.setFont(new Font("Arial", Font.PLAIN, 11));
-        combo.setBackground(BUTTON_BACKGROUND);
-        combo.setForeground(TEXT);
-        combo.setOpaque(true);
-
-        combo.setBorder(
-                BorderFactory.createLineBorder(BORDER_COLOR, 1)
-        );
-
-        combo.setPreferredSize(new Dimension(140, 27));
-
-        combo.setCursor(
-                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
-        );
-
-        combo.setMaximumRowCount(8);
-
-        // CUSTOM COMBOBOX UI
-        combo.setUI(new BasicComboBoxUI() {
-
-            @Override
-            protected JButton createArrowButton() {
-
-                JButton arrowButton = new JButton() {
-
-                    @Override
-                    protected void paintComponent(Graphics g) {
-
-                        Graphics2D g2 = (Graphics2D) g.create();
-
-                        g2.setRenderingHint(
-                                RenderingHints.KEY_ANTIALIASING,
-                                RenderingHints.VALUE_ANTIALIAS_ON
-                        );
-
-                        // Background
-                        g2.setColor(getModel().isRollover()
-                                ? HOVER_BACKGROUND
-                                : BUTTON_BACKGROUND);
-
-                        g2.fillRect(
-                                0, 0,
-                                getWidth(), getHeight()
-                        );
-
-                        // Arrow
-                        g2.setColor(GOLD);
-
-                        g2.setStroke(new BasicStroke(
-                                1.7f,
-                                BasicStroke.CAP_ROUND,
-                                BasicStroke.JOIN_ROUND
-                        ));
-
-                        int x = getWidth() / 2;
-                        int y = getHeight() / 2;
-
-                        g2.drawLine(x - 4, y - 2, x, y + 2);
-                        g2.drawLine(x, y + 2, x + 4, y - 2);
-
-                        g2.dispose();
-                    }
-                };
-
-                arrowButton.setPreferredSize(
-                        new Dimension(24, 27)
-                );
-
-                arrowButton.setOpaque(false);
-                arrowButton.setBorderPainted(false);
-                arrowButton.setContentAreaFilled(false);
-                arrowButton.setFocusPainted(false);
-                arrowButton.setRolloverEnabled(true);
-
-                arrowButton.setCursor(
-                        Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
-                );
-
-                return arrowButton;
-            }
-
-            // SELECTED ITEM BACKGROUND
-            @Override
-            public void paintCurrentValueBackground(
-                    Graphics g,
-                    Rectangle bounds,
-                    boolean hasFocus
-            ) {
-
-                g.setColor(BUTTON_BACKGROUND);
-
-                g.fillRect(
-                        bounds.x,
-                        bounds.y,
-                        bounds.width,
-                        bounds.height
-                );
-            }
-
-            // POPUP MENU
-            @Override
-            protected ComboPopup createPopup() {
-
-                BasicComboPopup popup =
-                        (BasicComboPopup) super.createPopup();
-
-                popup.setBackground(BUTTON_BACKGROUND);
-
-                popup.setBorder(
-                        BorderFactory.createLineBorder(BORDER_COLOR)
-                );
-
-                popup.getList().setBackground(BUTTON_BACKGROUND);
-                popup.getList().setForeground(TEXT);
-
-                popup.getList().setSelectionBackground(
-                        HOVER_BACKGROUND
-                );
-
-                popup.getList().setSelectionForeground(GOLD);
-
-                return popup;
-            }
-        });
-
-        // CUSTOM ITEM RENDERER
-        combo.setRenderer(new DefaultListCellRenderer() {
-
-            @Override
-            public Component getListCellRendererComponent(
-                    JList<?> list,
-                    Object value,
-                    int index,
-                    boolean isSelected,
-                    boolean cellHasFocus
-            ) {
-
-                JLabel label = (JLabel)
-                        super.getListCellRendererComponent(
-                                list,
-                                value,
-                                index,
-                                isSelected,
-                                cellHasFocus
-                        );
-
-                label.setFont(new Font("Arial", Font.PLAIN, 11));
-
-                label.setOpaque(true);
-
-                label.setBorder(
-                        BorderFactory.createEmptyBorder(3, 7, 3, 4)
-                );
-
-                if (index >= 0 && isSelected) {
-
-                    label.setBackground(HOVER_BACKGROUND);
-                    label.setForeground(GOLD);
-
-                } else {
-
-                    label.setBackground(BUTTON_BACKGROUND);
-                    label.setForeground(TEXT);
-                }
-
-                return label;
-            }
-        });
-    }
-
     private JTextField createSearchField() {
 
         JTextField field = new JTextField() {
@@ -774,10 +604,10 @@ public final class GameHistoryPanel extends JPanel {
 
     /** Vincular solo si este panel visualiza game.getGameHistory(). */
     public void bindTimer(Game game) {
-        if (boundGame != null) boundGame.removeTurnTimeListener(timerChanged);
         if (game != null && game.getGameHistory() != history) {
             throw new IllegalArgumentException("The panel and game must share the same history");
         }
+        if (boundGame != null) boundGame.removeTurnTimeListener(timerChanged);
         boundGame = game;
         timerLabel.setText("");
         if (game != null) game.addTurnTimeListener(timerChanged);
@@ -1202,53 +1032,172 @@ public final class GameHistoryPanel extends JPanel {
     }
 
     private void exportHistory() {
-        JFileChooser chooser = new JFileChooser();
-        chooser.setSelectedFile(new java.io.File("game-history.csv"));
-        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return;
-        Path path = chooser.getSelectedFile().toPath();
-        if (!path.toString().toLowerCase().endsWith(".csv")) path = Path.of(path + ".csv");
-        Path destination = path;
-        runFileTask(() -> history.exportCSV(destination), "Historial exportado correctamente");
+
+        NoirFileChooser chooser =
+                new NoirFileChooser();
+
+        chooser.setDialogTitle(
+                "EXPORT INVESTIGATION RECORDS"
+        );
+
+        chooser.setApproveButtonText(
+                "Export Records"
+        );
+
+        chooser.setSelectedFile(
+                new java.io.File("game-history.csv")
+        );
+
+        if (chooser.showSaveDialog(this)
+                != JFileChooser.APPROVE_OPTION) {
+
+            return;
+        }
+
+        Path destination =
+                chooser.getSelectedFile().toPath();
+
+        runFileTask(
+
+                () -> history.exportCSV(destination),
+
+                "Investigation records exported successfully."
+        );
     }
 
     private void importHistory() {
-        JFileChooser chooser = new JFileChooser();
-        if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
-        int answer = JOptionPane.showConfirmDialog(this,
-                "¿Sustituir el historial actual? (No = añadir eventos)",
-                "Importar historial", JOptionPane.YES_NO_CANCEL_OPTION);
-        if (answer == JOptionPane.CANCEL_OPTION || answer == JOptionPane.CLOSED_OPTION) return;
-        boolean append = answer == JOptionPane.NO_OPTION;
-        Path source = chooser.getSelectedFile().toPath();
-        runFileTask(() -> history.importCSV(source, append), "Historial importado correctamente");
+
+        NoirFileChooser chooser =
+                new NoirFileChooser();
+
+        chooser.setDialogTitle(
+                "IMPORT INVESTIGATION RECORDS"
+        );
+
+        chooser.setApproveButtonText(
+                "Import Records"
+        );
+
+        if (chooser.showOpenDialog(this)
+                != JFileChooser.APPROVE_OPTION) {
+
+            return;
+        }
+
+        NoirImportDialog.ImportResult result =
+                NoirImportDialog.showImportDialog(this);
+
+        if (result == NoirImportDialog.ImportResult.CANCEL) {
+
+            return;
+        }
+
+        boolean append =
+                result == NoirImportDialog.ImportResult.APPEND;
+
+        Path source =
+                chooser.getSelectedFile().toPath();
+
+        runFileTask(
+
+                () -> history.importCSV(source, append),
+
+                "Investigation records imported successfully."
+        );
     }
 
     private interface FileTask { void run() throws IOException; }
 
-    private void runFileTask(FileTask task, String success) {
+    private void runFileTask(
+            FileTask task,
+            String success
+    ) {
+
         new SwingWorker<Void, Void>() {
-            private IOException failure;
-            protected Void doInBackground() {
-                try { task.run(); }
-                catch (IOException error) { failure = error; }
+
+            @Override
+            protected Void doInBackground()
+                    throws Exception {
+
+                task.run();
+
                 return null;
             }
+
+            @Override
             protected void done() {
-                JOptionPane.showMessageDialog(GameHistoryPanel.this,
-                        failure == null ? success : failure.getMessage(),
-                        failure == null ? "Historial" : "Error", failure == null
-                                ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.ERROR_MESSAGE);
+
+                try {
+
+                    get();
+
+                    NoirMessageDialog.showMessage(
+
+                            GameHistoryPanel.this,
+
+                            "OPERATION SUCCESSFUL",
+
+                            success,
+
+                            NoirMessageDialog.Type.SUCCESS
+                    );
+
+                } catch (InterruptedException exception) {
+
+                    Thread.currentThread().interrupt();
+
+                    NoirMessageDialog.showMessage(
+
+                            GameHistoryPanel.this,
+
+                            "OPERATION INTERRUPTED",
+
+                            "The operation was interrupted.",
+
+                            NoirMessageDialog.Type.WARNING
+                    );
+
+                } catch (ExecutionException exception) {
+
+                    Throwable cause = exception.getCause();
+
+                    String message = cause == null
+                            ? "An unexpected error occurred."
+                            : cause.getMessage();
+
+                    if (message == null || message.isBlank()) {
+
+                        message = "Unable to complete the operation.";
+                    }
+
+                    NoirMessageDialog.showMessage(
+
+                            GameHistoryPanel.this,
+
+                            "OPERATION FAILED",
+
+                            message,
+
+                            NoirMessageDialog.Type.ERROR
+                    );
+                }
             }
+
         }.execute();
     }
 
     private void showSummary() {
-        StringBuilder summary = new StringBuilder("Total: " + history.size() + " eventos\n\n");
-        for (Map.Entry<GameEvent.Type, Long> entry : history.countByType().entrySet()) {
-            summary.append(entry.getKey()).append(": ").append(entry.getValue()).append('\n');
-        }
-        JOptionPane.showMessageDialog(this, summary.toString(), "Resumen del historial",
-                JOptionPane.INFORMATION_MESSAGE);
+
+        Window owner =
+                SwingUtilities.getWindowAncestor(this);
+
+        CaseSummaryDialog dialog =
+                new CaseSummaryDialog(
+                        owner,
+                        history
+                );
+
+        dialog.setVisible(true);
     }
 
     private static String eventNarrative(GameEvent event) {
