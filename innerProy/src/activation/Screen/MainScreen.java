@@ -1,27 +1,48 @@
 package activation.Screen;
 
-import Networking.Client;
-import activation.Screen.lobby.LobbyControl;
-import activation.Screen.lobby.LobbyRoster;
-import activation.Screen.lobby.LobbyScreen;
-import activation.Screen.AnimatedBackGround.AnimatedBackGround;
-import game.statistics.ProfileMatchTracker;
-import Networking.packets.GameOverPacket;
-
-import javax.swing.SwingWorker;
+import java.awt.BorderLayout;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Graphics2D;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
+import java.awt.Image;
+import java.awt.RenderingHints;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
-import javax.imageio.ImageIO;
-import javax.swing.*;
-import javax.swing.filechooser.FileNameExtensionFilter;
-import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+
+import javax.imageio.ImageIO;
+import javax.swing.BorderFactory;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JDialog;
+import javax.swing.JFileChooser;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
+import javax.swing.filechooser.FileNameExtensionFilter;
+
+import Networking.Client;
+import Networking.packets.GameOverPacket;
+import activation.Screen.AnimatedBackGround.AnimatedBackGround;
+import activation.Screen.Lobby.LobbyControl;
+import activation.Screen.Lobby.LobbyRoster;
+import activation.Screen.Lobby.LobbyScreen;
+import game.statistics.ProfileMatchTracker;
 import utils.AllFonts;
 import utils.AllThemes;
 

@@ -436,7 +436,7 @@ public final class TurnHistoryIntegrationMock {
         checks.append("\n======= PRUEBAS AUTOMÁTICAS =======\n");
         new SwingWorker<Void, String>() {
             @Override protected Void doInBackground() {
-                int passed = runAll(this::publish);
+                int passed = TurnHistoryIntegrationMock.runAll(this::publish);
                 publish(passed == 7 ? "[OK] 7/7 componentes verificados"
                         : "[ERROR] " + (7 - passed) + " componentes fallaron");
                 return null;
