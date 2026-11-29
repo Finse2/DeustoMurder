@@ -163,6 +163,14 @@ public final class InGameScreen extends JFrame {
         installFullscreenManager();
         installResponsiveLayout();
 
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowOpened(java.awt.event.WindowEvent event) {
+                SwingUtilities.invokeLater(() ->
+                        historyChatPanel.setDividerLocation(0.45));
+            }
+        });
+
         SwingUtilities.invokeLater(
                 this::fitBoardToViewport
         );

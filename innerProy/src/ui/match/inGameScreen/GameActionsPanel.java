@@ -1,4 +1,3 @@
-
 package ui.match.inGameScreen;
 
 import game.core.GameSetup;
