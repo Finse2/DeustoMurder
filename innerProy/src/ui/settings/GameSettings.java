@@ -2,6 +2,7 @@
 package ui.settings;
 
 import java.util.prefs.Preferences;
+import java.util.prefs.BackingStoreException;
 
 public final class GameSettings {
 
@@ -52,6 +53,28 @@ public final class GameSettings {
         resetDefaults();
 
         load();
+    }
+
+    public GameSettings(GameSettings other) {
+
+        copyFrom(other);
+    }
+
+    public void copyFrom(GameSettings other) {
+
+        setMusicVolume(other.getMusicVolume());
+        setSoundVolume(other.getSoundVolume());
+        setMuted(other.isMuted());
+
+        setBrightness(other.getBrightness());
+        setFullscreen(other.isFullscreen());
+
+        setHighlightMoves(other.isHighlightMoves());
+        setMovementAnimations(other.isMovementAnimations());
+
+        setPlayerName(other.getPlayerName());
+        setServerAddress(other.getServerAddress());
+        setServerPort(other.getServerPort());
     }
 
     // AUDIO GETTERS AND SETTERS
@@ -292,6 +315,19 @@ public final class GameSettings {
         PREFS.putInt(
                 "serverPort", serverPort
         );
+
+        try {
+
+            PREFS.flush();
+
+        } catch (BackingStoreException e) {
+
+            System.err.println(
+                    "[SETTINGS] Unable to save preferences."
+            );
+
+            e.printStackTrace();
+        }
     }
 
     // RESTORE DEFAULT SETTINGS

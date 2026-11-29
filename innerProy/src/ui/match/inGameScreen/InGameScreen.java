@@ -1,5 +1,7 @@
 package ui.match.inGameScreen;
 
+import ui.audio.MusicManager;
+import ui.SoundEffect;
 import activation.Screen.Lobby.LobbyRoster;
 import activation.Screen.ProfileButton;
 import game.history.GameHistory;
@@ -69,6 +71,8 @@ public final class InGameScreen extends JFrame {
     private JScrollPane evidenceScrollPane;
     private JScrollPane sidebarScrollPane;
     private final Timer responsiveTimer = new Timer(90, e -> applyResponsiveLayout());
+    private final MusicManager musicManager = MusicManager.getInstance();
+
 
     // Visible content of the named regions.
     private final BoardLayout board;
@@ -167,6 +171,7 @@ public final class InGameScreen extends JFrame {
 
         installFullscreenManager();
         installResponsiveLayout();
+        applyAudioSettings();
 
         addWindowListener(new java.awt.event.WindowAdapter() {
             @Override
@@ -1223,6 +1228,41 @@ public final class InGameScreen extends JFrame {
         }
     }
 
+    private void applyAudioSettings() {
+
+        boolean muted = gameSettings.isMuted();
+
+        // MUTE FIRST
+
+        if (muted) {
+
+            musicManager.setMuted(true);
+
+            SoundEffect.setMuted(true);
+        }
+
+        // MUSIC VOLUME
+
+        musicManager.setVolume(
+                gameSettings.getMusicVolume()
+        );
+
+        // SOUND EFFECTS VOLUME
+
+        SoundEffect.setVolume(
+                gameSettings.getSoundVolume()
+        );
+
+        // RESTORE SOUND IF NOT MUTED
+
+        if (!muted) {
+
+            musicManager.setMuted(false);
+
+            SoundEffect.setMuted(false);
+        }
+    }
+
     private JButton createBoardControl(String text) {
 
         JButton button = new JButton(text);
@@ -2105,11 +2145,27 @@ public final class InGameScreen extends JFrame {
     }
 
     private void applyGameSettings() {
+
+        // AUDIO SETTINGS
+
+        applyAudioSettings();
+
+        // DISPLAY SETTINGS
+
         if (fullscreenManager != null) {
-            fullscreenManager.setFullscreen(gameSettings.isFullscreen());
+
+            fullscreenManager.setFullscreen(
+                    gameSettings.isFullscreen()
+            );
         }
-        showNotification(NoirToastManager.Type.SUCCESS,
-                "SETTINGS APPLIED", "Your investigation preferences have been saved.");
+
+        // SUCCESS NOTIFICATION
+
+        showNotification(
+                NoirToastManager.Type.SUCCESS,
+                "SETTINGS APPLIED",
+                "Your investigation preferences have been saved."
+        );
     }
 
     public void openSettings() {
