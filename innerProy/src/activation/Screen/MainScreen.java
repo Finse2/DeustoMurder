@@ -953,7 +953,12 @@ public class MainScreen extends JFrame {
                 roster.disconnect();
                 accepted.completeExceptionally(new IOException("The server closed the connection."));
                 SwingUtilities.invokeLater(() -> {
-                    if (visibleLobby != null && (hostRoster == roster || joinedRoster == roster)) {
+                    if (hostRoster!= roster && joinedRoster != roster) {
+                        return;
+                    }
+                    if(visibleGame != null) {
+                        visibleGame.dispose();
+                    } else if (visibleLobby!=null) {
                         visibleLobby.dispose();
                     }
                 });
@@ -1118,7 +1123,20 @@ public class MainScreen extends JFrame {
         LobbyScreen previousLobby = visibleLobby;
         visibleLobby = null;
         previousLobby.dispose();
-        visibleGame = createGameScreen(roster,client);
+
+        try{
+            visibleGame = createGameScreen(roster,client);
+
+        } catch(RuntimeException ex){
+            ex.printStackTrace();
+            releaseSession(() -> {
+                resetTransition();
+                MainScreen.this.setVisible(true);
+                CustomOptionPane.showMessageDialog(MainScreen.this, null, ex.getMessage(), CustomOptionPane.ERROR);
+            });
+            return;
+        }
+
         InGameScreen screen = visibleGame;
         screen.addWindowListener(new WindowAdapter() {
             @Override
