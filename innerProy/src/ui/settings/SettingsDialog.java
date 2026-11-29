@@ -399,8 +399,16 @@ public final class SettingsDialog extends NoirDialog {
         panel.add(Box.createVerticalStrut(10));
 
         panel.add(createTextRow(
+                "Player Name",
+                "Display name used in your next connection.",
+                playerNameField
+        ));
+
+        panel.add(Box.createVerticalStrut(10));
+
+        panel.add(createTextRow(
                 "Server Address",
-                "Default server IP address or hostname.",
+                "Default address for future connections.",
                 serverAddressField
         ));
 
@@ -408,7 +416,7 @@ public final class SettingsDialog extends NoirDialog {
 
         panel.add(createTextRow(
                 "Server Port",
-                "Connection port between 1 and 65535.",
+                "Default port for future connections.",
                 serverPortField
         ));
 
