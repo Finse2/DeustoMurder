@@ -1,6 +1,7 @@
 package ui.match.inGameScreen;
 
 import game.dice.Dice;
+import ui.SoundEffect;
 
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
@@ -45,6 +46,9 @@ public final class DiceRollPanel extends JPanel {
     private static final Vec3 SCREEN_RIGHT = new Vec3(8, 6, 0).unit();
     private static final Vec3 SCREEN_UP = CAMERA.cross(SCREEN_RIGHT).unit();
     private static final Vec3 LIGHT = new Vec3(-4, -5, 10).unit();
+    private static final int DICE_IMPACT_MS = 680;
+
+    private boolean diceSoundPlayed = false;
 
     // normas fijas para un dado real: las caras opuestas suman siete.
     private static final Face[] FACES = {
@@ -104,7 +108,8 @@ public final class DiceRollPanel extends JPanel {
             return;
         }
         if (phase == Phase.FALLING || phase == Phase.HOLDING) return;
-
+        SoundEffect.stopDiceShake();
+        diceSoundPlayed = false;
         timer.stop();
         phase = Phase.WAITING;
         firstResult = 0;
@@ -119,14 +124,25 @@ public final class DiceRollPanel extends JPanel {
 
     /** Inicia la agitacion al presionar con el boton izquierdo. */
     public void beginHold() {
+
         if (!SwingUtilities.isEventDispatchThread()) {
+
             SwingUtilities.invokeLater(this::beginHold);
             return;
         }
-        if (phase != Phase.WAITING) return;
+
+        if (phase != Phase.WAITING) {
+            return;
+        }
+
         phase = Phase.HOLDING;
+
         phaseStart = System.nanoTime();
+
+        SoundEffect.startDiceShake();
+
         timer.start();
+
         repaint();
     }
 
@@ -137,9 +153,10 @@ public final class DiceRollPanel extends JPanel {
             return;
         }
         if (phase != Phase.HOLDING) return;
+        SoundEffect.stopDiceShake();
 
         double heldSeconds = Math.min(MAX_HOLD_MS / 1000.0, elapsedMs() / 1000.0);
-        for (int i = 0; i < animated.length; i++) updateHoldingDie(animated[i], heldSeconds);
+        for (AnimatedDie animatedDie : animated) updateHoldingDie(animatedDie, heldSeconds);
 
         dice.roll();
         int[] outcomes = {dice.getFirstDie(), dice.getSecondDie()};
@@ -159,6 +176,7 @@ public final class DiceRollPanel extends JPanel {
         }
         phase = Phase.FALLING;
         phaseStart = System.nanoTime();
+        diceSoundPlayed = false;
         timer.start();
         repaint();
     }
@@ -191,6 +209,7 @@ public final class DiceRollPanel extends JPanel {
     @Override
     public void removeNotify() {
         timer.stop();
+        SoundEffect.stopDiceShake();
         super.removeNotify();
     }
 
@@ -209,31 +228,58 @@ public final class DiceRollPanel extends JPanel {
     }
 
     private void tick() {
+
         if (phase == Phase.WAITING) {
+
             if (elapsedMs() >= MAX_WAIT_MS) {
-                beginHold();
+                phase = Phase.HOLDING;
+                phaseStart = System.nanoTime();
                 releaseAndRoll();
                 return;
             }
+
         } else if (phase == Phase.HOLDING) {
             double t = elapsedMs() / 1000.0;
-            for (AnimatedDie d : animated) updateHoldingDie(d, t);
-            if (elapsedMs() >= MAX_HOLD_MS) releaseAndRoll(); // soltado automatico a los 5 s.
+
+            for (AnimatedDie d : animated) {
+                updateHoldingDie(d, t);
+            }
+
+            if (elapsedMs() >= MAX_HOLD_MS) {
+                releaseAndRoll();
+            }
+
         } else if (phase == Phase.FALLING) {
             double ms = elapsedMs();
+
+            // Reproducir el sonido al impactar con la mesa.
+
+            if (!diceSoundPlayed && ms >= DICE_IMPACT_MS) {
+                diceSoundPlayed = true;
+                SoundEffect.playDice();
+            }
+
             boolean bothStopped = true;
+
             for (AnimatedDie d : animated) {
                 updateFallingDie(d, ms);
-                if (ms < d.durationMs) bothStopped = false;
+                if (ms < d.durationMs) {
+                    bothStopped = false;
+                }
             }
             if (bothStopped) {
-                completeRoll(dice.getFirstDie(), dice.getSecondDie());
+                completeRoll(
+                        dice.getFirstDie(),
+                        dice.getSecondDie()
+                );
                 return;
             }
+
         } else {
             timer.stop();
             return;
         }
+
         repaint();
     }
 
@@ -255,13 +301,24 @@ public final class DiceRollPanel extends JPanel {
 
     /** Publica el resultado una sola vez y libera el tablero de forma inmediata. */
     private void completeRoll(int first, int second) {
-        if (phase == Phase.SETTLED) return;
+
+        if (phase == Phase.SETTLED) {
+            return;
+        }
+        SoundEffect.stopDiceShake();
         firstResult = first;
         secondResult = second;
         phase = Phase.SETTLED;
         timer.stop();
-        setVisible(false); // quita dados, mensaje, oscurecimiento y bloqueo del raton.
-        if (onRollComplete != null) onRollComplete.accept(firstResult, secondResult);
+        setVisible(false);
+
+        if (onRollComplete != null) {
+
+            onRollComplete.accept(
+                    firstResult,
+                    secondResult
+            );
+        }
     }
 
     private void updateHoldingDie(AnimatedDie d, double seconds) {

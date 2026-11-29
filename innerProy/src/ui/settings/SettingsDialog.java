@@ -5,6 +5,7 @@ import ui.noir.NoirTheme;
 import ui.noir.NoirSlider;
 import ui.noir.NoirToggleSwitch;
 import ui.noir.NoirTextField;
+import ui.noir.NoirScrollBarUI;
 
 import javax.swing.*;
 import java.awt.*;
@@ -125,6 +126,39 @@ public final class SettingsDialog extends NoirDialog {
         selectCategory("Audio");
     }
 
+    private JScrollPane createScrollableSection(JPanel panel) {
+
+        JScrollPane scroll = new JScrollPane(panel);
+
+        scroll.setOpaque(false);
+
+        scroll.getViewport().setOpaque(false);
+
+        scroll.setBorder(null);
+
+        scroll.setViewportBorder(null);
+
+        scroll.setHorizontalScrollBarPolicy(
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER
+        );
+
+        scroll.setVerticalScrollBarPolicy(
+                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED
+        );
+
+        scroll.getVerticalScrollBar().setUI(
+                new NoirScrollBarUI()
+        );
+
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
+
+        scroll.getVerticalScrollBar().setPreferredSize(
+                new Dimension(8, 8)
+        );
+
+        return scroll;
+    }
+
     // MAIN LAYOUT
 
     private JPanel createBody() {
@@ -143,10 +177,25 @@ public final class SettingsDialog extends NoirDialog {
 
         contentPanel.setOpaque(false);
 
-        contentPanel.add(createAudioPanel(), "Audio");
-        contentPanel.add(createDisplayPanel(), "Display");
-        contentPanel.add(createGameplayPanel(), "Gameplay");
-        contentPanel.add(createNetworkPanel(), "Network");
+        contentPanel.add(
+                createScrollableSection(createAudioPanel()),
+                "Audio"
+        );
+
+        contentPanel.add(
+                createScrollableSection(createDisplayPanel()),
+                "Display"
+        );
+
+        contentPanel.add(
+                createScrollableSection(createGameplayPanel()),
+                "Gameplay"
+        );
+
+        contentPanel.add(
+                createScrollableSection(createNetworkPanel()),
+                "Network"
+        );
 
         body.add(createNavigation(), BorderLayout.WEST);
 
@@ -670,25 +719,33 @@ public final class SettingsDialog extends NoirDialog {
 
     private void restoreDefaults() {
 
-        musicSlider.setValue(65);
+        GameSettings defaults = new GameSettings(settings);
 
-        soundSlider.setValue(80);
+        defaults.resetDefaults();
 
-        brightnessSlider.setValue(100);
+        musicSlider.setValue(defaults.getMusicVolume());
 
-        muteSwitch.setSelected(false);
+        soundSlider.setValue(defaults.getSoundVolume());
 
-        fullscreenSwitch.setSelected(false);
+        brightnessSlider.setValue(defaults.getBrightness());
 
-        highlightSwitch.setSelected(true);
+        muteSwitch.setSelected(defaults.isMuted());
 
-        animationsSwitch.setSelected(true);
+        fullscreenSwitch.setSelected(defaults.isFullscreen());
 
-        playerNameField.setText("");
+        highlightSwitch.setSelected(defaults.isHighlightMoves());
 
-        serverAddressField.setText("127.0.0.1");
+        animationsSwitch.setSelected(
+                defaults.isMovementAnimations()
+        );
 
-        serverPortField.setText("5000");
+        playerNameField.setText(defaults.getPlayerName());
+
+        serverAddressField.setText(defaults.getServerAddress());
+
+        serverPortField.setText(
+                String.valueOf(defaults.getServerPort())
+        );
 
         statusLabel.setForeground(NoirTheme.GOLD);
 
@@ -701,8 +758,7 @@ public final class SettingsDialog extends NoirDialog {
 
     private void applySettings() {
 
-        String address =
-                serverAddressField.getText().trim();
+        String address = serverAddressField.getText().trim();
 
         int port;
 
@@ -730,46 +786,74 @@ public final class SettingsDialog extends NoirDialog {
 
         if (address.isBlank()) {
 
-            showError(
-                    "Server address cannot be empty."
-            );
+            showError("Server address cannot be empty.");
 
             return;
         }
 
-        settings.setMusicVolume(musicSlider.getValue());
+        // TEMPORARY SETTINGS
 
-        settings.setSoundVolume(soundSlider.getValue());
+        GameSettings updatedSettings =
+                new GameSettings(settings);
 
-        settings.setBrightness(brightnessSlider.getValue());
+        // AUDIO
 
-        settings.setMuted(muteSwitch.isSelected());
+        updatedSettings.setMusicVolume(
+                musicSlider.getValue()
+        );
 
-        settings.setFullscreen(
+        updatedSettings.setSoundVolume(
+                soundSlider.getValue()
+        );
+
+        updatedSettings.setMuted(
+                muteSwitch.isSelected()
+        );
+
+        // DISPLAY
+
+        updatedSettings.setBrightness(
+                brightnessSlider.getValue()
+        );
+
+        updatedSettings.setFullscreen(
                 fullscreenSwitch.isSelected()
         );
 
-        settings.setHighlightMoves(
+        // GAMEPLAY
+
+        updatedSettings.setHighlightMoves(
                 highlightSwitch.isSelected()
         );
 
-        settings.setMovementAnimations(
+        updatedSettings.setMovementAnimations(
                 animationsSwitch.isSelected()
         );
 
-        settings.setPlayerName(
+        // NETWORK
+
+        updatedSettings.setPlayerName(
                 playerNameField.getText()
         );
 
-        settings.setServerAddress(address);
+        updatedSettings.setServerAddress(address);
 
-        settings.setServerPort(port);
+        updatedSettings.setServerPort(port);
+
+        // UPDATE ACTIVE SETTINGS
+
+        settings.copyFrom(updatedSettings);
 
         settings.save();
 
+        // CLOSE DIALOG
+
         dispose();
 
+        // APPLY TO GAME
+
         if (onApplied != null) {
+
             onApplied.run();
         }
     }

@@ -1,5 +1,7 @@
 package ui.match.inGameScreen;
 
+import ui.audio.MusicManager;
+import ui.SoundEffect;
 import activation.Screen.Lobby.LobbyRoster;
 import activation.Screen.ProfileButton;
 import game.history.GameHistory;
@@ -45,6 +47,8 @@ import utils.AllThemes;
 import ui.noir.NoirWindowResizer;
 import ui.noir.NoirFullscreenManager;
 import ui.noir.NoirSplitPane;
+import ui.curtain.NoirCurtainPanel;
+import ui.noir.NoirConnectionPanel;
 
 /**
  * Contenedor principal de la partida. El tablero se muestra dentro de un
@@ -67,6 +71,8 @@ public final class InGameScreen extends JFrame {
     private JScrollPane evidenceScrollPane;
     private JScrollPane sidebarScrollPane;
     private final Timer responsiveTimer = new Timer(90, e -> applyResponsiveLayout());
+    private final MusicManager musicManager = MusicManager.getInstance();
+
 
     // Visible content of the named regions.
     private final BoardLayout board;
@@ -76,6 +82,7 @@ public final class InGameScreen extends JFrame {
     private final GameActionsPanel actionsPanel;
     private JScrollPane boardScrollPane;
     private JLayeredPane boardLayer;
+    private final NoirCurtainPanel curtainPanel = new NoirCurtainPanel();
     private NoirToastManager toastManager;
     private final TurnTransitionOverlay turnTransitionOverlay = new TurnTransitionOverlay();
     private final DiceRollPanel diceRollPanel;
@@ -90,6 +97,8 @@ public final class InGameScreen extends JFrame {
     private static final int HEADER_HEIGHT = 125;
     private static final int CONTROL_HEIGHT = 80;
     private static final int HAND_HEIGHT = 215;
+
+    private final NoirConnectionPanel connectionPanel = new NoirConnectionPanel();
 
     private double zoom = 1.0;
     private final JLabel zoomLabel = new JLabel("100%");
@@ -162,6 +171,7 @@ public final class InGameScreen extends JFrame {
 
         installFullscreenManager();
         installResponsiveLayout();
+        applyAudioSettings();
 
         addWindowListener(new java.awt.event.WindowAdapter() {
             @Override
@@ -380,6 +390,10 @@ public final class InGameScreen extends JFrame {
                         0, 0, getWidth(), getHeight()
                 );
 
+                curtainPanel.setBounds(
+                        0, 0, getWidth(), getHeight()
+                );
+
                 diceRollPanel.setBounds(
                         0, 0, getWidth(), getHeight()
                 );
@@ -397,6 +411,11 @@ public final class InGameScreen extends JFrame {
         boardLayer.add(
                 boardScrollPane,
                 JLayeredPane.DEFAULT_LAYER
+        );
+
+        boardLayer.add(
+                curtainPanel,
+                Integer.valueOf(50)
         );
 
         boardLayer.add(
@@ -631,7 +650,7 @@ public final class InGameScreen extends JFrame {
      */
     private void assembleScreenPanels() {
         // LEFT COLUMN
-        playersColumnPanel.add(logoPanel, BorderLayout.NORTH);
+
         playersColumnPanel.add(playersPanel, BorderLayout.CENTER);
 
         rightColumnPanel.add(controlsPanel, BorderLayout.NORTH);
@@ -1209,6 +1228,41 @@ public final class InGameScreen extends JFrame {
         }
     }
 
+    private void applyAudioSettings() {
+
+        boolean muted = gameSettings.isMuted();
+
+        // MUTE FIRST
+
+        if (muted) {
+
+            musicManager.setMuted(true);
+
+            SoundEffect.setMuted(true);
+        }
+
+        // MUSIC VOLUME
+
+        musicManager.setVolume(
+                gameSettings.getMusicVolume()
+        );
+
+        // SOUND EFFECTS VOLUME
+
+        SoundEffect.setVolume(
+                gameSettings.getSoundVolume()
+        );
+
+        // RESTORE SOUND IF NOT MUTED
+
+        if (!muted) {
+
+            musicManager.setMuted(false);
+
+            SoundEffect.setMuted(false);
+        }
+    }
+
     private JButton createBoardControl(String text) {
 
         JButton button = new JButton(text);
@@ -1480,7 +1534,13 @@ public final class InGameScreen extends JFrame {
                 JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
                 JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED
         );
-        boardScrollPane.setBorder(BorderFactory.createLineBorder(AllThemes.MarronOscuro3DM, 6));
+        boardScrollPane.setBorder(
+                BorderFactory.createEmptyBorder(6, 6, 6, 6)
+        );
+
+        boardScrollPane.setViewportBorder(null);
+        boardScrollPane.setOpaque(false);
+        boardScrollPane.getViewport().setOpaque(false);
         boardScrollPane.getViewport().setBackground(AllThemes.Granate2DM);
         boardScrollPane.setWheelScrollingEnabled(false);
         boardScrollPane.getVerticalScrollBar().setUnitIncrement(30);
@@ -1750,19 +1810,6 @@ public final class InGameScreen extends JFrame {
                 new Dimension(10, 10)
         );
 
-        // FOOTER
-        JLabel footer = new JLabel(
-                "Everyone is a suspect.",
-                SwingConstants.CENTER
-        );
-
-        footer.setFont(new Font("Georgia", Font.ITALIC, 12));
-        footer.setForeground(AllThemes.DoradorDM);
-
-        footer.setBorder(
-                BorderFactory.createEmptyBorder(8, 0, 12, 0)
-        );
-
         // ADD COMPONENTS
         panelJugadores.add(header, BorderLayout.NORTH);
         panelJugadores.add(scrollPane, BorderLayout.CENTER);
@@ -1770,8 +1817,15 @@ public final class InGameScreen extends JFrame {
 
         bottomPanel.setOpaque(false);
 
-        bottomPanel.add(turnHUD, BorderLayout.CENTER);
-        bottomPanel.add(footer, BorderLayout.SOUTH);
+        bottomPanel.add(
+                turnHUD,
+                BorderLayout.CENTER
+        );
+
+        bottomPanel.add(
+                connectionPanel,
+                BorderLayout.SOUTH
+        );
 
         panelJugadores.add(bottomPanel, BorderLayout.SOUTH);
 
@@ -1780,6 +1834,28 @@ public final class InGameScreen extends JFrame {
         refreshPlayers();
 
         return panelJugadores;
+    }
+
+    // NETWORK CONNECTION
+
+    public void updatePing(long ping) {
+
+        connectionPanel.setPing(ping);
+    }
+
+    public void showConnecting() {
+
+        connectionPanel.setConnecting();
+    }
+
+    public void showDisconnected() {
+
+        connectionPanel.setDisconnected();
+    }
+
+    public NoirConnectionPanel getConnectionPanel() {
+
+        return connectionPanel;
     }
 
     public TurnHUD getTurnHUD() {
@@ -2069,11 +2145,27 @@ public final class InGameScreen extends JFrame {
     }
 
     private void applyGameSettings() {
+
+        // AUDIO SETTINGS
+
+        applyAudioSettings();
+
+        // DISPLAY SETTINGS
+
         if (fullscreenManager != null) {
-            fullscreenManager.setFullscreen(gameSettings.isFullscreen());
+
+            fullscreenManager.setFullscreen(
+                    gameSettings.isFullscreen()
+            );
         }
-        showNotification(NoirToastManager.Type.SUCCESS,
-                "SETTINGS APPLIED", "Your investigation preferences have been saved.");
+
+        // SUCCESS NOTIFICATION
+
+        showNotification(
+                NoirToastManager.Type.SUCCESS,
+                "SETTINGS APPLIED",
+                "Your investigation preferences have been saved."
+        );
     }
 
     public void openSettings() {

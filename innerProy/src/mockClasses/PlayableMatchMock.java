@@ -31,6 +31,7 @@ import model.board.BoardFactory;
 import model.board.RawPiece;
 import model.board.Tile;
 import ui.noir.NoirToastManager;
+import ui.SoundEffect;
 import ui.chat.Chat;
 import ui.match.AccusationCard;
 import ui.match.BoardLayout;
@@ -208,6 +209,7 @@ public final class PlayableMatchMock {
 
         // NOTIFY ACCUSATION
 
+        SoundEffect.playAccusation();
         screen.notifyAccusationMade(playerName);
 
         // CHECK ACCUSATION
@@ -222,6 +224,7 @@ public final class PlayableMatchMock {
 
         if (correct) {
 
+            SoundEffect.playVictory();
             screen.notifyAccusationCorrect(playerName);
 
             chat.addSystemMessage(
@@ -230,6 +233,7 @@ public final class PlayableMatchMock {
 
         } else {
 
+            SoundEffect.playError();
             screen.notifyAccusationIncorrect(playerName);
 
             chat.addSystemMessage(
@@ -290,6 +294,7 @@ public final class PlayableMatchMock {
 
             // CONNECTION NOTIFICATION
 
+            SoundEffect.playPlayerJoined();
             screen.notifyPlayerJoined(player.getName());
 
             index[0]++;
@@ -334,6 +339,7 @@ public final class PlayableMatchMock {
         lastHoveredTile = null;
         Player current = game.getCurrentPlayer();
         if (current == null || game.isGameOver() || !screen.isDisplayable()) return;
+        SoundEffect.playTurnStart();
         rolledTotal = 0;
         step = Step.WAIT_ROLL;
         reachable = Map.of();
@@ -471,6 +477,7 @@ public final class PlayableMatchMock {
             try {
                 board.enterRoom(piece, room);
                 enteredRoomThisMove = room;
+                SoundEffect.playRoomEntrance();
                 chat.addSystemMessage(piece.getOwner().getName()
                         + " ha entrado automáticamente en " + room.getName() + ".");
             } catch (IllegalStateException fullRoom) {
@@ -628,6 +635,7 @@ public final class PlayableMatchMock {
                         "Select an available highlighted tile."
                 );
 
+                SoundEffect.playError();
                 lastInvalidMoveNotification = now;
             }
 
@@ -687,6 +695,8 @@ public final class PlayableMatchMock {
         board.setReachableTiles(null);
 
         // START MOVEMENT ANIMATION
+
+        SoundEffect.playMovement();
 
         board.animatePieceMovement(
                 piece,

@@ -15,14 +15,11 @@ import java.util.logging.Logger;
 
 public final class AudioManager implements AutoCloseable {
 
-    private static final Logger LOGGER =
-            Logger.getLogger(AudioManager.class.getName());
+    private static final Logger LOGGER = Logger.getLogger(AudioManager.class.getName());
 
-    private static final AudioManager INSTANCE =
-            new AudioManager();
+    private static final AudioManager INSTANCE = new AudioManager();
 
-    private static final Path AUDIO_DIRECTORY =
-            Path.of("innerProy", "ressources", "audio");
+    private static final Path AUDIO_DIRECTORY = Path.of("innerProy", "ressources", "audio");
 
     private static final int MAX_SIMULTANEOUS_SOUNDS = 8;
 
@@ -65,6 +62,9 @@ public final class AudioManager implements AutoCloseable {
             );
 
     private final Object audioLock = new Object();
+    private final Map<String, Clip> loopingClips = new ConcurrentHashMap<>();
+
+    private final Map<String, Object> loopRequests = new ConcurrentHashMap<>();
 
     private volatile int soundVolume = 80;
 
@@ -77,6 +77,156 @@ public final class AudioManager implements AutoCloseable {
 
     public static AudioManager getInstance() {
         return INSTANCE;
+    }
+
+    private void playLoopInternal(
+            String fileName,
+            Object request
+    ) {
+
+        Clip clip = null;
+
+        boolean registered = false;
+
+        try {
+
+            AudioData data = loadAudio(fileName);
+
+            clip = AudioSystem.getClip();
+
+            clip.open(
+                    data.format(),
+                    data.bytes(),
+                    0,
+                    data.bytes().length
+            );
+
+            synchronized (audioLock) {
+
+                if (closed
+                        || muted
+                        || soundVolume == 0
+                        || loopRequests.get(fileName) != request) {
+
+                    return;
+                }
+
+                Clip currentClip = clip;
+
+                activeClips.add(clip);
+                registered = true;
+
+                loopingClips.put(fileName, clip);
+
+                clip.addLineListener(event -> {
+
+                    if (event.getType() == LineEvent.Type.STOP
+                            || event.getType() == LineEvent.Type.CLOSE) {
+
+                        loopingClips.remove(fileName, currentClip);
+                        loopRequests.remove(fileName, request);
+
+                        releaseClip(currentClip);
+                    }
+                });
+
+                applyVolume(clip);
+
+                clip.loop(Clip.LOOP_CONTINUOUSLY);
+            }
+
+        } catch (Exception exception) {
+
+            loopRequests.remove(fileName, request);
+
+            if (registered) {
+
+                loopingClips.remove(fileName, clip);
+                releaseClip(clip);
+
+            }
+
+            LOGGER.log(
+                    Level.WARNING,
+                    "Unable to loop sound: " + fileName,
+                    exception
+            );
+
+        } finally {
+
+            if (!registered) {
+
+                loopRequests.remove(fileName, request);
+
+                try {
+
+                    if (clip != null) {
+                        clip.close();
+                    }
+
+                } finally {
+
+                    availableSounds.release();
+                }
+            }
+        }
+    }
+
+    public void playLoop(String fileName) {
+
+        synchronized (audioLock) {
+
+            if (closed || muted || soundVolume == 0) {
+                return;
+            }
+
+            if (fileName == null || fileName.isBlank()) {
+                return;
+            }
+
+            if (failedFiles.contains(fileName)) {
+                return;
+            }
+
+            if (loopRequests.containsKey(fileName)) {
+                return;
+            }
+
+            if (!availableSounds.tryAcquire()) {
+                return;
+            }
+
+            Object request = new Object();
+
+            loopRequests.put(fileName, request);
+
+            try {
+
+                executor.execute(
+                        () -> playLoopInternal(fileName, request)
+                );
+
+            } catch (RejectedExecutionException exception) {
+
+                loopRequests.remove(fileName, request);
+                availableSounds.release();
+            }
+        }
+    }
+
+    public void stopLoop(String fileName) {
+
+        synchronized (audioLock) {
+
+            loopRequests.remove(fileName);
+
+            Clip clip = loopingClips.remove(fileName);
+
+            if (clip != null) {
+
+                releaseClip(clip);
+            }
+        }
     }
 
     // PLAY SOUND
@@ -447,13 +597,16 @@ public final class AudioManager implements AutoCloseable {
 
         synchronized (audioLock) {
 
+            loopRequests.clear();
+
+            loopingClips.clear();
+
             for (Clip clip : activeClips) {
 
                 releaseClip(clip);
             }
         }
     }
-
     // CACHE MANAGEMENT
 
     public void clearCache() {
