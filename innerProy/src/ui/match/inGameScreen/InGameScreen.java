@@ -46,6 +46,7 @@ import ui.noir.NoirWindowResizer;
 import ui.noir.NoirFullscreenManager;
 import ui.noir.NoirSplitPane;
 import ui.curtain.NoirCurtainPanel;
+import ui.noir.NoirConnectionPanel;
 
 /**
  * Contenedor principal de la partida. El tablero se muestra dentro de un
@@ -92,6 +93,8 @@ public final class InGameScreen extends JFrame {
     private static final int HEADER_HEIGHT = 125;
     private static final int CONTROL_HEIGHT = 80;
     private static final int HAND_HEIGHT = 215;
+
+    private final NoirConnectionPanel connectionPanel = new NoirConnectionPanel();
 
     private double zoom = 1.0;
     private final JLabel zoomLabel = new JLabel("100%");
@@ -642,7 +645,7 @@ public final class InGameScreen extends JFrame {
      */
     private void assembleScreenPanels() {
         // LEFT COLUMN
-        playersColumnPanel.add(logoPanel, BorderLayout.NORTH);
+
         playersColumnPanel.add(playersPanel, BorderLayout.CENTER);
 
         rightColumnPanel.add(controlsPanel, BorderLayout.NORTH);
@@ -1767,19 +1770,6 @@ public final class InGameScreen extends JFrame {
                 new Dimension(10, 10)
         );
 
-        // FOOTER
-        JLabel footer = new JLabel(
-                "Everyone is a suspect.",
-                SwingConstants.CENTER
-        );
-
-        footer.setFont(new Font("Georgia", Font.ITALIC, 12));
-        footer.setForeground(AllThemes.DoradorDM);
-
-        footer.setBorder(
-                BorderFactory.createEmptyBorder(8, 0, 12, 0)
-        );
-
         // ADD COMPONENTS
         panelJugadores.add(header, BorderLayout.NORTH);
         panelJugadores.add(scrollPane, BorderLayout.CENTER);
@@ -1787,8 +1777,15 @@ public final class InGameScreen extends JFrame {
 
         bottomPanel.setOpaque(false);
 
-        bottomPanel.add(turnHUD, BorderLayout.CENTER);
-        bottomPanel.add(footer, BorderLayout.SOUTH);
+        bottomPanel.add(
+                turnHUD,
+                BorderLayout.CENTER
+        );
+
+        bottomPanel.add(
+                connectionPanel,
+                BorderLayout.SOUTH
+        );
 
         panelJugadores.add(bottomPanel, BorderLayout.SOUTH);
 
@@ -1797,6 +1794,28 @@ public final class InGameScreen extends JFrame {
         refreshPlayers();
 
         return panelJugadores;
+    }
+
+    // NETWORK CONNECTION
+
+    public void updatePing(long ping) {
+
+        connectionPanel.setPing(ping);
+    }
+
+    public void showConnecting() {
+
+        connectionPanel.setConnecting();
+    }
+
+    public void showDisconnected() {
+
+        connectionPanel.setDisconnected();
+    }
+
+    public NoirConnectionPanel getConnectionPanel() {
+
+        return connectionPanel;
     }
 
     public TurnHUD getTurnHUD() {
