@@ -12,6 +12,7 @@ public final class JoinAcceptedPacket extends Packet {
     private static final long serialVersionUID = 1L;
 
     private final int playerID;
+    private final boolean supportsLobbyState;
 
     /**
      * Constructor for the JoinAcceptedPacket class.
@@ -19,9 +20,16 @@ public final class JoinAcceptedPacket extends Packet {
      * @param playerID The player ID assigned to the user by the server.
      */
     public JoinAcceptedPacket(int playerID) {
+        this(playerID, false);
+    }
+
+    public JoinAcceptedPacket(int playerID, boolean supportsLobbyState) {
         super(PacketType.JOIN_ACCEPTED);
         this.playerID = playerID;
+        this.supportsLobbyState = supportsLobbyState;
     }
+
+    public boolean supportsLobbyState() { return supportsLobbyState; }
 /**
      * Getter method for the playerID field.
      *

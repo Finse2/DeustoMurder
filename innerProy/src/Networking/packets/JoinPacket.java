@@ -18,6 +18,8 @@ public final class JoinPacket extends Packet {
     private final String userName;
 
     private final UUID profileId;
+    private final boolean supportsLobbyState;
+    private final int[] portrait;
 
     public JoinPacket(
             String computerName,
@@ -25,7 +27,18 @@ public final class JoinPacket extends Packet {
             UUID profileId
     ) {
 
+        this(computerName, userName, profileId, null, false);
+    }
+
+    public JoinPacket(String computerName, String userName, UUID profileId, int[] portrait) {
+        this(computerName, userName, profileId, portrait, true);
+    }
+
+    private JoinPacket(String computerName, String userName, UUID profileId, int[] portrait,
+                       boolean supportsLobbyState) {
         super(PacketType.JOIN);
+        this.supportsLobbyState = supportsLobbyState;
+        this.portrait = LobbyPortraitPacket.copyPixels(portrait);
 
         this.computerName = computerName;
 
@@ -36,6 +49,9 @@ public final class JoinPacket extends Packet {
                 "Profile ID cannot be null"
         );
     }
+
+    public boolean supportsLobbyState() { return supportsLobbyState; }
+    public int[] portrait() { return LobbyPortraitPacket.copyPixels(portrait); }
 
     public String getComputerName() {
 

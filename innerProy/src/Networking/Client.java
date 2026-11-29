@@ -11,6 +11,8 @@ import Networking.packets.GameOverPacket;
 import Networking.packets.GameStartPacket;
 import Networking.packets.JoinAcceptedPacket;
 import Networking.packets.PlayerJoinedPacket;
+import Networking.packets.LobbyStatePacket;
+import Networking.packets.LobbyPortraitPacket;
 import Networking.packets.PlayerMovePacket;
 
 import app.ApplicationContext;
@@ -36,6 +38,8 @@ public final class Client {
     public interface Listener {
 
         default void onConnected(int playerID) {}
+        default void onConnected(int playerID, boolean supportsLobbyState) { onConnected(playerID); }
+        default void onLobbyState(LobbyStatePacket snapshot) {}
 
         default void onGameOverPacket(
                 GameOverPacket packet
@@ -169,6 +173,11 @@ public final class Client {
             String userName,
             String computerName
     ) throws IOException {
+        connectWithPortrait(userName, computerName, null);
+    }
+
+    public void connectWithPortrait(String userName, String computerName, int[] portrait)
+            throws IOException {
 
         ApplicationContext context =
                 ApplicationContext.getInstance();
@@ -183,7 +192,8 @@ public final class Client {
         connect(
                 userName,
                 computerName,
-                context.getLocalPlayerId()
+                context.getLocalPlayerId(),
+                portrait
         );
     }
 
@@ -194,12 +204,16 @@ public final class Client {
             String computerName,
             UUID profileId
     ) throws IOException {
+        connect(userName, computerName, profileId, null);
+    }
 
-        client.connect(
-                userName,
-                computerName,
-                Objects.requireNonNull(profileId)
-        );
+    public void connect(String userName, String computerName, UUID profileId, int[] portrait)
+            throws IOException {
+        client.connect(userName, computerName, Objects.requireNonNull(profileId), portrait);
+    }
+
+    public void updateLobbyPortrait(int[] pixels) {
+        if (client.supportsLobbyState()) client.sendPacket(new LobbyPortraitPacket(pixels));
     }
 
     // GAME ACTIONS
@@ -454,8 +468,12 @@ public final class Client {
         if (packet instanceof JoinAcceptedPacket acceptedPacket) {
 
             listener.onConnected(
-                    acceptedPacket.getPlayerID()
+                    acceptedPacket.getPlayerID(), acceptedPacket.supportsLobbyState()
             );
+        }
+
+        else if (packet instanceof LobbyStatePacket snapshot) {
+            listener.onLobbyState(snapshot);
         }
 
         // PLAYER JOINED

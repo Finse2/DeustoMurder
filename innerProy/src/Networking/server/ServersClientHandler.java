@@ -1,6 +1,7 @@
 package Networking.server;
 
 import Networking.common.Packet;
+import Networking.packets.LobbyStatePacket;
 
 import java.util.UUID;
 
@@ -8,6 +9,7 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
+import java.util.concurrent.atomic.AtomicBoolean;
 /**
  * This class handles the communication between the server and a connected client.
  * It manages the input and output streams for the socket connection, processes incoming packets,
@@ -34,7 +36,11 @@ final class ServersClientHandler implements Runnable {
     private ObjectOutputStream output;
 
     /**boolean stated weather the selected player is active*/
-    private boolean disconnected;
+    private final AtomicBoolean disconnected = new AtomicBoolean();
+    private int lobbySlot = -1;
+    private int lobbyCharacter = -1;
+    private boolean receivesLobbyState;
+    private int[] portrait;
 /**
      * Constructor for the ServersClientHandler class.
      *
@@ -80,7 +86,7 @@ final class ServersClientHandler implements Runnable {
 
     /**send binary through a packet*/
     synchronized void sendPacket(Packet packet) {
-        if (packet == null || disconnected || output == null) {
+        if (packet == null || disconnected.get() || output == null) {
             return;
         }
 
@@ -90,24 +96,44 @@ final class ServersClientHandler implements Runnable {
             output.reset();
         } catch (IOException e) {
             System.err.println("Failed to send packet to player " + playerID + ": " + e.getMessage());
-            disconnect();
+            // The reader will remove this client once the socket closes. Calling
+            // into GameServer while holding the output lock can deadlock a join.
+            closeSocket();
         }
     }
 
     /**disconnects a player from the server*/
-    synchronized void disconnect() {
-        if (disconnected) {
+    void disconnect() {
+        if (!disconnected.compareAndSet(false, true)) {
             return;
         }
-        disconnected = true;
+        closeSocket();
+        server.removeClient(this);
+    }
 
+    private void closeSocket() {
         try {
             socket.close();
         } catch (IOException e) {
             System.err.println("Error closing socket for player " + playerID + ": " + e.getMessage());
-        } finally {
-            server.removeClient(this);
         }
+    }
+
+    void assignLobbySlot(int slot, int character, boolean receivesState, int[] pixels) {
+        lobbySlot = slot;
+        lobbyCharacter = character;
+        receivesLobbyState = receivesState;
+        portrait = pixels;
+    }
+
+    int lobbySlot() { return lobbySlot; }
+    int lobbyCharacter() { return lobbyCharacter; }
+    boolean receivesLobbyState() { return receivesLobbyState; }
+    void setPortrait(int[] pixels) { portrait = pixels; }
+
+    LobbyStatePacket.Member lobbyMember(boolean host) {
+        return new LobbyStatePacket.Member(playerID, userName, computerName, profileId,
+                lobbySlot, lobbyCharacter, host, portrait);
     }
     UUID getProfileId() {
         return profileId;

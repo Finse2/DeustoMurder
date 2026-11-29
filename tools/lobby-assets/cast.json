@@ -1,0 +1,8 @@
+{
+  "detective": {"gender":1, "age":0.57, "weight":0.54, "heritage":"caucasian", "skin":"middleage_caucasian_male", "hair":"short04", "brows":"eyebrow008", "outfit":"toigo_male_double-breasted_suit", "shoes":"shoes04", "extra":["fedora_cocked"], "palette":"charcoal"},
+  "aristocrat": {"gender":0, "age":0.52, "weight":0.43, "heritage":"caucasian", "skin":"middleage_caucasian_female", "hair":"braid01", "brows":"eyebrow003", "outfit":"toigo_halter_dress_midi", "shoes":"toigo_ballet_flats", "extra":["toigo_pearl_earrings","toigo_pearl_necklace"], "palette":"burgundy"},
+  "businessman": {"gender":1, "age":0.43, "weight":0.59, "heritage":"african", "skin":"middleage_african_male", "hair":"afro01", "brows":"eyebrow004", "outfit":"toigo_male_suit_3", "shoes":"shoes04", "extra":[], "palette":"navy"},
+  "professor": {"gender":1, "age":0.85, "weight":0.60, "heritage":"caucasian", "skin":"old_caucasian_male", "hair":"short03", "brows":"eyebrow009", "outfit":"toigo_male_suit_tie_and_jacket", "shoes":"shoes04", "extra":["frankyaye_glasses_library_male"], "palette":"umber"},
+  "heiress": {"gender":0, "age":0.37, "weight":0.47, "heritage":"african", "skin":"young_african_female", "hair":"ponytail01", "brows":"eyebrow005", "outfit":"toigo_camisole_dress_with_full_skirt", "shoes":"toigo_flats", "extra":["toigo_pearl_earrings"], "palette":"emerald"},
+  "butler": {"gender":1, "age":0.60, "weight":0.46, "heritage":"asian", "skin":"middleage_asian_male", "hair":"short01", "brows":"eyebrow006", "outfit":"toigo_suit_with_jacket_and_bowtie", "shoes":"shoes04", "extra":["toigo_gloves_short"], "palette":"black"}
+}

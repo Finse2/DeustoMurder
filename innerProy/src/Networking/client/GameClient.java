@@ -38,6 +38,7 @@ public final class GameClient {
     private volatile boolean connected;
 
     private volatile int playerID = -1;
+    private volatile boolean lobbyState;
 
     private volatile UUID profileId;
 
@@ -82,11 +83,16 @@ public final class GameClient {
 
     // CONNECT TO SERVER
 
-    public synchronized void connect(
+    public void connect(
             String userName,
             String computerName,
             UUID profileId
     ) throws IOException {
+        connect(userName, computerName, profileId, null);
+    }
+
+    public synchronized void connect(String userName, String computerName, UUID profileId,
+                                     int[] portrait) throws IOException {
 
         if (connected) {
 
@@ -125,13 +131,14 @@ public final class GameClient {
             this.profileId = profileId;
 
             playerID = -1;
+            lobbyState = false;
 
             currentMatchId = null;
 
             connected = true;
 
             receiveThread = new Thread(
-                    this::receiveLoop,
+                    () -> receiveLoop(newSocket, newInput),
                     "game-client-receiver"
             );
 
@@ -143,7 +150,7 @@ public final class GameClient {
                     new JoinPacket(
                             computerName,
                             userName,
-                            profileId
+                            profileId, portrait
                     )
             );
 
@@ -211,6 +218,7 @@ public final class GameClient {
         }
 
         connected = false;
+        lobbyState = false;
 
         if (socket != null) {
 
@@ -240,13 +248,11 @@ public final class GameClient {
 
     // RECEIVE PACKETS
 
-    private void receiveLoop() {
-
-        ObjectInputStream currentInput = input;
+    private void receiveLoop(Socket owner, ObjectInputStream currentInput) {
 
         try {
 
-            while (connected && currentInput != null) {
+            while (!owner.isClosed()) {
 
                 Object received =
                         currentInput.readObject();
@@ -265,6 +271,7 @@ public final class GameClient {
                 if (packet instanceof JoinAcceptedPacket acceptedPacket) {
 
                     playerID = acceptedPacket.getPlayerID();
+                    lobbyState = acceptedPacket.supportsLobbyState();
 
                 } else if (packet instanceof GameStartPacket startPacket
                         && startPacket.isConfirmed()) {
@@ -279,14 +286,16 @@ public final class GameClient {
 
         } catch (ClassNotFoundException | IOException e) {
 
-            if (connected) {
+            if (!owner.isClosed()) {
 
                 notifyError(e);
             }
 
         } finally {
 
-            disconnect();
+            synchronized (this) {
+                if (socket == owner) disconnect();
+            }
         }
     }
 
@@ -311,6 +320,8 @@ public final class GameClient {
 
         return playerID;
     }
+
+    public boolean supportsLobbyState() { return lobbyState; }
 
     public UUID getProfileId() {
 

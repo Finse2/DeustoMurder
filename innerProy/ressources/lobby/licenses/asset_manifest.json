@@ -1,0 +1,375 @@
+{
+  "scope": "Six character meshes, fitted garments, UV textures, accessories, skeletal weights and their rendered sprites.",
+  "license_reference": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "attribution_requirement": "CC0-1.0 does not require attribution. Authors are retained here as credits.",
+  "base_mesh_morph_targets_and_game_engine_rig": {
+    "author": "MakeHuman Community / MPFB contributors",
+    "source": "https://github.com/makehumancommunity/mpfb2/tree/v2.0.18/src/mpfb/data",
+    "license": "CC0-1.0",
+    "license_evidence": "https://github.com/makehumancommunity/mpfb2/blob/v2.0.18/LICENSE.md",
+    "archive_sha256": "ada7c4ff11e79cf6ed9b441bccabc52c9359f2848b988f66e89c14c30b21fed7"
+  },
+  "core_asset_credit": "MakeHuman system collection. Core asset headers credit Data Collection AB, Joel Palmius and Jonas Hauquier.",
+  "resource_packs": {
+    "makehuman_system_assets": {
+      "archive": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+      "sha256": "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107",
+      "credits_and_license": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html"
+    },
+    "dress01": {
+      "archive": "https://files.makehumancommunity.org/asset_packs/dress01/dress01_cc0.zip",
+      "sha256": "f49ba54a3c93acd3c3307cc5a96cfc65daf8abfed9212a7e580791d821c9e93a",
+      "credits_and_license": "https://static.makehumancommunity.org/assets/assetpacks/dress01.html"
+    },
+    "suits01": {
+      "archive": "https://files.makehumancommunity.org/asset_packs/suits01/suits01_cc0.zip",
+      "sha256": "2b1d8676f3863b188e9eea98c1d8f234543d54c440e791d92b819f8ee1861f19",
+      "credits_and_license": "https://static.makehumancommunity.org/assets/assetpacks/suits01.html"
+    },
+    "shoes01": {
+      "archive": "https://files.makehumancommunity.org/asset_packs/shoes01/shoes01_cc0.zip",
+      "sha256": "ded3f70428505eabbf1f6d7b5f61196a7366ef20757103d276ad0ed336c35ada",
+      "credits_and_license": "https://static.makehumancommunity.org/assets/assetpacks/shoes01.html"
+    },
+    "glasses01": {
+      "archive": "https://files.makehumancommunity.org/asset_packs/glasses01/glasses01_cc0.zip",
+      "sha256": "f215c58e09e31b7ee568c814067cb47704cee6da1f6fc01cffb8e9fca37bafdd",
+      "credits_and_license": "https://static.makehumancommunity.org/assets/assetpacks/glasses01.html"
+    },
+    "gloves01": {
+      "archive": "https://files.makehumancommunity.org/asset_packs/gloves01/gloves01_cc0.zip",
+      "sha256": "ecdaee1d02749d17352791d415cb622a883350cc8a4b90eda3725aef35d9afb2",
+      "credits_and_license": "https://static.makehumancommunity.org/assets/assetpacks/gloves01.html"
+    },
+    "jewelry01": {
+      "archive": "https://files.makehumancommunity.org/asset_packs/jewelry01/jewelry01_cc0.zip",
+      "sha256": "46673f27a65f4b9756a823313d487a220a04dd366df704dc3bd4eeba3fc6cb40",
+      "credits_and_license": "https://static.makehumancommunity.org/assets/assetpacks/jewelry01.html"
+    }
+  },
+  "asset_records": {
+    "afro01": {
+      "category": "hair",
+      "pack": "makehuman_system_assets",
+      "author": "makehuman_system",
+      "source": "http://www.makehumancommunity.org",
+      "license": "CC0-1.0"
+    },
+    "braid01": {
+      "category": "hair",
+      "pack": "makehuman_system_assets",
+      "author": "makehuman_system",
+      "source": "http://www.makehumancommunity.org",
+      "license": "CC0-1.0"
+    },
+    "brown": {
+      "category": "eyes",
+      "pack": "makehuman_system_assets",
+      "author": "makehuman_system",
+      "source": "http://www.makehumancommunity.org",
+      "license": "CC0-1.0"
+    },
+    "eyebrow003": {
+      "category": "eyebrows",
+      "pack": "makehuman_system_assets",
+      "author": "makehuman_system",
+      "source": "http://www.makehumancommunity.org",
+      "license": "CC0-1.0"
+    },
+    "eyebrow004": {
+      "category": "eyebrows",
+      "pack": "makehuman_system_assets",
+      "author": "makehuman_system",
+      "source": "http://www.makehumancommunity.org",
+      "license": "CC0-1.0"
+    },
+    "eyebrow005": {
+      "category": "eyebrows",
+      "pack": "makehuman_system_assets",
+      "author": "makehuman_system",
+      "source": "http://www.makehumancommunity.org",
+      "license": "CC0-1.0"
+    },
+    "eyebrow006": {
+      "category": "eyebrows",
+      "pack": "makehuman_system_assets",
+      "author": "makehuman_system",
+      "source": "http://www.makehumancommunity.org",
+      "license": "CC0-1.0"
+    },
+    "eyebrow008": {
+      "category": "eyebrows",
+      "pack": "makehuman_system_assets",
+      "author": "makehuman_system",
+      "source": "http://www.makehumancommunity.org",
+      "license": "CC0-1.0"
+    },
+    "eyebrow009": {
+      "category": "eyebrows",
+      "pack": "makehuman_system_assets",
+      "author": "makehuman_system",
+      "source": "http://www.makehumancommunity.org",
+      "license": "CC0-1.0"
+    },
+    "eyelashes01": {
+      "category": "eyelashes",
+      "pack": "makehuman_system_assets",
+      "author": "makehuman_system",
+      "source": "http://www.makehumancommunity.org",
+      "license": "CC0-1.0"
+    },
+    "fedora_cocked": {
+      "category": "clothes",
+      "pack": "makehuman_system_assets",
+      "author": "makehuman_system",
+      "source": "http://www.makehumancommunity.org",
+      "license": "CC0-1.0"
+    },
+    "frankyaye_glasses_library_male": {
+      "category": "clothes",
+      "pack": "glasses01",
+      "author": "frankyaye",
+      "source": "http://www.makehumancommunity.org/node/153",
+      "license": "CC0-1.0"
+    },
+    "low-poly": {
+      "category": "eyes",
+      "pack": "makehuman_system_assets",
+      "author": "makehuman_system",
+      "source": "http://www.makehumancommunity.org",
+      "license": "CC0-1.0"
+    },
+    "middleage_african_male": {
+      "category": "skins",
+      "pack": "makehuman_system_assets",
+      "author": "makehuman_system",
+      "source": "http://www.makehumancommunity.org",
+      "license": "CC0-1.0"
+    },
+    "middleage_asian_male": {
+      "category": "skins",
+      "pack": "makehuman_system_assets",
+      "author": "makehuman_system",
+      "source": "http://www.makehumancommunity.org",
+      "license": "CC0-1.0"
+    },
+    "middleage_caucasian_female": {
+      "category": "skins",
+      "pack": "makehuman_system_assets",
+      "author": "makehuman_system",
+      "source": "http://www.makehumancommunity.org",
+      "license": "CC0-1.0"
+    },
+    "middleage_caucasian_male": {
+      "category": "skins",
+      "pack": "makehuman_system_assets",
+      "author": "makehuman_system",
+      "source": "http://www.makehumancommunity.org",
+      "license": "CC0-1.0"
+    },
+    "old_caucasian_male": {
+      "category": "skins",
+      "pack": "makehuman_system_assets",
+      "author": "makehuman_system",
+      "source": "http://www.makehumancommunity.org",
+      "license": "CC0-1.0"
+    },
+    "ponytail01": {
+      "category": "hair",
+      "pack": "makehuman_system_assets",
+      "author": "makehuman_system",
+      "source": "http://www.makehumancommunity.org",
+      "license": "CC0-1.0"
+    },
+    "shoes04": {
+      "category": "clothes",
+      "pack": "makehuman_system_assets",
+      "author": "makehuman_system",
+      "source": "http://www.makehumancommunity.org",
+      "license": "CC0-1.0"
+    },
+    "short01": {
+      "category": "hair",
+      "pack": "makehuman_system_assets",
+      "author": "makehuman_system",
+      "source": "http://www.makehumancommunity.org",
+      "license": "CC0-1.0"
+    },
+    "short03": {
+      "category": "hair",
+      "pack": "makehuman_system_assets",
+      "author": "makehuman_system",
+      "source": "http://www.makehumancommunity.org",
+      "license": "CC0-1.0"
+    },
+    "short04": {
+      "category": "hair",
+      "pack": "makehuman_system_assets",
+      "author": "makehuman_system",
+      "source": "http://www.makehumancommunity.org",
+      "license": "CC0-1.0"
+    },
+    "toigo_ballet_flats": {
+      "category": "clothes",
+      "pack": "shoes01",
+      "author": "MargaretToigo",
+      "source": "http://www.makehumancommunity.org/node/1734",
+      "license": "CC0-1.0"
+    },
+    "toigo_camisole_dress_with_full_skirt": {
+      "category": "clothes",
+      "pack": "dress01",
+      "author": "MargaretToigo",
+      "source": "http://www.makehumancommunity.org/node/1730",
+      "license": "CC0-1.0"
+    },
+    "toigo_flats": {
+      "category": "clothes",
+      "pack": "shoes01",
+      "author": "MargaretToigo",
+      "source": "http://www.makehumancommunity.org/node/1117",
+      "license": "CC0-1.0"
+    },
+    "toigo_gloves_short": {
+      "category": "clothes",
+      "pack": "gloves01",
+      "author": "MargaretToigo",
+      "source": "http://www.makehumancommunity.org/node/1852",
+      "license": "CC0-1.0"
+    },
+    "toigo_halter_dress_midi": {
+      "category": "clothes",
+      "pack": "dress01",
+      "author": "MargaretToigo",
+      "source": "http://www.makehumancommunity.org/node/1854",
+      "license": "CC0-1.0"
+    },
+    "toigo_male_double-breasted_suit": {
+      "category": "clothes",
+      "pack": "suits01",
+      "author": "MargaretToigo",
+      "source": "http://www.makehumancommunity.org/node/1740",
+      "license": "CC0-1.0"
+    },
+    "toigo_male_suit_3": {
+      "category": "clothes",
+      "pack": "suits01",
+      "author": "MargaretToigo",
+      "source": "http://www.makehumancommunity.org/node/1733",
+      "license": "CC0-1.0"
+    },
+    "toigo_male_suit_tie_and_jacket": {
+      "category": "clothes",
+      "pack": "suits01",
+      "author": "MargaretToigo",
+      "source": "http://www.makehumancommunity.org/node/1265",
+      "license": "CC0-1.0"
+    },
+    "toigo_pearl_earrings": {
+      "category": "clothes",
+      "pack": "jewelry01",
+      "author": "MargaretToigo",
+      "source": "http://www.makehumancommunity.org/node/1029",
+      "license": "CC0-1.0"
+    },
+    "toigo_pearl_necklace": {
+      "category": "clothes",
+      "pack": "jewelry01",
+      "author": "MargaretToigo",
+      "source": "http://www.makehumancommunity.org/node/1028",
+      "license": "CC0-1.0"
+    },
+    "toigo_suit_with_jacket_and_bowtie": {
+      "category": "clothes",
+      "pack": "suits01",
+      "author": "MargaretToigo",
+      "source": "http://www.makehumancommunity.org/node/1317",
+      "license": "CC0-1.0"
+    },
+    "young_african_female": {
+      "category": "skins",
+      "pack": "makehuman_system_assets",
+      "author": "makehuman_system",
+      "source": "http://www.makehumancommunity.org",
+      "license": "CC0-1.0"
+    }
+  },
+  "character_inputs": {
+    "detective": [
+      "low-poly",
+      "brown",
+      "eyelashes01",
+      "middleage_caucasian_male",
+      "short04",
+      "eyebrow008",
+      "toigo_male_double-breasted_suit",
+      "shoes04",
+      "fedora_cocked"
+    ],
+    "aristocrat": [
+      "low-poly",
+      "brown",
+      "eyelashes01",
+      "middleage_caucasian_female",
+      "braid01",
+      "eyebrow003",
+      "toigo_halter_dress_midi",
+      "toigo_ballet_flats",
+      "toigo_pearl_earrings",
+      "toigo_pearl_necklace"
+    ],
+    "businessman": [
+      "low-poly",
+      "brown",
+      "eyelashes01",
+      "middleage_african_male",
+      "afro01",
+      "eyebrow004",
+      "toigo_male_suit_3",
+      "shoes04"
+    ],
+    "professor": [
+      "low-poly",
+      "brown",
+      "eyelashes01",
+      "old_caucasian_male",
+      "short03",
+      "eyebrow009",
+      "toigo_male_suit_tie_and_jacket",
+      "shoes04",
+      "frankyaye_glasses_library_male"
+    ],
+    "heiress": [
+      "low-poly",
+      "brown",
+      "eyelashes01",
+      "young_african_female",
+      "ponytail01",
+      "eyebrow005",
+      "toigo_camisole_dress_with_full_skirt",
+      "toigo_flats",
+      "toigo_pearl_earrings"
+    ],
+    "butler": [
+      "low-poly",
+      "brown",
+      "eyelashes01",
+      "middleage_asian_male",
+      "short01",
+      "eyebrow006",
+      "toigo_suit_with_jacket_and_bowtie",
+      "shoes04",
+      "toigo_gloves_short"
+    ]
+  },
+  "animation": {
+    "author": "Deusto Murder lobby implementation",
+    "source": "tools/lobby-assets/motion.py",
+    "origin": "Original procedural FK/IK motion authored for this project. No external motion clips.",
+    "license": "Project license (repository LICENSE)"
+  },
+  "background": {
+    "source": "Existing innerProy/ressources/LobbyClaustro.png",
+    "rights": "User-supplied project resource. Separate from the CC0 character collections."
+  }
+}
