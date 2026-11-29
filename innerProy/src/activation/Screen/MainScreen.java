@@ -37,6 +37,7 @@ import javax.swing.SwingWorker;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 import Networking.Client;
+import Networking.packets.LobbyStatePacket;
 import Networking.packets.GameOverPacket;
 import activation.Screen.AnimatedBackGround.AnimatedBackGround;
 import activation.Screen.Lobby.LobbyControl;
@@ -61,6 +62,7 @@ public class MainScreen extends JFrame {
     private boolean hostingServer;
     private Client joinedClient;
     private boolean joiningServer = false;
+    private LobbyScreen visibleLobby;
     private LobbyRoster hostRoster;
     private LobbyRoster joinedRoster;
     private String HostUserName;
@@ -256,35 +258,13 @@ public class MainScreen extends JFrame {
 
                 CompletableFuture<Integer> accepted = new CompletableFuture<>();
 
-                Client client = new Client("127.0.0.1", port, new Client.Listener() {
-                    @Override
-                    public void onConnected(int playerID) {
-                        roster.upsert(
-                                playerID,
-                                HostUserName,
-                                System.getenv().getOrDefault("COMPUTERNAME", "Host-PC")
-                        );
-                        accepted.complete(playerID);
-                    }
-                    @Override
-                    public void onPlayerJoined(int playerID, String name, String computerName) {
-                        roster.upsert(playerID, name, computerName);
-                    }
-
-                    @Override
-                    public void onDisconnected() {
-                        accepted.completeExceptionally(new IOException("Disconnected before joining."));
-                    }
-
-                    @Override
-                    public void onError(Exception e) {
-                        accepted.completeExceptionally(e);
-                    }
-                });
-
+                String computerName = System.getenv().getOrDefault("COMPUTERNAME", "Host-PC");
+                Client client = new Client("127.0.0.1", port,
+                        lobbyListener(roster, accepted, HostUserName, computerName, hostMatchTracker));
                 try {
-                    String computerName = System.getenv().getOrDefault("COMPUTERNAME", "Host-PC");
-                    client.connect(HostUserName, computerName);
+                    client.connectWithPortrait(HostUserName, computerName,
+                            LobbyRoster.portraitPixels(readImage(PROFILE_PATH)));
+                    roster.setPortraitSender(client::updateLobbyPortrait);
 
                     int playerID = accepted.get(5, TimeUnit.SECONDS);
 
@@ -332,25 +312,7 @@ public class MainScreen extends JFrame {
                             hostingServer = false;
 
                         } catch (Exception ex) {
-                            hostingServer = false;
-
-                            if (hostClient != null) {
-                                hostClient.disconnect();
-                                hostClient = null;
-                            }
-
-                            if (hostedLobby != null) {
-                                hostedLobby.close();
-                                hostedLobby = null;
-                            }
-
-                            resetTransition();
-
-                            CustomOptionPane.showMessageDialog(
-                                    MainScreen.this, null,
-                                    ex.getMessage(),
-                                    CustomOptionPane.ERROR
-                            );
+                            transitionFailed(ex.getMessage());
                         }
                     });
 
@@ -433,65 +395,13 @@ public class MainScreen extends JFrame {
                 CompletableFuture<Integer> accepted =
                         new CompletableFuture<>();
 
-                Client client = new Client(
-                        ipAddress,
-                        port,
-                        new Client.Listener() {
-
-                            @Override
-                            public void onConnected(int playerID) {
-                                hostMatchTracker.onConnected(playerID, HostUserName);
-                                roster.upsert(
-                                        playerID,
-                                        ClientUserName,
-                                        System.getenv().getOrDefault("COMPUTERNAME", "Unknown-PC")
-                                );
-                                accepted.complete(playerID);
-                            }
-                            @Override
-                            public void onPlayerJoined(
-                                    int playerID,
-                                    String playerName,
-                                    String computerName
-                            ) {
-                                roster.upsert(
-                                        playerID,
-                                        playerName,
-                                        computerName
-                                );
-                            }
-
-                            @Override
-                            public void onDisconnected() {
-                                accepted.completeExceptionally(
-                                        new IOException("Disconnected before joining.")
-                                );
-                            }
-
-                            @Override
-                            public void onError(Exception e) {
-                                accepted.completeExceptionally(e);
-                            }
-
-                            @Override
-                            public void onGameStarted() {
-                                hostMatchTracker.onGameStarted();
-                            }
-
-                            @Override
-                            public void onGameOverPacket(GameOverPacket result) {
-                                hostMatchTracker.onGameOver(result);
-                            }
-
-                        }
-                );
-
+                String computerName = System.getenv().getOrDefault("COMPUTERNAME", "Unknown-PC");
+                Client client = new Client(ipAddress, port,
+                        lobbyListener(roster, accepted, ClientUserName, computerName, joinedMatchTracker));
                 try {
-
-                    String computerName = System.getenv().getOrDefault("COMPUTERNAME", "Unknown-PC");
-
-
-                    client.connect(ClientUserName, computerName);
+                    client.connectWithPortrait(ClientUserName, computerName,
+                            LobbyRoster.portraitPixels(readImage(PROFILE_PATH)));
+                    roster.setPortraitSender(client::updateLobbyPortrait);
 
                     // Wait for the server to assign our player ID
                     int playerID = accepted.get(5, TimeUnit.SECONDS);
@@ -997,62 +907,106 @@ public class MainScreen extends JFrame {
         g2.dispose();
         return result;
     }
-    /**
-     * Opens the host lobby screen, allowing the host to manage the game and start it.
-     * This method creates a new LobbyScreen instance and sets up a window listener to handle cleanup when the lobby is closed.
-     *
-     * @throws Exception If an error occurs while opening the lobby.
-     */
-    private void openHostLobby() throws Exception {
-        LobbyScreen lobbyScreen = new LobbyScreen(hostRoster,true,() -> {
-            if (hostClient == null || !hostClient.isConnected()) {
-                throw new IllegalStateException("Host is Disconected");
-            }
-            hostClient.startGame();
-        });
-        lobbyScreen.addWindowListener(new WindowAdapter() {
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if (hostClient != null) {
-                    hostClient.disconnect();
-                    hostClient = null;
+    private Client.Listener lobbyListener(LobbyRoster roster, CompletableFuture<Integer> accepted,
+                                          String name, String computerName, ProfileMatchTracker tracker) {
+        return new Client.Listener() {
+            private int localID;
+            private boolean authoritative;
+
+            @Override public void onConnected(int id, boolean supportsLobbyState) {
+                localID = id;
+                authoritative = supportsLobbyState;
+                tracker.onConnected(id, name);
+                if (!authoritative) {
+                    roster.upsert(id, name, computerName);
+                    accepted.complete(id);
                 }
-                if (hostedLobby != null) {
-                    hostedLobby.close();
-                    hostedLobby = null;
-                }
-                resetTransition();
-                MainScreen.this.setVisible(true);
             }
-        });
-        MainScreen.this.setVisible(false);
+
+            @Override public void onPlayerJoined(int id, String username, String computer) {
+                if (!authoritative) roster.upsert(id, username, computer);
+            }
+
+            @Override public void onLobbyState(LobbyStatePacket packet) {
+                roster.apply(packet, localID);
+                accepted.complete(localID);
+            }
+
+            @Override public void onDisconnected() {
+                roster.disconnect();
+                accepted.completeExceptionally(new IOException("The server closed the connection."));
+                SwingUtilities.invokeLater(() -> {
+                    if (visibleLobby != null && (hostRoster == roster || joinedRoster == roster)) {
+                        visibleLobby.dispose();
+                    }
+                });
+            }
+
+            @Override public void onError(Exception error) {
+                accepted.completeExceptionally(error);
+            }
+
+            @Override public void onGameStarted() {
+                tracker.onGameStarted();
+                roster.markMatchStarted();
+            }
+
+            @Override public void onGameOverPacket(GameOverPacket result) {
+                tracker.onGameOver(result);
+            }
+        };
     }
-    /**
-     * Opens the joined lobby screen, allowing the client to view the game lobby and wait for the host to start the game.
-     * This method creates a new LobbyScreen instance and sets up a window listener to handle cleanup when the lobby is closed.
-     *
-     * @throws Exception If an error occurs while opening the lobby.
-     */
+
+    private void openHostLobby() throws Exception {
+        Client client = hostClient;
+        showLobby(new LobbyScreen(hostRoster, true, () -> CompletableFuture.runAsync(() -> {
+            try {
+                client.startGame();
+            } catch (IllegalStateException lostConnection) {
+                // The disconnect callback restores the menu.
+            }
+        })));
+    }
+
     private void openJoinedLobby() throws Exception {
+        showLobby(new LobbyScreen(joinedRoster));
+    }
 
-        LobbyScreen lobbyScreen = new LobbyScreen(joinedRoster);
-
-        lobbyScreen.addWindowListener(new WindowAdapter() {
-
-            @Override
-            public void windowClosed(WindowEvent e) {
-
-                if (joinedClient != null) {
-                    joinedClient.disconnect();
-                    joinedClient = null;
-                }
-
-                resetTransition();
-                MainScreen.this.setVisible(true);
+    private void showLobby(LobbyScreen screen) {
+        visibleLobby = screen;
+        screen.addWindowListener(new WindowAdapter() {
+            @Override public void windowClosed(WindowEvent e) {
+                if (visibleLobby != screen) return;
+                visibleLobby = null;
+                releaseSession(() -> {
+                    resetTransition();
+                    MainScreen.this.setVisible(true);
+                });
             }
         });
+        setVisible(false);
+    }
 
-        MainScreen.this.setVisible(false);
+    /** Socket shutdown may wait for a writer. Keep it off the Swing event thread. */
+    private void releaseSession(Runnable whenClosed) {
+        Client host = hostClient;
+        Client guest = joinedClient;
+        LobbyControl server = hostedLobby;
+        hostClient = null;
+        joinedClient = null;
+        hostedLobby = null;
+        hostRoster = null;
+        joinedRoster = null;
+        hostingServer = true;
+        CompletableFuture.runAsync(() -> {
+            if (guest != null) guest.disconnect();
+            if (host != null) host.disconnect();
+            if (server != null) server.close();
+        }).whenComplete((ignored, failure) -> SwingUtilities.invokeLater(() -> {
+            hostingServer = false;
+            joiningServer = false;
+            whenClosed.run();
+        }));
     }
 
     private void startTransition() {
@@ -1105,32 +1059,11 @@ public class MainScreen extends JFrame {
 
     private void transitionFailed(String message) {
 
-        joiningServer = false;
-        hostingServer = false;
-
-        if (joinedClient != null) {
-            joinedClient.disconnect();
-            joinedClient = null;
-        }
-
-        if (hostClient != null) {
-            hostClient.disconnect();
-            hostClient = null;
-        }
-
-        if (hostedLobby != null) {
-            hostedLobby.close();
-            hostedLobby = null;
-        }
-
-        setCursor(Cursor.getDefaultCursor());
-        resetTransition();
-
-        CustomOptionPane.showMessageDialog(
-                this, null,
-                message,
-                CustomOptionPane.ERROR
-        );
+        releaseSession(() -> {
+            setCursor(Cursor.getDefaultCursor());
+            resetTransition();
+            CustomOptionPane.showMessageDialog(this, null, message, CustomOptionPane.ERROR);
+        });
     }
 
     private boolean isConnectionBusy() {

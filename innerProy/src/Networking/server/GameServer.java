@@ -10,6 +10,8 @@ import Networking.packets.CardShowPacket;
 import Networking.packets.ChatMessagePacket;
 import Networking.packets.JoinAcceptedPacket;
 import Networking.packets.JoinPacket;
+import Networking.packets.LobbyStatePacket;
+import Networking.packets.LobbyPortraitPacket;
 import Networking.packets.PlayerJoinedPacket;
 import Networking.packets.PlayerMovePacket;
 
@@ -29,6 +31,7 @@ import java.util.UUID;
 
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
+import java.util.random.RandomGenerator;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -48,6 +51,8 @@ public final class GameServer {
     private final NetworkMatchManager matchManager = new NetworkMatchManager();
 
     private volatile UUID hostProfileId;
+    private long lobbyRevision;
+    private final RandomGenerator castingRandom;
 
     private final int port;
 
@@ -84,7 +89,11 @@ public final class GameServer {
             int port,
             UUID hostProfileId
     ) {
+        this(port, hostProfileId, RandomGenerator.getDefault());
+    }
 
+    public GameServer(int port, UUID hostProfileId, RandomGenerator castingRandom) {
+        this.castingRandom = java.util.Objects.requireNonNull(castingRandom);
         if (port < 1 || port > 65535) {
 
             throw new IllegalArgumentException(
@@ -268,7 +277,9 @@ public final class GameServer {
             case CHAT_MESSAGE ->
                     handleChatMessage(packet, handler);
 
-            case JOIN_ACCEPTED, PLAYER_JOINED ->
+            case LOBBY_PORTRAIT -> updatePortrait(packet, handler);
+
+            case JOIN_ACCEPTED, PLAYER_JOINED, LOBBY_STATE ->
 
                     System.err.println(
                             "Ignoring server-only packet "
@@ -387,6 +398,13 @@ public final class GameServer {
 
         // REGISTER PROFILE IN HOST DATABASE
 
+        int slot = availableSlot();
+        if (slot < 0) {
+            sendSystemMessage(handler, "The courtyard is full.");
+            handler.disconnect();
+            return;
+        }
+
         ApplicationContext context =
                 ApplicationContext.getInstance();
 
@@ -435,6 +453,7 @@ public final class GameServer {
 
         // STORE PLAYER INFORMATION
 
+        handler.assignLobbySlot(slot, drawCharacter(), joinPacket.supportsLobbyState(), joinPacket.portrait());
         handler.setProfileId(profileId);
 
         handler.setComputerName(computerName);
@@ -445,7 +464,7 @@ public final class GameServer {
 
         handler.sendPacket(
                 new JoinAcceptedPacket(
-                        handler.getPlayerID()
+                        handler.getPlayerID(), handler.receivesLobbyState()
                 )
         );
 
@@ -497,6 +516,7 @@ public final class GameServer {
                 userName
                         + " has joined the investigation."
         );
+        broadcastLobbyState();
 
         System.out.println(
 
@@ -864,7 +884,7 @@ public final class GameServer {
 
     // REMOVE DISCONNECTED CLIENT
 
-    void removeClient(
+    synchronized void removeClient(
             ServersClientHandler handler
     ) {
 
@@ -880,12 +900,62 @@ public final class GameServer {
                 && running
                 && handler.hasJoined()) {
 
+            if (isHost(handler)) {
+                stop();
+                return;
+            }
+            broadcastLobbyState();
             broadcastSystemMessage(
 
                     handler.getUserName()
 
                             + " has left the investigation."
             );
+        }
+    }
+
+    // Called under the same monitor as admission, removal and portrait updates.
+    private int availableSlot() {
+        boolean[] occupied = new boolean[LobbyStatePacket.CAPACITY];
+        for (ServersClientHandler client : clients.values()) {
+            if (client.hasJoined()) {
+                occupied[client.lobbySlot()] = true;
+            }
+        }
+        for (int i = 0; i < occupied.length; i++) {
+            if (!occupied[i]) return i;
+        }
+        return -1;
+    }
+
+    private int drawCharacter() {
+        List<Integer> available = new ArrayList<>(LobbyStatePacket.CHARACTER_COUNT);
+        for (int role = 0; role < LobbyStatePacket.CHARACTER_COUNT; role++) available.add(role);
+        for (ServersClientHandler client : clients.values()) {
+            if (client.hasJoined()) available.remove(Integer.valueOf(client.lobbyCharacter()));
+        }
+        return available.get(castingRandom.nextInt(available.size()));
+    }
+
+    private synchronized void updatePortrait(Packet packet, ServersClientHandler handler) {
+        if (packet instanceof LobbyPortraitPacket picture && handler.receivesLobbyState()
+                && clients.get(handler.getPlayerID()) == handler) {
+            handler.setPortrait(picture.pixels());
+            broadcastLobbyState();
+        }
+    }
+
+    private void broadcastLobbyState() {
+        List<LobbyStatePacket.Member> members = clients.values().stream()
+                .filter(ServersClientHandler::hasJoined)
+                .sorted(java.util.Comparator.comparingInt(ServersClientHandler::lobbySlot))
+                .map(client -> client.lobbyMember(isHost(client)))
+                .toList();
+        LobbyStatePacket snapshot = new LobbyStatePacket(++lobbyRevision, members);
+        for (ServersClientHandler client : clients.values()) {
+            if (client.hasJoined() && client.receivesLobbyState()) {
+                client.sendPacket(snapshot);
+            }
         }
     }
 

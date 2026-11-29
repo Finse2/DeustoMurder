@@ -1,83 +1,162 @@
 package activation.Screen.Lobby;
 
+import Networking.packets.LobbyPortraitPacket;
+import Networking.packets.LobbyStatePacket;
 import javax.swing.SwingUtilities;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-/**
- * The LobbyRoster class manages the roster of players in a game lobby.
- * It provides methods to add or update player entries, retrieve a snapshot of the current roster,
- * and set a callback to be notified when the roster changes.
- * The class uses a thread-safe ConcurrentHashMap to store player entries and ensures that callbacks are executed on the Swing event dispatch thread.
- */
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
+
+/** The connection listener writes snapshots. Swing observes a stable, immutable list. */
 public final class LobbyRoster {
-/**
-     * The Entry record represents a single player entry in the lobby roster.
-     * It contains the player's ID, name, and computer name.
-     */
-    public record Entry(
-            int playerID,
-            String name,
-            String computerName
-    ) {}
+    public record Entry(int playerID, String name, String computerName, UUID profileId,
+                        int slot, int character, boolean host, boolean initiallyPresent, BufferedImage picture) {}
 
-    private final Map<Integer, Entry> players = new ConcurrentHashMap<>();
+    private final Map<Integer, Entry> players = new HashMap<>();
+    private final Map<Integer, int[]> portraits = new HashMap<>();
+    private List<Entry> snapshot = List.of();
+    private long revision = -1;
+    private boolean disconnected;
+    private boolean matchStarted;
+    private Runnable onChanged;
+    private boolean notificationPending;
+    private Consumer<int[]> portraitSender;
+    private CompletableFuture<Void> lastUpload = CompletableFuture.completedFuture(null);
 
-    private volatile Runnable onChanged;
+    public synchronized void apply(LobbyStatePacket state, int localID) {
+        if (disconnected || state.revision() <= revision) return;
+        boolean first = revision < 0;
+        Map<Integer, Entry> updated = new HashMap<>();
+        for (LobbyStatePacket.Member member : state.members()) {
+            // A pre-casting server can still report its fifth and sixth physical slots.
+            if (member.slot() >= LobbyStatePacket.CAPACITY) continue;
+            int id = member.playerID();
+            Entry previous = players.get(id);
+            int[] pixels = member.portrait();
+            BufferedImage picture;
+            if (previous != null && Arrays.equals(portraits.get(id), pixels)) {
+                picture = previous.picture();
+            } else {
+                picture = decodePortrait(pixels);
+            }
+            boolean present = previous != null ? previous.initiallyPresent() : first && id != localID;
+            updated.put(id, new Entry(id, member.name(), member.computerName(), member.profileId(),
+                    member.slot(), member.character(), member.host(), present, picture));
+            if (pixels != null) portraits.put(id, pixels);
+            else portraits.remove(id);
+        }
+        portraits.keySet().retainAll(updated.keySet());
+        players.clear();
+        players.putAll(updated);
+        revision = state.revision();
+        publish();
+    }
 
-/**
-     * Adds or updates a player entry in the lobby roster.
-     * If an entry with the same player ID already exists, it will be updated with the new name and computer name.
-     * After adding or updating the entry, the onChanged callback is notified if it is set.
-     *
-     * @param playerID The ID of the player to add or update.
-     * @param name The name of the player.
-     * @param computerName The name of the computer from which the player joined.
-     */
-    public void upsert(int playerID, String name, String computerName) {
-        players.put(
-                playerID,
-                new Entry(playerID, name, computerName)
-        );
+    /** Compatibility for local mocks and servers predating authoritative lobby snapshots. */
+    public synchronized void upsert(int playerID, String name, String computerName) {
+        if (disconnected || revision >= 0) return;
+        Entry previous = players.get(playerID);
+        boolean[] occupied = new boolean[LobbyStatePacket.CAPACITY];
+        for (Entry entry : players.values()) occupied[entry.slot()] = true;
+        int slot = previous == null ? 0 : previous.slot();
+        if (previous == null) {
+            while (slot < occupied.length && occupied[slot]) slot++;
+            if (slot == occupied.length) return;
+        }
+        players.put(playerID, new Entry(playerID, name, computerName, null, slot, slot,
+                false, false, null));
+        publish();
+    }
 
+    public synchronized void disconnect() {
+        disconnected = true;
+        portraitSender = null;
+        players.clear();
+        portraits.clear();
+        publish();
+    }
+
+    public synchronized void markMatchStarted() {
+        if (disconnected || matchStarted) return;
+        matchStarted = true;
         notifyChanged();
     }
-/**
-     * Returns a snapshot of the current roster of players in the lobby.
-     * The snapshot is a list of player entries sorted by player ID.
-     *
-     * @return A list of Entry objects representing the current roster of players.
-     */
-    public List<Entry> snapshot() {
-        return players.values().stream()
-                .sorted(Comparator.comparingInt(Entry::playerID))
-                .toList();
+
+    public synchronized boolean isMatchStarted() { return matchStarted; }
+    public synchronized boolean isDisconnected() { return disconnected; }
+    public synchronized List<Entry> snapshot() { return snapshot; }
+
+    public synchronized void setOnChanged(Runnable callback) {
+        onChanged = callback;
+        notifyChanged();
     }
 
-    /*
-     * Sets a callback to be notified when the roster changes.
-     * The callback will be executed n the Swing event dispatch thread.
-     * If the callback is set to null, no notifications will be sent.
-     *
-     * @param callback A Runnable to be executed when the roster changes, or null to disable notifications.
-     */
-    public void setOnChanged(Runnable callback) {
-        this.onChanged = callback;
-
-        if (callback != null) {
-            SwingUtilities.invokeLater(callback);
-        }
+    private void publish() {
+        snapshot = players.values().stream().sorted(Comparator.comparingInt(Entry::playerID)).toList();
+        notifyChanged();
     }
-/**
-     * Notifies the onChanged callback, if it is set, that the roster has changed.
-     * The callback will be executed on the Swing event dispatch thread.
-     */
+
     private void notifyChanged() {
-        Runnable callback = onChanged;
+        if (onChanged == null || notificationPending) return;
+        notificationPending = true;
+        SwingUtilities.invokeLater(() -> {
+            Runnable callback;
+            synchronized (this) {
+                notificationPending = false;
+                callback = onChanged;
+            }
+            if (callback != null) callback.run();
+        });
+    }
 
-        if (callback != null) {
-            SwingUtilities.invokeLater(callback);
-        }
+    public synchronized void setPortraitSender(Consumer<int[]> sender) {
+        if (!disconnected) portraitSender = sender;
+    }
+
+    /** Preserve the order of saves even when a previous socket write is still pending. */
+    public synchronized void updateLocalPicture(BufferedImage image) {
+        Consumer<int[]> sender = portraitSender;
+        if (sender == null) return;
+        lastUpload = lastUpload.handleAsync((ignored, failure) -> {
+            synchronized (this) {
+                if (portraitSender != sender) return null;
+            }
+            try {
+                sender.accept(portraitPixels(image));
+            } catch (IllegalStateException disconnectedWhileSaving) {
+                // The saved local profile remains available on the next join.
+            }
+            return null;
+        });
+    }
+
+    public static int[] portraitPixels(BufferedImage source) {
+        if (source == null) return null;
+        int side = LobbyPortraitPacket.SIDE;
+        int crop = Math.min(source.getWidth(), source.getHeight());
+        int x = (source.getWidth() - crop) / 2;
+        int y = (source.getHeight() - crop) / 2;
+        BufferedImage thumb = new BufferedImage(side, side, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = thumb.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g.drawImage(source, 0, 0, side, side, x, y, x + crop, y + crop, null);
+        g.dispose();
+        return thumb.getRGB(0, 0, side, side, null, 0, side);
+    }
+
+    private static BufferedImage decodePortrait(int[] pixels) {
+        if (pixels == null) return null;
+        int side = LobbyPortraitPacket.SIDE;
+        BufferedImage result = new BufferedImage(side, side, BufferedImage.TYPE_INT_RGB);
+        result.setRGB(0, 0, side, side, pixels, 0, side);
+        return result;
     }
 }

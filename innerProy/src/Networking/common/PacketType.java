@@ -11,5 +11,7 @@ public enum PacketType {
     PLAYER_MOVE,
     CARD_SHOW,
     GAME_OVER,
-    CHAT_MESSAGE
+    CHAT_MESSAGE,
+    LOBBY_STATE,
+    LOBBY_PORTRAIT
 }
