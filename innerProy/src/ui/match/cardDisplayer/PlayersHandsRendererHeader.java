@@ -1,34 +1,109 @@
+
 package ui.match.cardDisplayer;
 
+import model.Actor;
 import model.Card;
+import model.Room;
+import model.Weapon;
+import ui.noir.NoirTheme;
 
-/**
- Short explanation: it specifies what type of card is part of a certain group and its max rotation <br>
- <br>
-Record containing two primary parameters, a child Class reference that must extend Card. <br>
-An Integer that specifies weather the system should:<br>
- <br>
-    -> null    = automatically find the best rotation<br>
-    -> int val = should instead use a degree of rotation provided by the user<br>
- */
-public record PlayersHandsRendererHeader(Class<? extends Card> header, Integer maxRotationDegrees) {
+import java.awt.Color;
+import java.util.Objects;
 
-    // Manual rotation  - by manually passing a concrete number
-    public PlayersHandsRendererHeader(Class<? extends Card> header, int maxRotationDegrees) {
+public record PlayersHandsRendererHeader(
+        Class<? extends Card> header,
+        Integer maxRotationDegrees
+) {
+
+    public PlayersHandsRendererHeader {
+
+        Objects.requireNonNull(header);
+
+        if (maxRotationDegrees != null) {
+
+            maxRotationDegrees = Math.max(
+                    0, Math.min(20, maxRotationDegrees)
+            );
+        }
+    }
+
+    // MANUAL ROTATION
+
+    public PlayersHandsRendererHeader(
+            Class<? extends Card> header,
+            int maxRotationDegrees
+    ) {
+
         this(header, Integer.valueOf(maxRotationDegrees));
     }
 
-    // Automatic rotation
-    public PlayersHandsRendererHeader(Class<? extends Card> header) {
+    // STRAIGHT DISTRIBUTION
+
+    public PlayersHandsRendererHeader(
+            Class<? extends Card> header
+    ) {
+
         this(header, 0);
     }
 
-    // Default
     public PlayersHandsRendererHeader() {
         this(Card.class);
     }
 
+    // AUTOMATIC ROTATION
+
     public boolean autoRotate() {
         return maxRotationDegrees == null;
+    }
+
+    public String getDisplayName() {
+
+        if (Actor.class.isAssignableFrom(header)) {
+            return "SUSPECTS";
+        }
+
+        if (Weapon.class.isAssignableFrom(header)) {
+            return "WEAPONS";
+        }
+
+        if (Room.class.isAssignableFrom(header)) {
+            return "LOCATIONS";
+        }
+
+        return "EVIDENCE";
+    }
+
+    public Color getAccentColor() {
+
+        if (Actor.class.isAssignableFrom(header)) {
+            return NoirTheme.SUSPECT_ACCENT;
+        }
+
+        if (Weapon.class.isAssignableFrom(header)) {
+            return NoirTheme.WEAPON_ACCENT;
+        }
+
+        if (Room.class.isAssignableFrom(header)) {
+            return NoirTheme.LOCATION_ACCENT;
+        }
+
+        return NoirTheme.GOLD;
+    }
+
+    public Color getBackgroundColor() {
+
+        if (Actor.class.isAssignableFrom(header)) {
+            return NoirTheme.SUSPECT_CARD;
+        }
+
+        if (Weapon.class.isAssignableFrom(header)) {
+            return NoirTheme.WEAPON_CARD;
+        }
+
+        if (Room.class.isAssignableFrom(header)) {
+            return NoirTheme.LOCATION_CARD;
+        }
+
+        return NoirTheme.SURFACE;
     }
 }

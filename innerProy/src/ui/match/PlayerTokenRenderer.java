@@ -1,6 +1,6 @@
 package ui.match;
 
-import ui.NoirTheme;
+import ui.noir.NoirTheme;
 
 import java.awt.*;
 import java.awt.geom.Ellipse2D;

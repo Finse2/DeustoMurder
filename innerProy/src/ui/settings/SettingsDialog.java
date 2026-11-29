@@ -1,0 +1,918 @@
+
+package ui.settings;
+
+import ui.noir.NoirDialog;
+import ui.noir.NoirTheme;
+import ui.noir.NoirSlider;
+import ui.noir.NoirToggleSwitch;
+import ui.noir.NoirTextField;
+
+import javax.swing.*;
+import java.awt.*;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+public final class SettingsDialog extends NoirDialog {
+
+    private static final Font LABEL_FONT =
+            new Font("Georgia", Font.BOLD, 14);
+
+    private static final Font DESCRIPTION_FONT =
+            new Font("Georgia", Font.PLAIN, 12);
+
+    private final GameSettings settings;
+
+    private final CardLayout cardLayout =
+            new CardLayout();
+
+    private final JPanel contentPanel =
+            new JPanel(cardLayout);
+
+    private final Map<String, JButton> navigationButtons =
+            new LinkedHashMap<>();
+
+    private final NoirSlider musicSlider;
+    private final NoirSlider soundSlider;
+    private final NoirSlider brightnessSlider;
+
+    private final NoirToggleSwitch muteSwitch;
+    private final NoirToggleSwitch fullscreenSwitch;
+    private final NoirToggleSwitch highlightSwitch;
+    private final NoirToggleSwitch animationsSwitch;
+
+    private final NoirTextField playerNameField;
+    private final NoirTextField serverAddressField;
+    private final NoirTextField serverPortField;
+
+    private final JLabel statusLabel = new JLabel(" ");
+
+    private final Runnable onApplied;
+
+    public SettingsDialog(
+            Window owner,
+            GameSettings settings,
+            Runnable onApplied
+    ) {
+
+        super(
+                owner,
+                "INVESTIGATION SETTINGS",
+                "Customize your investigation experience",
+                Dialog.ModalityType.APPLICATION_MODAL
+        );
+
+        this.settings = settings;
+        this.onApplied = onApplied;
+
+        // AUDIO
+
+        musicSlider = new NoirSlider(
+                0, 100, settings.getMusicVolume()
+        );
+
+        soundSlider = new NoirSlider(
+                0, 100, settings.getSoundVolume()
+        );
+
+        muteSwitch = new NoirToggleSwitch(
+                settings.isMuted()
+        );
+
+        // DISPLAY
+
+        brightnessSlider = new NoirSlider(
+                0, 100, settings.getBrightness()
+        );
+
+        fullscreenSwitch = new NoirToggleSwitch(
+                settings.isFullscreen()
+        );
+
+        // GAMEPLAY
+
+        highlightSwitch = new NoirToggleSwitch(
+                settings.isHighlightMoves()
+        );
+
+        animationsSwitch = new NoirToggleSwitch(
+                settings.isMovementAnimations()
+        );
+
+        // NETWORK
+
+        playerNameField = new NoirTextField(
+                settings.getPlayerName()
+        );
+
+        serverAddressField = new NoirTextField(
+                settings.getServerAddress()
+        );
+
+        serverPortField = new NoirTextField(
+                String.valueOf(settings.getServerPort())
+        );
+
+        setBody(createBody());
+
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+
+        setSize(740, 540);
+
+        setMinimumSize(new Dimension(620, 480));
+
+        setLocationRelativeTo(owner);
+
+        selectCategory("Audio");
+    }
+
+    // MAIN LAYOUT
+
+    private JPanel createBody() {
+
+        JPanel body = new JPanel(
+                new BorderLayout(18, 18)
+        );
+
+        body.setBackground(NoirTheme.PANEL);
+
+        body.setBorder(
+                BorderFactory.createEmptyBorder(
+                        16, 16, 16, 16
+                )
+        );
+
+        contentPanel.setOpaque(false);
+
+        contentPanel.add(createAudioPanel(), "Audio");
+        contentPanel.add(createDisplayPanel(), "Display");
+        contentPanel.add(createGameplayPanel(), "Gameplay");
+        contentPanel.add(createNetworkPanel(), "Network");
+
+        body.add(createNavigation(), BorderLayout.WEST);
+
+        body.add(contentPanel, BorderLayout.CENTER);
+
+        body.add(createFooter(), BorderLayout.SOUTH);
+
+        return body;
+    }
+
+    // NAVIGATION
+
+    private JPanel createNavigation() {
+
+        JPanel navigation = new JPanel();
+
+        navigation.setLayout(
+                new BoxLayout(navigation, BoxLayout.Y_AXIS)
+        );
+
+        navigation.setOpaque(false);
+
+        navigation.setPreferredSize(
+                new Dimension(155, 0)
+        );
+
+        navigation.setBorder(
+                BorderFactory.createMatteBorder(
+                        0, 0, 0, 1,
+                        NoirTheme.INNER_BORDER
+                )
+        );
+
+        navigation.add(createNavigationButton("Audio"));
+        navigation.add(Box.createVerticalStrut(8));
+
+        navigation.add(createNavigationButton("Display"));
+        navigation.add(Box.createVerticalStrut(8));
+
+        navigation.add(createNavigationButton("Gameplay"));
+        navigation.add(Box.createVerticalStrut(8));
+
+        navigation.add(createNavigationButton("Network"));
+
+        navigation.add(Box.createVerticalGlue());
+
+        return navigation;
+    }
+
+    private JButton createNavigationButton(String name) {
+
+        JButton button = createButton(name, false);
+
+        button.setHorizontalAlignment(
+                SwingConstants.LEFT
+        );
+
+        button.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 42)
+        );
+
+        button.setAlignmentX(
+                Component.LEFT_ALIGNMENT
+        );
+
+        button.addActionListener(
+                event -> selectCategory(name)
+        );
+
+        navigationButtons.put(name, button);
+
+        return button;
+    }
+
+    private void selectCategory(String category) {
+
+        cardLayout.show(contentPanel, category);
+
+        for (Map.Entry<String, JButton> entry
+                : navigationButtons.entrySet()) {
+
+            boolean selected =
+                    entry.getKey().equals(category);
+
+            entry.getValue().putClientProperty(
+                    "selectedCategory",
+                    selected
+            );
+
+            entry.getValue().repaint();
+        }
+    }
+
+    // AUDIO SETTINGS
+
+    private JPanel createAudioPanel() {
+
+        JPanel panel = createSection(
+                "AUDIO",
+                "Manage the sound of your investigation."
+        );
+
+        panel.add(createSliderRow(
+                "Music Volume",
+                "Adjust the background music.",
+                musicSlider
+        ));
+
+        panel.add(Box.createVerticalStrut(14));
+
+        panel.add(createSliderRow(
+                "Sound Effects",
+                "Adjust dice, movement and interface sounds.",
+                soundSlider
+        ));
+
+        panel.add(Box.createVerticalStrut(14));
+
+        panel.add(createToggleRow(
+                "Mute all sounds",
+                "Disable music and sound effects.",
+                muteSwitch
+        ));
+
+        panel.add(Box.createVerticalGlue());
+
+        return panel;
+    }
+
+    // DISPLAY SETTINGS
+
+    private JPanel createDisplayPanel() {
+
+        JPanel panel = createSection(
+                "DISPLAY",
+                "Customize the appearance of the game."
+        );
+
+        panel.add(createSliderRow(
+                "Brightness",
+                "Adjust the visual brightness.",
+                brightnessSlider
+        ));
+
+        panel.add(Box.createVerticalStrut(14));
+
+        panel.add(createToggleRow(
+                "Fullscreen Mode",
+                "Expand the investigation window.",
+                fullscreenSwitch
+        ));
+
+        panel.add(Box.createVerticalGlue());
+
+        return panel;
+    }
+
+    // GAMEPLAY SETTINGS
+
+    private JPanel createGameplayPanel() {
+
+        JPanel panel = createSection(
+                "GAMEPLAY",
+                "Customize your investigation experience."
+        );
+
+        panel.add(createToggleRow(
+                "Highlight Possible Moves",
+                "Display reachable tiles on the board.",
+                highlightSwitch
+        ));
+
+        panel.add(Box.createVerticalStrut(14));
+
+        panel.add(createToggleRow(
+                "Movement Animations",
+                "Enable smooth investigator movement.",
+                animationsSwitch
+        ));
+
+        panel.add(Box.createVerticalGlue());
+
+        return panel;
+    }
+
+    // NETWORK SETTINGS
+
+    private JPanel createNetworkPanel() {
+
+        JPanel panel = createSection(
+                "NETWORK",
+                "Manage your connection preferences."
+        );
+
+        panel.add(createTextRow(
+                "Player Name",
+                "Your investigator display name.",
+                playerNameField
+        ));
+
+        panel.add(Box.createVerticalStrut(10));
+
+        panel.add(createTextRow(
+                "Server Address",
+                "Default server IP address or hostname.",
+                serverAddressField
+        ));
+
+        panel.add(Box.createVerticalStrut(10));
+
+        panel.add(createTextRow(
+                "Server Port",
+                "Connection port between 1 and 65535.",
+                serverPortField
+        ));
+
+        panel.add(Box.createVerticalGlue());
+
+        return panel;
+    }
+
+    // SECTION CONTAINER
+
+    private JPanel createSection(
+            String title,
+            String description
+    ) {
+
+        JPanel panel = new JPanel();
+
+        panel.setLayout(
+                new BoxLayout(panel, BoxLayout.Y_AXIS)
+        );
+
+        panel.setOpaque(false);
+
+        JLabel heading = new JLabel(title);
+
+        heading.setFont(
+                new Font("Georgia", Font.BOLD, 20)
+        );
+
+        heading.setForeground(NoirTheme.GOLD);
+
+        heading.setAlignmentX(
+                Component.LEFT_ALIGNMENT
+        );
+
+        JLabel subtitle = createDescription(description);
+
+        panel.add(heading);
+
+        panel.add(Box.createVerticalStrut(5));
+
+        panel.add(subtitle);
+
+        panel.add(Box.createVerticalStrut(18));
+
+        JSeparator separator = new JSeparator();
+
+        separator.setForeground(NoirTheme.BORDER);
+
+        separator.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 1)
+        );
+
+        panel.add(separator);
+
+        panel.add(Box.createVerticalStrut(18));
+
+        return panel;
+    }
+
+    // SLIDER ROW
+
+    private JPanel createSliderRow(
+            String title,
+            String description,
+            NoirSlider slider
+    ) {
+
+        JPanel row = new JPanel(
+                new BorderLayout(0, 4)
+        );
+
+        row.setOpaque(false);
+
+        JPanel header = new JPanel(
+                new BorderLayout()
+        );
+
+        header.setOpaque(false);
+
+        JLabel label = createLabel(title);
+
+        JLabel value = new JLabel(
+                slider.getValue() + "%"
+        );
+
+        value.setFont(LABEL_FONT);
+        value.setForeground(NoirTheme.GOLD);
+
+        slider.addChangeListener(event ->
+                value.setText(slider.getValue() + "%")
+        );
+
+        slider.getAccessibleContext()
+                .setAccessibleName(title);
+
+        header.add(label, BorderLayout.WEST);
+        header.add(value, BorderLayout.EAST);
+
+        row.add(header, BorderLayout.NORTH);
+
+        row.add(slider, BorderLayout.CENTER);
+
+        row.add(
+                createDescription(description),
+                BorderLayout.SOUTH
+        );
+
+        row.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 78)
+        );
+
+        row.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        return row;
+    }
+
+    // TOGGLE ROW
+
+    private JPanel createToggleRow(
+            String title,
+            String description,
+            NoirToggleSwitch toggle
+    ) {
+
+        JPanel row = new JPanel(
+                new BorderLayout(12, 0)
+        );
+
+        row.setOpaque(true);
+
+        row.setBackground(NoirTheme.SURFACE);
+
+        row.setBorder(
+                BorderFactory.createCompoundBorder(
+
+                        BorderFactory.createLineBorder(
+                                NoirTheme.INNER_BORDER
+                        ),
+
+                        BorderFactory.createEmptyBorder(
+                                10, 12, 10, 12
+                        )
+                )
+        );
+
+        JPanel information = new JPanel();
+
+        information.setLayout(
+                new BoxLayout(
+                        information,
+                        BoxLayout.Y_AXIS
+                )
+        );
+
+        information.setOpaque(false);
+
+        information.add(createLabel(title));
+
+        information.add(Box.createVerticalStrut(5));
+
+        information.add(
+                createDescription(description)
+        );
+
+        toggle.getAccessibleContext()
+                .setAccessibleName(title);
+
+        JPanel control = new JPanel(
+                new GridBagLayout()
+        );
+
+        control.setOpaque(false);
+
+        control.add(toggle);
+
+        row.add(information, BorderLayout.CENTER);
+
+        row.add(control, BorderLayout.EAST);
+
+        row.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 76)
+        );
+
+        row.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        return row;
+    }
+
+    // TEXT FIELD ROW
+
+    private JPanel createTextRow(
+            String title,
+            String description,
+            NoirTextField field
+    ) {
+
+        JPanel row = new JPanel();
+
+        row.setLayout(
+                new BoxLayout(row, BoxLayout.Y_AXIS)
+        );
+
+        row.setOpaque(false);
+
+        JLabel label = createLabel(title);
+
+        label.setLabelFor(field);
+
+        row.add(label);
+
+        row.add(Box.createVerticalStrut(4));
+
+        row.add(field);
+
+        row.add(Box.createVerticalStrut(4));
+
+        row.add(createDescription(description));
+
+        field.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 38)
+        );
+
+        field.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        row.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 85)
+        );
+
+        row.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        return row;
+    }
+
+    // FOOTER
+
+    private JPanel createFooter() {
+
+        JPanel footer = new JPanel(
+                new BorderLayout(0, 8)
+        );
+
+        footer.setOpaque(false);
+
+        footer.setBorder(
+                BorderFactory.createMatteBorder(
+                        1, 0, 0, 0,
+                        NoirTheme.BORDER
+                )
+        );
+
+        JPanel buttons = new JPanel(
+                new BorderLayout()
+        );
+
+        buttons.setOpaque(false);
+
+        JButton restore = createButton(
+                "Restore Defaults", false
+        );
+
+        restore.addActionListener(
+                event -> restoreDefaults()
+        );
+
+        JPanel right = new JPanel(
+                new FlowLayout(FlowLayout.RIGHT, 8, 0)
+        );
+
+        right.setOpaque(false);
+
+        JButton cancel = createButton(
+                "Cancel", false
+        );
+
+        JButton apply = createButton(
+                "Apply Settings", true
+        );
+
+        cancel.addActionListener(
+                event -> dispose()
+        );
+
+        apply.addActionListener(
+                event -> applySettings()
+        );
+
+        right.add(cancel);
+        right.add(apply);
+
+        buttons.add(restore, BorderLayout.WEST);
+        buttons.add(right, BorderLayout.EAST);
+
+        statusLabel.setFont(DESCRIPTION_FONT);
+
+        statusLabel.setForeground(NoirTheme.DANGER);
+
+        footer.add(statusLabel, BorderLayout.NORTH);
+
+        footer.add(buttons, BorderLayout.SOUTH);
+
+        return footer;
+    }
+
+    // RESTORE DEFAULT VALUES
+
+    private void restoreDefaults() {
+
+        musicSlider.setValue(65);
+
+        soundSlider.setValue(80);
+
+        brightnessSlider.setValue(100);
+
+        muteSwitch.setSelected(false);
+
+        fullscreenSwitch.setSelected(false);
+
+        highlightSwitch.setSelected(true);
+
+        animationsSwitch.setSelected(true);
+
+        playerNameField.setText("");
+
+        serverAddressField.setText("127.0.0.1");
+
+        serverPortField.setText("5000");
+
+        statusLabel.setForeground(NoirTheme.GOLD);
+
+        statusLabel.setText(
+                "Defaults restored. Apply to save changes."
+        );
+    }
+
+    // VALIDATE AND SAVE
+
+    private void applySettings() {
+
+        String address =
+                serverAddressField.getText().trim();
+
+        int port;
+
+        try {
+
+            port = Integer.parseInt(
+                    serverPortField.getText().trim()
+            );
+
+        } catch (NumberFormatException exception) {
+
+            showError("Enter a valid server port.");
+
+            return;
+        }
+
+        if (port < 1 || port > 65535) {
+
+            showError(
+                    "Server port must be between 1 and 65535."
+            );
+
+            return;
+        }
+
+        if (address.isBlank()) {
+
+            showError(
+                    "Server address cannot be empty."
+            );
+
+            return;
+        }
+
+        settings.setMusicVolume(musicSlider.getValue());
+
+        settings.setSoundVolume(soundSlider.getValue());
+
+        settings.setBrightness(brightnessSlider.getValue());
+
+        settings.setMuted(muteSwitch.isSelected());
+
+        settings.setFullscreen(
+                fullscreenSwitch.isSelected()
+        );
+
+        settings.setHighlightMoves(
+                highlightSwitch.isSelected()
+        );
+
+        settings.setMovementAnimations(
+                animationsSwitch.isSelected()
+        );
+
+        settings.setPlayerName(
+                playerNameField.getText()
+        );
+
+        settings.setServerAddress(address);
+
+        settings.setServerPort(port);
+
+        settings.save();
+
+        dispose();
+
+        if (onApplied != null) {
+            onApplied.run();
+        }
+    }
+
+    private void showError(String message) {
+
+        statusLabel.setForeground(NoirTheme.DANGER);
+
+        statusLabel.setText(message);
+
+        selectCategory("Network");
+    }
+
+    // REUSABLE LABELS
+
+    private JLabel createLabel(String text) {
+
+        JLabel label = new JLabel(text);
+
+        label.setFont(LABEL_FONT);
+
+        label.setForeground(NoirTheme.TEXT);
+
+        label.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        return label;
+    }
+
+    private JLabel createDescription(String text) {
+
+        JLabel label = new JLabel(text);
+
+        label.setFont(DESCRIPTION_FONT);
+
+        label.setForeground(NoirTheme.SECONDARY_TEXT);
+
+        label.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        return label;
+    }
+
+    // CUSTOM NOIR BUTTONS
+
+    private JButton createButton(
+            String text,
+            boolean primary
+    ) {
+
+        JButton button = new JButton(text) {
+
+            @Override
+            protected void paintComponent(Graphics graphics) {
+
+                Graphics2D g2 =
+                        (Graphics2D) graphics.create();
+
+                g2.setRenderingHint(
+                        RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON
+                );
+
+                boolean selected = Boolean.TRUE.equals(
+                        getClientProperty("selectedCategory")
+                );
+
+                boolean hovered = getModel().isRollover();
+
+                boolean pressed = getModel().isPressed();
+
+                Color background;
+
+                if (pressed) {
+
+                    background = NoirTheme.CRIMSON;
+
+                } else if (hovered || selected || primary) {
+
+                    background = NoirTheme.DARK_CRIMSON;
+
+                } else {
+
+                    background = NoirTheme.SURFACE;
+                }
+
+                g2.setColor(background);
+
+                g2.fillRoundRect(
+                        1, 1,
+                        getWidth() - 3,
+                        getHeight() - 3,
+                        10, 10
+                );
+
+                g2.setColor(
+                        selected || hovered || primary
+                                || isFocusOwner()
+                                ? NoirTheme.GOLD
+                                : NoirTheme.BORDER
+                );
+
+                g2.drawRoundRect(
+                        1, 1,
+                        getWidth() - 3,
+                        getHeight() - 3,
+                        10, 10
+                );
+
+                g2.dispose();
+
+                super.paintComponent(graphics);
+            }
+        };
+
+        button.setFont(LABEL_FONT);
+
+        button.setForeground(NoirTheme.TEXT);
+
+        button.setOpaque(false);
+
+        button.setContentAreaFilled(false);
+
+        button.setBorderPainted(false);
+
+        button.setFocusPainted(false);
+
+        button.setRolloverEnabled(true);
+
+        button.setBorder(
+                BorderFactory.createEmptyBorder(
+                        9, 14, 9, 14
+                )
+        );
+
+        button.setPreferredSize(
+                new Dimension(
+                        Math.max(100,
+                                button.getPreferredSize().width),
+                        40
+                )
+        );
+
+        button.setCursor(
+                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+        );
+
+        return button;
+    }
+}

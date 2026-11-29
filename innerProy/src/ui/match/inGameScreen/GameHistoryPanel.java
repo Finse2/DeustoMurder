@@ -1,7 +1,7 @@
 package ui.match.inGameScreen;
 
-import ui.NoirTheme;
-import ui.NoirScrollBarUI;
+import ui.noir.NoirTheme;
+import ui.noir.NoirScrollBarUI;
 import game.core.Game;
 import game.history.GameEvent;
 import game.history.GameHistory;
@@ -26,6 +26,7 @@ import java.util.Objects;
 import java.util.TreeSet;
 import java.util.function.Consumer;
 import java.util.concurrent.atomic.AtomicBoolean;
+import ui.noir.NoirPopupMenu;
 
 /** Vista del historial real: búsqueda, filtros, contador, CSV y turno actual. */
 public final class GameHistoryPanel extends JPanel {
@@ -90,33 +91,56 @@ public final class GameHistoryPanel extends JPanel {
         // JOURNAL SUBTITLE
         JLabel subtitle = new JLabel("Confidential investigation records");
 
-        subtitle.setFont(new Font("Arial", Font.PLAIN, 11));
+        subtitle.setFont(new Font("Georgia", Font.PLAIN, 11));
         subtitle.setForeground(SECONDARY_TEXT);
         subtitle.setAlignmentX(Component.LEFT_ALIGNMENT);
+        NoirPopupMenu actions =
+                new NoirPopupMenu("Journal options");
 
-        JMenuItem exportOption = new JMenuItem("Exportar CSV...");
-        JMenuItem importOption = new JMenuItem("Importar CSV...");
-        JMenuItem summaryOption = new JMenuItem("Resumen de eventos");
-        exportOption.addActionListener(event -> exportHistory());
-        importOption.addActionListener(event -> importHistory());
-        summaryOption.addActionListener(event -> showSummary());
+        actions.addAction(
+                "Import Records",
+                NoirPopupMenu.MenuIcon.IMPORT,
+                this::importHistory
+        );
 
-        JPopupMenu actions = new JPopupMenu();
-        actions.add(importOption);
-        actions.add(exportOption);
-        actions.addSeparator();
-        actions.add(summaryOption);
+        actions.addAction(
+                "Export Records",
+                NoirPopupMenu.MenuIcon.EXPORT,
+                this::exportHistory
+        );
+
+        actions.addDivider();
+
+        actions.addAction(
+                "Case Summary",
+                NoirPopupMenu.MenuIcon.SUMMARY,
+                this::showSummary
+        );
         JButton optionsButton = miniButton("...");
 
         optionsButton.setToolTipText("Journal options");
 
-        optionsButton.addActionListener(event ->
+        optionsButton.putClientProperty(
+                "doNotCancelPopup",
+                actions.getClientProperty("doNotCancelPopup")
+        );
+
+        optionsButton.addActionListener(event -> {
+
+            if (actions.isVisible()) {
+
+                actions.setVisible(false);
+
+            } else {
+
                 actions.show(
                         optionsButton,
-                        optionsButton.getWidth() - actions.getPreferredSize().width,
-                        optionsButton.getHeight()
-                )
-        );
+                        optionsButton.getWidth()
+                                - actions.getPreferredSize().width,
+                        optionsButton.getHeight() + 5
+                );
+            }
+        });
 
         // TITLE AND SUBTITLE
         JPanel titleContent = new JPanel();

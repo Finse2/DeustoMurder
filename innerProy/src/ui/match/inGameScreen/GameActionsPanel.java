@@ -5,9 +5,9 @@ import game.core.GameSetup;
 import game.dice.Dice;
 import ui.match.DetectiveCard;
 import ui.match.AccusationCard;
-import ui.NoirActionButton;
-import ui.NoirTheme;
-import ui.NoirDialog;
+import ui.noir.NoirActionButton;
+import ui.noir.NoirTheme;
+import ui.noir.NoirDialog;
 
 import javax.swing.*;
 import java.awt.*;

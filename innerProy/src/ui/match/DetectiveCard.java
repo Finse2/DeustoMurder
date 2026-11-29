@@ -4,11 +4,11 @@ import model.Actor;
 import model.Room;
 import model.Weapon;
 
-import ui.NoirTheme;
-import ui.NoirDialog;
-import ui.NoirCheckBox;
-import ui.NoirScrollBarUI;
-import ui.NoirConfirmDialog;
+import ui.noir.NoirTheme;
+import ui.noir.NoirDialog;
+import ui.noir.NoirCheckBox;
+import ui.noir.NoirScrollBarUI;
+import ui.noir.NoirConfirmDialog;
 
 import javax.swing.*;
 import java.awt.*;

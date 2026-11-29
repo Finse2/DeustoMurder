@@ -1,4 +1,6 @@
-package ui;
+package ui.noir;
+
+import ui.SoundEffect;
 
 import javax.swing.*;
 import java.awt.*;

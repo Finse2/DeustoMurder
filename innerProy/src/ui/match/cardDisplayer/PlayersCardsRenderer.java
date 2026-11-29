@@ -2,6 +2,7 @@ package ui.match.cardDisplayer;
 
 import model.Actor;
 import model.Card;
+import ui.noir.NoirTheme;
 
 import javax.swing.*;
 import java.awt.*;
@@ -15,7 +16,7 @@ import java.util.List;
  */
 public class PlayersCardsRenderer extends JPanel {
 
-    private static final int GAP = 10;
+    private static final int GAP = NoirTheme.CARD_GAP;
 
     private final List<PlayersHandsRendererCategory> groups = new ArrayList<>();
     private final List<Card> cards = new ArrayList<>();
@@ -26,8 +27,19 @@ public class PlayersCardsRenderer extends JPanel {
     private int minStep;
     private int maxHandWidth;
 
-    public PlayersCardsRenderer(PlayersHandsRendererHeader[] headers, Object[] cards) {
-        this(headers, cards, 165, 85, 40, 1450);
+    public PlayersCardsRenderer(
+            PlayersHandsRendererHeader[] headers,
+            Object[] cards
+    ) {
+
+        this(
+                headers,
+                cards,
+                NoirTheme.CARD_HEIGHT,
+                NoirTheme.CARD_WIDTH,
+                NoirTheme.CARD_WIDTH - 18,
+                1450
+        );
     }
 
     public PlayersCardsRenderer(PlayersHandsRendererHeader[] headers, Object[] cards,
@@ -123,9 +135,14 @@ public class PlayersCardsRenderer extends JPanel {
      * Los actores necesitan más separación para que sus caras y nombres se vean.
      * Las demás categorías mantienen el paso configurado por defecto.
      */
-    private int stepFor(PlayersHandsRendererHeader header) {
-        if (header.header() == Actor.class) return Math.max(minStep, cardWidth - 20);
-        return minStep;
+    private int stepFor(
+            PlayersHandsRendererHeader header
+    ) {
+
+        return Math.max(
+                minStep,
+                cardWidth - 18
+        );
     }
 
     public int getMinStep() {
@@ -155,7 +172,7 @@ public class PlayersCardsRenderer extends JPanel {
         }
 
         width += Math.max(0, active - 1) * GAP;
-        return new Dimension(Math.min(width, maxHandWidth), cardHeight + 80);
+        return new Dimension(Math.min(width, maxHandWidth), cardHeight + 40);
     }
 
     @Override
@@ -172,7 +189,15 @@ public class PlayersCardsRenderer extends JPanel {
             }
         }
 
-        if (active == 0) return;
+        if (active == 0) {
+
+            for (PlayersHandsRendererCategory group : groups) {
+
+                group.setBounds(0, 0, 0, 0);
+            }
+
+            return;
+        }
 
         int gapTotal = Math.max(0, active - 1) * GAP;
         int available = Math.max(0, Math.min(getWidth(), maxHandWidth) - gapTotal);

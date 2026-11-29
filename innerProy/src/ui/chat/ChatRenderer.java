@@ -2,8 +2,8 @@ package ui.chat;
 
 import Networking.common.ChatChannel;
 
-import ui.NoirScrollBarUI;
-import ui.NoirTheme;
+import ui.noir.NoirScrollBarUI;
+import ui.noir.NoirTheme;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
@@ -12,13 +12,10 @@ import java.util.Map;
 import java.util.Objects;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
-import javax.swing.plaf.basic.BasicScrollBarUI;
-import Networking.common.ChatChannel;
 import javax.swing.plaf.basic.BasicComboBoxUI;
 import javax.swing.Timer;
-import ui.NoirEmojiPicker;
-import ui.NoirEmojiManager;
-import ui.NoirEmojiManager;
+import ui.noir.NoirEmojiPicker;
+import ui.noir.NoirEmojiManager;
 
 /** Vista Swing de un Chat. No guarda mensajes ni gestiona sockets. */
 public final class ChatRenderer extends JPanel {

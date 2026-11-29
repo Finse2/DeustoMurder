@@ -1,12 +1,14 @@
 
 package ui.match.inGameScreen;
 
+import ui.settings.GameSettings;
+import ui.settings.SettingsDialog;
 import ui.TurnTransitionOverlay;
 import ui.match.PlayerTokenRenderer;
 import utils.AllPaths.DefaultCardModels.ActorsData;
-import ui.NoirToastManager;
-import ui.NoirConfirmDialog;
-import ui.NoirTheme;
+import ui.noir.NoirToastManager;
+import ui.noir.NoirConfirmDialog;
+import ui.noir.NoirTheme;
 import activation.Screen.CluedoTableTheme;
 import activation.Screen.lobby.LobbyRoster;
 import model.Player;
@@ -19,14 +21,12 @@ import model.Actor;
 import ui.match.AccusationCard;
 import ui.match.BoardLayout;
 import activation.Screen.ProfileButton;
-import ui.NoirScrollBarUI;
+import ui.noir.NoirScrollBarUI;
 import java.awt.image.BufferedImage;
 import javax.imageio.ImageIO;
 import java.io.IOException;
 import javax.swing.*;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.net.URL;
 import java.awt.*;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
@@ -41,6 +41,8 @@ import java.util.stream.Collectors;
 import utils.AllThemes;
 import utils.AllFonts;
 import game.turns.RoundManager;
+import ui.profile.ProfileData;
+import ui.profile.ProfileDialog;
 
 /**
  * Contenedor principal de la partida. El tablero se muestra dentro de un
@@ -79,11 +81,13 @@ public final class InGameScreen extends JFrame {
     private static final int RIGHT_COLUMN_WIDTH = 360;
     private static final int HEADER_HEIGHT = 125;
     private static final int CONTROL_HEIGHT = 80;
-    private static final int HAND_HEIGHT = 225;
+    private static final int HAND_HEIGHT = 215;
 
     private double zoom = 1.0;
     private final JLabel zoomLabel = new JLabel("100%");
     private int baseTileSize = 25;
+    private final GameSettings gameSettings =
+            new GameSettings();
 
     private LobbyRoster roster;
     private JLabel playerCountLabel;
@@ -159,6 +163,36 @@ public final class InGameScreen extends JFrame {
 
     /** Window settings, independent of the screen's panel hierarchy. */
     private void configureWindow() {
+
+        UIManager.put(
+                "ToolTip.background",
+                NoirTheme.PANEL
+        );
+
+        UIManager.put(
+                "ToolTip.foreground",
+                NoirTheme.TEXT
+        );
+
+        UIManager.put(
+                "ToolTip.font",
+                new Font("Arial", Font.PLAIN, 12)
+        );
+
+        UIManager.put(
+                "ToolTip.border",
+                BorderFactory.createCompoundBorder(
+
+                        BorderFactory.createLineBorder(
+                                NoirTheme.GOLD
+                        ),
+
+                        BorderFactory.createEmptyBorder(
+                                6, 10, 6, 10
+                        )
+                )
+        );
+
         setTitle("DeustoMurder");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(1500, 900);
@@ -1562,7 +1596,9 @@ public final class InGameScreen extends JFrame {
             }
         };
 
-        avatar.setPreferredSize(new Dimension(42, 42));
+        avatar.setPreferredSize(
+                new Dimension(36, 36)
+        );
 
         return avatar;
     }
@@ -1673,17 +1709,20 @@ public final class InGameScreen extends JFrame {
 
         card.setOpaque(false);
 
-        card.setPreferredSize(new Dimension(200, 74));
-        card.setMinimumSize(new Dimension(160, 74));
+        card.setPreferredSize(new Dimension(200, 52));
+
+        card.setMinimumSize(new Dimension(160, 52));
 
         card.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 74)
+                new Dimension(Integer.MAX_VALUE, 52)
         );
 
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         card.setBorder(
-                BorderFactory.createEmptyBorder(8, 15, 8, 10)
+                BorderFactory.createEmptyBorder(
+                        5, 12, 5, 10
+                )
         );
 
         // AVATAR
@@ -1810,70 +1849,80 @@ public final class InGameScreen extends JFrame {
         return diceRollPanel;
     }
 
+    public GameSettings getGameSettings() {
+
+        return gameSettings;
+    }
+
+    private void applyGameSettings() {
+
+        // WINDOW MODE
+
+        if (gameSettings.isFullscreen()) {
+
+            setExtendedState(JFrame.MAXIMIZED_BOTH);
+
+        } else {
+
+            setExtendedState(JFrame.NORMAL);
+        }
+
+        // SETTINGS NOTIFICATION
+
+        showNotification(
+                NoirToastManager.Type.SUCCESS,
+                "SETTINGS SAVED",
+                "Your investigation preferences have been saved."
+        );
+    }
+
     public void openSettings() {
 
-        JFrame settingsFrame = new JFrame("Settings");
+        SettingsDialog dialog = new SettingsDialog(
+                this,
+                gameSettings,
+                this::applyGameSettings
+        );
 
-        String[] columns = {"Settings", "Value"};
-
-        Object[][] data = {
-                {"Music Volume", 0},
-                {"Sound Effects", 0},
-                {"Mute Sound", false},
-                {"Brightness", 0},
-                {"FullScreen", false},
-                {"Highlight Possible Moves", true},
-                {"Player Name", "Finse"},
-                {"Default Server IP", "127.0.0.1"},
-                {"Default Server Port", "5000"}
-        };
-
-        JTable settingsTable = new JTable(data, columns) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return column != 0;
-            }
-        };
-
-        JScrollPane scrollPane = CluedoTableTheme.styleConnection(settingsTable);
-
-        settingsFrame.getContentPane().setBackground(new Color(20, 22, 27));
-        settingsFrame.add(scrollPane);
-
-        settingsFrame.setSize(450, 300);
-        settingsFrame.setLocationRelativeTo(this);
-        settingsFrame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        settingsFrame.setVisible(true);
+        dialog.setVisible(true);
     }
 
     public void openProfileStats() {
 
-        JFrame statsFrame = new JFrame("Player Statistics");
+        String playerName = getChat().getLocalPlayer();
 
-        String[] columns = {
-                "Statistic",
-                "Value"
-        };
+        BufferedImage portrait = null;
 
-        Object[][] data = {
-                {"Games Played", 0},
-                {"Games Won", 0},
-                {"Games Lost", 0},
-                {"Win Rate", "0%"},
-                {"Total Points", 0}
-        };
+        try {
 
-        JTable statsTable = new JTable(data, columns);
+            portrait = ImageIO.read(
+                    Path.of(
+                            "innerProy/ressources/DefaultProfile.jpg"
+                    ).toFile()
+            );
 
-        JScrollPane scrollPane = CluedoTableTheme.styleConnection(statsTable);
+        } catch (IOException exception) {
 
-        statsFrame.getContentPane().setBackground(AllThemes.MarinoDM);
-        statsFrame.add(scrollPane);
+            System.err.println(
+                    "Could not load profile picture."
+            );
+        }
 
-        statsFrame.setSize(450, 300);
-        statsFrame.setLocationRelativeTo(this);
-        statsFrame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        statsFrame.setVisible(true);
+        ProfileData data = new ProfileData(
+                playerName,
+                0,  // Games played
+                0,  // Games won
+                0,  // Games lost
+                0   // Total points
+        );
+
+        ProfileDialog dialog = new ProfileDialog(
+                this,
+                data,
+                portrait
+        );
+
+        dialog.setVisible(true);
     }
 
     private void exitGame() {
@@ -1986,7 +2035,7 @@ public final class InGameScreen extends JFrame {
             );
 
             playerListPanel.add(card);
-            playerListPanel.add(Box.createVerticalStrut(8));
+            playerListPanel.add(Box.createVerticalStrut(5));
         }
 
         playerListPanel.revalidate();
@@ -2094,7 +2143,7 @@ public final class InGameScreen extends JFrame {
             );
 
             playerListPanel.add(card);
-            playerListPanel.add(Box.createVerticalStrut(8));
+            playerListPanel.add(Box.createVerticalStrut(5));
         }
 
         playerListPanel.revalidate();

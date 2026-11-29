@@ -22,7 +22,7 @@ import ui.match.cardDisplayer.PlayersHandsRendererHeader;
 import ui.match.inGameScreen.GameActionsPanel;
 import ui.match.inGameScreen.InGameScreen;
 import ui.match.AccusationCard;
-import ui.NoirToastManager;
+import ui.noir.NoirToastManager;
 import utils.AllPaths.DefaultCardModels.ActorsData;
 import utils.AllPaths.DefaultCardModels.RoomsData;
 import utils.AllPaths.DefaultCardModels.WeaponsData;
@@ -100,10 +100,11 @@ public final class PlayableMatchMock {
         game.setTurnDurationSeconds(3600); // evita que el temporizador de produccion adelante el mock.
 
         PlayersHandsRendererHeader[] headers = {
-                new PlayersHandsRendererHeader(Actor.class, null),
-                new PlayersHandsRendererHeader(Weapon.class),
-                new PlayersHandsRendererHeader(Room.class)
+                new PlayersHandsRendererHeader(Actor.class, 0),
+                new PlayersHandsRendererHeader(Weapon.class, 0),
+                new PlayersHandsRendererHeader(Room.class, 0)
         };
+
         hand = new PlayersCardsRenderer(headers, new Object[0]);
         chat = new Chat(List.of(), players.getFirst().getName());
         screen = new InGameScreen(board, actors, hand, chat, game.getGameHistory(),new LobbyRoster());
@@ -389,6 +390,7 @@ public final class PlayableMatchMock {
     private void requestRoll() {
         if (step != Step.WAIT_ROLL) return;
         step = Step.ANIMATING;
+        screen.getTurnHUD().setPhase("ROLLING DICE");
         actions.getDiceButton().setEnabled(false);
         screen.getDiceRollPanel().prepareRoll();
     }
@@ -670,7 +672,7 @@ public final class PlayableMatchMock {
 
         enteredRoomThisMove = null;
 
-        step = Step.MOVEMENT_ANIMATING;
+        screen.getTurnHUD().setPhase("MOVING INVESTIGATOR");
 
         board.clearPreviewPath();
 

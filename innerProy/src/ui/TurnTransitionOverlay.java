@@ -1,5 +1,7 @@
 package ui;
 
+import ui.noir.NoirTheme;
+
 import javax.swing.*;
 import java.awt.*;
 import java.util.Locale;

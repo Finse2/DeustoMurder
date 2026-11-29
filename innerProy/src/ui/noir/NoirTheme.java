@@ -1,4 +1,4 @@
-package ui;
+package ui.noir;
 
 import java.awt.Color;
 import java.awt.Font;
@@ -60,4 +60,41 @@ public final class NoirTheme {
 
     public static final Font BODY_FONT =
             new Font("Arial", Font.PLAIN, 12);
+
+    // EVIDENCE CARD COLORS
+
+    public static final Color SUSPECT_CARD =
+            new Color(80, 33, 43);
+
+    public static final Color SUSPECT_ACCENT =
+            new Color(201, 139, 139);
+
+    public static final Color WEAPON_CARD =
+            new Color(80, 61, 40);
+
+    public static final Color WEAPON_ACCENT =
+            new Color(209, 173, 114);
+
+    public static final Color LOCATION_CARD =
+            new Color(36, 64, 71);
+
+    public static final Color LOCATION_ACCENT =
+            new Color(131, 180, 181);
+
+// EVIDENCE CARD DIMENSIONS
+
+    public static final int CARD_WIDTH = 112;
+
+    public static final int CARD_HEIGHT = 165;
+
+    public static final int CARD_RADIUS = 12;
+
+    public static final int CARD_GAP = 12;
+
+    public static final Font CARD_TITLE_FONT =
+            new Font("Georgia", Font.BOLD, 13);
+
+    public static final Font CARD_CATEGORY_FONT =
+            new Font("Georgia", Font.BOLD, 10);
+
 }

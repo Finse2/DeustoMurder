@@ -1,4 +1,4 @@
-package ui;
+package ui.noir;
 
 import javax.swing.text.*;
 import javax.swing.*;
