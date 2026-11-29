@@ -1,265 +1,132 @@
+
 package ui;
 
-import javax.sound.sampled.*;
+import ui.audio.AudioManager;
 
-public class SoundEffect {
+public final class SoundEffect {
+
+    private static final AudioManager AUDIO =
+            AudioManager.getInstance();
+
+    private static final String EFFECTS_PATH = "effects/";
+
+    private SoundEffect() {
+    }
+
+    // INTERFACE SOUNDS
 
     public static void playHover() {
-        playTone(
-                750,
-                70,
-                40
-        );
+        play("hover.wav", 180);
     }
 
     public static void playClick() {
-
-        playTone(
-                950,
-                100,
-                70
-        );
+        play("click.wav", 80);
     }
 
-    // SONIDO MISTERIOSO DE SCROLL
     public static void playScroll() {
-
-        new Thread(() -> {
-
-            try {
-
-                int sampleRate = 44100;
-                int duration = 220; // Muy corto
-
-                byte[] buffer =
-                        new byte[
-                                sampleRate
-                                        * duration
-                                        / 1000
-                                ];
-
-                for (int i = 0;
-                     i < buffer.length;
-                     i++) {
-
-                    double time =
-                            (double) i / sampleRate;
-
-                    double progress =
-                            time / (duration / 1000.0);
-
-
-                    // FRECUENCIA PRINCIPAL
-                    // Baja rápidamente para crear
-                    // el efecto de "whoosh"
-                    double frequency =
-                            900 - (700 * progress);
-
-
-                    double wave1 =
-                            Math.sin(
-                                    2
-                                            * Math.PI
-                                            * frequency
-                                            * time
-                            );
-
-
-                    // Segunda frecuencia muy suave
-                    double wave2 =
-                            Math.sin(
-                                    2
-                                            * Math.PI
-                                            * frequency
-                                            * 1.7
-                                            * time
-                            ) * 0.18;
-
-
-                    // Ruido muy ligero para darle
-                    // textura de movimiento
-                    double noise =
-                            (Math.random() * 2 - 1)
-                                    * 0.08;
-
-
-                    // ENVELOPE
-                    // Entra rápidamente y desaparece
-                    double fadeIn =
-                            Math.min(
-                                    1.0,
-                                    time / 0.025
-                            );
-
-                    double fadeOut =
-                            Math.max(
-                                    0.0,
-                                    1.0 - progress
-                            );
-
-
-                    double envelope =
-                            fadeIn * fadeOut;
-
-
-                    double sound =
-                            (
-                                    wave1
-                                            + wave2
-                                            + noise
-                            )
-                                    * 18
-                                    * envelope;
-
-
-                    buffer[i] =
-                            (byte) sound;
-                }
-
-
-                AudioFormat format =
-                        new AudioFormat(
-                                sampleRate,
-                                8,
-                                1,
-                                true,
-                                false
-                        );
-
-
-                SourceDataLine line =
-                        AudioSystem
-                                .getSourceDataLine(
-                                        format
-                                );
-
-
-                line.open(format);
-                line.start();
-
-
-                line.write(
-                        buffer,
-                        0,
-                        buffer.length
-                );
-
-
-                line.drain();
-                line.stop();
-                line.close();
-
-
-            } catch (Exception e) {
-
-                System.out.println(
-                        "No se pudo reproducir el sonido de scroll."
-                );
-            }
-
-        }).start();
+        play("scroll.wav", 250);
     }
 
-    private static void playTone(
-            double startFrequency,
-            int duration,
-            int volume
+    public static void playOpenDialog() {
+        play("open_dialog.wav", 250);
+    }
+
+    public static void playCloseDialog() {
+        play("close_dialog.wav", 250);
+    }
+
+    public static void playError() {
+        play("error.wav", 500);
+    }
+
+    public static void playSuccess() {
+        play("success.wav", 500);
+    }
+
+    // GAMEPLAY SOUNDS
+
+    public static void playDice() {
+        play("dice.wav", 500);
+    }
+
+    public static void playMovement() {
+        play("movement.wav", 100);
+    }
+
+    public static void playRoomEntrance() {
+        play("door.wav", 500);
+    }
+
+    public static void playTurnStart() {
+        play("turn.wav", 1000);
+    }
+
+    public static void playAccusation() {
+        play("accusation.wav", 1000);
+    }
+
+    public static void playEvidence() {
+        play("evidence.wav", 500);
+    }
+
+    public static void playVictory() {
+        play("victory.wav", 2000);
+    }
+
+    public static void playDefeat() {
+        play("defeat.wav", 2000);
+    }
+
+    // COMMUNICATION SOUNDS
+
+    public static void playNotification() {
+        play("notification.wav", 500);
+    }
+
+    public static void playPrivateMessage() {
+        play("private_message.wav", 500);
+    }
+
+    public static void playPlayerJoined() {
+        play("player_joined.wav", 500);
+    }
+
+    public static void playPlayerDisconnected() {
+        play("player_disconnected.wav", 1000);
+    }
+
+    // AUDIO SETTINGS
+
+    public static void setVolume(int volume) {
+        AUDIO.setSoundVolume(volume);
+    }
+
+    public static int getVolume() {
+        return AUDIO.getSoundVolume();
+    }
+
+    public static void setMuted(boolean muted) {
+        AUDIO.setMuted(muted);
+    }
+
+    public static boolean isMuted() {
+        return AUDIO.isMuted();
+    }
+
+    public static void stopAll() {
+        AUDIO.stopAll();
+    }
+
+    // INTERNAL PLAYBACK
+
+    private static void play(
+            String fileName,
+            long cooldown
     ) {
-        new Thread(() -> {
 
-            try {
-
-                int sampleRate = 44100;
-
-                byte[] buffer =
-                        new byte[
-                                sampleRate
-                                        * duration
-                                        / 1000
-                                ];
-
-                for (int i = 0;
-                     i < buffer.length;
-                     i++) {
-
-                    double time =
-                            (double) i
-                                    / sampleRate;
-
-                    double frequency =
-                            startFrequency
-                                    - (
-                                    startFrequency
-                                            * 0.45
-                                            * time
-                                            / (duration / 1000.0)
-                            );
-
-                    if (frequency < 250) {
-                        frequency = 250;
-                    }
-
-                    // Fade out
-                    double fade =
-                            1.0
-                                    - (
-                                    (double) i
-                                            / buffer.length
-                            );
-
-                    double wave =
-                            Math.sin(
-                                    2
-                                            * Math.PI
-                                            * frequency
-                                            * time
-                            );
-
-                    buffer[i] =
-                            (byte) (
-                                    wave
-                                            * volume
-                                            * fade
-                            );
-                }
-
-                AudioFormat format =
-                        new AudioFormat(
-                                sampleRate,
-                                8,
-                                1,
-                                true,
-                                false
-                        );
-
-                SourceDataLine line =
-                        AudioSystem
-                                .getSourceDataLine(
-                                        format
-                                );
-
-                line.open(format);
-
-                line.start();
-
-                line.write(
-                        buffer,
-                        0,
-                        buffer.length
-                );
-
-                line.drain();
-
-                line.stop();
-
-                line.close();
-
-            } catch (Exception e) {
-
-                System.out.println(
-                        "No se pudo reproducir el sonido."
-                );
-            }
-        }).start();
+        AUDIO.play(
+                EFFECTS_PATH + fileName,
+                cooldown
+        );
     }
 }
