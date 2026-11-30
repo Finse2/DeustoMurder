@@ -8,12 +8,15 @@ import activation.Screen.SettingsDialog;
 import activation.Screen.connectionValues;
 import app.ApplicationContext;
 import game.settings.SettingKey;
+import ui.noir.NoirActionButton;
 
 import javax.imageio.ImageIO;
 import javax.swing.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.*;
 import java.awt.datatransfer.StringSelection;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.geom.Path2D;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -34,8 +37,8 @@ public final class LobbyScreen extends JFrame {
     private final JLabel count = new JLabel();
     private final JLabel matchStatus = new JLabel();
     private final ProfileButton profile = new ProfileButton(null);
-    private final JButton start = button("Start match", true);
-    private final JButton copy = button("Copy invite code", false);
+    private final JButton start = button("Start match", "Begin the investigation", NoirActionButton.Style.PRIMARY);
+    private final JButton copy = button("Copy invite code", "Share the invitation", NoirActionButton.Style.SECONDARY);
     private final boolean host;
     private final String ip = connectionValues.getIpAddress();
     private final String hostname = connectionValues.getHostName();
@@ -72,7 +75,8 @@ public final class LobbyScreen extends JFrame {
         header.add(identity, BorderLayout.WEST);
         JPanel tools = new JPanel(new FlowLayout(FlowLayout.RIGHT, 9, 0));
         tools.setOpaque(false);
-        JButton settings = button("Settings", false);
+        JButton settings = button("Settings", "Display and preferences", NoirActionButton.Style.SECONDARY);
+        settings.setPreferredSize(new Dimension(185, 44));
         settings.addActionListener(e -> settings(settings));
         tools.add(settings);
         profile.addActionListener(e -> ProfileStatisticsDialog.open(this, this::changePicture));
@@ -82,7 +86,7 @@ public final class LobbyScreen extends JFrame {
         header.add(tools, BorderLayout.EAST);
         scene.add(header, BorderLayout.NORTH);
 
-        JPanel footer = new JPanel(new BorderLayout(12, 0));
+        JPanel footer = new JPanel(new BorderLayout(8, 8));
         footer.setBackground(INK);
         footer.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, new Color(107,88,60)),
                 BorderFactory.createEmptyBorder(12, 21, 12, 21)));
@@ -94,12 +98,12 @@ public final class LobbyScreen extends JFrame {
         matchStatus.setFont(new Font("SansSerif", Font.PLAIN, 12));
         session.add(count);
         session.add(matchStatus);
-        footer.add(session, BorderLayout.WEST);
-        JPanel controls = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 3));
+        footer.add(session, BorderLayout.NORTH);
+        JPanel controls = new JPanel(new GridLayout(0, host && onStartGame != null ? 4 : 3, 8, 8));
         controls.setOpaque(false);
-        JButton leave = button("Leave", false);
+        JButton leave = button("Leave", "Return to the main menu", NoirActionButton.Style.DANGER);
         leave.addActionListener(e -> dispose());
-        JButton serverInfo = button("Server", false);
+        JButton serverInfo = button("Server", "Connection details", NoirActionButton.Style.SECONDARY);
         serverInfo.addActionListener(e -> JOptionPane.showMessageDialog(this,
                 new String[]{hostname, ip + "  ·  Port " + port}, "Server information", JOptionPane.INFORMATION_MESSAGE));
         copy.setEnabled(false);
@@ -111,7 +115,20 @@ public final class LobbyScreen extends JFrame {
             start.addActionListener(e -> onStartGame.run());
             controls.add(start);
         }
-        footer.add(controls, BorderLayout.EAST);
+        footer.add(controls, BorderLayout.CENTER);
+        // Keep the full two-line Noir buttons readable at smaller window sizes.
+        addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent e) {
+                int columns = getWidth() < 850 ? 2 : controls.getComponentCount();
+                GridLayout grid = (GridLayout) controls.getLayout();
+                if (grid.getColumns() != columns) {
+                    controls.setLayout(new GridLayout(0, columns, 8, 8));
+                    footer.revalidate();
+                    footer.repaint();
+                }
+            }
+        });
         JPanel body = new JPanel(new BorderLayout());
         body.add(scene);
         body.add(footer, BorderLayout.SOUTH);
@@ -245,17 +262,8 @@ public final class LobbyScreen extends JFrame {
         label.setForeground(color);
         return label;
     }
-    private static JButton button(String text, boolean primary) {
-        JButton b = new JButton(text);
-        b.setFont(new Font("SansSerif", Font.BOLD, 12));
-        b.setForeground(primary ? INK : CREAM);
-        b.setBackground(primary ? GOLD : new Color(33,36,37));
-        b.setOpaque(true);
-        b.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(primary ? GOLD : new Color(86,82,73)),
-                BorderFactory.createEmptyBorder(9, 12, 9, 12)));
-        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        return b;
+    private static JButton button(String text, String subtitle, NoirActionButton.Style style) {
+        return new NoirActionButton(text, subtitle, style);
     }
 
     /** Brass keyhole on the title plate, drawn at device resolution. */
