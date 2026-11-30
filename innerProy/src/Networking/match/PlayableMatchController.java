@@ -1,6 +1,8 @@
 
 package Networking.match;
 
+
+import Networking.packets.GameStartPacket;
 import Networking.Client;
 import game.core.Game;
 import model.Player;
@@ -9,6 +11,14 @@ import ui.match.BoardLayout;
 import ui.match.cardDisplayer.PlayersCardsRenderer;
 import ui.match.inGameScreen.GameActionsPanel;
 import ui.match.inGameScreen.InGameScreen;
+
+
+import game.core.GameSetup;
+
+import model.Actor;
+import model.Card;
+import model.Room;
+import model.Weapon;
 
 import java.awt.Point;
 import java.util.ArrayList;
@@ -46,6 +56,10 @@ public final class PlayableMatchController implements AutoCloseable {
 
     private int rolledTotal;
 
+    private int currentPlayerID = -1;
+
+    private Player localPlayer;
+
     private boolean closed;
 
     public PlayableMatchController(
@@ -67,6 +81,94 @@ public final class PlayableMatchController implements AutoCloseable {
         this.actions = screen.getActionsPanel();
         this.localPlayerID = client.getPlayerID();
     }
+    private Player findPlayer(int playerID) {
+        for (Player player : players) {
+            if (player.getPlayerID() == playerID) {
+                return player;}
+        }
+        return null;
+    }
+
+    private Card decodeCard(GameStartPacket.CardData data) {
+        switch (data.type()) {
+            case "Actor" -> {
+                for (Actor actor : GameSetup.createActors()) {
+                    if (actor.getName().equals(data.name())) {
+                        return actor;
+                    }
+                }
+            }
+            case "Room" -> {
+                for (Room room : GameSetup.createRooms()) {
+                    if (room.getName().equals(data.name())) {
+                        return room;
+                    }
+                }
+            }
+            case "Weapon" -> {
+                for (Weapon weapon : GameSetup.createWeapons()) {
+                    if (weapon.getName().equals(data.name())) {
+                        return weapon;
+                    }
+                }
+            }
+        }
+        throw new IllegalArgumentException("Unknown card: " + data.name());
+    }
+
+    private boolean isCurrentTurn() {
+        return !closed && localPlayerID == currentPlayerID && step != Step.OVER;
+    }
+
+    public void initializeMatch(GameStartPacket packet) {
+        if (closed) {
+            return;}
+
+        players.clear();
+        players.addAll(game.getPlayers());
+
+        currentPlayerID = packet.getCurrentPlayerID();
+
+        localPlayer = findPlayer(localPlayerID);
+
+        displayedPlayer = findPlayer(currentPlayerID);
+
+        if (localPlayer == null) {
+            throw new IllegalStateException("Local player not found.");
+        }
+
+        if (displayedPlayer == null) {
+            throw new IllegalStateException("Current player not found.");
+        }
+
+        List<Card> receivedCards = new ArrayList<>();
+
+        for (GameStartPacket.CardData data : packet.getCards()) {
+            receivedCards.add(decodeCard(data));
+        }
+
+        localPlayer.getCards().clear();
+
+        localPlayer.getCards().addAll(receivedCards);
+
+        step = Step.WAIT_ROLL;
+
+        screen.updateMockPlayers(players, displayedPlayer);
+
+        actions.getDiceButton().setEnabled(false);
+
+        actions.getEndTurnButton().setEnabled(false);
+
+        actions.getAccusationButton().setEnabled(false);
+
+        System.out.println("[MATCH] Local player: " + localPlayerID);
+
+        System.out.println("[MATCH] Current player: " + currentPlayerID);
+
+        System.out.println("[MATCH] Cards received: " + receivedCards.size());
+    }
+
+
 
     @Override
     public void close() {

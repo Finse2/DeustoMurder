@@ -1203,7 +1203,7 @@ public class MainScreen extends JFrame {
         previousLobby.dispose();
 
         try{
-            visibleGame = createGameScreen(roster,client);
+            visibleGame = createGameScreen(roster,client,packet);
 
         } catch(RuntimeException ex){
             ex.printStackTrace();
@@ -1232,134 +1232,138 @@ public class MainScreen extends JFrame {
 
     }
 
+
     private InGameScreen createGameScreen(
             LobbyRoster roster,
-            Client client
-) {
-            // 1. Retrieve the connected players.
+            Client client,
+            GameStartPacket packet
+    ) {
+        // 1. Retrieve the connected players.
 
-            List<LobbyRoster.Entry> members = roster.snapshot();
+        List<LobbyRoster.Entry> members = roster.snapshot();
 
-            if (members.size() < 2 || members.size() > 4) {
+        if (members.size() < 2 || members.size() > 4) {
+            throw new IllegalStateException(
+                    "Invalid number of players."
+            );
+        }
+
+        // 2. Load the available characters.
+
+        List<Actor> actors = GameSetup.createActors();
+
+        Game game = new Game();
+
+        // 3. Define the starting positions.
+
+        int[][] startPositions = {
+                {0, 5},
+                {22, 5},
+                {22, 15},
+                {0, 16}
+        };
+
+        RawPiece[] pieces = new RawPiece[members.size()];
+
+        // 4. Convert lobby members into game players.
+
+        for (int i = 0; i < members.size(); i++) {
+
+            LobbyRoster.Entry member = members.get(i);
+
+            if (member.character() < 0
+                    || member.character() >= actors.size()
+                    || member.slot() < 0
+                    || member.slot() >= startPositions.length) {
+
                 throw new IllegalStateException(
-                        "Invalid number of players."
+                        "Invalid character or slot assignment."
                 );
             }
 
-            // 2. Load the available characters.
+            Actor actor = actors.get(member.character());
 
-            List<Actor> actors = GameSetup.createActors();
-
-            // 3. Define the starting positions.
-
-            int[][] startPositions = {
-                    {0, 5},
-                    {22, 5},
-                    {22, 15},
-                    {0, 16}
-            };
-
-            RawPiece[] pieces = new RawPiece[members.size()];
-
-            // 4. Convert lobby members into game players.
-
-            for (int i = 0; i < members.size(); i++) {
-
-                LobbyRoster.Entry member = members.get(i);
-
-                if (member.character() < 0
-                        || member.character() >= actors.size()
-                        || member.slot() < 0
-                        || member.slot() >= startPositions.length) {
-
-                    throw new IllegalStateException(
-                            "Invalid character or slot assignment."
-                    );
-                }
-
-                Actor actor = actors.get(member.character());
-
-                Player player = new Player(
-                        actor,
-                        new ArrayList<>(),
-                        member.playerID(),
-                        member.name()
-                );
-
-                // Preserve the server-assigned player ID.
-
-                player.setPlayerID(member.playerID());
-
-                int[] position = startPositions[member.slot()];
-
-                pieces[i] = new RawPiece(
-                        player.getPiece(),
-                        position[0],
-                        position[1]
-                );
-            }
-
-            // 5. Initialize the board.
-
-            BoardLayout board = new BoardLayout(
-                    BoardLayout.GRID_ROWS,
-                    BoardLayout.GRID_COLUMNS,
-                    BoardFactory.createRawRooms(),
-                    pieces
+            Player player = new Player(
+                    actor,
+                    new ArrayList<>(),
+                    member.playerID(),
+                    member.name()
             );
 
-            // 6. Initialize the player's empty card hand.
+            // Preserve the server-assigned player ID.
 
-            PlayersHandsRendererHeader[] headers = {
-                    new PlayersHandsRendererHeader(Actor.class, 0),
-                    new PlayersHandsRendererHeader(Weapon.class, 0),
-                    new PlayersHandsRendererHeader(Room.class, 0)
-            };
+            player.setPlayerID(member.playerID());
 
-            PlayersCardsRenderer hand =
-                    new PlayersCardsRenderer(
-                            headers,
-                            new Object[0]
-                    );
+            game.addPlayer(player);
 
-            // 7. Identify the local player.
+            int[] position = startPositions[member.slot()];
 
-            String localPlayer = members.stream()
-                    .filter(member ->
-                            member.playerID() == client.getPlayerID()
-                    )
-                    .map(LobbyRoster.Entry::name)
-                    .findFirst()
-                    .orElseThrow(() -> new IllegalStateException(
-                            "Local player not found in the lobby."
-                    ));
-
-            // 8. Initialize multiplayer chat.
-
-            List<String> playerNames = members.stream()
-                    .map(LobbyRoster.Entry::name)
-                    .toList();
-
-            Chat chat = new Chat(playerNames, localPlayer);
-
-            chat.bind(client);
-
-            // 9. Initialize the local game model.
-
-            Game game = new Game();
-
-            GameHistory history = game.getGameHistory();
-
-            // 10. Construct the game screen.
-
-            InGameScreen screen = new InGameScreen(
-                    board,
-                    actors,
-                    hand,
-                    chat,
-                    history,
-                    roster
+            pieces[i] = new RawPiece(
+                    player.getPiece(),
+                    position[0],
+                    position[1]
             );
+        }
+
+        // 5. Initialize the board.
+
+        BoardLayout board = new BoardLayout(
+                BoardLayout.GRID_ROWS,
+                BoardLayout.GRID_COLUMNS,
+                BoardFactory.createRawRooms(),
+                pieces
+        );
+
+        // 6. Initialize the player's empty card hand.
+
+        PlayersHandsRendererHeader[] headers = {
+                new PlayersHandsRendererHeader(Actor.class, 0),
+                new PlayersHandsRendererHeader(Weapon.class, 0),
+                new PlayersHandsRendererHeader(Room.class, 0)
+        };
+
+        PlayersCardsRenderer hand =
+                new PlayersCardsRenderer(
+                        headers,
+                        new Object[0]
+                );
+
+        // 7. Identify the local player.
+
+        String localPlayer = members.stream()
+                .filter(member ->
+                        member.playerID() == client.getPlayerID()
+                )
+                .map(LobbyRoster.Entry::name)
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException(
+                        "Local player not found in the lobby."
+                ));
+
+        // 8. Initialize multiplayer chat.
+
+        List<String> playerNames = members.stream()
+                .map(LobbyRoster.Entry::name)
+                .toList();
+
+        Chat chat = new Chat(playerNames, localPlayer);
+
+        chat.bind(client);
+
+        // 9. Retrieve the local game history.
+
+        GameHistory history = game.getGameHistory();
+
+        // 10. Construct the game screen.
+
+        InGameScreen screen = new InGameScreen(
+                board,
+                actors,
+                hand,
+                chat,
+                history,
+                roster
+        );
 
         // Initialize the network match controller.
 
@@ -1372,20 +1376,22 @@ public class MainScreen extends JFrame {
                 chat
         );
 
-            // Disable gameplay until the authoritative
-            // multiplayer game controller is implemented.
+        matchController.initializeMatch(packet);
 
-            screen.getActionsPanel()
-                    .getDiceButton().setEnabled(false);
+        // Disable gameplay until the authoritative multiplayer game controller is implemented.
 
-            screen.getActionsPanel()
-                    .getAccusationButton().setEnabled(false);
+        screen.getActionsPanel()
+                .getDiceButton().setEnabled(false);
 
-            screen.getActionsPanel()
-                    .getEndTurnButton().setEnabled(false);
+        screen.getActionsPanel()
+                .getAccusationButton().setEnabled(false);
 
-            return screen;
-        }
+        screen.getActionsPanel()
+                .getEndTurnButton().setEnabled(false);
+
+        return screen;
+    }
+
     private void setGameActionHandler(
             Consumer<GameActionPacket> handler
     ) {

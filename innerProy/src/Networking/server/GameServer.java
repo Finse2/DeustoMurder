@@ -22,6 +22,9 @@ import game.core.GameStartResult;
 
 import model.Actor;
 import model.Player;
+import model.Card;
+import model.Room;
+import model.Weapon;
 
 import java.util.Comparator;
 import app.ApplicationContext;
@@ -1197,6 +1200,73 @@ public final class GameServer {
         return game;
     }
 
+    private GameStartPacket.CardData encodeCard(Card card) {
+
+        if (card instanceof Actor actor) {
+
+            return new GameStartPacket.CardData(
+                    "Actor",
+                    actor.getName()
+            );
+        }
+
+        if (card instanceof Weapon weapon) {
+
+            return new GameStartPacket.CardData(
+                    "Weapon",
+                    weapon.getName()
+            );
+        }
+
+        if (card instanceof Room room) {
+
+            return new GameStartPacket.CardData(
+                    "Room",
+                    room.getName()
+            );
+        }
+
+        throw new IllegalArgumentException("Unsupported card type.");
+    }
+
+    private void sendInitialGameState(UUID matchId) {
+
+        if (activeGame == null || activeGame.getCurrentPlayer() == null) {
+            return;}
+
+        int currentPlayerID = activeGame.getCurrentPlayer().getPlayerID();
+
+        for (Player player : activeGame.getPlayers()) {
+
+            ServersClientHandler target = clients.get(player.getPlayerID());
+
+            if (target == null || !target.hasJoined()) {
+                continue;
+            }
+
+            List<GameStartPacket.CardData> cards = new ArrayList<>();
+
+            for (Card card : player.getCards()) {
+                cards.add(encodeCard(card));
+            }
+
+            GameStartPacket packet = new GameStartPacket(
+                    matchId,
+                    hostProfileId,
+                    matchManager.getStartedAt(),
+                    currentPlayerID,
+                    cards
+            );
+
+            target.sendPacket(packet);
+
+            System.out.println(
+                    "[MATCH] Sent " + cards.size() + " cards to player " + player.getPlayerID()
+            );
+        }
+    }
+
+
 
     private void printGameState() {
 
@@ -1370,14 +1440,7 @@ public final class GameServer {
 
         // Broadcast the confirmed match start.
 
-        GameStartPacket confirmation =
-                new GameStartPacket(
-                        matchId,
-                        hostProfileId,
-                        matchManager.getStartedAt()
-                );
-
-        broadcast(confirmation);
+        sendInitialGameState(matchId);
 
         broadcastSystemMessage(
                 "The investigation has started."
