@@ -1,4 +1,4 @@
-package Networking.match;
+/** package Networking.match;
 
 import Networking.Client;
 import Networking.common.GameActionType;
@@ -78,3 +78,4 @@ public final class NetworkPlayableMatchController
     private boolean closed;
 
 }
+*/
