@@ -1,49 +1,22 @@
-/** package Networking.match;
+
+package Networking.match;
 
 import Networking.Client;
-import Networking.common.GameActionType;
-import Networking.packets.GameActionPacket;
-
-import activation.Screen.Lobby.LobbyRoster;
-
 import game.core.Game;
-import game.history.GameEvent;
-import game.turns.DicePathfinder;
-
-import model.Actor;
-import model.Card;
-import model.Piece;
 import model.Player;
-import model.Room;
-import model.Weapon;
-
-import ui.SoundEffect;
 import ui.chat.Chat;
-import ui.match.AccusationCard;
 import ui.match.BoardLayout;
 import ui.match.cardDisplayer.PlayersCardsRenderer;
 import ui.match.inGameScreen.GameActionsPanel;
 import ui.match.inGameScreen.InGameScreen;
-import ui.noir.NoirToastManager;
 
-import javax.swing.*;
-import java.awt.*;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
+import java.awt.Point;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
-
-
-
-public final class NetworkPlayableMatchController
-        implements AutoCloseable {
-
-    @Override
-    public void close() throws Exception {
-
-    }
+public final class PlayableMatchController implements AutoCloseable {
 
     private enum Step {
         WAIT_ROLL,
@@ -52,8 +25,6 @@ public final class NetworkPlayableMatchController
         FINISHED,
         OVER
     }
-
-    // ATRIBUTOS
 
     private final Game game;
     private final Client client;
@@ -77,5 +48,34 @@ public final class NetworkPlayableMatchController
 
     private boolean closed;
 
+    public PlayableMatchController(
+            Game game,
+            Client client,
+            InGameScreen screen,
+            BoardLayout board,
+            PlayersCardsRenderer hand,
+            Chat chat
+    ) {
+
+        this.game = Objects.requireNonNull(game);
+        this.client = Objects.requireNonNull(client);
+        this.screen = Objects.requireNonNull(screen);
+        this.board = Objects.requireNonNull(board);
+        this.hand = Objects.requireNonNull(hand);
+        this.chat = Objects.requireNonNull(chat);
+
+        this.actions = screen.getActionsPanel();
+        this.localPlayerID = client.getPlayerID();
+    }
+
+    @Override
+    public void close() {
+
+        if (closed) {
+            return;
+        }
+
+        closed = true;
+        step = Step.OVER;
+    }
 }
-*/

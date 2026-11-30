@@ -16,7 +16,14 @@ import Networking.packets.LobbyStatePacket;
 import Networking.packets.LobbyPortraitPacket;
 import Networking.packets.PlayerJoinedPacket;
 import Networking.packets.PlayerMovePacket;
+import game.core.Game;
+import game.core.GameSetup;
+import game.core.GameStartResult;
 
+import model.Actor;
+import model.Player;
+
+import java.util.Comparator;
 import app.ApplicationContext;
 import utils.JDBC.DAO.PlayerDAO;
 
@@ -51,6 +58,14 @@ public final class GameServer {
     // SERVER FIELDS
 
     private final NetworkMatchManager matchManager = new NetworkMatchManager();
+    private Game activeGame;
+
+    private static final int[][] START_POSITIONS = {
+            {0, 5},
+            {22, 5},
+            {22, 15},
+            {0, 16}
+    };
 
     private volatile UUID hostProfileId;
     private long lobbyRevision;
@@ -882,9 +897,21 @@ public final class GameServer {
         }
     }
 
+    private synchronized void closeActiveGame() {
+
+        if (activeGame != null) {
+
+            activeGame.closeGame();
+
+            activeGame = null;
+        }
+    }
+
     // DISCONNECT ALL CLIENTS
 
     private void disconnectClients() {
+
+        closeActiveGame();
 
         for (ServersClientHandler client :
                 clients.values()) {
@@ -1090,23 +1117,128 @@ public final class GameServer {
         );
     }
 
+
+    private Game createServerGame() {
+
+        Game game = new Game();
+
+        List<Actor> actors = GameSetup.createActors();
+
+        List<ServersClientHandler> connectedPlayers =
+                new ArrayList<>();
+
+        for (ServersClientHandler client : clients.values()) {
+
+            if (client.hasJoined()) {
+                connectedPlayers.add(client);
+            }
+        }
+
+        connectedPlayers.sort(
+                Comparator.comparingInt(
+                        ServersClientHandler::lobbySlot
+                )
+        );
+
+        for (ServersClientHandler client : connectedPlayers) {
+
+            int slot = client.lobbySlot();
+
+            int character = client.lobbyCharacter();
+
+            if (slot < 0 || slot >= START_POSITIONS.length) {
+                throw new IllegalStateException(
+                        "Invalid player slot."
+                );
+            }
+
+            if (character < 0 || character >= actors.size()) {
+                throw new IllegalStateException(
+                        "Invalid character assignment."
+                );
+            }
+
+            Actor actor = actors.get(character);
+
+            Player player = new Player(
+                    actor,
+                    new ArrayList<>(),
+                    client.getPlayerID(),
+                    client.getUserName()
+            );
+
+            // Preserve the network player ID.
+
+            player.setPlayerID(client.getPlayerID());
+
+            // Initialize the player's position.
+
+            int[] position = START_POSITIONS[slot];
+
+            player.getPiece().setPosition(
+                    position[0],
+                    position[1]
+            );
+
+            game.addPlayer(player);
+        }
+
+        GameStartResult result = game.startGame(false);
+
+        if (!result.isSuccessful()) {
+
+            game.closeGame();
+
+            throw new IllegalStateException(
+                    result.getMessage()
+            );
+        }
+
+        return game;
+    }
+
+
+    private void printGameState() {
+
+        if (activeGame == null) {
+            return;
+        }
+
+        System.out.println("\n--- GAME INITIALIZED ---");
+
+        for (Player player : activeGame.getPlayers()) {
+
+            System.out.println(
+                    player.getName()
+                            + " | ID: " + player.getPlayerID()
+                            + " | Cards: " + player.getCards().size()
+            );
+        }
+
+        Player current = activeGame.getCurrentPlayer();
+
+        if (current != null) {
+            System.out.println(
+                    "Current turn: " + current.getName()
+            );
+        }
+    }
+
     private synchronized void handleGameStart(
             Packet packet,
             ServersClientHandler handler
     ) {
 
         if (!(packet instanceof GameStartPacket request)) {
-
             return;
         }
 
         if (!request.getGameStart()
                 || request.getMatchId() != null) {
-
             return;
         }
 
-        // ONLY THE HOST CAN START A MATCH
+        // Only the host can start the match.
 
         if (!isHost(handler)) {
 
@@ -1118,7 +1250,7 @@ public final class GameServer {
             return;
         }
 
-        // PREVENT DUPLICATE MATCH STARTS
+        // Prevent duplicate match starts.
 
         if (matchManager.isInProgress()) {
 
@@ -1130,45 +1262,81 @@ public final class GameServer {
             return;
         }
 
-        // COLLECT REGISTERED PLAYERS
+        // Collect registered participants.
 
-        List<NetworkMatchManager.Participant>
-                participants = new ArrayList<>();
+        List<NetworkMatchManager.Participant> participants =
+                new ArrayList<>();
 
-        for (ServersClientHandler client :
-                clients.values()) {
+        List<Actor> actors = GameSetup.createActors();
+
+        List<ServersClientHandler> orderedClients =
+                new ArrayList<>(clients.values());
+
+        orderedClients.sort(
+                Comparator.comparingInt(
+                        ServersClientHandler::lobbySlot
+                )
+        );
+
+        for (ServersClientHandler client : orderedClients) {
 
             if (!client.hasJoined()) {
-
                 continue;
             }
 
+            int character = client.lobbyCharacter();
+
+            if (character < 0 || character >= actors.size()) {
+
+                sendSystemMessage(
+                        handler,
+                        "Invalid character assignment."
+                );
+
+                return;
+            }
+
             participants.add(
-
                     new NetworkMatchManager.Participant(
-
                             client.getPlayerID(),
-
                             client.getProfileId(),
-
                             client.getUserName(),
-
-                            null
+                            actors.get(character).getName()
                     )
             );
         }
 
-        if (participants.size() < 2) {
+        if (participants.size() < 2
+                || participants.size() > START_POSITIONS.length) {
 
             sendSystemMessage(
                     handler,
-                    "At least two players are required."
+                    "Between two and four players are required."
             );
 
             return;
         }
 
-        // CREATE MATCH
+        // Initialize the authoritative game.
+
+        Game newGame;
+
+        try {
+
+            newGame = createServerGame();
+
+        } catch (IllegalArgumentException
+                 | IllegalStateException e) {
+
+            sendSystemMessage(
+                    handler,
+                    e.getMessage()
+            );
+
+            return;
+        }
+
+        // Register the network match.
 
         UUID matchId;
 
@@ -1182,6 +1350,8 @@ public final class GameServer {
         } catch (IllegalArgumentException
                  | IllegalStateException e) {
 
+            newGame.closeGame();
+
             sendSystemMessage(
                     handler,
                     e.getMessage()
@@ -1190,15 +1360,20 @@ public final class GameServer {
             return;
         }
 
-        // BROADCAST CONFIRMED START
+        // Store the initialized game.
+
+        if (activeGame != null) {
+            activeGame.closeGame();
+        }
+
+        activeGame = newGame;
+
+        // Broadcast the confirmed match start.
 
         GameStartPacket confirmation =
                 new GameStartPacket(
-
                         matchId,
-
                         hostProfileId,
-
                         matchManager.getStartedAt()
                 );
 
@@ -1208,14 +1383,9 @@ public final class GameServer {
                 "The investigation has started."
         );
 
-        System.out.println(
-                "Match started: " + matchId
-        );
-
-        System.out.println(
-                "Participants: " + participants.size()
-        );
+        printGameState();
     }
+
 
 
     private synchronized void handleGameOver(
@@ -1321,6 +1491,8 @@ public final class GameServer {
 
             return;
         }
+
+        closeActiveGame();
 
         // Broadcast identical results to all participants.
 

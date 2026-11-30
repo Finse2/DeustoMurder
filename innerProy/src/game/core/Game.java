@@ -122,13 +122,30 @@ public class Game {
     // INICIALIZAR PARTIDA
 
     public synchronized GameStartResult startGame() {
+        return startGame(true);
+    }
+
+    public synchronized GameStartResult startGame(
+            boolean startTimer
+    ) {
+
         GameStartResult result = initializer.initialize(this);
+
         if (result.isSuccessful() && currentPlayer != null) {
-            recordTurnEvent(GameEvent.Type.TURN_STARTED, currentPlayer);
-            beginTurnTimer();
+
+            recordTurnEvent(
+                    GameEvent.Type.TURN_STARTED,
+                    currentPlayer
+            );
+
+            if (startTimer) {
+                beginTurnTimer();
+            }
         }
+
         return result;
     }
+
 
 
     // CONFIGURAR LOS COMPONENTES DESPUÉS DE INITIALIZE
