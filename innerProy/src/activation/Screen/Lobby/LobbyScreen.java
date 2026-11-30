@@ -139,7 +139,7 @@ public final class LobbyScreen extends JFrame {
         async(() -> ServerCode.Encode(ip, port, hostname), result -> {
             code = result;
             copy.setEnabled(true);
-        }, false);
+        }, true);
         async(() -> {
             BufferedImage local = Files.isRegularFile(PROFILE) ? ImageIO.read(PROFILE.toFile()) : null;
             return local != null ? local : new LobbyAssets(null).readImage("DefaultProfile.jpg");
