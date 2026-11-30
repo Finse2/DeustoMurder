@@ -42,6 +42,8 @@ import Networking.Client;
 import Networking.packets.GameStartPacket;
 import Networking.packets.LobbyStatePacket;
 import Networking.packets.GameOverPacket;
+import Networking.packets.GameActionPacket;
+import java.util.function.Consumer;
 import activation.Screen.AnimatedBackGround.AnimatedBackGround;
 import activation.Screen.Lobby.LobbyControl;
 import activation.Screen.Lobby.LobbyRoster;
@@ -88,6 +90,7 @@ public class MainScreen extends JFrame {
     private boolean connectionFinished = false;
     private JPanel[] menuPanels;
     private InGameScreen visibleGame;
+    private Consumer<GameActionPacket> gameActionHandler = packet -> {};
 
     private Runnable pendingLobbyAction;
 
@@ -974,6 +977,14 @@ public class MainScreen extends JFrame {
                 SwingUtilities.invokeLater(() -> beginMatchTransition(roster, packet));
             }
 
+            @Override
+            public void onGameAction(GameActionPacket packet) {
+
+                SwingUtilities.invokeLater(() ->
+                        gameActionHandler.accept(packet)
+                );
+            }
+
             @Override public void onGameOverPacket(GameOverPacket result) {
                 tracker.onGameOver(result);
             }
@@ -1295,6 +1306,11 @@ public class MainScreen extends JFrame {
 
             return screen;
         }
+    private void setGameActionHandler(
+            Consumer<GameActionPacket> handler
+    ) {
+
+        gameActionHandler = handler != null ? handler : packet -> {};}
     }
 
 /**
