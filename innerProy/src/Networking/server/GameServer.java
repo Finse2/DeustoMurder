@@ -5,7 +5,9 @@ package Networking.server;
 import Networking.common.Packet;
 import Networking.common.PacketType;
 import Networking.common.ChatChannel;
+import Networking.common.GameActionType;
 
+import Networking.packets.GameActionPacket;
 import Networking.packets.CardShowPacket;
 import Networking.packets.ChatMessagePacket;
 import Networking.packets.JoinAcceptedPacket;
@@ -268,6 +270,9 @@ public final class GameServer {
             case PLAYER_MOVE ->
                     handlePlayerMove(packet, handler);
 
+            case GAME_ACTION ->
+                    handleGameAction(packet, handler);
+
             case GAME_START ->
                     handleGameStart(packet, handler);
 
@@ -278,6 +283,7 @@ public final class GameServer {
                     handleChatMessage(packet, handler);
 
             case LOBBY_PORTRAIT -> updatePortrait(packet, handler);
+
 
             case JOIN_ACCEPTED, PLAYER_JOINED, LOBBY_STATE ->
 
@@ -797,6 +803,53 @@ public final class GameServer {
                 authoritativeMove,
                 handler
         );
+    }
+
+    // HANDLE GAME ACTIONS
+
+    private synchronized void handleGameAction(
+            Packet packet,
+            ServersClientHandler handler
+    ) {
+
+        if (!(packet instanceof GameActionPacket actionPacket)) {
+            return;
+        }
+
+        if (!handler.hasJoined()) {
+            return;}
+
+        if (!matchManager.isInProgress()) {
+            return;
+        }
+
+        if (!matchManager.containsPlayer(handler.getPlayerID())) {
+            return;
+        }
+
+        GameActionType actionType =
+                actionPacket.getActionType();
+
+        if (actionType == null) {
+            return;
+        }
+
+
+        switch (actionType) {
+
+            case ROLL_DICE, MOVE_PLAYER, END_TURN, MAKE_ACCUSATION -> {
+
+                GameActionPacket authoritativePacket =
+                        new GameActionPacket(
+                                actionType,
+                                handler.getPlayerID(),
+                                actionPacket.getX(),
+                                actionPacket.getY()
+                        );
+
+                broadcast(authoritativePacket);
+            }
+        }
     }
 
     // BROADCAST TO ALL REGISTERED PLAYERS

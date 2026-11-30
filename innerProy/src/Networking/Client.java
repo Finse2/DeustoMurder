@@ -4,6 +4,8 @@ package Networking;
 import Networking.client.GameClient;
 import Networking.common.Packet;
 import Networking.common.ChatChannel;
+import Networking.common.GameActionType;
+import Networking.packets.GameActionPacket;
 
 import Networking.packets.CardShowPacket;
 import Networking.packets.ChatMessagePacket;
@@ -84,6 +86,7 @@ public final class Client {
         ) {}
 
         default void onGameStarted() {}
+        default void onGameAction(GameActionPacket packet) {}
         default void onGameStarted(GameStartPacket packet) {
             onGameStarted();
         }
@@ -231,6 +234,7 @@ public final class Client {
             int distance
     ) {
 
+
         client.sendPacket(
                 new PlayerMovePacket(
                         x,
@@ -241,6 +245,27 @@ public final class Client {
         );
     }
 
+    public void sendGameAction(
+            GameActionType actionType,
+            int x,
+            int y
+    ) {
+
+        if (!client.isConnected()) {
+            throw new IllegalStateException(
+                    "Client is not connected."
+            );
+        }
+
+        client.sendPacket(
+                new GameActionPacket(
+                        actionType,
+                        client.getPlayerID(),
+                        x,
+                        y
+                )
+        );
+    }
     public void showCard(
             Serializable card,
             int targetPlayerID
@@ -498,6 +523,12 @@ public final class Client {
                     movePacket.getPlayerPosY(),
                     movePacket.getMoveDistance()
             );
+        }
+        // GAME ACTION
+
+        else if (packet instanceof GameActionPacket actionPacket) {
+
+            listener.onGameAction(actionPacket);
         }
 
         // CARD REVELATION
