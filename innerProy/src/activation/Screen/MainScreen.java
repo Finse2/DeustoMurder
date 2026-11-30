@@ -38,11 +38,14 @@ import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
+import Networking.match.PlayableMatchController;
+import game.core.Game;
 import Networking.Client;
 import Networking.packets.GameStartPacket;
 import Networking.packets.LobbyStatePacket;
 import Networking.packets.GameOverPacket;
 import Networking.packets.GameActionPacket;
+
 import java.util.function.Consumer;
 import activation.Screen.AnimatedBackGround.AnimatedBackGround;
 import activation.Screen.Lobby.LobbyControl;
@@ -57,6 +60,7 @@ import model.Room;
 import model.Weapon;
 import model.board.BoardFactory;
 import model.board.RawPiece;
+
 import ui.chat.Chat;
 import ui.match.BoardLayout;
 import ui.match.cardDisplayer.PlayersCardsRenderer;
@@ -91,6 +95,8 @@ public class MainScreen extends JFrame {
     private JPanel[] menuPanels;
     private InGameScreen visibleGame;
     private Consumer<GameActionPacket> gameActionHandler = packet -> {};
+
+    private PlayableMatchController matchController;
 
     private Runnable pendingLobbyAction;
 
@@ -1023,9 +1029,19 @@ public class MainScreen extends JFrame {
 
     /** Socket shutdown may wait for a writer. Keep it off the Swing event thread. */
     private void releaseSession(Runnable whenClosed) {
+
+        if (matchController != null) {
+            matchController.close();
+            matchController = null;
+        }
+
+        setGameActionHandler(null);
+
         Client host = hostClient;
         Client guest = joinedClient;
+
         LobbyControl server = hostedLobby;
+
         hostClient = null;
         joinedClient = null;
         hostedLobby = null;
@@ -1277,9 +1293,11 @@ public class MainScreen extends JFrame {
 
             chat.bind(client);
 
-            // 9. Initialize the game history.
+            // 9. Initialize the local game model.
 
-            GameHistory history = new GameHistory();
+            Game game = new Game();
+
+            GameHistory history = game.getGameHistory();
 
             // 10. Construct the game screen.
 
@@ -1291,6 +1309,17 @@ public class MainScreen extends JFrame {
                     history,
                     roster
             );
+
+        // Initialize the network match controller.
+
+        matchController = new PlayableMatchController(
+                game,
+                client,
+                screen,
+                board,
+                hand,
+                chat
+        );
 
             // Disable gameplay until the authoritative
             // multiplayer game controller is implemented.
