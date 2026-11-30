@@ -22,20 +22,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
 import javax.imageio.ImageIO;
-import javax.swing.BorderFactory;
-import javax.swing.ImageIcon;
-import javax.swing.JButton;
-import javax.swing.JDialog;
-import javax.swing.JFileChooser;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTable;
-import javax.swing.JTextField;
-import javax.swing.SwingConstants;
-import javax.swing.SwingUtilities;
-import javax.swing.SwingWorker;
+import javax.swing.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 import Networking.match.PlayableMatchController;
@@ -68,6 +55,8 @@ import ui.match.cardDisplayer.PlayersHandsRendererHeader;
 import ui.match.inGameScreen.InGameScreen;
 import utils.AllFonts;
 import utils.AllThemes;
+import Networking.NetworkAddressResolver;
+import Networking.NetworkAddressResolver.NetworkAddress;
 
 /**
  * The MainScreen class represents the main user interface of the application.
@@ -268,7 +257,7 @@ public class MainScreen extends JFrame {
 
         HostUserName = username.trim();
 
-        int port = connectionValues.getPort();
+        int port = connection.port();
         hostingServer = true;
 
         startTransition();
@@ -281,12 +270,18 @@ public class MainScreen extends JFrame {
             protected HostedSession doInBackground() throws Exception {
 
                 LobbyControl lobby = LobbyControl.host(port);
+                int actualPort = lobby.getPort();
 
                 CompletableFuture<Integer> accepted = new CompletableFuture<>();
 
                 String computerName = System.getenv().getOrDefault("COMPUTERNAME", "Host-PC");
-                Client client = new Client("127.0.0.1", port,
-                        lobbyListener(roster, accepted, HostUserName, computerName, hostMatchTracker));
+                Client client = new Client(
+                        NetworkAddressResolver.resolveLocalIP(),
+                        actualPort,
+                        lobbyListener(
+                                roster, accepted, HostUserName, computerName, hostMatchTracker
+                        )
+                );
                 try {
                     client.connectWithPortrait(HostUserName, computerName,
                             LobbyRoster.portraitPixels(readImage(PROFILE_PATH)));
@@ -316,6 +311,11 @@ public class MainScreen extends JFrame {
                     hostedLobby = session.lobby();
                     hostClient = session.client();
                     hostRoster = roster;
+                    connectionValues.setConnectionValues(
+                            connection.ip(),
+                            hostedLobby.getPort(),
+                            connection.hostname()
+                    );
 
                     System.out.println("Server started successfully.");
                     System.out.println("Host connected successfully.");
@@ -666,99 +666,150 @@ public class MainScreen extends JFrame {
      *
      * @return A connectionValues object with the specified connection parameters, or null if the dialog was canceled.
      */
+
     private ConnectionResult openConnection() {
 
-        connectionValues connect = new connectionValues();
-
-        // Stores the result after confirmation
         final ConnectionResult[] result = {null};
 
-        JDialog connectionDialog = new JDialog(
-                this, "Connection Parameters", true
+        java.util.List<NetworkAddress> addresses;
+
+        try {
+            addresses = NetworkAddressResolver.resolveAll();
+        } catch (Exception ex) {
+
+            CustomOptionPane.showMessageDialog(
+                    this, null,
+                    "Could not detect network interfaces: "
+                            + ex.getMessage(),
+                    CustomOptionPane.ERROR
+            );
+
+            return null;
+        }
+
+        if (addresses.isEmpty()) {
+
+            CustomOptionPane.showMessageDialog(
+                    this, null,
+                    "No usable network interfaces found.",
+                    CustomOptionPane.ERROR
+            );
+
+            return null;
+        }
+
+        JDialog dialog = new JDialog(
+                this, "Server Configuration", true
         );
 
-        String[] columns = {"Parameter", "Value"};
+        JComboBox<NetworkAddress> networkSelector =
+                new JComboBox<>(
+                        addresses.toArray(NetworkAddress[]::new)
+                );
 
-        Settings[] data = {
-                new Settings("Host name", connectionValues.hostName),
-                new Settings("IP Address", connectionValues.ipAddress),
-                new Settings("Port", connectionValues.port)
-        };
+        addresses.stream()
+                .filter(address ->
+                        address.type() !=
+                                NetworkAddressResolver.NetworkType.VIRTUAL
+                )
+                .findFirst()
+                .ifPresent(networkSelector::setSelectedItem);
 
-        JTable connectionTable = new JTable(Settings.toArray(data), columns) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return column != 0;
-            }
-        };
+        String computerName = System.getenv("COMPUTERNAME");
 
-        JScrollPane scrollPane = CluedoTableTheme.styleConnection(connectionTable);
-        connectionDialog.add(scrollPane, BorderLayout.CENTER);
+        if (computerName == null || computerName.isBlank()) {
+            computerName = System.getenv("HOSTNAME");
+        }
 
-        JButton confirmButton = new JButton("Confirm");
+        JTextField hostnameField = new JTextField(
+                computerName != null ? computerName : "DeustoMurder"
+        );
 
-        confirmButton.addActionListener(e -> {
+        JTextField portField = new JTextField("5050");
+
+        JPanel fields = new JPanel(new GridLayout(3, 2, 10, 10));
+
+        fields.setBorder(
+                BorderFactory.createEmptyBorder(15, 15, 15, 15)
+        );
+
+        fields.add(new JLabel("Hostname"));
+        fields.add(hostnameField);
+
+        fields.add(new JLabel("Network interface"));
+        fields.add(networkSelector);
+
+        fields.add(new JLabel("Port"));
+        fields.add(portField);
+
+        JButton confirm = new ui.noir.NoirActionButton(
+                "Host server",
+                "Confirm connection settings",
+                ui.noir.NoirActionButton.Style.PRIMARY
+        );
+
+        confirm.addActionListener(e -> {
+
             try {
-                if (connectionTable.isEditing()) {
-                    connectionTable.getCellEditor().stopCellEditing();
+
+                NetworkAddress selected =
+                        (NetworkAddress) networkSelector
+                                .getSelectedItem();
+
+                if (selected == null) {
+                    throw new IllegalArgumentException(
+                            "Select a network interface."
+                    );
                 }
 
-                String hostName = connectionTable.getValueAt(0, 1).toString().trim();
-                String ipAddress = connectionTable.getValueAt(1, 1).toString().trim();
+                String hostname = hostnameField.getText().trim();
+
+                if (hostname.isBlank()) {
+                    throw new IllegalArgumentException(
+                            "Hostname cannot be empty."
+                    );
+                }
+
                 int port = Integer.parseInt(
-                        connectionTable.getValueAt(2, 1).toString().trim()
+                        portField.getText().trim()
                 );
 
-                if (port < 1 || port > 65535) {
-                    throw new IllegalArgumentException("Invalid port");
+                if (port < 0 || port > 65535) {
+                    throw new IllegalArgumentException(
+                            "Invalid port."
+                    );
                 }
 
-                // Generate the server code
-                String code = ServerCode.Encode(ipAddress, port, hostName);
-
-                // Store the connection parameters
-                connect.setHostName(hostName);
-                connect.setIpAddress(ipAddress);
-                connect.setPort(port);
-
-                // Save both values together
-                result[0] = new ConnectionResult(connect, code);
-
-                connectionDialog.dispose();
-
-            } catch (NumberFormatException ex) {
-                CustomOptionPane.showMessageDialog(
-                        connectionDialog, null,
-                        "Please enter a valid numeric port.",
-                        CustomOptionPane.ERROR
+                result[0] = new ConnectionResult(
+                        selected.ipAddress(),
+                        port,
+                        hostname
                 );
 
-            } catch (IllegalArgumentException ex) {
-                CustomOptionPane.showMessageDialog(
-                        connectionDialog, null,
-                        ex.getMessage(),
-                        CustomOptionPane.ERROR
-                );
+                dialog.dispose();
 
             } catch (Exception ex) {
+
                 CustomOptionPane.showMessageDialog(
-                        connectionDialog, null,
-                        "Unable to generate server code: " + ex.getMessage(),
+                        dialog, null,
+                        "Invalid configuration: " + ex.getMessage(),
                         CustomOptionPane.ERROR
                 );
             }
         });
 
-        connectionDialog.add(confirmButton, BorderLayout.SOUTH);
+        dialog.setLayout(new BorderLayout(10, 10));
+        dialog.add(fields, BorderLayout.CENTER);
+        dialog.add(confirm, BorderLayout.SOUTH);
 
-        connectionDialog.setSize(450, 300);
-        connectionDialog.setLocationRelativeTo(this);
-        connectionDialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
-
-        connectionDialog.setVisible(true);
+        dialog.setSize(650, 260);
+        dialog.setLocationRelativeTo(this);
+        dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+        dialog.setVisible(true);
 
         return result[0];
     }
+
 
     /**
      * Opens a settings dialog that allows the user to adjust various application settings.
@@ -1342,15 +1393,11 @@ public class MainScreen extends JFrame {
         gameActionHandler = handler != null ? handler : packet -> {};}
     }
 
-/**
- * A record to encapsulate the result of a connection attempt, including the connection values and the generated server code.
- *
- * @param connection The connection values containing host name, IP address, and port.
- * @param code       The generated server code for the connection.
- */
-record ConnectionResult (
-        connectionValues connection,
-        String code
+
+record ConnectionResult(
+        String ip,
+        int port,
+        String hostname
 ){}
 /**
  * A record to represent a setting option and its corresponding value.

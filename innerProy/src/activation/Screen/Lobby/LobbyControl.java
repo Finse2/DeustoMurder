@@ -69,6 +69,9 @@ public final class LobbyControl implements AutoCloseable {
         public int getClientCount(){
             return server.getClientCount();
         }
+    public int getPort() {
+        return server.getPort();
+    }
 
     @Override
     public void close() {

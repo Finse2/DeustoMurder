@@ -96,16 +96,28 @@ public final class GameServer {
 
     public GameServer(int port, UUID hostProfileId, RandomGenerator castingRandom) {
         this.castingRandom = java.util.Objects.requireNonNull(castingRandom);
-        if (port < 1 || port > 65535) {
+        if (port < 0 || port > 65535) {
 
             throw new IllegalArgumentException(
-                    "Port must be between 1 and 65535"
+                    "Port must be between 0 and 65535"
             );
         }
 
         this.port = port;
 
         this.hostProfileId = hostProfileId;
+    }
+    public int getPort() {
+
+        ServerSocket socket = serverSocket;
+
+        if (socket == null || socket.isClosed()) {
+            throw new IllegalStateException(
+                    "Server is not running."
+            );
+        }
+
+        return socket.getLocalPort();
     }
 
 
@@ -125,36 +137,22 @@ public final class GameServer {
                      new ServerSocket(port)) {
 
             serverSocket = listeningSocket;
-
             running = true;
-
-            InetAddress localAddress =
-                    InetAddress.getLocalHost();
-
-            int listeningPort =
-                    listeningSocket.getLocalPort();
 
             System.out.println("Server started:");
 
             System.out.println(
-                    "  Host name: "
-                            + localAddress.getHostName()
+                    "  Listening address: "
+                            + listeningSocket
+                            .getInetAddress()
+                            .getHostAddress()
             );
 
             System.out.println(
-                    "  IP address: "
-                            + localAddress.getHostAddress()
+                    "  Port: "
+                            + listeningSocket.getLocalPort()
             );
 
-            System.out.println(
-                    "  Port: " + listeningPort
-            );
-
-            System.out.println(
-                    "Clients can connect using "
-                            + localAddress.getHostName()
-                            + ":" + listeningPort
-            );
 
             while (running) {
 

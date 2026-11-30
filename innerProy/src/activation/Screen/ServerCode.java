@@ -49,6 +49,18 @@ public class ServerCode {
     public static String Encode(String ip, int port, String hostname)
             throws Exception {
 
+        if (ip == null || ip.isBlank()) {
+            throw new IllegalArgumentException(
+                    "IP address cannot be empty."
+            );
+        }
+
+        if (hostname == null || hostname.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Hostname cannot be empty."
+            );
+        }
+
         byte[] ipBytes = InetAddress.getByName(ip).getAddress();
 
         if (ipBytes.length != 4) {
@@ -95,6 +107,12 @@ public class ServerCode {
 
         int port = buffer.getShort() & 0XFFFF;
 
+        if (port == 0) {
+            throw new IllegalArgumentException(
+                    "Invalid server port."
+            );
+        }
+
         int nameLength = Byte.toUnsignedInt(buffer.get());
 
         if (buffer.remaining() != nameLength) {
@@ -105,6 +123,12 @@ public class ServerCode {
         buffer.get(nameBytes);
 
         String hostname = new String(nameBytes, StandardCharsets.UTF_8);
+
+        if (hostname.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Invalid server hostname."
+            );
+        }
 
         return new ServerInfo(ip, port, hostname);
     }

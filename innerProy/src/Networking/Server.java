@@ -28,4 +28,8 @@ public final class Server {
     public int getClientCount() {
         return server.getClientCount();
     }
+
+    public int getPort() {
+        return server.getPort();
+    }
 }
