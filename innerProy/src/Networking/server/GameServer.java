@@ -136,6 +136,9 @@ public final class GameServer {
         try (ServerSocket listeningSocket =
                      new ServerSocket(port)) {
 
+            serverSocket = listeningSocket;
+            running = true;
+
             System.out.println("Server started:");
 
             System.out.println(
@@ -150,15 +153,6 @@ public final class GameServer {
                             + listeningSocket.getLocalPort()
             );
 
-            System.out.println(
-                    "  Port: " + listeningPort
-            );
-
-            System.out.println(
-                    "Clients can connect using "
-                            + localAddress.getHostName()
-                            + ":" + listeningPort
-            );
 
             while (running) {
 

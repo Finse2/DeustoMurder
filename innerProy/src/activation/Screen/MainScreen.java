@@ -251,7 +251,7 @@ public class MainScreen extends JFrame {
 
         HostUserName = username.trim();
 
-        int port = connectionValues.getPort();
+        int port = connection.port();
         hostingServer = true;
 
         startTransition();
@@ -264,12 +264,18 @@ public class MainScreen extends JFrame {
             protected HostedSession doInBackground() throws Exception {
 
                 LobbyControl lobby = LobbyControl.host(port);
+                int actualPort = lobby.getPort();
 
                 CompletableFuture<Integer> accepted = new CompletableFuture<>();
 
                 String computerName = System.getenv().getOrDefault("COMPUTERNAME", "Host-PC");
-                Client client = new Client("127.0.0.1", port,
-                        lobbyListener(roster, accepted, HostUserName, computerName, hostMatchTracker));
+                Client client = new Client(
+                        NetworkAddressResolver.resolveLocalIP(),
+                        actualPort,
+                        lobbyListener(
+                                roster, accepted, HostUserName, computerName, hostMatchTracker
+                        )
+                );
                 try {
                     client.connectWithPortrait(HostUserName, computerName,
                             LobbyRoster.portraitPixels(readImage(PROFILE_PATH)));
@@ -299,6 +305,11 @@ public class MainScreen extends JFrame {
                     hostedLobby = session.lobby();
                     hostClient = session.client();
                     hostRoster = roster;
+                    connectionValues.setConnectionValues(
+                            connection.ip(),
+                            hostedLobby.getPort(),
+                            connection.hostname()
+                    );
 
                     System.out.println("Server started successfully.");
                     System.out.println("Host connected successfully.");
