@@ -62,6 +62,12 @@ public final class GameActionsPanel extends JPanel {
                     "Make your next move",
                     NoirActionButton.Style.PRIMARY
             );
+
+    private final Timer dicePulseTimer =
+            new Timer(33, e -> repaint());
+
+    private long dicePulseStartedAt;
+
     private final JButton endTurnButton =
             new NoirActionButton(
                     "End Turn",
@@ -159,6 +165,58 @@ public final class GameActionsPanel extends JPanel {
         buttonsPanel.add(Box.createVerticalStrut(4));
 
         add(buttonsPanel, BorderLayout.CENTER);
+
+        diceButton.addPropertyChangeListener("enabled",
+                e -> updateDicePulse());
+
+        diceButton.addHierarchyListener(e -> updateDicePulse());
+
+        updateDicePulse();
+    }
+
+    private void updateDicePulse() {
+        if (diceButton.isEnabled() && diceButton.isShowing()) {
+            if (!dicePulseTimer.isRunning()) {
+                dicePulseStartedAt = System.nanoTime();
+                dicePulseTimer.start();
+            }
+        } else {
+            dicePulseTimer.stop();
+        }
+
+        repaint();
+    }
+
+    @Override
+    protected void paintChildren(Graphics g) {
+        super.paintChildren(g);
+
+        if (!dicePulseTimer.isRunning()) return;
+
+        Rectangle bounds = SwingUtilities.convertRectangle(
+                diceButton.getParent(),
+                diceButton.getBounds(),
+                this);
+
+        if (bounds.width < 10 || bounds.height < 10) return;
+
+        double elapsed = (System.nanoTime() - dicePulseStartedAt)
+                / 1_000_000_000.0;
+
+        double pulse = (Math.cos(elapsed * Math.PI * 2 / 1.6) + 1) / 2;
+
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                RenderingHints.VALUE_ANTIALIAS_ON);
+
+        g2.setColor(new Color(241, 210, 157,
+                (int) (25 + pulse * 140)));
+
+        g2.setStroke(new BasicStroke(2f));
+        g2.drawRoundRect(bounds.x + 3, bounds.y + 3,
+                bounds.width - 7, bounds.height - 7, 11, 11);
+
+        g2.dispose();
     }
 
     public void setOnAccusationConfirmed(
