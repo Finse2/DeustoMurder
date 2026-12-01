@@ -147,9 +147,7 @@ public final class PlayableMatchController implements AutoCloseable {
             receivedCards.add(decodeCard(data));
         }
 
-        localPlayer.getCards().clear();
-
-        localPlayer.getCards().addAll(receivedCards);
+        localPlayer.setCards(receivedCards);
 
         step = Step.WAIT_ROLL;
 

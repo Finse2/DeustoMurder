@@ -101,6 +101,10 @@ public class Player {
         }
     }
 
+    public void setCards(List<Card> newCards) {
+        player_cards.clear();
+        player_cards.addAll(newCards);
+    }
     public void removeDetectiveNote(Card card) {
         detectiveNotes.remove(card);
     }
