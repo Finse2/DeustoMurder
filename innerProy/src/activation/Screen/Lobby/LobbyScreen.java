@@ -52,6 +52,10 @@ public final class LobbyScreen extends JFrame {
     private boolean reflections = shadows;
     private boolean disposed;
     private boolean savingPicture;
+    private final JLabel copyFeedback =
+            new JLabel(" ", SwingConstants.CENTER);
+
+    private Timer copyFeedbackTimer;
 
     public LobbyScreen(LobbyRoster roster) { this(roster, false, null); }
 
@@ -120,6 +124,9 @@ public final class LobbyScreen extends JFrame {
             controls.add(start);
         }
         footer.add(controls, BorderLayout.CENTER);
+        copyFeedback.setFont(new Font("Georgia", Font.BOLD, 12));
+        copyFeedback.setPreferredSize(new Dimension(0, 20));
+        footer.add(copyFeedback, BorderLayout.SOUTH);
         // Keep the full two-line Noir buttons readable at smaller window sizes.
         addComponentListener(new ComponentAdapter() {
             @Override
@@ -167,12 +174,26 @@ public final class LobbyScreen extends JFrame {
     }
 
     private void copyCode() {
+        if (code == null || disposed) return;
+        if (copyFeedbackTimer != null) copyFeedbackTimer.stop();
+        copyFeedback.setText(" ");
         try {
-            Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(code), null);
-            copy.setText("Code copied");
-            Timer timer = new Timer(1600, e -> copy.setText("Copy invite code"));
-            timer.setRepeats(false);
-            timer.start();
+            Toolkit.getDefaultToolkit().getSystemClipboard()
+                    .setContents(new StringSelection(code), null);
+            copyFeedback.setText("\u2713 Code copied successfully");
+            copyFeedback.setForeground(new Color(130, 195, 150));
+            long startedAt = System.nanoTime();
+            copyFeedbackTimer = new Timer(16, e -> {
+                double elapsed = (System.nanoTime() - startedAt) / 1_000_000.0;
+                if (disposed || elapsed >= 1600) {
+                    ((Timer) e.getSource()).stop();
+                    copyFeedback.setText(" ");
+                    return;
+                }
+                int alpha = (int) (255 * Math.min(1.0, (1600 - elapsed) / 300.0));
+                copyFeedback.setForeground(new Color(130, 195, 150, alpha));
+            });
+            copyFeedbackTimer.start();
         } catch (IllegalStateException ex) {
             JOptionPane.showInputDialog(this, "Copy this invite code", code);
         }
@@ -291,11 +312,11 @@ public final class LobbyScreen extends JFrame {
 
     @Override public void dispose() {
         disposed = true;
+        if (copyFeedbackTimer != null) copyFeedbackTimer.stop();
         roster.setOnChanged(null);
         scene.close();
         super.dispose();
     }
-
 
     private void installAdministrativeShortcut() {
 
