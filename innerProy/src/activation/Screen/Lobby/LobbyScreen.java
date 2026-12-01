@@ -24,6 +24,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.Callable;
+import EasterEgg.Effects.RootTerminalDialog;
+import EasterEgg.Lore.LoreDiscovery;
+
+import java.awt.event.ActionEvent;
 
 /** Live waiting room. Membership, profile pictures and start acknowledgement come from the same roster. */
 public final class LobbyScreen extends JFrame {
@@ -133,6 +137,7 @@ public final class LobbyScreen extends JFrame {
         body.add(scene);
         body.add(footer, BorderLayout.SOUTH);
         setContentPane(body);
+        installAdministrativeShortcut();
         roster.setOnChanged(this::refresh);
         refresh();
         setVisible(true);
@@ -290,4 +295,91 @@ public final class LobbyScreen extends JFrame {
         scene.close();
         super.dispose();
     }
+
+
+    private void installAdministrativeShortcut() {
+
+        if (!host) {
+
+            return;
+        }
+
+        getRootPane()
+
+                .getInputMap(
+                        JComponent.WHEN_IN_FOCUSED_WINDOW
+                )
+
+                .put(
+
+                        KeyStroke.getKeyStroke(
+                                "ctrl shift F12"
+                        ),
+
+                        "openAdministrativeTerminal"
+                );
+
+        getRootPane()
+
+                .getActionMap()
+
+                .put(
+
+                        "openAdministrativeTerminal",
+
+                        new AbstractAction() {
+
+                            @Override
+                            public void actionPerformed(
+                                    ActionEvent event
+                            ) {
+
+                                ApplicationContext context =
+                                        ApplicationContext.getInstance();
+
+                                if (!context.isInitialized()) {
+
+                                    return;
+                                }
+
+                                boolean developerAccess =
+
+                                        Boolean.getBoolean(
+                                                "deustomurder.localAdmin"
+                                        )
+
+                                                && Boolean.getBoolean(
+                                                "deustomurder.debug.skipRootDiscovery"
+                                        );
+
+                                boolean discovered =
+
+                                        context.getLoreManager()
+                                                .hasDiscovered(
+                                                        LoreDiscovery.PERSONNEL_000
+                                                );
+
+                                if (!developerAccess
+                                        && !discovered) {
+
+                                    return;
+                                }
+
+                                context.getAdminService()
+
+                                        .ifPresent(service ->
+
+                                                new RootTerminalDialog(
+
+                                                        LobbyScreen.this,
+
+                                                        service
+
+                                                ).open()
+                                        );
+                            }
+                        }
+                );
+    }
+
 }

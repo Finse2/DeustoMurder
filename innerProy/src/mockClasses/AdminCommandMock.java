@@ -156,10 +156,10 @@ public final class AdminCommandMock {
 
             verify(
 
-                    "Root has all eight commands",
+                    "Root has all eleven commands",
 
                     manager.getAvailableCommands(root)
-                            .size() == 8
+                            .size() == 11
             );
 
             verify(

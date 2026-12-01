@@ -13,6 +13,9 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import Networking.server.LocalServerRegistry;
+import Networking.server.LocalServerRegistry.ServerSnapshot;
+import Networking.server.LocalServerRegistry.PlayerSnapshot;
 
 public final class AdminService {
 
@@ -452,7 +455,8 @@ public final class AdminService {
                 ACTIVE SESSIONS ...... %d
                 RETAINED EVENTS ...... %d / %d
 
-                GAME CONTROL ......... NOT CONNECTED
+                SERVER INSPECTION .... AVAILABLE
+                GAME OVERRIDES ....... DISABLED
 
                 ========================================
                 """.formatted(
@@ -547,6 +551,230 @@ public final class AdminService {
 
         activeContexts.clear();
     }
+
+    private Optional<ServerSnapshot> readServerSnapshot(
+
+            UUID token,
+
+            UUID contextId
+    ) {
+
+        synchronized (this) {
+
+            requirePermission(
+
+                    token,
+
+                    contextId,
+
+                    AdminPermission.VIEW_SERVER_STATUS
+            );
+        }
+
+        // Do not hold the AdminService monitor while
+        // acquiring the GameServer monitor.
+
+        Optional<ServerSnapshot> snapshot =
+                LocalServerRegistry.snapshot();
+
+        synchronized (this) {
+
+            // Authentication may have expired or been revoked
+            // while the snapshot was being retrieved.
+
+            if (!isSessionValid(token, contextId)) {
+
+                auditLog.record(
+
+                        AdminAuditLog.Event.SESSION_REJECTED,
+
+                        null,
+
+                        AdminPermission.VIEW_SERVER_STATUS
+                );
+
+                throw new SecurityException(
+                        "Administrative session unavailable."
+                );
+            }
+        }
+
+        return snapshot;
+    }
+
+// =====================================================
+// SERVER REPORT
+// =====================================================
+
+    public String getServerReport(
+
+            UUID token,
+
+            UUID contextId
+    ) {
+
+        Optional<ServerSnapshot> result =
+                readServerSnapshot(token, contextId);
+
+        if (result.isEmpty()) {
+
+            return """
+
+                ========================================
+                LOCAL SERVER STATUS
+                ========================================
+
+                NO UNIQUE LOCAL SERVER AVAILABLE.
+
+                Host a game to establish a connection.
+
+                ========================================
+                """;
+        }
+
+        ServerSnapshot server = result.get();
+
+        return """
+
+            ========================================
+            LOCAL SERVER STATUS
+            ========================================
+
+            SERVER STATUS ......... ONLINE
+            LISTENING PORT ........ %d
+            CONNECTIONS ........... %d
+            REGISTERED PLAYERS .... %d
+            MATCH STATUS .......... %s
+
+            ADMINISTRATIVE ACCESS . READ ONLY
+
+            ========================================
+            """.formatted(
+
+                server.port(),
+
+                server.connectionCount(),
+
+                server.players().size(),
+
+                server.matchStatus()
+        );
+    }
+
+// =====================================================
+// PLAYER DIRECTORY
+// =====================================================
+
+    public String getPlayersReport(
+
+            UUID token,
+
+            UUID contextId
+    ) {
+
+        Optional<ServerSnapshot> result =
+                readServerSnapshot(token, contextId);
+
+        if (result.isEmpty()) {
+
+            return "NO UNIQUE LOCAL SERVER AVAILABLE.\n";
+        }
+
+        List<PlayerSnapshot> players =
+                result.get().players();
+
+        StringBuilder output = new StringBuilder(
+
+                """
+    
+                ========================================
+                CONNECTED INVESTIGATORS
+                ========================================
+    
+                """
+        );
+
+        output.append("REGISTERED PLAYERS: ")
+
+                .append(players.size())
+
+                .append("\n\n");
+
+        for (PlayerSnapshot player : players) {
+
+            output.append(
+
+                    "[%03d] %s%s%n".formatted(
+
+                            player.sessionId(),
+
+                            player.name(),
+
+                            player.host() ? " [HOST]" : ""
+                    )
+            );
+        }
+
+        output.append(
+
+                "\n========================================\n"
+        );
+
+        return output.toString();
+    }
+
+// =====================================================
+// MATCH REPORT
+// =====================================================
+
+    public String getMatchReport(
+
+            UUID token,
+
+            UUID contextId
+    ) {
+
+        Optional<ServerSnapshot> result =
+                readServerSnapshot(token, contextId);
+
+        if (result.isEmpty()) {
+
+            return "NO UNIQUE LOCAL SERVER AVAILABLE.\n";
+        }
+
+        ServerSnapshot server = result.get();
+
+        return """
+
+            ========================================
+            INVESTIGATION STATUS
+            ========================================
+
+            MATCH ID .............. %s
+            MATCH STATUS .......... %s
+            MATCH PARTICIPANTS .... %d
+            CONNECTED PLAYERS ..... %d
+
+            ADMINISTRATIVE ACCESS . READ ONLY
+            RULE OVERRIDES ........ DISABLED
+
+            ========================================
+            """.formatted(
+
+                server.matchId() == null
+
+                        ? "NONE"
+
+                        : server.matchId().toString(),
+
+                server.matchStatus(),
+
+                server.matchPlayerCount(),
+
+                server.players().size()
+        );
+    }
+
 
 
 }

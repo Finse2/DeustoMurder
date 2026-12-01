@@ -137,6 +137,43 @@ public final class AdminCommandManager {
                                 )
                         );
 
+                case SERVER ->
+
+                        AdminCommandResult.success(
+
+                                service.getServerReport(
+
+                                        token,
+
+                                        contextId
+                                )
+                        );
+
+                case PLAYERS ->
+
+                        AdminCommandResult.success(
+
+                                service.getPlayersReport(
+
+                                        token,
+
+                                        contextId
+                                )
+                        );
+
+                case MATCH ->
+
+                        AdminCommandResult.success(
+
+                                service.getMatchReport(
+
+                                        token,
+
+                                        contextId
+                                )
+                        );
+
+
                 case CLEAR ->
 
                         AdminCommandResult.action(
@@ -310,7 +347,8 @@ public final class AdminCommandManager {
 
                 ----------------------------------------
 
-                GAME CONTROL: NOT CONNECTED
+                    SERVER INSPECTION: AVAILABLE
+                    GAME OVERRIDES: DISABLED
 
                 ========================================
                 """

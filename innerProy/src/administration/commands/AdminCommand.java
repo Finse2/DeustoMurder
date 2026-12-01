@@ -45,6 +45,21 @@ public enum AdminCommand {
             ACCESS_ADMIN_TERMINAL
     ),
 
+    SERVER(
+            "Display local server information",
+            VIEW_SERVER_STATUS
+    ),
+
+    PLAYERS(
+            "List connected investigators",
+            VIEW_SERVER_STATUS
+    ),
+
+    MATCH(
+            "Display current investigation status",
+            VIEW_SERVER_STATUS
+    ),
+
     EXIT(
             "Terminate the administrative terminal",
             ACCESS_ADMIN_TERMINAL

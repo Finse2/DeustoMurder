@@ -156,6 +156,7 @@ public final class GameServer {
 
             serverSocket = listeningSocket;
             running = true;
+            LocalServerRegistry.register(this);
 
             System.out.println("Server started:");
 
@@ -207,6 +208,8 @@ public final class GameServer {
 
             running = false;
 
+            LocalServerRegistry.unregister(this);
+
             serverSocket = null;
 
             disconnectClients();
@@ -218,6 +221,8 @@ public final class GameServer {
     public void stop() {
 
         running = false;
+
+        LocalServerRegistry.unregister(this);
 
         ServerSocket socket =
                 serverSocket;
@@ -1595,6 +1600,83 @@ public final class GameServer {
 
         return matchManager.getCompletedResult();
     }
+
+
+    synchronized Optional<LocalServerRegistry.ServerSnapshot>
+    getAdministrativeSnapshot() {
+
+        ServerSocket socket = serverSocket;
+
+        if (!running
+                || socket == null
+                || socket.isClosed()) {
+
+            return Optional.empty();
+        }
+
+        List<LocalServerRegistry.PlayerSnapshot> players =
+                clients.values()
+
+                        .stream()
+
+                        .filter(ServersClientHandler::hasJoined)
+
+                        .sorted(
+                                Comparator.comparingInt(
+                                        ServersClientHandler::getPlayerID
+                                )
+                        )
+
+                        .map(client ->
+
+                                new LocalServerRegistry.PlayerSnapshot(
+
+                                        client.getPlayerID(),
+
+                                        sanitizeAdministrativeName(
+                                                client.getUserName()
+                                        ),
+
+                                        isHost(client)
+                                )
+                        )
+
+                        .toList();
+
+        return Optional.of(
+
+                new LocalServerRegistry.ServerSnapshot(
+
+                        socket.getLocalPort(),
+
+                        clients.size(),
+
+                        players,
+
+                        matchManager.getState().name(),
+
+                        matchManager.getMatchId(),
+
+                        matchManager.getPlayerCount()
+                )
+        );
+    }
+
+    private static String sanitizeAdministrativeName(
+            String name
+    ) {
+
+        if (name == null || name.isBlank()) {
+
+            return "Unknown player";
+        }
+
+        return name.replaceAll(
+                "[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]",
+                "?"
+        );
+    }
+
 
 
 }
