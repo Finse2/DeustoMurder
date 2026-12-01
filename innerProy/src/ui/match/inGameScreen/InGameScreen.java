@@ -52,7 +52,6 @@ import ui.match.cardDisplayer.PlayersHandsRendererHeader;
  */
 public final class InGameScreen extends JFrame {
 
-
     private JPanel rootPanel;
     private JPanel gameRowPanel;
     private JPanel playersColumnPanel;
@@ -111,7 +110,6 @@ public final class InGameScreen extends JFrame {
     private int connectedPlayers;
     private String activePlayerName;
 
-
     private JPanel playerListPanel;
     private final TurnHUD turnHUD = new TurnHUD();
 
@@ -129,8 +127,6 @@ public final class InGameScreen extends JFrame {
             "Evidencias públicas",
             NoirActionButton.Style.SECONDARY
     );
-
-
 
     public InGameScreen(BoardLayout board, List<Actor> actors,
                         JComponent hand, LobbyRoster roster) {
@@ -661,7 +657,6 @@ public final class InGameScreen extends JFrame {
         SwingUtilities.invokeLater(this::fitBoardToViewport);
     }
 
-
     private JPanel createEvidenceHeader() {
 
         JPanel header = new JPanel(new BorderLayout(8, 0));
@@ -736,7 +731,6 @@ public final class InGameScreen extends JFrame {
         }
     }
 
-
     private void toggleCluesDialog() {
         if (cluesDialog == null || !cluesDialog.isDisplayable()) {
             createCluesDialog();}
@@ -768,7 +762,6 @@ public final class InGameScreen extends JFrame {
 
         cluesDialog.pack();
     }
-
 
     private JPanel createCluesPanel() {
 
@@ -897,10 +890,6 @@ public final class InGameScreen extends JFrame {
 
         return panel;
     }
-
-
-
-
 
     public void showTurnTransition(String playerName) {
 
@@ -1742,6 +1731,7 @@ public final class InGameScreen extends JFrame {
     }
 
     private void changeBoardZoom(double newZoom) {
+        stopPlayerFocus();
 
         zoom = Math.max(0.50, Math.min(3.00, newZoom));
 
@@ -1848,6 +1838,7 @@ public final class InGameScreen extends JFrame {
                         || SwingUtilities.isRightMouseButton(event);
                 boolean shiftLeft = SwingUtilities.isLeftMouseButton(event) && event.isShiftDown();
                 if (!middleOrRight && !shiftLeft) return;
+                stopPlayerFocus();
 
                 board.setHoveredTile(null);
                 board.clearPreviewPath();
@@ -1886,6 +1877,11 @@ public final class InGameScreen extends JFrame {
         installBoardMouseControls(boardCanvas, wheelAdapter, panAdapter);
         boardScrollPane.addMouseWheelListener(wheelAdapter);
         boardScrollPane.getViewport().addMouseWheelListener(wheelAdapter);
+        MouseAdapter cancelFocusOnScroll = new MouseAdapter() {
+            @Override public void mousePressed(MouseEvent e) { stopPlayerFocus(); }
+        };
+        boardScrollPane.getHorizontalScrollBar().addMouseListener(cancelFocusOnScroll);
+        boardScrollPane.getVerticalScrollBar().addMouseListener(cancelFocusOnScroll);
 
         boardScrollPane.addComponentListener(new ComponentAdapter() {
             @Override
@@ -1928,6 +1924,7 @@ public final class InGameScreen extends JFrame {
     }
 
     private void scrollWithWheel(JScrollBar scrollBar, MouseWheelEvent event) {
+        stopPlayerFocus();
         event.consume();
         int offset = (int) Math.round(event.getPreciseWheelRotation() * scrollBar.getUnitIncrement() * 3);
         scrollBar.setValue(scrollBar.getValue() + offset);
@@ -1944,6 +1941,7 @@ public final class InGameScreen extends JFrame {
     }
 
     private void zoomAt(MouseWheelEvent event) {
+        stopPlayerFocus();
         event.consume();
         double nextZoom = Math.max(0.50, Math.min(3.00,
                 zoom * Math.pow(1.12, -event.getPreciseWheelRotation())));
@@ -2321,10 +2319,9 @@ public final class InGameScreen extends JFrame {
 
         card.setToolTipText(name);
 
+        installPlayerFocusClick(card, name);
         return card;
     }
-
-
 
     private void styleSectionPanel(JComponent component) {
 
@@ -2428,6 +2425,7 @@ public final class InGameScreen extends JFrame {
             musicManager.stop();
         }
         responsiveTimer.stop();
+        stopPlayerFocus();
         super.dispose();
     }
 
@@ -2490,7 +2488,6 @@ public final class InGameScreen extends JFrame {
             }
             dispose();
         }
-
 
     }
 
@@ -2698,4 +2695,125 @@ public final class InGameScreen extends JFrame {
         playerListPanel.revalidate();
         playerListPanel.repaint();
     }
+
+    // PLAYER CAMERA FOCUS
+    private static final int PLAYER_FOCUS_MS = 650;
+    private static final int PLAYER_PULSE_MS = 1800;
+    private static final double PLAYER_FOCUS_ZOOM = 1.85;
+    private final javax.swing.Timer playerFocusTimer =
+            new javax.swing.Timer(16, e -> updatePlayerFocus());
+    private String focusedPlayer;
+    private long playerFocusStarted;
+    private double focusStartZoom, focusEndZoom;
+    private double focusStartX, focusStartY;
+    private boolean focusCameraArrived;
+    private long focusArrivedAt;
+
+    private void installPlayerFocusClick(Component component, String name) {
+        component.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        if (component instanceof JComponent jc) {
+            jc.setToolTipText("Click to locate " + name);
+        }
+        component.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (SwingUtilities.isLeftMouseButton(e) && e.getClickCount() == 1) {
+                    focusOnPlayer(name);
+                }
+            }
+        });
+        if (component instanceof Container container) {
+            for (Component child : container.getComponents()) {
+                installPlayerFocusClick(child, name);
+            }
+        }
+    }
+
+    public void focusOnPlayer(String name) {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(() -> focusOnPlayer(name));
+            return;
+        }
+        if (boardScrollPane == null || !isShowing()
+                || board.getWidth() <= 0 || board.getHeight() <= 0
+                || board.findPlayerFocusPoint(name) == null) {
+            return;
+        }
+        stopPlayerFocus();
+
+        JViewport viewport = boardScrollPane.getViewport();
+        if (viewport.getWidth() <= 0 || viewport.getHeight() <= 0) return;
+        Point center = SwingUtilities.convertPoint(viewport,
+                new Point(viewport.getWidth() / 2, viewport.getHeight() / 2), board);
+        focusStartX = center.x / (double) board.getWidth();
+        focusStartY = center.y / (double) board.getHeight();
+        focusStartZoom = zoom;
+        focusEndZoom = Math.min(3.0, Math.max(zoom, PLAYER_FOCUS_ZOOM));
+        focusedPlayer = name;
+        focusCameraArrived = false;
+        playerFocusStarted = System.nanoTime();
+        playerFocusTimer.restart();
+    }
+
+    private void updatePlayerFocus() {
+        if (!isShowing() || focusedPlayer == null || boardScrollPane == null
+                || board.findPlayerFocusPoint(focusedPlayer) == null) {
+            stopPlayerFocus();
+            return;
+        }
+        double elapsed = (System.nanoTime() - playerFocusStarted) / 1_000_000.0;
+        if (!focusCameraArrived || (System.nanoTime() - focusArrivedAt) / 1_000_000.0 < PLAYER_PULSE_MS) {
+            double t = Math.min(1.0, elapsed / PLAYER_FOCUS_MS);
+            double eased = t * t * (3.0 - 2.0 * t);
+            // Animate the actual grid, so normal hit detection remains correct.
+            if (!focusCameraArrived) {
+                zoom = focusStartZoom + (focusEndZoom - focusStartZoom) * eased;
+                zoomLabel.setText(Math.round(zoom * 100) + "%");
+                Dimension before = board.getPreferredSize();
+                board.setTileSize(Math.max(3, (int) Math.round(baseTileSize * zoom)));
+                if (!before.equals(board.getPreferredSize())) {
+                    boardCanvas.revalidate();
+                    boardScrollPane.revalidate();
+                    boardScrollPane.doLayout();
+                    boardScrollPane.getViewport().doLayout();
+                    boardCanvas.doLayout();
+                    board.doLayout();
+                }
+            }
+            Point target = board.findPlayerFocusPoint(focusedPlayer);
+            if (target == null) { stopPlayerFocus(); return; }
+            // Follow the moving token only during the camera transition.
+            if (!focusCameraArrived) {
+                int x = (int) Math.round((1 - eased) * focusStartX * board.getWidth()
+                        + eased * target.x);
+                int y = (int) Math.round((1 - eased) * focusStartY * board.getHeight()
+                        + eased * target.y);
+                Point inCanvas = SwingUtilities.convertPoint(board, new Point(x, y), boardCanvas);
+                JViewport viewport = boardScrollPane.getViewport();
+                moveViewport(inCanvas.x - viewport.getWidth() / 2,
+                        inCanvas.y - viewport.getHeight() / 2);
+                if (t >= 1.0) {
+                    focusCameraArrived = true;
+                    focusArrivedAt = System.nanoTime();
+                }
+            }
+            double pulse = focusCameraArrived
+                    ? (System.nanoTime() - focusArrivedAt) / 1_000_000.0 / PLAYER_PULSE_MS
+                    : 0.0;
+            board.setPlayerFocusEffect(focusedPlayer, pulse);
+        } else {
+            stopPlayerFocus();
+        }
+    }
+
+    private void stopPlayerFocus() {
+        playerFocusTimer.stop();
+        focusedPlayer = null;
+        focusCameraArrived = false;
+        if (board != null) {
+            board.clearPlayerFocusEffect();
+        }
+    }
+
 }
+

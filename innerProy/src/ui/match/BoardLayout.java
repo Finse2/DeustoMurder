@@ -218,8 +218,6 @@ public final class BoardLayout extends JPanel {
         return movementAnimationsEnabled;
     }
 
-
-
     public void animatePieceMovement(
             Piece piece,
             List<Point> path,
@@ -322,7 +320,6 @@ public final class BoardLayout extends JPanel {
         );
     }
 
-
     private void clearMovementAnimation() {
         if (hiddenTile != null) hiddenTile.setTokenHidden(false);
         hiddenTile = null;
@@ -352,6 +349,7 @@ public final class BoardLayout extends JPanel {
         paintRoomHover(graphics);
         paintPathPreview(graphics);
         paintAnimatedPiece(graphics);
+        paintPlayerFocus(graphics);
     }
 
     private void paintAnimatedPiece(Graphics graphics) {
@@ -912,5 +910,107 @@ public final class BoardLayout extends JPanel {
         g2.draw(innerTopShape);
 
         g2.setPaint(oldPaint);
+    }
+
+    // PLAYER CAMERA FOCUS
+    private String playerFocusName;
+    private double playerFocusPulse;
+
+    private Piece findFocusPiece(String name) {
+        if (name == null) return null;
+        if (animatedPiece != null && animatedPiece.getOwner() != null
+                && name.equalsIgnoreCase(animatedPiece.getOwner().getName())) {
+            return animatedPiece;
+        }
+        for (int row = 0; row < rows; row++) {
+            for (int col = 0; col < columns; col++) {
+                Tile tile = tiles[row][col];
+                Piece piece = tile == null ? null : tile.getPieceOnThisTile();
+                if (piece != null && piece.getOwner() != null
+                        && name.equalsIgnoreCase(piece.getOwner().getName())) {
+                    return piece;
+                }
+            }
+        }
+        return null;
+    }
+
+    private Point focusPoint(Piece piece) {
+        if (piece == null) return null;
+        int size = calculateTileSize();
+        if (size <= 0) return null;
+        double col = piece.getX();
+        double row = piece.getY();
+        if (piece == animatedPiece && animatedPosition != null) {
+            col = animatedPosition.x;
+            row = animatedPosition.y;
+        }
+        if (col < 0 || row < 0 || col >= columns || row >= rows) return null;
+        return new Point(
+                (int) Math.round((getWidth() - columns * size) / 2 + (col + 0.5) * size),
+                (int) Math.round((getHeight() - rows * size) / 2 + (row + 0.5) * size));
+    }
+
+    public Point findPlayerFocusPoint(String name) {
+        return focusPoint(findFocusPiece(name));
+    }
+
+    public void setPlayerFocusEffect(String name, double progress) {
+        playerFocusName = name;
+        playerFocusPulse = Math.max(0.0, Math.min(1.0, progress));
+        repaint(getVisibleRect());
+    }
+
+    public void clearPlayerFocusEffect() {
+        if (playerFocusName == null) return;
+        playerFocusName = null;
+        playerFocusPulse = 0.0;
+        repaint(getVisibleRect());
+    }
+
+    private void paintPlayerFocus(Graphics graphics) {
+        Piece piece = findFocusPiece(playerFocusName);
+        Point center = focusPoint(piece);
+        if (center == null) return;
+        paintCameraFocus(graphics, center.x, center.y,
+                calculateTileSize(), piece.getColor(), playerFocusPulse);
+    }
+
+
+    private static void paintCameraFocus(Graphics graphics, int x, int y,
+                                         int tileSize, Color color, double progress) {
+        if (tileSize <= 0 || !Double.isFinite(progress) || progress >= 1.0) return;
+        progress = Math.max(0.0, progress);
+        Color tint = color == null ? new Color(214, 179, 113) : color;
+        Graphics2D g = (Graphics2D) graphics.create();
+        try {
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                    RenderingHints.VALUE_ANTIALIAS_ON);
+            float fade = (float) Math.min(1.0, (1.0 - progress) * 2.5);
+            float radius = Math.max(6f, tileSize * 1.45f);
+            g.setPaint(new java.awt.RadialGradientPaint(x, y, radius,
+                    new float[]{0f, .55f, 1f},
+                    new Color[]{new Color(tint.getRed(), tint.getGreen(), tint.getBlue(), 0),
+                            new Color(tint.getRed(), tint.getGreen(), tint.getBlue(), (int)(70 * fade)),
+                            new Color(tint.getRed(), tint.getGreen(), tint.getBlue(), 0)}));
+            g.fill(new java.awt.geom.Ellipse2D.Double(x-radius, y-radius, radius*2, radius*2));
+            // Two expanding rings, with a bright golden edge on the inner ring.
+            for (int i = 0; i < 2; i++) {
+                double phase = progress * 2.0 - i * .38;
+                if (phase < 0) continue;
+                phase %= 1.0;
+                double r = tileSize * (.62 + phase * .88);
+                int alpha = (int) (200 * (1.0 - phase) * fade);
+                g.setColor(new Color(tint.getRed(), tint.getGreen(), tint.getBlue(), alpha));
+                g.setStroke(new BasicStroke(Math.max(1.4f, tileSize * .065f)));
+                g.draw(new java.awt.geom.Ellipse2D.Double(x-r, y-r, 2*r, 2*r));
+            }
+            double inner = tileSize * .55;
+            g.setColor(new Color(244, 215, 164, (int)(210 * fade)));
+            g.setStroke(new BasicStroke(Math.max(1.2f, tileSize * .045f)));
+            g.draw(new java.awt.geom.Ellipse2D.Double(x-inner, y-inner, inner*2, inner*2));
+        } finally {
+            g.dispose();
+        }
     }
 }
