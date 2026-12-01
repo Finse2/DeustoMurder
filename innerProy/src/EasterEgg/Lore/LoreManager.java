@@ -13,16 +13,26 @@ import java.util.logging.Logger;
 
 public final class LoreManager {
 
+
     private static final Logger LOGGER =
             Logger.getLogger(LoreManager.class.getName());
 
     private final LoreProgress progress;
     private final LoreRegistry registry;
     private final LoreContentLoader contentLoader;
+    @FunctionalInterface
+    public interface DiscoveryStore {
+
+        void save(LoreDiscovery discovery)
+                throws Exception;
+    }
+
+    private final DiscoveryStore discoveryStore;
 
     // =====================================================
     // CONSTRUCTORS
     // =====================================================
+
 
     public LoreManager() {
 
@@ -39,13 +49,34 @@ public final class LoreManager {
             LoreContentLoader contentLoader
     ) {
 
-        this.progress = Objects.requireNonNull(progress);
+        this(
+                progress,
+                registry,
+                contentLoader,
+                discovery -> {}
+        );
+    }
 
-        this.registry = Objects.requireNonNull(registry);
+    public LoreManager(
+            LoreProgress progress,
+            LoreRegistry registry,
+            LoreContentLoader contentLoader,
+            DiscoveryStore discoveryStore
+    ) {
+
+        this.progress =
+                Objects.requireNonNull(progress);
+
+        this.registry =
+                Objects.requireNonNull(registry);
 
         this.contentLoader =
                 Objects.requireNonNull(contentLoader);
+
+        this.discoveryStore =
+                Objects.requireNonNull(discoveryStore);
     }
+
 
     // =====================================================
     // DISCOVERY EVENTS
@@ -73,9 +104,38 @@ public final class LoreManager {
         };
     }
 
+
     private boolean recordDiscovery(
             LoreDiscovery discovery
     ) {
+
+        Objects.requireNonNull(discovery);
+
+        if (progress.hasDiscovered(discovery)) {
+
+            return false;
+        }
+
+        // Save before modifying the in-memory state.
+
+        try {
+
+            discoveryStore.save(discovery);
+
+        } catch (Exception exception) {
+
+            LOGGER.log(
+                    Level.SEVERE,
+                    "Could not persist lore discovery: "
+                            + discovery,
+                    exception
+            );
+
+            throw new IllegalStateException(
+                    "Could not save investigation progress.",
+                    exception
+            );
+        }
 
         boolean added =
                 progress.recordDiscovery(discovery);
@@ -90,6 +150,7 @@ public final class LoreManager {
 
         return added;
     }
+
 
     public synchronized boolean hasDiscovered(
             LoreDiscovery discovery
@@ -431,5 +492,35 @@ public final class LoreManager {
 
                 Archive authentication required.
                 """;
+    }
+
+    public static LoreManager restore(
+            Set<LoreDiscovery> savedDiscoveries,
+            DiscoveryStore discoveryStore
+    ) {
+
+        Objects.requireNonNull(savedDiscoveries);
+
+        LoreProgress progress = new LoreProgress();
+
+        for (LoreDiscovery discovery :
+                LoreDiscovery.values()) {
+
+            if (savedDiscoveries.contains(discovery)) {
+
+                progress.recordDiscovery(discovery);
+            }
+        }
+
+        return new LoreManager(
+
+                progress,
+
+                new LoreRegistry(),
+
+                new LoreContentLoader(),
+
+                discoveryStore
+        );
     }
 }

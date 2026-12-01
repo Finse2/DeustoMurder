@@ -3,6 +3,8 @@ package app;
 
 import achievements.AchievementManager;
 
+import EasterEgg.Lore.LoreManager;
+
 import game.profile.PlayerIdentityManager;
 import game.profile.PlayerProfileService;
 
@@ -14,14 +16,23 @@ import model.PlayerProfile;
 
 import utils.JDBC.DatabaseService;
 import utils.JDBC.DAO.MatchDAO;
+import utils.JDBC.DAO.LoreDAO;
 
 import java.util.UUID;
 
 public final class ApplicationContext
         implements AutoCloseable {
 
+    // =====================================================
+    // SINGLETON
+    // =====================================================
+
     private static final ApplicationContext INSTANCE =
             new ApplicationContext();
+
+    // =====================================================
+    // SERVICES
+    // =====================================================
 
     private final DatabaseService database;
 
@@ -29,12 +40,23 @@ public final class ApplicationContext
 
     private final PlayerStatisticsService statisticsService;
 
+    private final LoreDAO loreDAO;
+
+    private LoreManager loreManager;
+
     private boolean initialized;
+
+    // =====================================================
+    // CONSTRUCTOR
+    // =====================================================
 
     private ApplicationContext() {
 
         this.database =
                 DatabaseService.getInstance();
+
+        this.loreDAO =
+                new LoreDAO(database);
 
         this.profileService =
                 new PlayerProfileService(
@@ -51,33 +73,63 @@ public final class ApplicationContext
         return INSTANCE;
     }
 
+    // =====================================================
     // INITIALIZE APPLICATION
+    // =====================================================
 
     public synchronized void initialize()
             throws Exception {
 
         if (initialized) {
+
             return;
         }
 
         try {
 
+            // INITIALIZE DATABASE
+
             database.initialize();
+
+            // INITIALIZE LOCAL PLAYER
 
             profileService.initialize("Player");
 
+            // INITIALIZE STATISTICS
+
             statisticsService.initialize();
+
+            UUID playerId =
+                    profileService.getLocalPlayerId();
+
+            // MIGRATE LEGACY STATISTICS
 
             LegacyStatisticsMigrator migrator =
                     new LegacyStatisticsMigrator(database);
 
-            migrator.migrate(
-                    profileService.getLocalPlayerId()
+            migrator.migrate(playerId);
+
+            // RESTORE NARRATIVE PROGRESS
+
+            loreManager = LoreManager.restore(
+
+                    loreDAO.loadDiscoveries(playerId),
+
+                    discovery -> loreDAO.saveDiscovery(
+                            playerId,
+                            discovery
+                    )
             );
+
+            // APPLICATION READY
 
             initialized = true;
 
         } catch (Exception e) {
+
+            initialized = false;
+
+            loreManager = null;
 
             database.shutdown();
 
@@ -85,7 +137,9 @@ public final class ApplicationContext
         }
     }
 
-    // GET DATABASE
+    // =====================================================
+    // DATABASE
+    // =====================================================
 
     public synchronized DatabaseService getDatabase() {
 
@@ -94,7 +148,27 @@ public final class ApplicationContext
         return database;
     }
 
-    // GET PROFILE SERVICE
+    // =====================================================
+    // LORE SYSTEM
+    // =====================================================
+
+    public synchronized LoreManager getLoreManager() {
+
+        requireInitialized();
+
+        return loreManager;
+    }
+
+    public synchronized LoreDAO getLoreDAO() {
+
+        requireInitialized();
+
+        return loreDAO;
+    }
+
+    // =====================================================
+    // PROFILE SERVICE
+    // =====================================================
 
     public synchronized PlayerProfileService
     getProfileService() {
@@ -104,7 +178,9 @@ public final class ApplicationContext
         return profileService;
     }
 
-    // GET LOCAL PLAYER
+    // =====================================================
+    // LOCAL PLAYER
+    // =====================================================
 
     public synchronized PlayerProfile getLocalProfile()
             throws Exception {
@@ -121,7 +197,9 @@ public final class ApplicationContext
         return profileService.getLocalPlayerId();
     }
 
-    // GET STATISTICS SERVICE
+    // =====================================================
+    // STATISTICS SERVICE
+    // =====================================================
 
     public synchronized PlayerStatisticsService
     getStatisticsService() {
@@ -131,7 +209,9 @@ public final class ApplicationContext
         return statisticsService;
     }
 
-    // GET ACHIEVEMENT MANAGER
+    // =====================================================
+    // ACHIEVEMENT MANAGER
+    // =====================================================
 
     public synchronized AchievementManager
     getAchievementManager() {
@@ -141,7 +221,9 @@ public final class ApplicationContext
         return statisticsService.getAchievementManager();
     }
 
-    // GET SETTINGS SERVICE
+    // =====================================================
+    // SETTINGS SERVICE
+    // =====================================================
 
     public synchronized SettingsService
     getSettingsService() {
@@ -151,7 +233,9 @@ public final class ApplicationContext
         return profileService.getSettingsService();
     }
 
-    // GET MATCH DAO
+    // =====================================================
+    // MATCH DAO
+    // =====================================================
 
     public synchronized MatchDAO getMatchDAO() {
 
@@ -160,7 +244,9 @@ public final class ApplicationContext
         return statisticsService.getMatchDAO();
     }
 
-    // STATE
+    // =====================================================
+    // APPLICATION STATE
+    // =====================================================
 
     public synchronized boolean isInitialized() {
 
@@ -178,11 +264,15 @@ public final class ApplicationContext
         }
     }
 
+    // =====================================================
     // SHUTDOWN
+    // =====================================================
 
     public synchronized void shutdown() {
 
         initialized = false;
+
+        loreManager = null;
 
         database.shutdown();
     }

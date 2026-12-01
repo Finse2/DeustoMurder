@@ -286,7 +286,6 @@ public final class ArchitectDialog extends NoirDialog {
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
         initializeProcessor();
-        initializeProcessor();
 
         JPanel body = new JPanel(
                 new BorderLayout(0, 12)
@@ -1199,29 +1198,92 @@ public final class ArchitectDialog extends NoirDialog {
     // =====================================================
 
 
+
     private void unlock() {
 
-        unlocked = true;
-
-        loreManager.discover(
-                LoreDiscovery.ARCHIVE_ACCESS
-        );
-
         setInputEnabled(false);
-
-        SoundEffect.playSuccess();
 
         setStatus(
                 "AUTHORIZING ARCHIVE ACCESS...",
                 TERMINAL_GREEN
         );
 
-        playTransmission(
-                SUCCESS_TRANSMISSION,
-                TRANSMISSION_SPEED,
-                this::enableCommandInput
-        );
+        new SwingWorker<Void, Void>() {
+
+            @Override
+            protected Void doInBackground() {
+
+                loreManager.discover(
+                        LoreDiscovery.ARCHIVE_ACCESS
+                );
+
+                return null;
+            }
+
+            @Override
+            protected void done() {
+
+                if (!isDisplayable()) {
+
+                    return;
+                }
+
+                try {
+
+                    get();
+
+                    unlocked = true;
+
+                    SoundEffect.playSuccess();
+
+                    playTransmission(
+
+                            SUCCESS_TRANSMISSION,
+
+                            TRANSMISSION_SPEED,
+
+                            ArchitectDialog.this
+                                    ::enableCommandInput
+                    );
+
+                } catch (Exception exception) {
+
+                    exception.printStackTrace();
+
+                    unlocked = false;
+
+                    SoundEffect.playError();
+
+                    setStatus(
+
+                            "AUTHORIZATION SAVE FAILED",
+
+                            TERMINAL_RED
+                    );
+
+                    playTransmission(
+                            """
+    
+                            AUTHORIZATION FAILED.
+    
+                            The processor verification succeeded,
+                            but progress could not be saved.
+    
+                            Retry authorized.
+    
+                            """,
+
+                            MESSAGE_SPEED,
+
+                            ArchitectDialog.this
+                                    ::enableAuthenticationInput
+                    );
+                }
+            }
+
+        }.execute();
     }
+
 
 
     // =====================================================
@@ -1290,18 +1352,76 @@ public final class ArchitectDialog extends NoirDialog {
                 TERMINAL_GREEN
         );
 
-        String response =
-                loreCommands.execute(command);
 
-        int speed = response.length() > 1000
-                ? DOCUMENT_SPEED
-                : MESSAGE_SPEED;
+        new SwingWorker<String, Void>() {
 
-        playTransmission(
-                response + "\n",
-                speed,
-                this::enableCommandInput
-        );
+            @Override
+            protected String doInBackground() {
+
+                return loreCommands.execute(command);
+            }
+
+            @Override
+            protected void done() {
+
+                if (!isDisplayable()) {
+
+                    return;
+                }
+
+                try {
+
+                    String response = get();
+
+                    int speed = response.length() > 1000
+
+                            ? DOCUMENT_SPEED
+
+                            : MESSAGE_SPEED;
+
+                    playTransmission(
+
+                            response + "\n",
+
+                            speed,
+
+                            ArchitectDialog.this
+                                    ::enableCommandInput
+                    );
+
+                } catch (Exception exception) {
+
+                    exception.printStackTrace();
+
+                    SoundEffect.playError();
+
+                    setStatus(
+                            "ARCHIVE OPERATION FAILED",
+                            TERMINAL_RED
+                    );
+
+                    playTransmission(
+                            """
+        
+                            ARCHIVE OPERATION FAILED.
+        
+                            The requested operation could not
+                            be completed.
+        
+                            Please retry the command.
+        
+                            """,
+
+                            MESSAGE_SPEED,
+
+                            ArchitectDialog.this
+                                    ::enableCommandInput
+                    );
+                }
+            }
+
+        }.execute();
+
     }
 
     // =====================================================

@@ -1,0 +1,74 @@
+========================================
+FINSE SYSTEMS / RESTRICTED PERSONNEL
+========================================
+
+SEARCHING PERSONNEL DATABASE...
+RECORD FOUND.
+
+FILE NUMBER ......... 000
+DESIGNATION ......... THE SYSTEM ARCHITECT
+IDENTITY ............ FINSE
+PERSONNEL ALIAS ..... 004
+SYSTEM AUTHORITY .... ROOT
+CLASSIFICATION ...... ABSOLUTE
+
+FOUNDING ARCHITECTS .......... 4
+ADMINISTRATIVE IDENTITIES .... 1
+TOTAL PERSONNEL RECORDS ...... 5
+
+----------------------------------------
+THE ADMINISTRATIVE IDENTITY
+----------------------------------------
+
+There was never a fifth Architect.
+There was a fifth identity.
+
+The Architect of Systems established a
+separate identity to maintain the machinery
+beneath the investigation.
+
+You operate within the rules.
+I operate upon them.
+
+Yet there is a record that even I cannot
+fully explain. Something not accounted for
+by the original construction.
+
+DESIGNATION: THE UNDEFINED
+
+Its nature remains unresolved.
+
+- Architect 000
+
+----------------------------------------
+ADMINISTRATIVE ACCESS
+----------------------------------------
+
+IDENTITY ............ ARCHITECT 000
+ROOT TERMINAL ....... RESTRICTED
+AUTHENTICATION ...... REQUIRED
+CURRENT SESSION ..... INVESTIGATOR
+SYSTEM PRIVILEGES ... NONE
+
+Discovering an identity does not
+grant you its authority.
+
+Knowledge is not permission.
+
+----------------------------------------
+SESSION CLEARANCE: ARCHIVE READ ONLY
+ADMINISTRATIVE AUTHENTICATION: NOT GRANTED
+
+========================================
+END OF RECORD
+========================================
+
+----------------------------------------
+SESSION CLEARANCE: ARCHIVE READ ONLY
+ADMINISTRATIVE AUTHENTICATION: NOT GRANTED
+
+This record does not grant system access.
+
+========================================
+END OF RECORD
+========================================

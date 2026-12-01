@@ -93,7 +93,10 @@ public class MainScreen extends JFrame {
     private InGameScreen visibleGame;
     private Consumer<GameActionPacket> gameActionHandler = packet -> {};
     private EasterEggManager easterEggManager;
-    private final LoreManager loreManager = new LoreManager();
+    private final LoreManager loreManager =
+            app.ApplicationContext.getInstance()
+                    .getLoreManager();
+    private boolean loreDiscoveryPending;
 
     private PlayableMatchController matchController;
 
@@ -717,24 +720,30 @@ public class MainScreen extends JFrame {
 
                 "221B",
 
-                () -> {
+                () -> recordLoreDiscovery(
 
-                    loreManager.discover(
-                            LoreDiscovery.BAKER_STREET
-                    );
+                        dialog,
 
-                    new BakerStreetDialog(dialog).open();
-                }
+                        LoreDiscovery.BAKER_STREET,
+
+                        () -> new BakerStreetDialog(dialog).open()
+                )
         );
 
         TextTrigger architectCode = new TextTrigger(
 
                 "0xF1",
 
-                () -> new ArchitectDialog(
-                        dialog,
-                        loreManager
-                ).open()
+                () -> {
+
+                    if (!loreDiscoveryPending) {
+
+                        new ArchitectDialog(
+                                dialog,
+                                loreManager
+                        ).open();
+                    }
+                }
         );
 
 
@@ -1660,9 +1669,9 @@ public class MainScreen extends JFrame {
         animatedBackGround.repaint();
     }
 
-
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(MainScreen::new);
+
+        app.Main.main(args);
     }
 
     private void beginMatchTransition(
@@ -1743,16 +1752,19 @@ public class MainScreen extends JFrame {
 
                         3000,
 
-                        () -> SwingUtilities.invokeLater(() -> {
+                        () -> SwingUtilities.invokeLater(
 
-                            loreManager.discover(
-                                    LoreDiscovery.CLASSIFIED_FILES
-                            );
+                                () -> recordLoreDiscovery(
 
-                            new SecretDossierDialog(
-                                    this
-                            ).open();
-                        })
+                                        this,
+
+                                        LoreDiscovery.CLASSIFIED_FILES,
+
+                                        () -> new SecretDossierDialog(
+                                                this
+                                        ).open()
+                                )
+                        )
                 )
         );
 
@@ -1935,6 +1947,68 @@ public class MainScreen extends JFrame {
 
         return screen;
     }
+
+
+    private void recordLoreDiscovery(
+            Window owner,
+            LoreDiscovery discovery,
+            Runnable onSuccess
+    ) {
+
+        if (loreDiscoveryPending) {
+
+            return;
+        }
+
+        loreDiscoveryPending = true;
+
+        new SwingWorker<Void, Void>() {
+
+            @Override
+            protected Void doInBackground() {
+
+                loreManager.discover(discovery);
+
+                return null;
+            }
+
+            @Override
+            protected void done() {
+
+                loreDiscoveryPending = false;
+
+                if (!owner.isShowing()) {
+
+                    return;
+                }
+
+                try {
+
+                    get();
+
+                    onSuccess.run();
+
+                } catch (Exception exception) {
+
+                    exception.printStackTrace();
+
+                    JOptionPane.showMessageDialog(
+
+                            owner,
+
+                            "Investigation progress could not "
+                                    + "be saved. Please try again.",
+
+                            "Archive Error",
+
+                            JOptionPane.ERROR_MESSAGE
+                    );
+                }
+            }
+
+        }.execute();
+    }
+
 
     private void setGameActionHandler(
             Consumer<GameActionPacket> handler
