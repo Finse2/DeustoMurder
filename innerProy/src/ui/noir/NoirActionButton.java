@@ -29,12 +29,14 @@ public final class NoirActionButton extends JButton {
     private static final double PRESS_SPEED = 0.26;
     private static final double PRESS_SCALE = 0.045;
     private static final double ENABLE_SPEED = 0.22;
+    private static final double FOCUS_SPEED = 0.28;
 
     private static final int SHINE_DURATION = 550;
 
     private double hoverProgress = 0.0;
     private double pressProgress = 0.0;
     private double enabledProgress = 1.0;
+    private double focusProgress = 0.0;
 
     private double shineProgress = 1.0;
     private long shineStartedAt;
@@ -113,6 +115,18 @@ public final class NoirActionButton extends JButton {
         getModel().addChangeListener(
                 e -> startAnimation()
         );
+
+        addFocusListener(new java.awt.event.FocusAdapter() {
+            @Override
+            public void focusGained(java.awt.event.FocusEvent e) {
+                startAnimation();
+            }
+
+            @Override
+            public void focusLost(java.awt.event.FocusEvent e) {
+                startAnimation();
+            }
+        });
     }
 
     // ==================================================
@@ -123,6 +137,7 @@ public final class NoirActionButton extends JButton {
 
         if (!isShowing()) {
             enabledProgress = isEnabled() ? 1.0 : 0.0;
+            focusProgress = isEnabled() && hasFocus() ? 1.0 : 0.0;
             return;
         }
         if (!animationTimer.isRunning()) {
@@ -145,6 +160,7 @@ public final class NoirActionButton extends JButton {
 
         if (!isShowing()) {
             enabledProgress = isEnabled() ? 1.0 : 0.0;
+            focusProgress = isEnabled() && hasFocus() ? 1.0 : 0.0;
             animationTimer.stop();
             return;
         }
@@ -164,6 +180,8 @@ public final class NoirActionButton extends JButton {
         double pressTarget = pressed ? 1.0 : 0.0;
         double enabledTarget = isEnabled() ? 1.0 : 0.0;
         enabledProgress += (enabledTarget - enabledProgress) * ENABLE_SPEED;
+        double focusTarget = isEnabled() && hasFocus() ? 1.0 : 0.0;
+        focusProgress += (focusTarget - focusProgress) * FOCUS_SPEED;
 
         hoverProgress +=
                 (hoverTarget - hoverProgress)
@@ -194,12 +212,14 @@ public final class NoirActionButton extends JButton {
                 && Math.abs(pressTarget - pressProgress)
                 < 0.005
                 && Math.abs(enabledTarget - enabledProgress) < 0.005
+                && Math.abs(focusTarget - focusProgress) < 0.005
                 && !shining) {
 
             hoverProgress = hoverTarget;
 
             pressProgress = pressTarget;
             enabledProgress = enabledTarget;
+            focusProgress = focusTarget;
 
             animationTimer.stop();
         }
@@ -341,13 +361,16 @@ public final class NoirActionButton extends JButton {
 
             g2.setColor(border);
 
-            g2.setStroke(
-                    new BasicStroke(
-                            hasFocus() ? 2f : 1f
-                    )
-            );
-
+            g2.setStroke(new BasicStroke(1f));
             g2.draw(buttonShape);
+
+            if (focusProgress > 0.005 && width > 10 && height > 10) {
+                int alpha = (int) Math.round(220 * focusProgress);
+                g2.setColor(new Color(241, 210, 157, alpha));
+                g2.setStroke(new BasicStroke(1.5f));
+                g2.draw(new RoundRectangle2D.Double(
+                        4, 4, width - 9, height - 9, 9, 9));
+            }
 
             // ICON
 
@@ -710,6 +733,7 @@ public final class NoirActionButton extends JButton {
 
         super.addNotify();
         enabledProgress = isEnabled() ? 1.0 : 0.0;
+        focusProgress = isEnabled() && hasFocus() ? 1.0 : 0.0;
         animationTimer.start();
     }
 
@@ -720,6 +744,7 @@ public final class NoirActionButton extends JButton {
 
         hoverProgress = 0;
         pressProgress = 0;
+        focusProgress = 0;
 
         shineProgress = 1;
         shining = false;
