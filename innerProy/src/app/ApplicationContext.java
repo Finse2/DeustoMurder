@@ -20,6 +20,9 @@ import utils.JDBC.DAO.LoreDAO;
 
 import java.util.UUID;
 
+import administration.AdminService;
+import java.util.Optional;
+
 public final class ApplicationContext
         implements AutoCloseable {
 
@@ -45,6 +48,8 @@ public final class ApplicationContext
     private LoreManager loreManager;
 
     private boolean initialized;
+
+    private AdminService adminService;
 
     // =====================================================
     // CONSTRUCTOR
@@ -77,14 +82,20 @@ public final class ApplicationContext
     // INITIALIZE APPLICATION
     // =====================================================
 
-    public synchronized void initialize()
-            throws Exception {
+    public synchronized void initialize() throws Exception {
+
+        initialize(null);
+    }
+
+    public synchronized void initialize(
+            AdminService localAdminService
+    ) throws Exception {
 
         if (initialized) {
-
             return;
         }
 
+        // Continue with the existing initialization code.
         try {
 
             // INITIALIZE DATABASE
@@ -124,8 +135,15 @@ public final class ApplicationContext
             // APPLICATION READY
 
             initialized = true;
+            this.adminService = localAdminService;
 
         } catch (Exception e) {
+
+            if (localAdminService != null) {
+                localAdminService.shutdown();
+            }
+
+            adminService = null;
 
             initialized = false;
 
@@ -146,6 +164,13 @@ public final class ApplicationContext
         requireInitialized();
 
         return database;
+    }
+
+    public synchronized Optional<AdminService> getAdminService() {
+
+        requireInitialized();
+
+        return Optional.ofNullable(adminService);
     }
 
     // =====================================================
@@ -271,6 +296,13 @@ public final class ApplicationContext
     public synchronized void shutdown() {
 
         initialized = false;
+
+        if (adminService != null) {
+
+            adminService.shutdown();
+
+            adminService = null;
+        }
 
         loreManager = null;
 

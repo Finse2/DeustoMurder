@@ -9,6 +9,8 @@ import javax.swing.SwingUtilities;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import administration.AdminBootstrap;
+
 public final class Main {
 
     private static final Logger LOGGER =
@@ -30,7 +32,10 @@ public final class Main {
                     "Initializing DeustoMurder..."
             );
 
-            context.initialize();
+            context.initialize(
+                    AdminBootstrap.provisionIfRequested()
+                            .orElse(null)
+            );
 
             LOGGER.info(
                     "Database initialization completed."

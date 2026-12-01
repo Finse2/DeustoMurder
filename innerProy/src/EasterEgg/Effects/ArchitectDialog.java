@@ -29,7 +29,9 @@ import EasterEgg.Lore.LoreCommands;
 import EasterEgg.Lore.LoreDiscovery;
 
 import java.util.Objects;
-
+import administration.AdminService;
+import app.ApplicationContext;
+import java.util.Optional;
 
 //Solution : 0X00000072
 
@@ -1345,6 +1347,13 @@ public final class ArchitectDialog extends NoirDialog {
             return;
         }
 
+        if (normalized.equals("ROOT")) {
+
+            openRootTerminal();
+
+            return;
+        }
+
         // STANDARD ARCHIVE COMMAND
 
         setStatus(
@@ -1573,4 +1582,85 @@ public final class ArchitectDialog extends NoirDialog {
 
         super.dispose();
     }
+
+
+    private void openRootTerminal() {
+
+        if (!loreManager.hasDiscovered(
+                LoreDiscovery.PERSONNEL_000
+        )) {
+
+            SoundEffect.playError();
+
+            playTransmission(
+                    """
+    
+                    COMMAND NOT RECOGNIZED.
+    
+                    """,
+                    MESSAGE_SPEED,
+                    this::enableCommandInput
+            );
+
+            return;
+        }
+
+        ApplicationContext context =
+                ApplicationContext.getInstance();
+
+        Optional<AdminService> adminService =
+                context.isInitialized()
+
+                        ? context.getAdminService()
+
+                        : Optional.empty();
+
+        if (adminService.isEmpty()) {
+
+            SoundEffect.playError();
+
+            playTransmission(
+                    """
+    
+                    ========================================
+                    RESTRICTED ADMINISTRATIVE INTERFACE
+                    ========================================
+    
+                    PERSONNEL RECORD: 000
+    
+                    ADMINISTRATIVE SERVICE UNAVAILABLE.
+    
+                    This installation has not provisioned
+                    a local administrative account.
+    
+                    SESSION CLEARANCE: ARCHIVE READ ONLY
+    
+                    ========================================
+                    """,
+                    MESSAGE_SPEED,
+                    this::enableCommandInput
+            );
+
+            return;
+        }
+
+        try {
+
+            RootTerminalDialog rootTerminal =
+                    new RootTerminalDialog(
+                            this,
+                            adminService.get()
+                    );
+
+            rootTerminal.open();
+
+        } finally {
+
+            if (isDisplayable()) {
+
+                enableCommandInput();
+            }
+        }
+    }
+
 }

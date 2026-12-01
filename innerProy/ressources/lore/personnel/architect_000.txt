@@ -56,6 +56,23 @@ grant you its authority.
 Knowledge is not permission.
 
 ----------------------------------------
+ADMINISTRATIVE ACCESS
+----------------------------------------
+
+IDENTITY ............ ARCHITECT 000
+ROOT TERMINAL ....... RESTRICTED
+AUTHENTICATION ...... REQUIRED
+CURRENT SESSION ..... INVESTIGATOR
+SYSTEM PRIVILEGES ... NONE
+
+Discovering an identity does not
+grant you its authority.
+
+Knowledge is not permission.
+
+INTERFACE COMMAND: ROOT
+
+----------------------------------------
 SESSION CLEARANCE: ARCHIVE READ ONLY
 ADMINISTRATIVE AUTHENTICATION: NOT GRANTED
 

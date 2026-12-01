@@ -97,6 +97,22 @@ public final class LoreCommands {
             return loreManager.getProgressReport();
         }
 
+        if (command.equals("ROOT")) {
+
+            if (!loreManager.hasDiscovered(
+                    LoreDiscovery.PERSONNEL_000
+            )) {
+
+                return "COMMAND NOT RECOGNIZED.\n";
+            }
+
+            return """
+            RESTRICTED ADMINISTRATIVE INTERFACE.
+
+            Separate authentication required.
+            """;
+        }
+
         // RESTRICTED NARRATIVE DOCUMENTS
         //
         // This must happen before ordinary personnel
@@ -171,6 +187,13 @@ public final class LoreCommands {
                         .getAvailableArchiveCommands()
         );
 
+        if (loreManager.hasDiscovered(
+                LoreDiscovery.PERSONNEL_000
+        )) {
+
+            commands.add("ROOT");
+        }
+
         return List.copyOf(commands);
     }
 
@@ -235,6 +258,21 @@ public final class LoreCommands {
                 output.append(command)
                         .append("\n");
             }
+        }
+
+        if (loreManager.hasDiscovered(
+                LoreDiscovery.PERSONNEL_000
+        )) {
+
+            output.append(
+                    """
+        
+                    RESTRICTED INTERFACES
+        
+                    ROOT    Request administrative authentication
+        
+                    """
+            );
         }
 
         output.append("""

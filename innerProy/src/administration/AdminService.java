@@ -25,6 +25,8 @@ public final class AdminService {
     private final Set<UUID> activeContexts =
             new HashSet<>();
 
+    private boolean closed;
+
     // =====================================================
     // CONSTRUCTOR
     // =====================================================
@@ -53,6 +55,12 @@ public final class AdminService {
     // =====================================================
 
     public synchronized UUID openContext() {
+
+        if (closed) {
+            throw new IllegalStateException(
+                    "Administrative service is closed."
+            );
+        }
 
         UUID contextId = UUID.randomUUID();
 
@@ -521,5 +529,24 @@ public final class AdminService {
 
         return permissionManager.getPermissions(identity);
     }
+
+
+    public synchronized void shutdown() {
+
+        if (closed) {
+
+            return;
+        }
+
+        closed = true;
+
+        for (UUID contextId : activeContexts) {
+
+            authenticator.revokeContext(contextId);
+        }
+
+        activeContexts.clear();
+    }
+
 
 }
