@@ -1,113 +1,85 @@
 package ui.noir;
-
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
-
 public class NoirDialog extends JDialog {
-
     private final JPanel bodyPanel;
     private Point dragOffset;
-
     private static final int FADE_DURATION = 240;
     private static final float INITIAL_OPACITY = 0.15f;
     private long fadeStartedAt;
     private final Timer fadeTimer = new Timer(16, e -> updateFadeAnimation());
-
-    public NoirDialog(Window owner, String title, String subtitle, Dialog.ModalityType modality) {
+    public NoirDialog( Window owner, String title, String subtitle, Dialog.ModalityType modality ) {
         super(owner, title, modality);
-
         setUndecorated(true);
         setResizable(false);
         setDefaultCloseOperation(HIDE_ON_CLOSE);
-
-        JPanel root = new JPanel(new BorderLayout(0, 10));
+        JPanel root = new JPanel( new BorderLayout(0, 10) );
         root.setBackground(NoirTheme.BACKGROUND);
-        root.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(NoirTheme.GOLD),
-                BorderFactory.createCompoundBorder(
-                        BorderFactory.createEmptyBorder(4, 4, 4, 4),
-                        BorderFactory.createCompoundBorder(
-                                BorderFactory.createLineBorder(NoirTheme.INNER_BORDER),
-                                BorderFactory.createEmptyBorder(14, 16, 14, 16)
-                        )
-                )
-        ));
-
-        JPanel header = createHeader(title, subtitle);
-        root.add(header, BorderLayout.NORTH);
-
-        bodyPanel = new JPanel(new BorderLayout());
+        root.setBorder( BorderFactory.createCompoundBorder( BorderFactory.createLineBorder( NoirTheme.GOLD ),
+                BorderFactory.createCompoundBorder( BorderFactory.createEmptyBorder( 4, 4, 4, 4 ),
+                        BorderFactory.createCompoundBorder( BorderFactory.createLineBorder(
+                                NoirTheme.INNER_BORDER ), BorderFactory.createEmptyBorder(
+                                14, 16, 14, 16 ) ) ) ) );
+        JPanel header = createHeader( title, subtitle );
+        root.add( header, BorderLayout.NORTH );
+        bodyPanel = new JPanel( new BorderLayout() );
         bodyPanel.setOpaque(false);
-        root.add(bodyPanel, BorderLayout.CENTER);
-
+        root.add( bodyPanel, BorderLayout.CENTER );
         setContentPane(root);
-
-        getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
-                .put(KeyStroke.getKeyStroke("ESCAPE"), "closeDialog");
-
-        getRootPane().getActionMap().put("closeDialog", new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                closeDialog();
-            }
-        });
+        getRootPane().getInputMap( JComponent.WHEN_IN_FOCUSED_WINDOW ).put( KeyStroke.getKeyStroke("ESCAPE"),
+                "closeDialog" );
+        getRootPane().getActionMap().put( "closeDialog", new AbstractAction() {
+                    @Override
+                    public void actionPerformed( ActionEvent e ) {
+                        closeDialog();
+                    }
+                }
+        );
     }
 
-    private JPanel createHeader(String title, String subtitle) {
-        JPanel header = new JPanel(new BorderLayout(12, 8));
+    private JPanel createHeader( String title, String subtitle ) {
+        JPanel header = new JPanel( new BorderLayout(12, 8) );
         header.setOpaque(false);
-
         JPanel titles = new JPanel();
-        titles.setLayout(new BoxLayout(titles, BoxLayout.Y_AXIS));
+        titles.setLayout( new BoxLayout( titles, BoxLayout.Y_AXIS ) );
         titles.setOpaque(false);
-
-        JLabel brandLabel = new JLabel("DEUSTOMURDER / CONFIDENTIAL");
-        brandLabel.setFont(NoirTheme.SUBTITLE_FONT);
-        brandLabel.setForeground(NoirTheme.GOLD);
-
+        JLabel brandLabel = new JLabel( "DEUSTOMURDER / CONFIDENTIAL" );
+        brandLabel.setFont( NoirTheme.SUBTITLE_FONT );
+        brandLabel.setForeground( NoirTheme.GOLD );
         JLabel titleLabel = new JLabel(title);
-        titleLabel.setFont(new Font("Georgia", Font.BOLD, 24));
-        titleLabel.setForeground(NoirTheme.TEXT);
-
+        titleLabel.setFont( new Font( "Georgia", Font.BOLD, 24 ) );
+        titleLabel.setForeground( NoirTheme.TEXT );
         JLabel subtitleLabel = new JLabel(subtitle);
-        subtitleLabel.setFont(NoirTheme.BODY_FONT);
-        subtitleLabel.setForeground(NoirTheme.SECONDARY_TEXT);
-
+        subtitleLabel.setFont( NoirTheme.BODY_FONT );
+        subtitleLabel.setForeground( NoirTheme.SECONDARY_TEXT );
         titles.add(brandLabel);
-        titles.add(Box.createVerticalStrut(8));
+        titles.add( Box.createVerticalStrut(8) );
         titles.add(titleLabel);
-        titles.add(Box.createVerticalStrut(5));
+        titles.add( Box.createVerticalStrut(5) );
         titles.add(subtitleLabel);
-
-        header.add(titles, BorderLayout.CENTER);
-
-        JPanel closeContainer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        header.add( titles, BorderLayout.CENTER );
+        JPanel closeContainer = new JPanel( new FlowLayout( FlowLayout.RIGHT, 0, 0 ) );
         closeContainer.setOpaque(false);
-        closeContainer.add(createCloseButton());
-        header.add(closeContainer, BorderLayout.EAST);
-
+        closeContainer.add( createCloseButton() );
+        header.add( closeContainer, BorderLayout.EAST );
         JPanel separator = new JPanel();
-        separator.setBackground(NoirTheme.BORDER);
-        separator.setPreferredSize(new Dimension(1, 1));
-        header.add(separator, BorderLayout.SOUTH);
-
+        separator.setBackground( NoirTheme.BORDER );
+        separator.setPreferredSize( new Dimension(1, 1) );
+        header.add( separator, BorderLayout.SOUTH );
         installDragging(header);
         installDragging(titles);
         installDragging(brandLabel);
         installDragging(titleLabel);
         installDragging(subtitleLabel);
-
         return header;
     }
 
     private JButton createCloseButton() {
         JButton button = new JButton() {
-
             private double hoverProgress = 0.0;
             private double pressProgress = 0.0;
-            private final Timer hoverTimer = new Timer(16, e -> updateAnimation());
-
+            private final Timer hoverTimer = new Timer( 16, e -> updateAnimation() );
             {
                 getModel().addChangeListener(e -> {
                     if (isShowing() && !hoverTimer.isRunning()) {
@@ -115,78 +87,59 @@ public class NoirDialog extends JDialog {
                     }
                 });
             }
-
             private void updateAnimation() {
                 if (!isShowing()) {
                     hoverTimer.stop();
                     return;
                 }
-
                 double targetHover = isEnabled() && getModel().isRollover() ? 1.0 : 0.0;
-                double targetPress = isEnabled() && getModel().isPressed()
-                        && getModel().isArmed() ? 1.0 : 0.0;
-
+                double targetPress = isEnabled() && getModel().isPressed() && getModel().isArmed() ? 1.0 : 0.0;
                 hoverProgress += (targetHover - hoverProgress) * 0.20;
                 pressProgress += (targetPress - pressProgress) * 0.28;
-
-                if (Math.abs(targetHover - hoverProgress) < 0.005
-                        && Math.abs(targetPress - pressProgress) < 0.005) {
+                if (Math.abs( targetHover - hoverProgress ) < 0.005 && Math.abs( targetPress - pressProgress
+                ) < 0.005) {
                     hoverProgress = targetHover;
                     pressProgress = targetPress;
                     hoverTimer.stop();
                 }
-
                 repaint();
             }
-
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
-
                 try {
-                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
-                            RenderingHints.VALUE_ANTIALIAS_ON);
-
+                    g2.setRenderingHint( RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON );
                     int width = getWidth();
                     int height = getHeight();
-
                     double scale = 1.0 - pressProgress * 0.08;
-
-                    g2.translate(width / 2.0, height / 2.0);
+                    g2.translate( width / 2.0, height / 2.0 );
                     g2.scale(scale, scale);
-                    g2.translate(-width / 2.0, -height / 2.0);
-
-                    Color background = blend(
-                            NoirTheme.SURFACE,
-                            NoirTheme.DARK_CRIMSON,
-                            hoverProgress
-                    );
-
-                    background = blend(background, NoirTheme.CRIMSON, pressProgress);
-
+                    g2.translate( -width / 2.0, -height / 2.0 );
+                    Color background = blend( NoirTheme.SURFACE, NoirTheme.DARK_CRIMSON, hoverProgress );
+                    background = blend( background, NoirTheme.CRIMSON, pressProgress );
                     g2.setColor(background);
-                    g2.fillRoundRect(1, 1, width - 3, height - 3, 8, 8);
-
-                    g2.setColor(hasFocus() ? NoirTheme.GOLD
-                            : blend(NoirTheme.BORDER, NoirTheme.GOLD, hoverProgress));
-
-                    g2.drawRoundRect(1, 1, width - 3, height - 3, 8, 8);
-
-                    g2.setColor(NoirTheme.TEXT);
-                    g2.setStroke(new BasicStroke(1.8f,
-                            BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-
+                    g2.fillRoundRect( 1, 1, width - 3, height - 3, 8, 8 );
+                    g2.setColor( hasFocus() ? NoirTheme.GOLD : blend( NoirTheme.BORDER, NoirTheme.GOLD, hoverProgress
+                    ) );
+                    g2.drawRoundRect( 1, 1, width - 3, height - 3, 8, 8 );
                     int x = width / 2;
                     int y = height / 2;
-
-                    g2.drawLine(x - 5, y - 5, x + 5, y + 5);
-                    g2.drawLine(x + 5, y - 5, x - 5, y + 5);
-
+                    if (hoverProgress > 0.001) {
+                        Color gold = NoirTheme.GOLD;
+                        g2.setColor(new Color(gold.getRed(), gold.getGreen(),
+                                gold.getBlue(), (int) (150 * hoverProgress)));
+                        g2.setStroke(new BasicStroke(1.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                        g2.drawArc(x - 11, y - 11, 22, 22, 90, -(int) Math.round(360 * hoverProgress));
+                    }
+                    g2.setColor(NoirTheme.TEXT);
+                    g2.setStroke(new BasicStroke(1.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                    g2.rotate(Math.toRadians(15 * hoverProgress), x, y);
+                    g2.drawLine( x - 5, y - 5, x + 5, y + 5 );
+                    g2.drawLine( x + 5, y - 5, x - 5, y + 5 );
                 } finally {
                     g2.dispose();
                 }
             }
-
             @Override
             public void removeNotify() {
                 hoverTimer.stop();
@@ -195,75 +148,58 @@ public class NoirDialog extends JDialog {
                 super.removeNotify();
             }
         };
-
-        button.setPreferredSize(new Dimension(34, 34));
+        button.setPreferredSize( new Dimension(34, 34) );
         button.setOpaque(false);
         button.setContentAreaFilled(false);
         button.setBorderPainted(false);
         button.setFocusPainted(false);
         button.setRolloverEnabled(true);
         button.setToolTipText("Close");
-        button.getAccessibleContext().setAccessibleName("Close");
-        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        button.addActionListener(event -> closeDialog());
-
+        button.getAccessibleContext() .setAccessibleName("Close");
+        button.setCursor( Cursor.getPredefinedCursor( Cursor.HAND_CURSOR ) );
+        button.addActionListener( event -> closeDialog() );
         return button;
     }
 
-    private void installDragging(Component component) {
+    private void installDragging( Component component ) {
         MouseAdapter adapter = new MouseAdapter() {
             @Override
-            public void mousePressed(MouseEvent event) {
-                if (!SwingUtilities.isLeftMouseButton(event)) {
+            public void mousePressed( MouseEvent event ) {
+                if (!SwingUtilities .isLeftMouseButton(event)) {
                     return;
                 }
-
-                dragOffset = new Point(
-                        event.getXOnScreen() - getX(),
-                        event.getYOnScreen() - getY()
-                );
+                dragOffset = new Point( event.getXOnScreen() - getX(), event.getYOnScreen() - getY() );
             }
-
             @Override
-            public void mouseDragged(MouseEvent event) {
+            public void mouseDragged( MouseEvent event ) {
                 if (dragOffset == null) {
                     return;
                 }
-
-                setLocation(
-                        event.getXOnScreen() - dragOffset.x,
-                        event.getYOnScreen() - dragOffset.y
-                );
+                setLocation( event.getXOnScreen() - dragOffset.x, event.getYOnScreen() - dragOffset.y );
             }
-
             @Override
-            public void mouseReleased(MouseEvent event) {
+            public void mouseReleased( MouseEvent event ) {
                 dragOffset = null;
             }
         };
-
         component.addMouseListener(adapter);
         component.addMouseMotionListener(adapter);
     }
 
     public void setBody(JComponent component) {
         bodyPanel.removeAll();
-        bodyPanel.add(component, BorderLayout.CENTER);
+        bodyPanel.add( component, BorderLayout.CENTER );
         bodyPanel.revalidate();
         bodyPanel.repaint();
     }
 
     private boolean supportsFadeAnimation() {
         GraphicsConfiguration configuration = getGraphicsConfiguration();
-
         if (configuration == null || !isUndecorated()) {
             return false;
         }
-
         GraphicsDevice device = configuration.getDevice();
-
-        return device.isWindowTranslucencySupported(
-                GraphicsDevice.WindowTranslucency.TRANSLUCENT)
+        return device.isWindowTranslucencySupported( GraphicsDevice.WindowTranslucency .TRANSLUCENT )
                 && device.getFullScreenWindow() != this;
     }
 
@@ -281,18 +217,14 @@ public class NoirDialog extends JDialog {
             stopFadeAnimation();
             return;
         }
-
         double elapsed = (System.nanoTime() - fadeStartedAt) / 1_000_000.0;
-        double progress = Math.min(1.0, elapsed / FADE_DURATION);
-        double eased = 1.0 - Math.pow(1.0 - progress, 3);
-
-        float opacity = (float) (INITIAL_OPACITY + (1.0 - INITIAL_OPACITY) * eased);
-
+        double progress = Math.min( 1.0, elapsed / FADE_DURATION );
+        double eased = 1.0 - Math.pow( 1.0 - progress, 3 );
+        float opacity = (float) ( INITIAL_OPACITY + (1.0 - INITIAL_OPACITY) * eased );
         if (!applyOpacity(opacity)) {
             stopFadeAnimation();
             return;
         }
-
         if (progress >= 1.0) {
             stopFadeAnimation();
         }
@@ -300,7 +232,6 @@ public class NoirDialog extends JDialog {
 
     private void stopFadeAnimation() {
         fadeTimer.stop();
-
         if (getOpacity() != 1.0f) {
             applyOpacity(1.0f);
         }
@@ -312,33 +243,27 @@ public class NoirDialog extends JDialog {
             super.setVisible(visible);
             return;
         }
-
         if (!visible) {
             fadeTimer.stop();
             super.setVisible(false);
-
             if (getOpacity() != 1.0f) {
                 applyOpacity(1.0f);
             }
-
             return;
         }
-
         if (isVisible()) {
             super.setVisible(true);
             return;
         }
-
         if (supportsFadeAnimation() && applyOpacity(INITIAL_OPACITY)) {
             fadeStartedAt = System.nanoTime();
             fadeTimer.restart();
         }
-
         super.setVisible(true);
     }
 
     public void closeDialog() {
-        dispatchEvent(new WindowEvent(this, WindowEvent.WINDOW_CLOSING));
+        dispatchEvent( new WindowEvent( this, WindowEvent.WINDOW_CLOSING ) );
     }
 
     public void open() {
@@ -346,14 +271,11 @@ public class NoirDialog extends JDialog {
         setVisible(true);
     }
 
-    private static Color blend(Color from, Color to, double progress) {
-        progress = Math.max(0, Math.min(1, progress));
-
-        return new Color(
-                (int) (from.getRed() + (to.getRed() - from.getRed()) * progress),
-                (int) (from.getGreen() + (to.getGreen() - from.getGreen()) * progress),
-                (int) (from.getBlue() + (to.getBlue() - from.getBlue()) * progress)
-        );
+    private static Color blend( Color from, Color to, double progress ) {
+        progress = Math.max( 0, Math.min(1, progress) );
+        return new Color( (int) ( from.getRed() + (to.getRed() - from.getRed()) * progress ), (int) ( from.getGreen()
+                + (to.getGreen() - from.getGreen()) * progress ), (int) ( from.getBlue()
+                + (to.getBlue() - from.getBlue()) * progress ) );
     }
 
     @Override
@@ -361,7 +283,6 @@ public class NoirDialog extends JDialog {
         if (fadeTimer != null) {
             stopFadeAnimation();
         }
-
         super.dispose();
     }
 }
