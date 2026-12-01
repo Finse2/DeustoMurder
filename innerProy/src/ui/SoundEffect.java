@@ -165,4 +165,9 @@ public final class SoundEffect {
                 cooldown
         );
     }
+
+    // TYPING SOUND
+    public static void playTyping() {
+        play("typing.wav", 25);
+    }
 }

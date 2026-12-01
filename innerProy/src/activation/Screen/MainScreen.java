@@ -60,6 +60,7 @@ import EasterEgg.Triggers.KeySequenceTrigger;
 import EasterEgg.Effects.SecretDossierDialog;
 import EasterEgg.Triggers.TextTrigger;
 import EasterEgg.Effects.BakerStreetDialog;
+import EasterEgg.Effects.ArchitectDialog;
 
 import java.awt.event.KeyEvent;
 
@@ -712,6 +713,10 @@ public class MainScreen extends JFrame {
                 "221B",
                 () -> new BakerStreetDialog(dialog).open()
         );
+        TextTrigger architectCode = new TextTrigger(
+                "0xF1",
+                () -> new ArchitectDialog(dialog).open()
+        );
 
         // ACTION BUTTONS
 
@@ -753,7 +758,7 @@ public class MainScreen extends JFrame {
 
                     // THE FORBIDDEN CODE — EASTER EGG
 
-                    if (forbiddenCode.accept(code)) {
+                    if (forbiddenCode.accept(code)|| architectCode.accept(code)) {
 
                         codeField.setText("");
                         codeField.requestFocusInWindow();
