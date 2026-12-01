@@ -2,6 +2,7 @@
 package EasterEgg.Effects;
 
 import EasterEgg.Architect.VirtualProcessor;
+import EasterEgg.Architect.ArchitectCommands;
 
 import ui.SoundEffect;
 import ui.noir.NoirDialog;
@@ -13,18 +14,18 @@ import javax.swing.text.DefaultCaret;
 import java.awt.*;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.awt.event.KeyEvent;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import static EasterEgg.Architect.VirtualProcessor.Register.*;
 import static EasterEgg.Architect.VirtualProcessor.Opcode.*;
 import static EasterEgg.Architect.VirtualProcessor.Instruction.*;
 
 
-
-// Solution 0x00000072
-
-
+//Solution : 0X00000072
 
 public final class ArchitectDialog extends NoirDialog {
 
@@ -52,10 +53,38 @@ public final class ArchitectDialog extends NoirDialog {
 
     private static final int BOOT_SPEED = 28;
     private static final int MESSAGE_SPEED = 20;
-    private static final int TRANSMISSION_SPEED = 45;
+    private static final int TRANSMISSION_SPEED = 35;
+    private static final int DOCUMENT_SPEED = 5;
 
     // =====================================================
-    // PROCESSOR
+    // AVAILABLE COMMANDS
+    // =====================================================
+
+    private static final List<String> AVAILABLE_COMMANDS =
+            List.of(
+                    "HELP",
+                    "REPORT",
+                    "CREDITS",
+                    "ARCHITECTS",
+                    "ARCHITECT DAVID",
+                    "ARCHITECT ANDRADA",
+                    "ARCHITECT ANTAL",
+                    "ARCHITECT LUKA",
+                    "SYSTEM",
+                    "STATS",
+                    "HISTORY",
+                    "SECRETS",
+                    "FINSE",
+                    "WHOAMI",
+                    "ABOUT",
+                    "DATE",
+                    "VERSION",
+                    "CLEAR",
+                    "EXIT"
+            );
+
+    // =====================================================
+    // PROCESSOR AND SESSION STATE
     // =====================================================
 
     private final VirtualProcessor processor =
@@ -63,9 +92,16 @@ public final class ArchitectDialog extends NoirDialog {
 
     private int expectedAnswer;
 
-    private int attempts = 0;
+    private int attempts;
 
-    private boolean unlocked = false;
+    private boolean unlocked;
+
+    private final List<String> commandHistory =
+            new ArrayList<>();
+
+    private int historyIndex;
+
+    private String pendingCommand = "";
 
     // =====================================================
     // UI COMPONENTS
@@ -83,6 +119,9 @@ public final class ArchitectDialog extends NoirDialog {
     private final JLabel cursor =
             new JLabel("█");
 
+    private final JLabel prompt =
+            new JLabel(" > ");
+
     private final TerminalTypewriter typewriter =
             new TerminalTypewriter(terminal);
 
@@ -99,7 +138,7 @@ public final class ArchitectDialog extends NoirDialog {
     private NoirActionButton skip;
 
     // =====================================================
-    // TERMINAL TRANSMISSIONS
+    // BOOT SEQUENCE
     // =====================================================
 
     private static final String BOOT_SEQUENCE = """
@@ -119,8 +158,15 @@ public final class ArchitectDialog extends NoirDialog {
 
             CONNECTION ESTABLISHED.
 
-            ARCHITECT PROTOCOL / REVISION 01
+            ARCHITECT ARCHIVES / REVISION 02
             ========================================
+
+            RESTRICTED DEVELOPMENT ARCHIVES
+
+            AUTHENTICATION REQUIRED.
+
+            Complete the following processor challenge
+            to obtain temporary archive clearance.
 
             INITIAL REGISTER STATE
 
@@ -144,6 +190,10 @@ public final class ArchitectDialog extends NoirDialog {
 
             """;
 
+    // =====================================================
+    // SUCCESSFUL AUTHENTICATION TRANSMISSION
+    // =====================================================
+
     private static final String SUCCESS_TRANSMISSION = """
 
             ========================================
@@ -152,37 +202,49 @@ public final class ArchitectDialog extends NoirDialog {
 
             REGISTER VERIFICATION .... OK
             SECURITY OVERRIDE ........ OK
-            AUTHORIZATION ............ ACCEPTED
+            ARCHIVE AUTHORIZATION .... ACCEPTED
 
-            DECRYPTING CLASSIFIED TRANSMISSION...
+            IDENTITY: UNKNOWN INVESTIGATOR
+            CLEARANCE: ARCHITECT ARCHIVES
 
-            TRANSMISSION DECRYPTED.
+            ESTABLISHING ARCHIVE CONNECTION...
 
-            ========================================
-            SECRET DISCOVERED: THE ARCHITECT
-            ========================================
-
-            Behind every machine lies a mind
-            that refused to accept it as
-            a black box.
-
-            Every instruction has a purpose.
-            Every register holds a possibility.
-            Every limitation is an invitation
-            to build something better.
-
-            Understanding a system is not the
-            same as knowing how to use it.
-
-            Never stop questioning.
-            Never stop learning.
-            Never stop building.
-
-                                     - Finse
+            CONNECTION ESTABLISHED.
 
             ========================================
-            END OF TRANSMISSION
+            TRANSMISSION FROM THE ARCHITECTS
             ========================================
+
+            You have reached the foundations
+            of the world you inhabit.
+
+            Every room you enter.
+            Every character you encounter.
+            Every rule that governs your actions.
+
+            None of it came into existence by chance.
+
+            Behind this world stand four individuals.
+
+            Four minds that transformed an idea
+            into a reality.
+
+            We are the Architects.
+
+            You have discovered our archives.
+
+            What you learn from them is up to you.
+
+            ========================================
+            ARCHIVE ACCESS AUTHORIZED
+            ========================================
+
+            Welcome, Investigator.
+
+            The development archives are now accessible.
+
+            Type HELP to begin your investigation.
+
             """;
 
     // =====================================================
@@ -194,7 +256,7 @@ public final class ArchitectDialog extends NoirDialog {
         super(
                 owner,
                 "FINSE SYSTEMS",
-                "ARCHITECT PROTOCOL / REVISION 01",
+                "ARCHITECT ARCHIVES / REVISION 02",
                 Dialog.ModalityType.APPLICATION_MODAL
         );
 
@@ -233,13 +295,13 @@ public final class ArchitectDialog extends NoirDialog {
 
         getRootPane().setDefaultButton(execute);
 
+        initializeKeyBindings();
+
         setInputEnabled(false);
 
         skip.setEnabled(false);
 
-        setSize(700, 740);
-
-        // Start only once the window is visible.
+        setSize(760, 740);
 
         addWindowListener(new WindowAdapter() {
 
@@ -264,7 +326,7 @@ public final class ArchitectDialog extends NoirDialog {
         header.setOpaque(false);
 
         JLabel title = new JLabel(
-                "FINSE SYSTEMS // TERMINAL 01"
+                "FINSE SYSTEMS // ARCHIVE TERMINAL 01"
         );
 
         title.setFont(
@@ -325,6 +387,7 @@ public final class ArchitectDialog extends NoirDialog {
         terminal.setCaretColor(TERMINAL_GREEN);
 
         terminal.setLineWrap(true);
+
         terminal.setWrapStyleWord(false);
 
         terminal.setMargin(
@@ -332,8 +395,6 @@ public final class ArchitectDialog extends NoirDialog {
         );
 
         terminal.setText("");
-
-        // Automatically follow newly typed text.
 
         DefaultCaret caret =
                 (DefaultCaret) terminal.getCaret();
@@ -479,8 +540,6 @@ public final class ArchitectDialog extends NoirDialog {
             }
         });
 
-        JLabel prompt = new JLabel(" > ");
-
         prompt.setFont(TERMINAL_FONT);
 
         prompt.setForeground(TERMINAL_GREEN);
@@ -553,7 +612,7 @@ public final class ArchitectDialog extends NoirDialog {
     }
 
     // =====================================================
-    // ACTION BUTTONS
+    // BUTTONS
     // =====================================================
 
     private JPanel createButtons() {
@@ -599,6 +658,269 @@ public final class ArchitectDialog extends NoirDialog {
         buttons.add(execute);
 
         return buttons;
+    }
+
+    // =====================================================
+    // KEYBOARD SHORTCUTS
+    // =====================================================
+
+    private void initializeKeyBindings() {
+
+        answer.setFocusTraversalKeysEnabled(false);
+
+        InputMap inputMap =
+                answer.getInputMap(
+                        JComponent.WHEN_FOCUSED
+                );
+
+        ActionMap actionMap =
+                answer.getActionMap();
+
+        inputMap.put(
+                KeyStroke.getKeyStroke(KeyEvent.VK_UP, 0),
+                "previousCommand"
+        );
+
+        inputMap.put(
+                KeyStroke.getKeyStroke(KeyEvent.VK_DOWN, 0),
+                "nextCommand"
+        );
+
+        inputMap.put(
+                KeyStroke.getKeyStroke(KeyEvent.VK_TAB, 0),
+                "autocompleteCommand"
+        );
+
+        actionMap.put(
+                "previousCommand",
+                new AbstractAction() {
+
+                    @Override
+                    public void actionPerformed(
+                            java.awt.event.ActionEvent event
+                    ) {
+
+                        previousCommand();
+                    }
+                }
+        );
+
+        actionMap.put(
+                "nextCommand",
+                new AbstractAction() {
+
+                    @Override
+                    public void actionPerformed(
+                            java.awt.event.ActionEvent event
+                    ) {
+
+                        nextCommand();
+                    }
+                }
+        );
+
+        actionMap.put(
+                "autocompleteCommand",
+                new AbstractAction() {
+
+                    @Override
+                    public void actionPerformed(
+                            java.awt.event.ActionEvent event
+                    ) {
+
+                        if (unlocked) {
+
+                            autocompleteCommand();
+
+                        } else {
+
+                            answer.transferFocus();
+                        }
+                    }
+                }
+        );
+
+        inputMap.put(
+                KeyStroke.getKeyStroke(
+                        KeyEvent.VK_TAB,
+                        KeyEvent.SHIFT_DOWN_MASK
+                ),
+                "previousFocus"
+        );
+
+        actionMap.put(
+                "previousFocus",
+                new AbstractAction() {
+
+                    @Override
+                    public void actionPerformed(
+                            java.awt.event.ActionEvent event
+                    ) {
+
+                        answer.transferFocusBackward();
+                    }
+                }
+        );
+    }
+
+    // =====================================================
+    // COMMAND HISTORY
+    // =====================================================
+
+    private void previousCommand() {
+
+        if (!unlocked
+                || typewriter.isTyping()
+                || commandHistory.isEmpty()) {
+
+            return;
+        }
+
+        if (historyIndex == commandHistory.size()) {
+
+            pendingCommand = answer.getText();
+        }
+
+        if (historyIndex > 0) {
+
+            historyIndex--;
+        }
+
+        answer.setText(
+                commandHistory.get(historyIndex)
+        );
+
+        answer.setCaretPosition(
+                answer.getText().length()
+        );
+    }
+
+    private void nextCommand() {
+
+        if (!unlocked
+                || typewriter.isTyping()
+                || commandHistory.isEmpty()) {
+
+            return;
+        }
+
+        if (historyIndex < commandHistory.size()) {
+
+            historyIndex++;
+        }
+
+        if (historyIndex == commandHistory.size()) {
+
+            answer.setText(pendingCommand);
+
+        } else {
+
+            answer.setText(
+                    commandHistory.get(historyIndex)
+            );
+        }
+
+        answer.setCaretPosition(
+                answer.getText().length()
+        );
+    }
+
+    private void rememberCommand(String command) {
+
+        if (commandHistory.isEmpty()
+                || !commandHistory
+                .get(commandHistory.size() - 1)
+                .equalsIgnoreCase(command)) {
+
+            commandHistory.add(command);
+        }
+
+        historyIndex = commandHistory.size();
+
+        pendingCommand = "";
+    }
+
+    // =====================================================
+    // COMMAND AUTOCOMPLETION
+    // =====================================================
+
+    private void autocompleteCommand() {
+
+        if (!unlocked
+                || typewriter.isTyping()
+                || !answer.isEnabled()) {
+
+            return;
+        }
+
+        String input = answer.getText()
+                .trim()
+                .toUpperCase(Locale.ROOT);
+
+        if (input.isEmpty()) {
+
+            return;
+        }
+
+        List<String> matches =
+                AVAILABLE_COMMANDS.stream()
+                        .filter(command ->
+                                command.startsWith(input)
+                        )
+                        .toList();
+
+        if (matches.isEmpty()) {
+
+            return;
+        }
+
+        if (matches.size() == 1) {
+
+            answer.setText(matches.get(0));
+
+            answer.setCaretPosition(
+                    answer.getText().length()
+            );
+
+            return;
+        }
+
+        String commonPrefix = matches.get(0);
+
+        for (String match : matches) {
+
+            while (!match.startsWith(commonPrefix)) {
+
+                commonPrefix = commonPrefix.substring(
+                        0,
+                        commonPrefix.length() - 1
+                );
+            }
+        }
+
+        if (commonPrefix.length() > input.length()) {
+
+            answer.setText(commonPrefix);
+
+            answer.setCaretPosition(
+                    answer.getText().length()
+            );
+
+        } else {
+
+            terminal.append(
+                    "\nAVAILABLE COMPLETIONS:\n"
+            );
+
+            for (String match : matches) {
+
+                terminal.append(
+                        "  " + match + "\n"
+                );
+            }
+
+            scrollToBottom();
+        }
     }
 
     // =====================================================
@@ -656,7 +978,7 @@ public final class ArchitectDialog extends NoirDialog {
                 () -> {
 
                     setStatus(
-                            "AWAITING INPUT...",
+                            "AWAITING AUTHENTICATION...",
                             TERMINAL_GREEN
                     );
 
@@ -689,6 +1011,8 @@ public final class ArchitectDialog extends NoirDialog {
 
                     skip.setEnabled(false);
 
+                    scrollToBottom();
+
                     if (onFinished != null) {
 
                         onFinished.run();
@@ -698,14 +1022,22 @@ public final class ArchitectDialog extends NoirDialog {
     }
 
     // =====================================================
-    // ANSWER VERIFICATION
+    // AUTHENTICATION
     // =====================================================
 
     private void verifyAnswer() {
 
-        if (unlocked
-                || typewriter.isTyping()
+        if (typewriter.isTyping()
                 || !execute.isEnabled()) {
+
+            return;
+        }
+
+        // Once authenticated, input becomes a command.
+
+        if (unlocked) {
+
+            executeCommand();
 
             return;
         }
@@ -764,7 +1096,7 @@ public final class ArchitectDialog extends NoirDialog {
     }
 
     // =====================================================
-    // INVALID INPUT
+    // INVALID AUTHENTICATION INPUT
     // =====================================================
 
     private void invalidInput() {
@@ -787,29 +1119,19 @@ public final class ArchitectDialog extends NoirDialog {
 
                 """,
                 MESSAGE_SPEED,
-                () -> {
-
-                    setInputEnabled(true);
-
-                    setStatus(
-                            "AWAITING INPUT...",
-                            TERMINAL_GREEN
-                    );
-
-                    answer.requestFocusInWindow();
-
-                    answer.selectAll();
-                }
+                this::enableAuthenticationInput
         );
     }
 
     // =====================================================
-    // INCORRECT ANSWER
+    // INCORRECT AUTHENTICATION ANSWER
     // =====================================================
 
     private void rejectAnswer() {
 
         SoundEffect.playError();
+
+        setInputEnabled(false);
 
         setStatus(
                 "ACCESS DENIED / ATTEMPT " + attempts,
@@ -834,24 +1156,26 @@ public final class ArchitectDialog extends NoirDialog {
         playTransmission(
                 failure,
                 MESSAGE_SPEED,
-                () -> {
-
-                    setStatus(
-                            "AWAITING INPUT...",
-                            TERMINAL_GREEN
-                    );
-
-                    setInputEnabled(true);
-
-                    answer.requestFocusInWindow();
-
-                    answer.selectAll();
-                }
+                this::enableAuthenticationInput
         );
     }
 
+    private void enableAuthenticationInput() {
+
+        setStatus(
+                "AWAITING AUTHENTICATION...",
+                TERMINAL_GREEN
+        );
+
+        setInputEnabled(true);
+
+        answer.requestFocusInWindow();
+
+        answer.selectAll();
+    }
+
     // =====================================================
-    // CORRECT ANSWER
+    // SUCCESSFUL AUTHENTICATION
     // =====================================================
 
     private void unlock() {
@@ -863,24 +1187,189 @@ public final class ArchitectDialog extends NoirDialog {
         SoundEffect.playSuccess();
 
         setStatus(
-                "DECRYPTING TRANSMISSION...",
+                "AUTHORIZING ARCHIVE ACCESS...",
                 TERMINAL_GREEN
         );
 
         playTransmission(
                 SUCCESS_TRANSMISSION,
                 TRANSMISSION_SPEED,
-                () -> {
+                this::enableCommandInput
+        );
+    }
 
-                    setStatus(
-                            "ARCHITECT PROTOCOL UNLOCKED",
-                            TERMINAL_GREEN
-                    );
+    // =====================================================
+    // COMMAND EXECUTION
+    // =====================================================
 
-                    cursorTimer.stop();
+    private void executeCommand() {
 
-                    cursor.setVisible(true);
-                }
+        if (!unlocked
+                || typewriter.isTyping()
+                || !execute.isEnabled()) {
+
+            return;
+        }
+
+        String command = answer.getText().trim();
+
+        if (command.isBlank()) {
+
+            return;
+        }
+
+        rememberCommand(command);
+
+        answer.setText("");
+
+        String normalized =
+                command.toUpperCase(Locale.ROOT);
+
+        setInputEnabled(false);
+
+        // CLEAR COMMAND
+
+        if (normalized.equals("CLEAR")) {
+
+            clearTerminal();
+
+            return;
+        }
+
+        // DISPLAY COMMAND
+
+        terminal.append(
+                "\n"
+                        + ArchitectCommands.PROMPT
+                        + " "
+                        + command
+                        + "\n"
+        );
+
+        scrollToBottom();
+
+        // EXIT COMMAND
+
+        if (normalized.equals("EXIT")) {
+
+            terminateSession();
+
+            return;
+        }
+
+        // STANDARD ARCHIVE COMMAND
+
+        setStatus(
+                "RETRIEVING ARCHIVE RECORD...",
+                TERMINAL_GREEN
+        );
+
+        String response =
+                ArchitectCommands.execute(command);
+
+        int speed = response.length() > 1000
+                ? DOCUMENT_SPEED
+                : MESSAGE_SPEED;
+
+        playTransmission(
+                response + "\n",
+                speed,
+                this::enableCommandInput
+        );
+    }
+
+    // =====================================================
+    // DEVELOPER ARCHIVE INPUT
+    // =====================================================
+
+    private void enableCommandInput() {
+
+        answer.setText("");
+
+        prompt.setText(
+                ArchitectCommands.PROMPT + " "
+        );
+
+        answer.setToolTipText(
+                "Enter an archive command. "
+                        + "HELP for assistance. "
+                        + "Up/Down for history. "
+                        + "Tab for autocomplete."
+        );
+
+        execute.setText("Execute command");
+
+        setStatus(
+                "ARCHIVE ACCESS / AWAITING COMMAND",
+                TERMINAL_GREEN
+        );
+
+        setInputEnabled(true);
+
+        if (!cursorTimer.isRunning()) {
+
+            cursorTimer.start();
+        }
+
+        scrollToBottom();
+
+        answer.requestFocusInWindow();
+    }
+
+    // =====================================================
+    // CLEAR TERMINAL
+    // =====================================================
+
+    private void clearTerminal() {
+
+        terminal.setText(
+                """
+                FINSE SYSTEMS
+                ARCHITECT ARCHIVES / REVISION 02
+                ========================================
+
+                IDENTITY: UNKNOWN INVESTIGATOR
+                CLEARANCE: ARCHIVE ACCESS
+
+                ARCHIVE ACCESS AUTHORIZED.
+
+                Type HELP to list available commands.
+
+                """
+        );
+
+        enableCommandInput();
+    }
+
+    // =====================================================
+    // TERMINATE SESSION
+    // =====================================================
+
+    private void terminateSession() {
+
+        setInputEnabled(false);
+
+        setStatus(
+                "TERMINATING SESSION...",
+                TERMINAL_GREEN
+        );
+
+        playTransmission(
+                """
+
+                > CLOSING DEVELOPMENT ARCHIVES...
+                > REVOKING SESSION CLEARANCE...
+                > TERMINATING CONNECTION...
+
+                CONNECTION CLOSED.
+
+                Goodbye, Investigator.
+
+                The Architects will be watching.
+
+                """,
+                MESSAGE_SPEED,
+                this::dispose
         );
     }
 
@@ -912,6 +1401,13 @@ public final class ArchitectDialog extends NoirDialog {
         cursor.setForeground(color);
     }
 
+    private void scrollToBottom() {
+
+        terminal.setCaretPosition(
+                terminal.getDocument().getLength()
+        );
+    }
+
     // =====================================================
     // RESOURCE CLEANUP
     // =====================================================
@@ -932,8 +1428,3 @@ public final class ArchitectDialog extends NoirDialog {
         super.dispose();
     }
 }
-
-
-
-
-
