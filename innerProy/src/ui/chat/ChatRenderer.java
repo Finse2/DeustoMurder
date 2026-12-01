@@ -40,6 +40,9 @@ public final class ChatRenderer extends JPanel {
     private final JLabel participantCount = new JLabel();
 
     private ChatChannel activeChannel = ChatChannel.GENERAL;
+    private JPanel channelTabs;
+    private double tabPosition = ChatChannel.GENERAL.ordinal();
+    private final Timer tabTimer = new Timer(16, e -> updateTabIndicator());
     private final Map<ChatChannel, Integer> unreadMessages = new java.util.EnumMap<>(ChatChannel.class);
     private final Map<String, Integer> privateUnreadMessages = new java.util.HashMap<>();
     private final CardLayout channelLayout = new CardLayout();
@@ -493,31 +496,60 @@ public final class ChatRenderer extends JPanel {
     }
 
     private JPanel createChannelTabs() {
+        JPanel tabs = new JPanel(new GridLayout(1, 3, 4, 0)) {
+            @Override
+            protected void paintChildren(Graphics g) {
+                super.paintChildren(g);
 
-        JPanel tabs = new JPanel(
-                new GridLayout(1, 3, 4, 0)
-        );
+                if (getComponentCount() == 0) return;
+
+                int first = Math.min((int) tabPosition, getComponentCount() - 1);
+                int next = Math.min(first + 1, getComponentCount() - 1);
+                double fraction = tabPosition - first;
+
+                Rectangle a = getComponent(first).getBounds();
+                Rectangle b = getComponent(next).getBounds();
+
+                int x = (int) (a.x + (b.x - a.x) * fraction);
+                int width = (int) (a.width + (b.width - a.width) * fraction);
+
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON);
+
+                g2.setColor(GOLD);
+                g2.fillRoundRect(x + 5, getHeight() - 4,
+                        Math.max(0, width - 10), 2, 2, 2);
+                g2.dispose();
+            }
+        };
 
         tabs.setOpaque(false);
-
         tabs.setAlignmentX(Component.LEFT_ALIGNMENT);
-
         tabs.setPreferredSize(new Dimension(280, 46));
-
-        tabs.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 46)
-        );
+        tabs.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
 
         for (ChatChannel channel : ChatChannel.values()) {
-
             JButton button = createChannelButton(channel);
-
             channelButtons.put(channel, button);
-
             tabs.add(button);
         }
 
+        channelTabs = tabs;
         return tabs;
+    }
+
+    private void updateTabIndicator() {
+        double target = activeChannel.ordinal();
+        tabPosition += (target - tabPosition) * 0.28;
+
+        if (!channelTabs.isShowing()
+                || Math.abs(target - tabPosition) < 0.005) {
+            tabPosition = target;
+            tabTimer.stop();
+        }
+
+        channelTabs.repaint();
     }
 
     private JButton createChannelButton(ChatChannel channel) {
@@ -585,20 +617,6 @@ public final class ChatRenderer extends JPanel {
                 ) / 2;
 
                 g2.drawString(label, textX, 37);
-
-                // ACTIVE CHANNEL INDICATOR
-                if (active) {
-
-                    g2.setColor(GOLD);
-
-                    g2.fillRoundRect(
-                            5,
-                            getHeight() - 4,
-                            getWidth() - 10,
-                            2,
-                            2, 2
-                    );
-                }
 
                 // UNREAD MESSAGE NOTIFICATION
                 int unread = getUnreadCount(channel);
@@ -869,6 +887,15 @@ public final class ChatRenderer extends JPanel {
         systemList.cancelAnimations();
 
         activeChannel = channel;
+
+        if (channelTabs != null) {
+            if (channelTabs.isShowing()) {
+                tabTimer.start();
+            } else {
+                tabPosition = channel.ordinal();
+                channelTabs.repaint();
+            }
+        }
 
         if (channel != ChatChannel.PRIVATE) {
 
