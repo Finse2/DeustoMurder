@@ -1,0 +1,264 @@
+
+package EasterEgg.Effects;
+
+import ui.noir.NoirDialog;
+import ui.noir.NoirTheme;
+import ui.noir.NoirActionButton;
+
+import javax.swing.*;
+import java.awt.*;
+
+public final class BakerStreetDialog
+        extends NoirDialog {
+
+    public BakerStreetDialog(Window owner) {
+
+        super(
+                owner,
+                "THE FORBIDDEN CODE",
+                "An investigation beyond the mansion.",
+                Dialog.ModalityType.APPLICATION_MODAL
+        );
+
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+
+        JPanel body = new JPanel(
+                new BorderLayout(0, 15)
+        );
+
+        body.setOpaque(false);
+
+        // BAKER STREET PLAQUE
+
+        JPanel plaque = new JPanel() {
+
+            @Override
+            protected void paintComponent(Graphics graphics) {
+
+                super.paintComponent(graphics);
+
+                Graphics2D g =
+                        (Graphics2D) graphics.create();
+
+                try {
+
+                    g.setRenderingHint(
+                            RenderingHints.KEY_ANTIALIASING,
+                            RenderingHints.VALUE_ANTIALIAS_ON
+                    );
+
+                    g.setRenderingHint(
+                            RenderingHints.KEY_TEXT_ANTIALIASING,
+                            RenderingHints.VALUE_TEXT_ANTIALIAS_ON
+                    );
+
+                    int width = 180;
+                    int height = 100;
+
+                    int x = (getWidth() - width) / 2;
+                    int y = (getHeight() - height) / 2;
+
+                    // PLAQUE BACKGROUND
+
+                    g.setColor(NoirTheme.SURFACE);
+
+                    g.fillRoundRect(
+                            x, y,
+                            width, height,
+                            12, 12
+                    );
+
+                    // GOLD BORDER
+
+                    g.setColor(NoirTheme.GOLD);
+                    g.setStroke(new BasicStroke(2));
+
+                    g.drawRoundRect(
+                            x, y,
+                            width, height,
+                            12, 12
+                    );
+
+                    g.setStroke(new BasicStroke(1));
+
+                    g.drawRoundRect(
+                            x + 7, y + 7,
+                            width - 14,
+                            height - 14,
+                            8, 8
+                    );
+
+                    // DECORATIVE SCREWS
+
+                    for (int dx : new int[]{16, width - 16}) {
+
+                        for (int dy : new int[]{16, height - 16}) {
+
+                            g.fillOval(
+                                    x + dx - 3,
+                                    y + dy - 3,
+                                    6, 6
+                            );
+                        }
+                    }
+
+                    // ADDRESS
+
+                    g.setFont(
+                            new Font("Georgia", Font.BOLD, 40)
+                    );
+
+                    drawCentered(
+                            g, "221B",
+                            getWidth() / 2,
+                            y + 58
+                    );
+
+                    g.setFont(
+                            new Font("Georgia", Font.BOLD, 11)
+                    );
+
+                    drawCentered(
+                            g, "BAKER STREET",
+                            getWidth() / 2,
+                            y + 80
+                    );
+
+                } finally {
+                    g.dispose();
+                }
+            }
+        };
+
+        plaque.setOpaque(false);
+
+        plaque.setPreferredSize(
+                new Dimension(200, 125)
+        );
+
+        JLabel fileNumber = new JLabel(
+                "CASE FILE 221-B / LONDON",
+                SwingConstants.CENTER
+        );
+
+        fileNumber.setFont(NoirTheme.SUBTITLE_FONT);
+        fileNumber.setForeground(NoirTheme.GOLD);
+
+        JPanel header = new JPanel(
+                new BorderLayout(0, 8)
+        );
+
+        header.setOpaque(false);
+
+        header.add(plaque, BorderLayout.CENTER);
+        header.add(fileNumber, BorderLayout.SOUTH);
+
+        body.add(header, BorderLayout.NORTH);
+
+        // SECRET LETTER
+
+        JTextArea letter = new JTextArea(
+                """
+                A LETTER FROM BAKER STREET
+
+                Dear Detective,
+
+                It appears your curiosity has led you
+                somewhere unexpected.
+
+                A good detective observes. A great
+                detective notices what others overlook.
+
+                There are more secrets within this
+                mansion than you might imagine.
+
+                The game is afoot.
+
+                                — S. Holmes
+                """
+        );
+
+        letter.setEditable(false);
+        letter.setFocusable(false);
+        letter.setLineWrap(true);
+        letter.setWrapStyleWord(true);
+
+        letter.setFont(
+                new Font("Georgia", Font.PLAIN, 14)
+        );
+
+        letter.setForeground(NoirTheme.TEXT);
+        letter.setBackground(NoirTheme.PANEL);
+
+        letter.setBorder(
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(
+                                NoirTheme.INNER_BORDER
+                        ),
+                        BorderFactory.createEmptyBorder(
+                                16, 16, 16, 16
+                        )
+                )
+        );
+
+        body.add(letter, BorderLayout.CENTER);
+
+        // FOOTER
+
+        JLabel discovery = new JLabel(
+                "Secret discovered: The Forbidden Code"
+        );
+
+        discovery.setFont(NoirTheme.BODY_FONT);
+        discovery.setForeground(NoirTheme.SUCCESS);
+
+        NoirActionButton close =
+                new NoirActionButton(
+                        "Seal the letter",
+                        "Return to your investigation.",
+                        NoirActionButton.Style.PRIMARY
+                );
+
+        close.addActionListener(
+                event -> dispose()
+        );
+
+        JPanel footer = new JPanel(
+                new BorderLayout(0, 12)
+        );
+
+        footer.setOpaque(false);
+
+        footer.add(discovery, BorderLayout.NORTH);
+        footer.add(close, BorderLayout.SOUTH);
+
+        body.add(footer, BorderLayout.SOUTH);
+
+        setBody(body);
+
+        getRootPane().setDefaultButton(close);
+
+        pack();
+
+        setSize(
+                Math.max(540, getWidth()),
+                Math.max(590, getHeight())
+        );
+    }
+
+    private static void drawCentered(
+            Graphics2D g,
+            String text,
+            int centerX,
+            int baselineY
+    ) {
+
+        FontMetrics metrics = g.getFontMetrics();
+
+        g.drawString(
+                text,
+                centerX - metrics.stringWidth(text) / 2,
+                baselineY
+        );
+    }
+}

@@ -55,6 +55,14 @@ import utils.AllThemes;
 import Networking.NetworkAddressResolver;
 import Networking.NetworkAddressResolver.NetworkAddress;
 
+import EasterEgg.EasterEggManager;
+import EasterEgg.Triggers.KeySequenceTrigger;
+import EasterEgg.Effects.SecretDossierDialog;
+import EasterEgg.Triggers.TextTrigger;
+import EasterEgg.Effects.BakerStreetDialog;
+
+import java.awt.event.KeyEvent;
+
 /**
  * The MainScreen class represents the main user interface of the application.
  * It extends JFrame and provides functionality for hosting and joining games,
@@ -81,6 +89,7 @@ public class MainScreen extends JFrame {
     private JPanel[] menuPanels;
     private InGameScreen visibleGame;
     private Consumer<GameActionPacket> gameActionHandler = packet -> {};
+    private EasterEggManager easterEggManager;
 
     private PlayableMatchController matchController;
 
@@ -207,6 +216,8 @@ public class MainScreen extends JFrame {
                 centerPanel,
                 southPanel
         };
+
+        initializeEasterEggs();
 
         setVisible(true);
     }
@@ -516,6 +527,7 @@ public class MainScreen extends JFrame {
      * @return A connectionValues object with the specified connection parameters, or null if the dialog was canceled.
      */
 
+
     private connectionValues ClientConnection() {
 
         final connectionValues[] result = {null};
@@ -694,6 +706,13 @@ public class MainScreen extends JFrame {
                 BorderLayout.CENTER
         );
 
+        // EASTER EGGS
+
+        TextTrigger forbiddenCode = new TextTrigger(
+                "221B",
+                () -> new BakerStreetDialog(dialog).open()
+        );
+
         // ACTION BUTTONS
 
         NoirActionButton cancel =
@@ -731,6 +750,18 @@ public class MainScreen extends JFrame {
 
                     String code =
                             codeField.getText().trim();
+
+                    // THE FORBIDDEN CODE — EASTER EGG
+
+                    if (forbiddenCode.accept(code)) {
+
+                        codeField.setText("");
+                        codeField.requestFocusInWindow();
+
+                        return;
+                    }
+
+                    // NORMAL INVITATION VALIDATION
 
                     if (code.isBlank()) {
 
@@ -845,6 +876,7 @@ public class MainScreen extends JFrame {
 
         return result[0];
     }
+
 
 
     /**
@@ -1649,6 +1681,67 @@ public class MainScreen extends JFrame {
         }});
         screen.setVisible(true);
 
+    }
+    private void initializeEasterEggs() {
+
+        easterEggManager = new EasterEggManager(
+                this,
+                () -> !hostingServer
+                        && !joiningServer
+                        && visibleLobby == null
+                        && visibleGame == null
+        );
+
+        int[] konamiCode = {
+
+                KeyEvent.VK_UP,
+                KeyEvent.VK_UP,
+
+                KeyEvent.VK_DOWN,
+                KeyEvent.VK_DOWN,
+
+                KeyEvent.VK_LEFT,
+                KeyEvent.VK_RIGHT,
+
+                KeyEvent.VK_LEFT,
+                KeyEvent.VK_RIGHT,
+
+                KeyEvent.VK_B,
+                KeyEvent.VK_A
+        };
+
+        easterEggManager.register(
+                new KeySequenceTrigger(
+
+                        konamiCode,
+
+                        3000,
+
+                        () -> SwingUtilities.invokeLater(
+                                () -> new SecretDossierDialog(
+                                        this
+                                ).open()
+                        )
+                )
+        );
+
+        addWindowFocusListener(new WindowAdapter() {
+
+            @Override
+            public void windowLostFocus(WindowEvent e) {
+                easterEggManager.reset();
+            }
+        });
+
+        addWindowListener(new WindowAdapter() {
+
+            @Override
+            public void windowClosed(WindowEvent e) {
+                easterEggManager.close();
+            }
+        });
+
+        easterEggManager.install();
     }
 
 
