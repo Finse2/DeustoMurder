@@ -501,4 +501,25 @@ public final class AdminService {
 
         return auditLog.getReport();
     }
+
+
+    public synchronized Set<AdminPermission> getAvailablePermissions(
+
+            UUID token,
+
+            UUID contextId
+    ) {
+
+        AdminIdentity identity = requirePermission(
+
+                token,
+
+                contextId,
+
+                AdminPermission.ACCESS_ADMIN_TERMINAL
+        );
+
+        return permissionManager.getPermissions(identity);
+    }
+
 }
