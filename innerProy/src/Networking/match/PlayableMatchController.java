@@ -1,6 +1,8 @@
 
 package Networking.match;
 
+import Networking.common.GameActionType;
+import Networking.packets.GameActionPacket;
 import Networking.Client;
 import Networking.packets.GameStartPacket;
 import game.core.Game;
@@ -19,6 +21,8 @@ import utils.AllPaths.DefaultCardModels.ActorsData;
 import utils.AllPaths.DefaultCardModels.RoomsData;
 import utils.AllPaths.DefaultCardModels.WeaponsData;
 
+import javax.swing.SwingUtilities;
+
 import java.awt.Color;
 import java.awt.Point;
 import java.util.ArrayList;
@@ -30,6 +34,8 @@ public final class PlayableMatchController implements AutoCloseable {
 
     private enum Step {
         WAIT_ROLL,
+        WAIT_DICE_RESULT,
+        ANIMATING_DICE,
         MOVING,
         ANIMATING_MOVE,
         FINISHED,
@@ -71,6 +77,8 @@ public final class PlayableMatchController implements AutoCloseable {
         this.chat = Objects.requireNonNull(chat);
         this.actions = screen.getActionsPanel();
         this.localPlayerID = client.getPlayerID();
+        actions.setOnDiceRequested(this::requestRoll);
+        actions.setOnDiceRolled(this::diceFinished);
     }
 
     private Player findPlayer(int playerID) {
@@ -186,6 +194,138 @@ public final class PlayableMatchController implements AutoCloseable {
         return !closed && localPlayerID == currentPlayerID && step != Step.OVER;
     }
 
+    private void requestRoll() {
+        if (!isCurrentTurn() || step != Step.WAIT_ROLL) {
+            return;
+        }
+
+        step = Step.WAIT_DICE_RESULT;
+
+        actions.getDiceButton().setEnabled(false);
+
+        screen.getTurnHUD().setPhase("WAITING FOR DICE");
+
+        try {
+            client.sendGameAction(GameActionType.ROLL_DICE, 0, 0
+            );
+        } catch (IllegalStateException e) {
+            step = Step.WAIT_ROLL;
+
+            actions.getDiceButton().setEnabled(
+                    client.isConnected());
+
+            screen.getTurnHUD().setPhase("CONNECTION ERROR");
+
+            chat.addSystemMessage("Unable to request the dice roll.");
+        }
+    }
+
+
+    public void handleGameAction(GameActionPacket packet) {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(() -> handleGameAction(packet)
+            );
+            return;
+        }
+
+        if (closed || !initialized || packet == null) {
+            return;
+        }
+
+        if (packet.getActionType() == GameActionType.DICE_RESULT) {
+            applyDiceResult(
+                    packet.getPlayerID(),
+                    packet.getX(),
+                    packet.getY()
+            );
+        }
+    }
+
+    private void applyDiceResult(
+            int playerID,
+            int first,
+            int second
+    ) {
+        if (closed || playerID != currentPlayerID) {
+            return;
+        }
+
+        if (step != Step.WAIT_ROLL && step != Step.WAIT_DICE_RESULT) {
+            return;
+        }
+
+        if (first < 1 || first > 6 || second < 1 || second > 6) {
+            return;
+        }
+
+        firstDie = first;
+        secondDie = second;
+        rolledTotal = first + second;
+
+        step = Step.ANIMATING_DICE;
+
+        actions.getDiceButton().setEnabled(false);
+
+        screen.getTurnHUD().setPhase("ROLLING DICE");
+
+        screen.getDiceRollPanel().playServerRoll(
+                firstDie,
+                secondDie
+        );
+    }
+
+
+    private void diceFinished(int first, int second) {
+        if (closed || step != Step.ANIMATING_DICE) {
+            return;
+        }
+
+        if (first != firstDie || second != secondDie) {
+            System.err.println("[MATCH] Invalid animation result.");
+            return;
+        }
+
+        rolledTotal = firstDie + secondDie;
+
+        screen.getTurnHUD().setDiceResult(
+                firstDie,
+                secondDie
+        );
+
+        step = Step.MOVING;
+
+        Player current = findPlayer(currentPlayerID);
+
+        if (current != null) {
+            chat.addSystemMessage(
+                    current.getName()
+                            + " rolled "
+                            + firstDie
+                            + " + "
+                            + secondDie
+                            + " = "
+                            + rolledTotal
+            );
+        }
+
+        if (isCurrentTurn()) {
+            screen.getTurnHUD().setPhase("WAITING FOR MOVEMENT");
+        } else {
+            screen.getTurnHUD().setPhase("WAITING FOR PLAYER");
+        }
+
+        System.out.println(
+                "[MATCH] Dice result: "
+                        + firstDie
+                        + " + "
+                        + secondDie
+                        + " = "
+                        + rolledTotal
+        );
+    }
+
+
+
     private void beginTurn() {
         if (closed) {
             return;
@@ -233,23 +373,57 @@ public final class PlayableMatchController implements AutoCloseable {
     }
 
 
-    private void applyTurn(int playerID) {
+
+    private void beginTurn() {
         if (closed) {
             return;
         }
-        Player nextPlayer = findPlayer(playerID);
-        if (nextPlayer == null) {
-            throw new IllegalArgumentException("Unknown player: " + playerID);
+
+        Player current = findPlayer(currentPlayerID);
+
+        if (current == null) {
+            throw new IllegalStateException("Current player not found: " + currentPlayerID);
         }
 
-        currentPlayerID = playerID;
-        beginTurn();
+        board.cancelMovementAnimation();
+
+        displayedPlayer = current;
+
+        firstDie = 0;
+        secondDie = 0;
+        rolledTotal = 0;
+
+        reachable = Map.of();
+        step = Step.WAIT_ROLL;
+
+        board.setReachableTiles(reachable.keySet());
+
+        actions.getEndTurnButton().setEnabled(false);
+        actions.getAccusationButton().setEnabled(false);
+        actions.getDiceButton().setEnabled(isCurrentTurn());
+
+        screen.updateMockPlayers(players, current);
+
+        screen.getTurnHUD().startTurn(current.getName());
+
+        screen.setTitle("DeustoMurder | " + current.getName() + "'s turn");
+
+        if (isCurrentTurn()) {
+            screen.getTurnHUD().setPhase("ROLL THE DICE");
+            chat.addSystemMessage("It's your turn, Detective. Get ready to roll the dice.");
+        } else {
+            screen.getTurnHUD().setPhase("WAITING FOR PLAYER");
+            chat.addSystemMessage("It's " + current.getName() + "'s turn."
+            );
+        }
     }
 
 
 
+
+
     public void initializeMatch(GameStartPacket packet) {
-        if (closed) {
+        if (closed || initialized) {
             return;
         }
 
@@ -281,6 +455,8 @@ public final class PlayableMatchController implements AutoCloseable {
         refreshLocalHand();
         initializePublicClues(packet);
 
+        initialized = true;
+
         applyTurn(packet.getCurrentPlayerID());
 
         System.out.println("[MATCH] Local player: " + localPlayerID);
@@ -288,6 +464,7 @@ public final class PlayableMatchController implements AutoCloseable {
         System.out.println("[MATCH] Cards received: " + receivedCards.size());
         System.out.println("[MATCH] Is my turn: " + isCurrentTurn());
     }
+
 
 
 
@@ -312,6 +489,9 @@ public final class PlayableMatchController implements AutoCloseable {
         actions.getDiceButton().setEnabled(false);
         actions.getEndTurnButton().setEnabled(false);
         actions.getAccusationButton().setEnabled(false);
+
+        actions.setOnDiceRequested(null);
+        actions.setOnDiceRolled(null);
 
         screen.getTurnHUD().startTurn(null);
         screen.getTurnHUD().setPhase("MATCH CLOSED");

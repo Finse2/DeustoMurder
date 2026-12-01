@@ -146,40 +146,101 @@ public final class DiceRollPanel extends JPanel {
         repaint();
     }
 
+    public void playServerRoll(int first, int second) {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(
+                    () -> playServerRoll(first, second)
+            );
+            return;
+        }
+        if (first < 1 || first > 6 || second < 1 || second > 6) {
+            throw new IllegalArgumentException("Invalid dice result.");
+        }
+        if (phase == Phase.FALLING || phase == Phase.HOLDING) {
+            return;
+        }
+        prepareRoll();
+        animateRoll(first, second);
+    }
+
+
     /** Soltar el raton o agotar el plazo produce exactamente una tirada. */
+
     public void releaseAndRoll() {
         if (!SwingUtilities.isEventDispatchThread()) {
             SwingUtilities.invokeLater(this::releaseAndRoll);
             return;
         }
-        if (phase != Phase.HOLDING) return;
-        SoundEffect.stopDiceShake();
 
-        double heldSeconds = Math.min(MAX_HOLD_MS / 1000.0, elapsedMs() / 1000.0);
-        for (AnimatedDie animatedDie : animated) updateHoldingDie(animatedDie, heldSeconds);
+        if (phase != Phase.HOLDING) {
+            return;
+        }
+
+        double heldSeconds = Math.min(
+                MAX_HOLD_MS / 1000.0,
+                elapsedMs() / 1000.0
+        );
+
+        for (AnimatedDie animatedDie : animated) {
+            updateHoldingDie(animatedDie, heldSeconds);
+        }
 
         dice.roll();
-        int[] outcomes = {dice.getFirstDie(), dice.getSecondDie()};
+
+        animateRoll(
+                dice.getFirstDie(),
+                dice.getSecondDie()
+        );
+    }
+
+
+    private void animateRoll(int first, int second) {
+        SoundEffect.stopDiceShake();
+
+        int[] outcomes = {first, second};
+
         for (int i = 0; i < animated.length; i++) {
             AnimatedDie d = animated[i];
+
             d.result = outcomes[i];
             d.releaseRotation = d.orientation;
-            d.axis = new Vec3(randomRange(-1, 1), randomRange(-1, 1), randomRange(0.3, 1)).unit();
+
+            d.axis = new Vec3(
+                    randomRange(-1, 1),
+                    randomRange(-1, 1),
+                    randomRange(0.3, 1)
+            ).unit();
+
             d.turns = 2.0 + random.nextInt(3);
             d.durationMs = 1950 + i * 250;
-            d.endX = (i == 0 ? -2.1 : 2.1) + randomRange(-0.30, 0.30);
+
+            d.endX = (i == 0 ? -2.1 : 2.1)
+                    + randomRange(-0.30, 0.30);
+
             d.endY = randomRange(-0.25, 0.35);
+
             Face topFace = faceOf(outcomes[i]);
-            Quaternion align = Quaternion.fromTo(topFace.normal, WORLD_UP);
-            Quaternion yaw = Quaternion.fromAxisAngle(WORLD_UP, randomRange(-Math.PI, Math.PI));
+
+            Quaternion align = Quaternion.fromTo(
+                    topFace.normal, WORLD_UP
+            );
+
+            Quaternion yaw = Quaternion.fromAxisAngle(
+                    WORLD_UP,
+                    randomRange(-Math.PI, Math.PI)
+            );
+
             d.targetRotation = yaw.multiply(align).unit();
         }
+
         phase = Phase.FALLING;
         phaseStart = System.nanoTime();
         diceSoundPlayed = false;
+
         timer.start();
         repaint();
     }
+
 
     public void setOnRollComplete(BiConsumer<Integer, Integer> listener) {
         onRollComplete = listener;
@@ -269,8 +330,8 @@ public final class DiceRollPanel extends JPanel {
             }
             if (bothStopped) {
                 completeRoll(
-                        dice.getFirstDie(),
-                        dice.getSecondDie()
+                        animated[0].result,
+                        animated[1].result
                 );
                 return;
             }

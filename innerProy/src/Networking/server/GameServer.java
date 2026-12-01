@@ -63,6 +63,8 @@ public final class GameServer {
     private final NetworkMatchManager matchManager = new NetworkMatchManager();
     private Game activeGame;
 
+    private boolean diceRolledThisTurn;
+
     private static final int[][] START_POSITIONS = {
             {0, 5},
             {22, 5},
@@ -828,19 +830,20 @@ public final class GameServer {
 
     // HANDLE GAME ACTIONS
 
+
     private synchronized void handleGameAction(
             Packet packet,
             ServersClientHandler handler
     ) {
-
         if (!(packet instanceof GameActionPacket actionPacket)) {
             return;
         }
 
         if (!handler.hasJoined()) {
-            return;}
+            return;
+        }
 
-        if (!matchManager.isInProgress()) {
+        if (!matchManager.isInProgress() || activeGame == null) {
             return;
         }
 
@@ -848,29 +851,68 @@ public final class GameServer {
             return;
         }
 
-        GameActionType actionType =
-                actionPacket.getActionType();
+        GameActionType actionType = actionPacket.getActionType();
 
         if (actionType == null) {
             return;
         }
 
-
         switch (actionType) {
+            case ROLL_DICE -> handleDiceRoll(handler);
 
-            case ROLL_DICE, MOVE_PLAYER, END_TURN, MAKE_ACCUSATION -> {
+            case DICE_RESULT -> {
+                System.err.println(
+                        "[MATCH] Client attempted to send a dice result."
+                );
+            }
 
-                GameActionPacket authoritativePacket =
-                        new GameActionPacket(
-                                actionType,
-                                handler.getPlayerID(),
-                                actionPacket.getX(),
-                                actionPacket.getY()
-                        );
-
-                broadcast(authoritativePacket);
+            case MOVE_PLAYER, END_TURN, MAKE_ACCUSATION -> {
+                sendSystemMessage(
+                        handler,
+                        "This action is not available yet."
+                );
             }
         }
+    }
+
+
+
+    private void handleDiceRoll(ServersClientHandler handler) {
+        if (activeGame == null || activeGame.isGameOver()) {
+            return;
+        }
+
+        Player current = activeGame.getCurrentPlayer();
+
+        if (current == null) {
+            return;
+        }
+
+        if (current.getPlayerID() != handler.getPlayerID()) {
+            sendSystemMessage(handler, "It's not your turn.");
+            return;
+        }
+
+        if (diceRolledThisTurn) {
+            sendSystemMessage(handler, "You have already rolled the dice.");
+            return;
+        }
+
+        int total = activeGame.rollDice();
+
+        int first = activeGame.getDice().getFirstDie();
+        int second = activeGame.getDice().getSecondDie();
+
+        diceRolledThisTurn = true;
+
+        broadcast(new GameActionPacket(
+                GameActionType.DICE_RESULT,
+                handler.getPlayerID(),
+                first,
+                second
+        ));
+
+        System.out.println("[MATCH] " + current.getName() + " rolled " + first + " + " + second + " = " + total);
     }
 
     // BROADCAST TO ALL REGISTERED PLAYERS
@@ -893,13 +935,10 @@ public final class GameServer {
             Packet packet,
             ServersClientHandler excludedClient
     ) {
-
         for (ServersClientHandler client :
                 clients.values()) {
-
             if (client != excludedClient
                     && client.hasJoined()) {
-
                 client.sendPacket(packet);
             }
         }
@@ -908,9 +947,7 @@ public final class GameServer {
     private synchronized void closeActiveGame() {
 
         if (activeGame != null) {
-
             activeGame.closeGame();
-
             activeGame = null;
         }
     }
@@ -1456,6 +1493,8 @@ public final class GameServer {
         }
 
         activeGame = newGame;
+
+        diceRolledThisTurn = false;
 
         // Broadcast the confirmed match start.
 

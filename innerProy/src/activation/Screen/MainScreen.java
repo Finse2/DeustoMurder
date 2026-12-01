@@ -1932,18 +1932,8 @@ public class MainScreen extends JFrame {
                 chat
         );
 
+        setGameActionHandler(matchController::handleGameAction);
         matchController.initializeMatch(packet);
-
-        // Disable gameplay until the authoritative multiplayer game controller is implemented.
-
-        screen.getActionsPanel()
-                .getDiceButton().setEnabled(false);
-
-        screen.getActionsPanel()
-                .getAccusationButton().setEnabled(false);
-
-        screen.getActionsPanel()
-                .getEndTurnButton().setEnabled(false);
 
         return screen;
     }
