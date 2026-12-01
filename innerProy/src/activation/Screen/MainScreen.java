@@ -61,6 +61,8 @@ import EasterEgg.Effects.SecretDossierDialog;
 import EasterEgg.Triggers.TextTrigger;
 import EasterEgg.Effects.BakerStreetDialog;
 import EasterEgg.Effects.ArchitectDialog;
+import EasterEgg.Lore.LoreManager;
+import EasterEgg.Lore.LoreDiscovery;
 
 import java.awt.event.KeyEvent;
 
@@ -91,6 +93,7 @@ public class MainScreen extends JFrame {
     private InGameScreen visibleGame;
     private Consumer<GameActionPacket> gameActionHandler = packet -> {};
     private EasterEggManager easterEggManager;
+    private final LoreManager loreManager = new LoreManager();
 
     private PlayableMatchController matchController;
 
@@ -709,14 +712,31 @@ public class MainScreen extends JFrame {
 
         // EASTER EGGS
 
+
         TextTrigger forbiddenCode = new TextTrigger(
+
                 "221B",
-                () -> new BakerStreetDialog(dialog).open()
+
+                () -> {
+
+                    loreManager.discover(
+                            LoreDiscovery.BAKER_STREET
+                    );
+
+                    new BakerStreetDialog(dialog).open();
+                }
         );
+
         TextTrigger architectCode = new TextTrigger(
+
                 "0xF1",
-                () -> new ArchitectDialog(dialog).open()
+
+                () -> new ArchitectDialog(
+                        dialog,
+                        loreManager
+                ).open()
         );
+
 
         // ACTION BUTTONS
 
@@ -1716,19 +1736,26 @@ public class MainScreen extends JFrame {
         };
 
         easterEggManager.register(
+
                 new KeySequenceTrigger(
 
                         konamiCode,
 
                         3000,
 
-                        () -> SwingUtilities.invokeLater(
-                                () -> new SecretDossierDialog(
-                                        this
-                                ).open()
-                        )
+                        () -> SwingUtilities.invokeLater(() -> {
+
+                            loreManager.discover(
+                                    LoreDiscovery.CLASSIFIED_FILES
+                            );
+
+                            new SecretDossierDialog(
+                                    this
+                            ).open();
+                        })
                 )
         );
+
 
         addWindowFocusListener(new WindowAdapter() {
 

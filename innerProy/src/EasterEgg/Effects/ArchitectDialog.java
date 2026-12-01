@@ -24,6 +24,12 @@ import static EasterEgg.Architect.VirtualProcessor.Register.*;
 import static EasterEgg.Architect.VirtualProcessor.Opcode.*;
 import static EasterEgg.Architect.VirtualProcessor.Instruction.*;
 
+import EasterEgg.Lore.LoreManager;
+import EasterEgg.Lore.LoreCommands;
+import EasterEgg.Lore.LoreDiscovery;
+
+import java.util.Objects;
+
 
 //Solution : 0X00000072
 
@@ -55,6 +61,9 @@ public final class ArchitectDialog extends NoirDialog {
     private static final int MESSAGE_SPEED = 20;
     private static final int TRANSMISSION_SPEED = 35;
     private static final int DOCUMENT_SPEED = 5;
+    private final LoreManager loreManager;
+    private final LoreCommands loreCommands;
+
 
     // =====================================================
     // AVAILABLE COMMANDS
@@ -253,6 +262,14 @@ public final class ArchitectDialog extends NoirDialog {
 
     public ArchitectDialog(Window owner) {
 
+        this(owner, new LoreManager());
+    }
+
+    public ArchitectDialog(
+            Window owner,
+            LoreManager loreManager
+    ) {
+
         super(
                 owner,
                 "FINSE SYSTEMS",
@@ -260,8 +277,15 @@ public final class ArchitectDialog extends NoirDialog {
                 Dialog.ModalityType.APPLICATION_MODAL
         );
 
+        this.loreManager =
+                Objects.requireNonNull(loreManager);
+
+        this.loreCommands =
+                new LoreCommands(loreManager);
+
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
+        initializeProcessor();
         initializeProcessor();
 
         JPanel body = new JPanel(
@@ -863,11 +887,7 @@ public final class ArchitectDialog extends NoirDialog {
         }
 
         List<String> matches =
-                AVAILABLE_COMMANDS.stream()
-                        .filter(command ->
-                                command.startsWith(input)
-                        )
-                        .toList();
+                loreCommands.getMatchingCommands(input);
 
         if (matches.isEmpty()) {
 
@@ -1178,9 +1198,14 @@ public final class ArchitectDialog extends NoirDialog {
     // SUCCESSFUL AUTHENTICATION
     // =====================================================
 
+
     private void unlock() {
 
         unlocked = true;
+
+        loreManager.discover(
+                LoreDiscovery.ARCHIVE_ACCESS
+        );
 
         setInputEnabled(false);
 
@@ -1197,6 +1222,7 @@ public final class ArchitectDialog extends NoirDialog {
                 this::enableCommandInput
         );
     }
+
 
     // =====================================================
     // COMMAND EXECUTION
@@ -1265,7 +1291,7 @@ public final class ArchitectDialog extends NoirDialog {
         );
 
         String response =
-                ArchitectCommands.execute(command);
+                loreCommands.execute(command);
 
         int speed = response.length() > 1000
                 ? DOCUMENT_SPEED

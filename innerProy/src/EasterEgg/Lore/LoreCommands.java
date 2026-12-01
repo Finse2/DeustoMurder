@@ -1,4 +1,252 @@
+
 package EasterEgg.Lore;
 
-public class LoreCommands {
+import EasterEgg.Architect.ArchitectCommands;
+import EasterEgg.Architect.ArchitectPersonnel;
+
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+
+public final class LoreCommands {
+
+    private final LoreManager loreManager;
+
+    private static final List<String> BASE_COMMANDS =
+            List.of(
+
+                    "HELP",
+
+                    "REPORT",
+                    "CREDITS",
+
+                    "ARCHITECTS",
+
+                    "ARCHITECT DAVID",
+                    "ARCHITECT ANDRADA",
+                    "ARCHITECT ANTAL",
+                    "ARCHITECT LUKA",
+
+                    "ARCHITECT 001",
+                    "ARCHITECT 002",
+                    "ARCHITECT 003",
+                    "ARCHITECT 004",
+
+                    "SYSTEM",
+                    "STATS",
+                    "HISTORY",
+                    "SECRETS",
+
+                    "FINSE",
+                    "WHOAMI",
+                    "ABOUT",
+                    "DATE",
+                    "VERSION",
+
+                    "PROGRESS",
+
+                    "CLEAR",
+                    "EXIT"
+            );
+
+    // =====================================================
+    // CONSTRUCTOR
+    // =====================================================
+
+    public LoreCommands(LoreManager loreManager) {
+
+        this.loreManager =
+                Objects.requireNonNull(loreManager);
+    }
+
+    // =====================================================
+    // COMMAND INTERPRETER
+    // =====================================================
+
+    public String execute(String input) {
+
+        String command =
+                LoreRegistry.normalize(input);
+
+        if (command.isBlank()) {
+
+            return "";
+        }
+
+        if (!loreManager.hasArchiveAccess()) {
+
+            return """
+                    ACCESS DENIED.
+
+                    Authentication required.
+                    """;
+        }
+
+        // HELP DIRECTORY
+
+        if (command.equals("HELP")) {
+
+            return createHelp();
+        }
+
+        // INVESTIGATION PROGRESS
+
+        if (command.equals("PROGRESS")) {
+
+            return loreManager.getProgressReport();
+        }
+
+        // RESTRICTED NARRATIVE DOCUMENTS
+        //
+        // This must happen before ordinary personnel
+        // lookup so ARCHITECT 000 is handled correctly.
+
+        if (loreManager.isLoreCommand(command)) {
+
+            return loreManager.readArchive(command);
+        }
+
+        // PERSONNEL DOSSIERS
+
+        if (command.startsWith("ARCHITECT ")) {
+
+            String parameter =
+                    command.substring(
+                            "ARCHITECT ".length()
+                    );
+
+            ArchitectPersonnel architect =
+                    ArchitectPersonnel.find(parameter);
+
+            if (architect != null) {
+
+                return loreManager.readPersonnel(
+                        architect
+                );
+            }
+        }
+
+        // PERSONAL TRANSMISSION ALIAS
+
+        if (command.equals("FINSE")) {
+
+            return loreManager.readPersonnel(
+                    ArchitectPersonnel.LUKA
+            );
+        }
+
+        // INTERFACE COMMANDS
+        //
+        // ArchitectDialog handles these directly.
+
+        if (command.equals("CLEAR")
+                || command.equals("EXIT")) {
+
+            return "";
+        }
+
+        // EXISTING ARCHITECT COMMANDS
+
+        return ArchitectCommands.execute(command);
+    }
+
+    // =====================================================
+    // AUTOCOMPLETION
+    // =====================================================
+
+    public List<String> getAvailableCommands() {
+
+        if (!loreManager.hasArchiveAccess()) {
+
+            return List.of();
+        }
+
+        Set<String> commands =
+                new LinkedHashSet<>(BASE_COMMANDS);
+
+        commands.addAll(
+
+                loreManager
+                        .getAvailableArchiveCommands()
+        );
+
+        return List.copyOf(commands);
+    }
+
+    public List<String> getMatchingCommands(
+            String prefix
+    ) {
+
+        String normalized =
+                LoreRegistry.normalize(prefix);
+
+        return getAvailableCommands()
+
+                .stream()
+
+                .filter(command ->
+                        command.startsWith(normalized)
+                )
+
+                .toList();
+    }
+
+    // =====================================================
+    // DYNAMIC HELP
+    // =====================================================
+
+    private String createHelp() {
+
+        StringBuilder output = new StringBuilder(
+
+                ArchitectCommands.execute("HELP")
+        );
+
+        output.append("""
+
+                ========================================
+                NARRATIVE ARCHIVE DIRECTORY
+                ========================================
+
+                PROGRESS    Display investigation progress
+
+                """);
+
+        List<String> archives =
+                loreManager.getAvailableArchiveCommands();
+
+        if (archives.isEmpty()) {
+
+            output.append("""
+
+                    No additional narrative records
+                    are currently available.
+
+                    Review the four founding personnel
+                    records to obtain additional clearance.
+
+                    """);
+
+        } else {
+
+            for (String command : archives) {
+
+                output.append(command)
+                        .append("\n");
+            }
+        }
+
+        output.append("""
+
+                ----------------------------------------
+
+                Additional records may exist outside
+                the documented command directory.
+
+                ========================================
+                """);
+
+        return output.toString();
+    }
 }
