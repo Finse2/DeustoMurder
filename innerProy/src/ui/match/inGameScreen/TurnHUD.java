@@ -1,650 +1,364 @@
-
 package ui.match.inGameScreen;
 
 import ui.noir.NoirTheme;
 import ui.noir.NoirCircularProgress;
-
 import javax.swing.*;
 import java.awt.*;
+import java.util.Objects;
 
 public final class TurnHUD extends JPanel {
+    private static final int MOVE_MS = 220;
+    private static final int TEXT_MS = 180;
 
-    private final JLabel playerLabel =
-            new JLabel("Waiting for turn");
+    private final FadeLabel playerLabel = new FadeLabel("Waiting for turn");
+    private final JLabel diceLabel = new JLabel("DICE RESULT");
+    private final JLabel movesLabel = new JLabel("Moves: —");
+    private final FadeLabel phaseLabel = new FadeLabel("WAITING FOR TURN");
+    private final NoirCircularProgress timer = new NoirCircularProgress();
 
-    private final JLabel diceLabel =
-            new JLabel("DICE RESULT");
-
-    private final JLabel movesLabel =
-            new JLabel("Moves: —");
-
-    private final JLabel phaseLabel =
-            new JLabel("WAITING FOR TURN");
-
-    private final NoirCircularProgress timer =
-            new NoirCircularProgress();
-
-    private int firstDice;
-    private int secondDice;
-
-    private int totalMoves;
-    private int remainingMoves;
-
-    private final JComponent diceDisplay =
-            createDiceDisplay();
-
-    private final JComponent movesDisplay =
-            createMovesDisplay();
+    private int firstDice, secondDice, totalMoves, remainingMoves;
+    private double displayedMoves, startMoves;
+    private long moveStartedAt;
+    private final JComponent diceDisplay = createDiceDisplay();
+    private final JComponent movesDisplay = createMovesDisplay();
+    private final Timer moveTimer = new Timer(16, e -> tickMoves());
+    private final Timer warningTimer = new Timer(33, e -> animateTimerWarning());
+    private long warningStartedAt;
+    private boolean warningActive;
 
     public TurnHUD() {
-
-        setLayout(new BorderLayout(0, 8));
-
+        super(new BorderLayout(0, 8));
         setBackground(NoirTheme.BACKGROUND);
-
         setBorder(BorderFactory.createCompoundBorder(
-
-                BorderFactory.createLineBorder(
-                        NoirTheme.BORDER
-                ),
-
-                BorderFactory.createEmptyBorder(
-                        10, 10, 10, 10
-                )
-        ));
-
+                BorderFactory.createLineBorder(NoirTheme.BORDER),
+                BorderFactory.createEmptyBorder(10, 10, 10, 10)));
         add(createHeader(), BorderLayout.NORTH);
-
         add(createMainContent(), BorderLayout.CENTER);
-
         add(createPhasePanel(), BorderLayout.SOUTH);
+        addHierarchyListener(e -> {
+            if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0)
+                updateWarningAnimation();
+        });
     }
 
-    // HEADER
-
     private JPanel createHeader() {
-
         JPanel header = new JPanel();
-
-        header.setLayout(
-                new BoxLayout(header, BoxLayout.Y_AXIS)
-        );
-
         header.setOpaque(false);
-
+        header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
         JLabel title = new JLabel("CURRENT TURN");
-
-        title.setFont(
-                new Font("Georgia", Font.BOLD, 14)
-        );
-
+        title.setFont(new Font("Georgia", Font.BOLD, 14));
         title.setForeground(NoirTheme.GOLD);
-
-        playerLabel.setFont(
-                new Font("Georgia", Font.BOLD, 19)
-        );
-
+        playerLabel.setFont(new Font("Georgia", Font.BOLD, 19));
         playerLabel.setForeground(NoirTheme.TEXT);
-
         title.setAlignmentX(LEFT_ALIGNMENT);
-
         playerLabel.setAlignmentX(LEFT_ALIGNMENT);
-
         header.add(title);
-
         header.add(Box.createVerticalStrut(5));
-
         header.add(playerLabel);
-
         return header;
     }
 
-    // TIMER AND MOVEMENTS
-
     private JPanel createMainContent() {
-
-        JPanel content = new JPanel(
-                new BorderLayout(8, 0)
-        );
-
+        JPanel content = new JPanel(new BorderLayout(8, 0));
         content.setOpaque(false);
-
-        timer.setPreferredSize(
-                new Dimension(86, 86)
-        );
-
+        timer.setPreferredSize(new Dimension(86, 86));
         timer.setSubtitle("TIME LEFT");
-
         timer.setMaximum(60);
-
         timer.setValue(0);
-
         timer.setProgressColor(NoirTheme.SUCCESS);
-
         content.add(timer, BorderLayout.WEST);
-
-        JPanel information = new JPanel();
-
-        information.setLayout(
-                new BoxLayout(
-                        information,
-                        BoxLayout.Y_AXIS
-                )
-        );
-
-        information.setOpaque(false);
-
-        diceLabel.setFont(
-                new Font("Monospaced", Font.BOLD, 10)
-        );
-
-        diceLabel.setForeground(
-                NoirTheme.SECONDARY_TEXT
-        );
-
-        movesLabel.setFont(
-                new Font("Georgia", Font.BOLD, 11)
-        );
-
+        JPanel info = new JPanel();
+        info.setOpaque(false);
+        info.setLayout(new BoxLayout(info, BoxLayout.Y_AXIS));
+        diceLabel.setFont(new Font("Monospaced", Font.BOLD, 10));
+        diceLabel.setForeground(NoirTheme.SECONDARY_TEXT);
+        movesLabel.setFont(new Font("Georgia", Font.BOLD, 11));
         movesLabel.setForeground(NoirTheme.TEXT);
-
-        diceLabel.setAlignmentX(LEFT_ALIGNMENT);
-
-        diceDisplay.setAlignmentX(LEFT_ALIGNMENT);
-
-        movesLabel.setAlignmentX(LEFT_ALIGNMENT);
-
-        movesDisplay.setAlignmentX(LEFT_ALIGNMENT);
-
-        information.add(Box.createVerticalGlue());
-
-        information.add(diceLabel);
-
-        information.add(Box.createVerticalStrut(4));
-
-        information.add(diceDisplay);
-
-        information.add(Box.createVerticalStrut(6));
-
-        information.add(movesLabel);
-
-        information.add(Box.createVerticalStrut(5));
-
-        information.add(movesDisplay);
-
-        information.add(Box.createVerticalGlue());
-
-        content.add(
-                information,
-                BorderLayout.CENTER
-        );
-
+        for (JComponent component : new JComponent[]{diceLabel, diceDisplay, movesLabel, movesDisplay}) {
+            component.setAlignmentX(LEFT_ALIGNMENT);
+        }
+        info.add(Box.createVerticalGlue());
+        info.add(diceLabel);
+        info.add(Box.createVerticalStrut(4));
+        info.add(diceDisplay);
+        info.add(Box.createVerticalStrut(6));
+        info.add(movesLabel);
+        info.add(Box.createVerticalStrut(5));
+        info.add(movesDisplay);
+        info.add(Box.createVerticalGlue());
+        content.add(info, BorderLayout.CENTER);
         return content;
     }
 
-    // CURRENT PHASE
-
     private JPanel createPhasePanel() {
-
-        JPanel panel = new JPanel(
-                new BorderLayout()
-        );
-
+        JPanel panel = new JPanel(new BorderLayout());
         panel.setBackground(NoirTheme.SURFACE);
-
         panel.setBorder(BorderFactory.createCompoundBorder(
-
-                BorderFactory.createLineBorder(
-                        NoirTheme.INNER_BORDER
-                ),
-
-                BorderFactory.createEmptyBorder(
-                        5, 4, 5, 4
-                )
-        ));
-
-        phaseLabel.setFont(
-                new Font("Monospaced", Font.BOLD, 10)
-        );
-
+                BorderFactory.createLineBorder(NoirTheme.INNER_BORDER),
+                BorderFactory.createEmptyBorder(5, 4, 5, 4)));
+        phaseLabel.setFont(new Font("Monospaced", Font.BOLD, 10));
         phaseLabel.setForeground(NoirTheme.GOLD);
-
-        phaseLabel.setHorizontalAlignment(
-                SwingConstants.CENTER
-        );
-
-        panel.add(
-                phaseLabel,
-                BorderLayout.CENTER
-        );
-
+        phaseLabel.setHorizontalAlignment(SwingConstants.CENTER);
+        panel.add(phaseLabel, BorderLayout.CENTER);
         return panel;
     }
 
-    // DICE COMPONENT
-
     private JComponent createDiceDisplay() {
-
         JComponent display = new JComponent() {
-
             @Override
             protected void paintComponent(Graphics graphics) {
-
-                Graphics2D g2 =
-                        (Graphics2D) graphics.create();
-
+                Graphics2D g = (Graphics2D) graphics.create();
                 try {
-
-                    g2.setRenderingHint(
-                            RenderingHints.KEY_ANTIALIASING,
-                            RenderingHints.VALUE_ANTIALIAS_ON
-                    );
-
+                    g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                     int size = Math.min(24, getHeight() - 2);
-
                     if (size <= 0) return;
-
                     int y = (getHeight() - size) / 2;
-
-                    paintDice(
-                            g2,
-                            1,
-                            y,
-                            size,
-                            firstDice
-                    );
-
-                    paintDice(
-                            g2,
-                            size + 7,
-                            y,
-                            size,
-                            secondDice
-                    );
-
+                    paintDice(g, 1, y, size, firstDice);
+                    paintDice(g, size + 7, y, size, secondDice);
                     if (totalMoves > 0) {
-
-                        g2.setColor(NoirTheme.GOLD);
-
-                        g2.setFont(new Font(
-                                "Georgia", Font.BOLD, 13
-                        ));
-
-                        FontMetrics fm =
-                                g2.getFontMetrics();
-
-                        g2.drawString(
-                                "= " + totalMoves,
-                                size * 2 + 13,
-                                (getHeight()
-                                        - fm.getHeight()) / 2
-                                        + fm.getAscent()
-                        );
+                        g.setColor(NoirTheme.GOLD);
+                        g.setFont(new Font("Georgia", Font.BOLD, 13));
+                        FontMetrics fm = g.getFontMetrics();
+                        g.drawString("= " + totalMoves, size * 2 + 13,
+                                (getHeight() - fm.getHeight()) / 2 + fm.getAscent());
                     }
-
-                } finally {
-
-                    g2.dispose();
-                }
+                } finally { g.dispose(); }
             }
         };
-
-        display.setPreferredSize(
-                new Dimension(100, 26)
-        );
-
-        display.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 26)
-        );
-
+        display.setPreferredSize(new Dimension(100, 26));
+        display.setMaximumSize(new Dimension(Integer.MAX_VALUE, 26));
         return display;
     }
 
-    // DRAW INDIVIDUAL DICE
-
-    private void paintDice(
-            Graphics2D g2,
-            int x,
-            int y,
-            int size,
-            int value
-    ) {
-
-        g2.setColor(NoirTheme.SURFACE);
-
-        g2.fillRoundRect(
-                x, y,
-                size, size,
-                6, 6
-        );
-
-        g2.setColor(NoirTheme.GOLD);
-
-        g2.setStroke(new BasicStroke(1.2f));
-
-        g2.drawRoundRect(
-                x, y,
-                size, size,
-                6, 6
-        );
-
+    private void paintDice(Graphics2D g, int x, int y, int size, int value) {
+        g.setColor(NoirTheme.SURFACE);
+        g.fillRoundRect(x, y, size, size, 6, 6);
+        g.setColor(NoirTheme.GOLD);
+        g.setStroke(new BasicStroke(1.2f));
+        g.drawRoundRect(x, y, size, size, 6, 6);
         if (value < 1 || value > 6) {
-
-            g2.setFont(
-                    new Font("Georgia", Font.BOLD, 12)
-            );
-
-            FontMetrics fm =
-                    g2.getFontMetrics();
-
-            g2.drawString(
-                    "?",
-                    x + (size - fm.stringWidth("?")) / 2,
-                    y + (size + fm.getAscent()
-                            - fm.getDescent()) / 2
-            );
-
+            g.setFont(new Font("Georgia", Font.BOLD, 12));
+            FontMetrics fm = g.getFontMetrics();
+            g.drawString("?", x + (size - fm.stringWidth("?")) / 2,
+                    y + (size + fm.getAscent() - fm.getDescent()) / 2);
             return;
         }
-
-        int left = x + size / 4;
-
-        int centerX = x + size / 2;
-
-        int right = x + size * 3 / 4;
-
-        int top = y + size / 4;
-
-        int centerY = y + size / 2;
-
-        int bottom = y + size * 3 / 4;
-
-        int dotSize = Math.max(2, size / 7);
-
-        g2.setColor(NoirTheme.TEXT);
-
-        if (value % 2 != 0) {
-
-            paintDot(
-                    g2, centerX, centerY, dotSize
-            );
-        }
-
-        if (value >= 2) {
-
-            paintDot(g2, left, top, dotSize);
-
-            paintDot(g2, right, bottom, dotSize);
-        }
-
-        if (value >= 4) {
-
-            paintDot(g2, right, top, dotSize);
-
-            paintDot(g2, left, bottom, dotSize);
-        }
-
-        if (value == 6) {
-
-            paintDot(g2, left, centerY, dotSize);
-
-            paintDot(g2, right, centerY, dotSize);
-        }
+        int l = x + size / 4, c = x + size / 2, r = x + size * 3 / 4;
+        int t = y + size / 4, m = y + size / 2, b = y + size * 3 / 4;
+        int dot = Math.max(2, size / 7);
+        g.setColor(NoirTheme.TEXT);
+        if (value % 2 != 0) paintDot(g, c, m, dot);
+        if (value >= 2) { paintDot(g, l, t, dot); paintDot(g, r, b, dot); }
+        if (value >= 4) { paintDot(g, r, t, dot); paintDot(g, l, b, dot); }
+        if (value == 6) { paintDot(g, l, m, dot); paintDot(g, r, m, dot); }
     }
 
-    private void paintDot(
-            Graphics2D g2,
-            int x,
-            int y,
-            int size
-    ) {
-
-        g2.fillOval(
-                x - size / 2,
-                y - size / 2,
-                size,
-                size
-        );
+    private void paintDot(Graphics2D g, int x, int y, int size) {
+        g.fillOval(x - size / 2, y - size / 2, size, size);
     }
-
-    // MOVEMENT SEGMENTS
 
     private JComponent createMovesDisplay() {
-
         JComponent display = new JComponent() {
-
             @Override
             protected void paintComponent(Graphics graphics) {
-
-                Graphics2D g2 =
-                        (Graphics2D) graphics.create();
-
+                Graphics2D g = (Graphics2D) graphics.create();
                 try {
-
-                    g2.setRenderingHint(
-                            RenderingHints.KEY_ANTIALIASING,
-                            RenderingHints.VALUE_ANTIALIAS_ON
-                    );
-
-                    int segments =
-                            Math.max(1, totalMoves);
-
+                    g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                    int segments = Math.max(1, totalMoves);
                     int gap = 2;
-
-                    int availableWidth =
-                            getWidth()
-                                    - gap * (segments - 1);
-
-                    if (availableWidth <= 0) return;
-
-                    double segmentWidth =
-                            (double) availableWidth / segments;
-
-                    int height = getHeight();
-
+                    int available = getWidth() - gap * (segments - 1);
+                    if (available <= 0 || getHeight() <= 0) return;
+                    double width = (double) available / segments;
                     for (int i = 0; i < segments; i++) {
-
-                        int x = (int) Math.round(
-                                i * (segmentWidth + gap)
-                        );
-
-                        g2.setColor(
-                                i < remainingMoves
-                                        ? NoirTheme.GOLD
-                                        : NoirTheme.INNER_BORDER
-                        );
-
-                        g2.fillRoundRect(
-                                x,
-                                0,
-                                Math.max(1,
-                                        (int) segmentWidth),
-                                height,
-                                3, 3
-                        );
+                        double fill = Math.max(0, Math.min(1, displayedMoves - i));
+                        g.setColor(blend(NoirTheme.INNER_BORDER, NoirTheme.GOLD, fill));
+                        int x = (int) Math.round(i * (width + gap));
+                        g.fillRoundRect(x, 0, Math.max(1, (int) width), getHeight(), 3, 3);
                     }
-
-                } finally {
-
-                    g2.dispose();
-                }
+                } finally { g.dispose(); }
             }
         };
-
-        display.setPreferredSize(
-                new Dimension(100, 7)
-        );
-
-        display.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 7)
-        );
-
+        display.setPreferredSize(new Dimension(100, 7));
+        display.setMaximumSize(new Dimension(Integer.MAX_VALUE, 7));
         return display;
     }
 
-    // START TURN
+    private void animateMoves() {
+        if (!isShowing()) { settleMoves(); return; }
+        startMoves = displayedMoves;
+        moveStartedAt = System.nanoTime();
+        moveTimer.restart();
+        movesDisplay.repaint();
+    }
+
+    private void tickMoves() {
+        if (!isShowing()) { settleMoves(); return; }
+        double t = Math.min(1.0,
+                (System.nanoTime() - moveStartedAt) / 1_000_000.0 / MOVE_MS);
+        displayedMoves = startMoves + (remainingMoves - startMoves) * (1 - Math.pow(1 - t, 3));
+        if (t >= 1) settleMoves();
+        else movesDisplay.repaint();
+    }
+
+    private void settleMoves() {
+        moveTimer.stop();
+        displayedMoves = remainingMoves;
+        movesDisplay.repaint();
+    }
+
+    private static Color blend(Color a, Color b, double t) {
+        return new Color(
+                (int) Math.round(a.getRed() + (b.getRed() - a.getRed()) * t),
+                (int) Math.round(a.getGreen() + (b.getGreen() - a.getGreen()) * t),
+                (int) Math.round(a.getBlue() + (b.getBlue() - a.getBlue()) * t));
+    }
 
     public void startTurn(String playerName) {
-
         if (!SwingUtilities.isEventDispatchThread()) {
-
-            SwingUtilities.invokeLater(
-                    () -> startTurn(playerName)
-            );
-
-            return;
+            SwingUtilities.invokeLater(() -> startTurn(playerName)); return;
         }
-
-        playerLabel.setText(
-                playerName == null
-                        ? "Waiting for turn"
-                        : playerName
-        );
-
-        firstDice = 0;
-        secondDice = 0;
-
-        totalMoves = 0;
-        remainingMoves = 0;
-
+        warningActive = false;
+        warningTimer.stop();
+        timer.setProgressColor(NoirTheme.SUCCESS);
+        playerLabel.transitionTo(playerName == null ? "Waiting for turn" : playerName);
+        firstDice = secondDice = totalMoves = remainingMoves = 0;
+        settleMoves();
         movesLabel.setText("Moves: —");
-
-        setPhase(
-                playerName == null
-                        ? "WAITING FOR TURN"
-                        : "ROLL THE DICE"
-        );
-
+        setPhase(playerName == null ? "WAITING FOR TURN" : "ROLL THE DICE");
         diceDisplay.repaint();
-
-        movesDisplay.repaint();
     }
-
-    // DICE RESULT
 
     public void setDiceResult(int first, int second) {
-
         if (!SwingUtilities.isEventDispatchThread()) {
-
-            SwingUtilities.invokeLater(
-                    () -> setDiceResult(first, second)
-            );
-
-            return;
+            SwingUtilities.invokeLater(() -> setDiceResult(first, second)); return;
         }
-
         firstDice = first;
-
         secondDice = second;
-
-        totalMoves = Math.max(
-                0, first + second
-        );
-
+        int nextTotal = Math.max(0, first + second);
+        if (nextTotal != totalMoves) {
+            moveTimer.stop();
+            displayedMoves = 0;
+        }
+        totalMoves = nextTotal;
         setRemainingMoves(totalMoves);
-
         diceDisplay.repaint();
     }
 
-    // UPDATE MOVEMENTS
-
     public void setRemainingMoves(int remaining) {
-
         if (!SwingUtilities.isEventDispatchThread()) {
-
-            SwingUtilities.invokeLater(
-                    () -> setRemainingMoves(remaining)
-            );
-
-            return;
+            SwingUtilities.invokeLater(() -> setRemainingMoves(remaining)); return;
         }
-
-        remainingMoves = Math.max(
-                0,
-                Math.min(remaining, totalMoves)
-        );
-
-        movesLabel.setText(
-                "Moves: " + remainingMoves
-                        + " / " + totalMoves
-        );
-
+        int next = Math.max(0, Math.min(remaining, totalMoves));
+        boolean changed = next != remainingMoves;
+        remainingMoves = next;
+        movesLabel.setText("Moves: " + remainingMoves + " / " + totalMoves);
         if (totalMoves > 0) {
-
-            setPhase(
-                    remainingMoves > 0
-                            ? "SELECT DESTINATION"
-                            : "END YOUR TURN"
-            );
+            setPhase(remainingMoves > 0 ? "SELECT DESTINATION" : "END YOUR TURN");
         }
-
-        movesDisplay.repaint();
+        if (changed || (!moveTimer.isRunning() && displayedMoves != remainingMoves)) animateMoves();
+        else movesDisplay.repaint();
     }
 
-    // UPDATE TIMER
-
-    public void updateTimer(
-            int remainingSeconds,
-            int totalSeconds
-    ) {
-
+    public void updateTimer(int remainingSeconds, int totalSeconds) {
         if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(() -> updateTimer(remainingSeconds, totalSeconds)); return;
+        }
+        int total = Math.max(1, totalSeconds);
+        int remaining = Math.max(0, Math.min(remainingSeconds, total));
+        timer.setMaximum(total);
+        timer.setValue(remaining);
+        boolean wasWarning = warningActive;
+        warningActive = remaining > 0 && remaining <= 10;
+        if (warningActive) {
+            if (!wasWarning || !warningTimer.isRunning())
+                timer.setProgressColor(NoirTheme.DANGER);
+        } else {
+            double ratio = (double) remaining / total;
+            timer.setProgressColor(ratio <= .15 ? NoirTheme.DANGER
+                    : ratio <= .35 ? NoirTheme.GOLD : NoirTheme.SUCCESS);
+        }
+        updateWarningAnimation();
+    }
 
-            SwingUtilities.invokeLater(() ->
-                    updateTimer(
-                            remainingSeconds,
-                            totalSeconds
-                    )
-            );
+    private void updateWarningAnimation() {
+        if (warningActive && isShowing()) {
+            if (!warningTimer.isRunning()) {
+                warningStartedAt = System.nanoTime();
+                warningTimer.start();
+            }
+        } else {
+            warningTimer.stop();
+            if (warningActive) timer.setProgressColor(NoirTheme.DANGER);
+        }
+    }
 
+    private void animateTimerWarning() {
+        if (!warningActive || !isShowing()) {
+            updateWarningAnimation();
             return;
         }
-
-        int total = Math.max(1, totalSeconds);
-
-        int remaining = Math.max(
-                0,
-                Math.min(remainingSeconds, total)
-        );
-
-        timer.setMaximum(total);
-
-        timer.setValue(remaining);
-
-        double progress =
-                (double) remaining / total;
-
-        Color color;
-
-        if (progress <= 0.15) {
-
-            color = NoirTheme.DANGER;
-
-        } else if (progress <= 0.35) {
-
-            color = NoirTheme.GOLD;
-
-        } else {
-
-            color = NoirTheme.SUCCESS;
-        }
-
-        timer.setProgressColor(color);
+        double elapsed = (System.nanoTime() - warningStartedAt) / 1_000_000_000.0;
+        double pulse = (1 - Math.cos(elapsed * Math.PI * 2)) / 2;
+        timer.setProgressColor(blend(NoirTheme.DANGER, new Color(255, 135, 135), pulse));
     }
-
-    // UPDATE PHASE
 
     public void setPhase(String phase) {
-
         if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(() -> setPhase(phase)); return;
+        }
+        phaseLabel.transitionTo(phase);
+    }
 
-            SwingUtilities.invokeLater(
-                    () -> setPhase(phase)
-            );
+    @Override
+    public void removeNotify() {
+        warningTimer.stop();
+        settleMoves();
+        super.removeNotify();
+    }
 
-            return;
+    private static final class FadeLabel extends JLabel {
+        private double progress = 1;
+        private long startedAt;
+        private final Timer fade = new Timer(16, e -> tick());
+
+        FadeLabel(String text) { super(text); }
+
+        void transitionTo(String text) {
+            if (Objects.equals(getText(), text)) return;
+            setText(text);
+            if (!isShowing()) { settle(); return; }
+            progress = 0;
+            startedAt = System.nanoTime();
+            fade.restart();
+            repaint();
         }
 
-        phaseLabel.setText(phase);
+        private void tick() {
+            if (!isShowing()) { settle(); return; }
+            double t = Math.min(1.0,
+                    (System.nanoTime() - startedAt) / 1_000_000.0 / TEXT_MS);
+            progress = 1 - Math.pow(1 - t, 3);
+            if (t >= 1) settle();
+            else repaint();
+        }
+
+        private void settle() {
+            fade.stop();
+            progress = 1;
+            repaint();
+        }
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            try {
+                g.setComposite(AlphaComposite.SrcOver.derive((float) (.45 + .55 * progress)));
+                g.translate(0, 3 * (1 - progress));
+                super.paintComponent(g);
+            } finally { g.dispose(); }
+        }
+
+        @Override
+        public void removeNotify() { settle(); super.removeNotify(); }
     }
 }
