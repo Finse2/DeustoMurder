@@ -42,6 +42,9 @@ import utils.AllFonts;
 import utils.AllPaths.DefaultCardModels.ActorsData;
 import utils.AllThemes;
 import ui.curtain.NoirCurtainPanel;
+import model.Card;
+import ui.match.cardDisplayer.PlayersCardsRenderer;
+import ui.match.cardDisplayer.PlayersHandsRendererHeader;
 
 /**
  * Contenedor principal de la partida. El tablero se muestra dentro de un
@@ -108,10 +111,25 @@ public final class InGameScreen extends JFrame {
     private int connectedPlayers;
     private String activePlayerName;
 
+
     private JPanel playerListPanel;
     private final TurnHUD turnHUD = new TurnHUD();
+
     private final JLabel evidenceCountLabel =
             new JLabel("0 cards");
+
+// PUBLIC CLUES
+
+    private List<Card> publicClues = List.of();
+
+    private NoirDialog cluesDialog;
+
+    private final JButton cluesButton = new NoirActionButton(
+            "PISTAS",
+            "Evidencias públicas",
+            NoirActionButton.Style.SECONDARY
+    );
+
 
 
     public InGameScreen(BoardLayout board, List<Actor> actors,
@@ -643,6 +661,7 @@ public final class InGameScreen extends JFrame {
         SwingUtilities.invokeLater(this::fitBoardToViewport);
     }
 
+
     private JPanel createEvidenceHeader() {
 
         JPanel header = new JPanel(new BorderLayout(8, 0));
@@ -654,40 +673,234 @@ public final class InGameScreen extends JFrame {
         title.setFont(NoirTheme.TITLE_FONT);
         title.setForeground(NoirTheme.TEXT);
 
-        JLabel subtitle = new JLabel(
-                "Private evidence"
+        JLabel subtitle = new JLabel("Private evidence"
         );
 
         subtitle.setFont(NoirTheme.SUBTITLE_FONT);
         subtitle.setForeground(NoirTheme.SECONDARY_TEXT);
 
         header.add(title, BorderLayout.WEST);
-        evidenceCountLabel.setFont(
-                new Font("Arial", Font.BOLD, 12)
+
+        evidenceCountLabel.setFont(new Font("Arial", Font.BOLD, 12)
         );
 
         evidenceCountLabel.setForeground(NoirTheme.GOLD);
 
-        JPanel information = new JPanel(
-                new FlowLayout(FlowLayout.RIGHT, 12, 0)
-        );
+        JPanel information = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
 
         information.setOpaque(false);
 
+        // PUBLIC CLUES BUTTON
+
+        cluesButton.setPreferredSize(new Dimension(155, 44)
+        );
+
+        cluesButton.setToolTipText(
+                "Consultar las cartas públicas de la investigación"
+        );
+
+        cluesButton.setEnabled(false);
+
+        cluesButton.addActionListener(event -> toggleCluesDialog());
+
+        // HEADER COMPONENTS
+
         information.add(subtitle);
+
         information.add(evidenceCountLabel);
+
+        information.add(cluesButton);
 
         header.add(information, BorderLayout.EAST);
 
-        header.setBorder(
-                BorderFactory.createMatteBorder(
-                        0, 0, 1, 0,
-                        NoirTheme.BORDER
-                )
-        );
-
+        header.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, NoirTheme.BORDER));
         return header;
     }
+
+    public void setPublicClues(List<Card> cards) {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            List<Card> snapshot = List.copyOf(cards);
+            SwingUtilities.invokeLater(() -> setPublicClues(snapshot));
+            return;
+        }
+
+        publicClues = List.copyOf(cards);
+
+        cluesButton.setEnabled(true);
+
+        cluesButton.setToolTipText("Consultar " + publicClues.size() + " pistas públicas");
+
+        if (cluesDialog != null) {
+            cluesDialog.dispose();
+            cluesDialog = null;
+        }
+    }
+
+
+    private void toggleCluesDialog() {
+        if (cluesDialog == null || !cluesDialog.isDisplayable()) {
+            createCluesDialog();}
+        if (cluesDialog.isVisible()) {
+            cluesDialog.setVisible(false);
+            cluesButton.setSelected(false);
+        } else {
+            cluesButton.setSelected(true);
+            cluesDialog.open();
+            cluesDialog.toFront();
+        }
+    }
+
+    private void createCluesDialog() {
+        cluesDialog = new NoirDialog(this, "PISTAS", "Cartas públicas de la investigación", Dialog.ModalityType.MODELESS);
+
+        cluesDialog.setDefaultCloseOperation(WindowConstants.HIDE_ON_CLOSE);
+
+        cluesDialog.setBody(createCluesPanel());
+
+        cluesDialog.addComponentListener(
+                new ComponentAdapter() {
+                    @Override
+                    public void componentHidden(ComponentEvent event) {
+                        cluesButton.setSelected(false);
+                    }
+                }
+        );
+
+        cluesDialog.pack();
+    }
+
+
+    private JPanel createCluesPanel() {
+
+        JPanel panel = new JPanel(new BorderLayout(0, 15));
+
+        panel.setOpaque(false);
+
+        panel.setBorder(
+                BorderFactory.createEmptyBorder(8, 5, 5, 5));
+
+        // HEADER
+
+        JPanel header = new JPanel(new BorderLayout());
+
+        header.setOpaque(false);
+
+        JLabel title = new JLabel("EVIDENCIAS COMUNES");
+
+        title.setFont(NoirTheme.TITLE_FONT);
+
+        title.setForeground(NoirTheme.GOLD);
+
+        JLabel count = new JLabel(publicClues.size() + (publicClues.size() == 1 ? " pista" : " pistas"));
+
+        count.setFont(NoirTheme.SUBTITLE_FONT);
+
+        count.setForeground(
+                NoirTheme.SECONDARY_TEXT
+        );
+
+        header.add(title, BorderLayout.WEST);
+
+        header.add(count, BorderLayout.EAST);
+
+        panel.add(header, BorderLayout.NORTH);
+
+        // EMPTY CLUES STATE
+
+        if (publicClues.isEmpty()) {
+
+            JLabel emptyLabel = new JLabel("No hay cartas sobrantes en esta partida.", SwingConstants.CENTER);
+
+            emptyLabel.setFont(NoirTheme.BODY_FONT);
+
+            emptyLabel.setForeground(NoirTheme.SECONDARY_TEXT);
+
+            emptyLabel.setPreferredSize(new Dimension(460, 180));
+
+            panel.add(emptyLabel, BorderLayout.CENTER);
+
+        } else {
+
+            // CARD CATEGORIES
+
+            PlayersHandsRendererHeader[] headers = {
+
+                    new PlayersHandsRendererHeader(Actor.class, 0),
+
+                    new PlayersHandsRendererHeader(Weapon.class, 0),
+
+                    new PlayersHandsRendererHeader(Room.class, 0)
+            };
+
+            // REUSE THE EXISTING CARD RENDERER
+
+            PlayersCardsRenderer cluesRenderer = new PlayersCardsRenderer(
+                    headers,
+                    publicClues.toArray()
+            );
+
+            cluesRenderer.setMinStep(NoirTheme.CARD_WIDTH);
+
+            cluesRenderer.setMaxHandWidth(Integer.MAX_VALUE);
+
+            // NOIR SCROLL PANE
+
+            JScrollPane scrollPane = new JScrollPane(cluesRenderer, JScrollPane.VERTICAL_SCROLLBAR_NEVER, JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+
+            styleResponsiveScroll(scrollPane);
+
+            Dimension rendererSize = cluesRenderer.getPreferredSize();
+
+            int maxWidth = Math.max(320, getWidth() - 120);
+
+            int width = Math.min(Math.min(850, maxWidth), Math.max(460, rendererSize.width + 20));
+
+            scrollPane.setPreferredSize(new Dimension(width, rendererSize.height + 24));
+
+            panel.add(scrollPane, BorderLayout.CENTER);
+        }
+
+        // FOOTER
+
+        JPanel footer = new JPanel(new BorderLayout(0, 10));
+
+        footer.setOpaque(false);
+
+        footer.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, NoirTheme.BORDER));
+
+        JLabel description = new JLabel("Estas cartas son conocidas por todos los detectives.", SwingConstants.CENTER
+        );
+
+        description.setFont(NoirTheme.SUBTITLE_FONT);
+
+        description.setForeground(NoirTheme.SECONDARY_TEXT);
+
+        description.setBorder(BorderFactory.createEmptyBorder(10, 0, 0, 0));
+
+        JButton closeButton = new NoirActionButton("CERRAR", "Volver a la investigación", NoirActionButton.Style.SECONDARY);
+
+        closeButton.setPreferredSize(new Dimension(240, 44));
+
+        closeButton.addActionListener(event -> cluesDialog.closeDialog());
+
+        JPanel buttonContainer = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
+
+        buttonContainer.setOpaque(false);
+
+        buttonContainer.add(closeButton);
+
+        footer.add(description, BorderLayout.NORTH);
+
+        footer.add(buttonContainer, BorderLayout.SOUTH);
+
+        panel.add(footer, BorderLayout.SOUTH);
+
+        return panel;
+    }
+
+
+
+
 
     public void showTurnTransition(String playerName) {
 
