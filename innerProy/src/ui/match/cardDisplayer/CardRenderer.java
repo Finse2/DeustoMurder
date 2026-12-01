@@ -1,11 +1,14 @@
 
+
 package ui.match.cardDisplayer;
+
 
 import model.Actor;
 import model.Card;
 import model.Room;
 import model.Weapon;
 import ui.noir.NoirTheme;
+
 
 import javax.imageio.ImageIO;
 import javax.swing.*;
@@ -19,32 +22,44 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Locale;
 
+
 public class CardRenderer extends JPanel {
+
 
     private static final double LEFT = 100;
 
+
     private static final double TOP = 150;
+
 
     private static final double CORNER_RADIUS =
             NoirTheme.CARD_RADIUS;
 
+
     private static final Color LIGHT_GOLD =
             new Color(236, 210, 165);
 
+
     private final Card card;
+
 
     private final BufferedImage image;
 
+
     private final BufferedImage circleImage;
+
 
     final int height;
     final int width;
     final int rotationDegrees;
 
+
     boolean hover = false;
     boolean isSelected = false;
 
+
     private CardGroupRenderer group;
+
 
     public CardRenderer(
             Card card,
@@ -53,11 +68,14 @@ public class CardRenderer extends JPanel {
             int rotationDegrees
     ) throws IOException {
 
+
         this.card = card;
+
 
         this.image = card.getMainBackgroundImage() != null
                 ? card.getMainBackgroundImage()
                 : readImage(card.getAspectToRender());
+
 
         this.circleImage = card.getFrontCircleImage() != null
                 ? card.getFrontCircleImage()
@@ -65,103 +83,138 @@ public class CardRenderer extends JPanel {
                 ? null
                 : readImage(card.getCircleImageToRender());
 
+
         this.height = height;
+
 
         this.width = width;
 
+
         this.rotationDegrees = rotationDegrees;
+
 
         setOpaque(false);
 
+
         setToolTipText(card.getNameToRender());
+
 
         installMouseListeners();
     }
 
+
     // MOUSE INTERACTION
+
 
     private void installMouseListeners() {
 
+
         MouseAdapter adapter = new MouseAdapter() {
+
 
             @Override
             public void mouseEntered(MouseEvent event) {
                 updateHover(event);
             }
 
+
             @Override
             public void mouseMoved(MouseEvent event) {
                 updateHover(event);
             }
+
 
             @Override
             public void mouseDragged(MouseEvent event) {
                 updateHover(event);
             }
 
+
             @Override
             public void mouseExited(MouseEvent event) {
 
+
                 hover = false;
 
+
                 setCursor(Cursor.getDefaultCursor());
+
 
                 repaint();
             }
 
+
             @Override
             public void mousePressed(MouseEvent event) {
 
+
                 updateHover(event);
+
 
                 if (!hover
                         || !SwingUtilities.isLeftMouseButton(event)) {
 
+
                     return;
                 }
 
+
                 if (group != null) {
+
 
                     group.selectCard(CardRenderer.this);
 
+
                 } else {
+
 
                     setSelected(!isSelected);
                 }
             }
         };
 
+
         addMouseListener(adapter);
+
 
         addMouseMotionListener(adapter);
     }
 
+
     // MAIN RENDERING
+
 
     @Override
     protected void paintComponent(Graphics graphics) {
 
+
         super.paintComponent(graphics);
+
 
         Graphics2D g2 =
                 (Graphics2D) graphics.create();
 
+
         try {
+
 
             g2.setRenderingHint(
                     RenderingHints.KEY_ANTIALIASING,
                     RenderingHints.VALUE_ANTIALIAS_ON
             );
 
+
             g2.setRenderingHint(
                     RenderingHints.KEY_INTERPOLATION,
                     RenderingHints.VALUE_INTERPOLATION_BICUBIC
             );
 
+
             g2.setRenderingHint(
                     RenderingHints.KEY_TEXT_ANTIALIASING,
                     RenderingHints.VALUE_TEXT_ANTIALIAS_ON
             );
+
 
             g2.rotate(
                     Math.toRadians(rotationDegrees),
@@ -169,45 +222,63 @@ public class CardRenderer extends JPanel {
                     TOP + height / 2.0
             );
 
+
             Shape cardShape = createCardShape();
+
 
             paintShadow(g2);
 
+
             paintBackground(g2, cardShape);
+
 
             Shape previousClip = g2.getClip();
 
+
             g2.clip(cardShape);
+
 
             paintCategory(g2);
 
+
             paintMainImage(g2);
+
 
             paintName(g2);
 
+
             paintCircularImage(g2);
+
 
             if (hover) {
                 paintHoverEffect(g2, cardShape);
             }
 
+
             g2.setClip(previousClip);
 
+
             paintFrame(g2, cardShape);
+
 
             if (isSelected) {
                 paintSelectionIndicator(g2);
             }
 
+
         } finally {
+
 
             g2.dispose();
         }
     }
 
+
     // CARD SHAPE
 
+
     private Shape createCardShape() {
+
 
         return new RoundRectangle2D.Double(
                 LEFT,
@@ -219,11 +290,15 @@ public class CardRenderer extends JPanel {
         );
     }
 
+
     // SHADOW
+
 
     private void paintShadow(Graphics2D g2) {
 
+
         g2.setColor(new Color(0, 0, 0, 100));
+
 
         g2.fill(new RoundRectangle2D.Double(
                 LEFT + 3,
@@ -235,104 +310,148 @@ public class CardRenderer extends JPanel {
         ));
     }
 
+
     // CARD BACKGROUND
+
 
     private void paintBackground(
             Graphics2D g2,
             Shape cardShape
     ) {
 
+
         g2.setPaint(new GradientPaint(
 
+
                 (float) LEFT,
+
 
                 (float) TOP,
 
+
                 getCategoryBackground(),
+
 
                 (float) LEFT,
 
+
                 (float) (TOP + height),
+
 
                 NoirTheme.BACKGROUND
         ));
 
+
         g2.fill(cardShape);
     }
 
+
     // CATEGORY HEADER
+
 
     private void paintCategory(Graphics2D g2) {
 
+
         String category = getCategoryName();
+
 
         g2.setColor(getCategoryAccent());
 
+
         drawCenteredText(
+
 
                 g2,
 
+
                 category,
+
 
                 NoirTheme.CARD_CATEGORY_FONT,
 
+
                 LEFT + width / 2.0,
+
 
                 TOP + height * 0.095,
 
+
                 width - 18
         );
+
 
         g2.setColor(
                 new Color(183, 154, 116, 100)
         );
 
+
         g2.drawLine(
+
 
                 (int) LEFT + 10,
 
+
                 (int) (TOP + height * 0.125),
 
+
                 (int) (LEFT + width - 10),
+
 
                 (int) (TOP + height * 0.125)
         );
     }
 
+
     // MAIN IMAGE
+
 
     private void paintMainImage(Graphics2D g2) {
 
+
         double x = LEFT + 7;
+
 
         double y = TOP + height * 0.16;
 
+
         double imageWidth = width - 14;
 
+
         double imageHeight = height * 0.58;
+
 
         if (imageWidth <= 0 || imageHeight <= 0) {
             return;
         }
 
+
         Shape picture = new RoundRectangle2D.Double(
+
 
                 x,
 
+
                 y,
+
 
                 imageWidth,
 
+
                 imageHeight,
 
+
                 8,
+
 
                 8
         );
 
+
         Shape previousClip = g2.getClip();
 
+
         g2.clip(picture);
+
 
         drawCover(
                 g2,
@@ -343,274 +462,395 @@ public class CardRenderer extends JPanel {
                 imageHeight
         );
 
+
         // CINEMATIC GRADIENT
+
 
         g2.setPaint(new GradientPaint(
 
+
                 (float) x,
+
 
                 (float) (y + imageHeight * 0.5),
 
+
                 new Color(0, 0, 0, 0),
+
 
                 (float) x,
 
+
                 (float) (y + imageHeight),
+
 
                 new Color(0, 0, 0, 100)
         ));
 
+
         g2.fill(picture);
+
 
         g2.setClip(previousClip);
 
+
         // IMAGE FRAME
+
 
         g2.setColor(
                 new Color(183, 154, 116, 110)
         );
 
+
         g2.setStroke(new BasicStroke(1f));
+
 
         g2.draw(picture);
     }
 
+
     // CIRCULAR CATEGORY IMAGE
 
+
     private void paintCircularImage(Graphics2D g2) {
+
 
         if (circleImage == null) {
             return;
         }
 
+
         double centerX = LEFT + width / 2.0;
+
 
         double centerY = TOP + height * 0.755;
 
+
         double radius = Math.max(8, width * 0.115);
+
 
         double size = radius * 2;
 
+
         Shape badge = new Ellipse2D.Double(
+
 
                 centerX - radius,
 
+
                 centerY - radius,
 
+
                 size,
+
 
                 size
         );
 
+
         // SHADOW
+
 
         g2.setColor(new Color(0, 0, 0, 110));
 
+
         g2.fill(new Ellipse2D.Double(
+
 
                 centerX - radius,
 
+
                 centerY - radius + 2,
 
+
                 size,
+
 
                 size
         ));
 
+
         // BACKGROUND
+
 
         g2.setColor(NoirTheme.BACKGROUND);
 
+
         g2.fill(badge);
+
 
         Shape previousClip = g2.getClip();
 
+
         g2.clip(badge);
+
 
         drawContain(
 
+
                 g2,
+
 
                 circleImage,
 
+
                 centerX - radius + 2,
+
 
                 centerY - radius + 2,
 
+
                 size - 4,
+
 
                 size - 4
         );
 
+
         g2.setClip(previousClip);
+
 
         // GOLD FRAME
 
+
         g2.setPaint(new GradientPaint(
+
 
                 (float) (centerX - radius),
 
+
                 (float) (centerY - radius),
+
 
                 LIGHT_GOLD,
 
+
                 (float) (centerX + radius),
 
+
                 (float) (centerY + radius),
+
 
                 NoirTheme.BORDER
         ));
 
+
         g2.setStroke(new BasicStroke(1.7f));
+
 
         g2.draw(badge);
     }
 
+
     // CARD NAME
+
 
     private void paintName(Graphics2D g2) {
 
+
         String name = card.getNameToRender();
 
+
         if (name == null || name.isBlank()) {
+
 
             name = "Unknown";
         }
 
+
         double centerX = LEFT + width / 2.0;
+
 
         double nameY = TOP + height * 0.91;
 
+
         g2.setColor(NoirTheme.TEXT);
+
 
         drawCenteredText(
 
+
                 g2,
+
 
                 name,
 
+
                 NoirTheme.CARD_TITLE_FONT,
+
 
                 centerX,
 
+
                 nameY,
+
 
                 width - 16
         );
     }
 
+
     // HOVER EFFECT
+
 
     private void paintHoverEffect(
             Graphics2D g2,
             Shape cardShape
     ) {
 
+
         g2.setPaint(new GradientPaint(
 
+
                 (float) LEFT,
+
 
                 (float) TOP,
 
+
                 new Color(236, 210, 165, 30),
+
 
                 (float) LEFT,
 
+
                 (float) (TOP + height),
+
 
                 new Color(236, 210, 165, 5)
         ));
 
+
         g2.fill(cardShape);
     }
 
+
     // METALLIC CARD FRAME
+
 
     private void paintFrame(
             Graphics2D g2,
             Shape cardShape
     ) {
 
+
         Color start;
+
 
         Color end;
 
+
         float thickness;
+
 
         if (isSelected) {
 
+
             start = LIGHT_GOLD;
+
 
             end = NoirTheme.GOLD;
 
+
             thickness = 3f;
+
 
         } else if (hover) {
 
+
             start = LIGHT_GOLD;
 
+
             end = NoirTheme.BORDER;
+
 
             thickness = 2f;
 
+
         } else {
+
 
             start = NoirTheme.GOLD;
 
+
             end = NoirTheme.BORDER;
+
 
             thickness = 1.2f;
         }
 
+
         g2.setPaint(new GradientPaint(
+
 
                 (float) LEFT,
 
+
                 (float) TOP,
+
 
                 start,
 
+
                 (float) (LEFT + width),
 
+
                 (float) (TOP + height),
+
 
                 end
         ));
 
+
         g2.setStroke(new BasicStroke(thickness));
+
 
         g2.draw(cardShape);
     }
 
+
     // SELECTION INDICATOR
+
 
     private void paintSelectionIndicator(Graphics2D g2) {
 
+
         int size = 14;
+
 
         int x = (int) (LEFT + width - size - 3);
 
+
         int y = (int) TOP + 3;
+
 
         g2.setColor(LIGHT_GOLD);
 
+
         g2.fillOval(x, y, size, size);
+
 
         g2.setColor(NoirTheme.BACKGROUND);
 
+
         g2.setStroke(new BasicStroke(
+
 
                 1.7f,
 
+
                 BasicStroke.CAP_ROUND,
+
 
                 BasicStroke.JOIN_ROUND
         ));
+
 
         g2.drawLine(
                 x + 3, y + 7,
                 x + 6, y + 10
         );
+
 
         g2.drawLine(
                 x + 6, y + 10,
@@ -618,47 +858,66 @@ public class CardRenderer extends JPanel {
         );
     }
 
+
     // CENTERED TEXT
+
 
     private void drawCenteredText(
 
+
             Graphics2D g2,
+
 
             String text,
 
+
             Font font,
+
 
             double centerX,
 
+
             double baseline,
+
 
             double maxWidth
 
+
     ) {
+
 
         int fontSize = font.getSize();
 
+
         g2.setFont(font);
 
+
         FontMetrics fm = g2.getFontMetrics();
+
 
         while (fm.stringWidth(text) > maxWidth
                 && fontSize > 8) {
 
+
             fontSize--;
+
 
             g2.setFont(
                     font.deriveFont((float) fontSize)
             );
 
+
             fm = g2.getFontMetrics();
         }
 
+
         if (fm.stringWidth(text) > maxWidth) {
+
 
             while (!text.isEmpty()
                     && fm.stringWidth(text + "…")
                     > maxWidth) {
+
 
                 text = text.substring(
                         0,
@@ -666,259 +925,351 @@ public class CardRenderer extends JPanel {
                 );
             }
 
+
             text += "…";
         }
 
+
         g2.drawString(
+
 
                 text,
 
+
                 (float) (centerX
                         - fm.stringWidth(text) / 2.0),
+
 
                 (float) baseline
         );
     }
 
+
     // CATEGORY INFORMATION
 
+
     private String getCategoryName() {
+
 
         if (card instanceof Actor) {
             return "SUSPECT";
         }
 
+
         if (card instanceof Weapon) {
             return "WEAPON";
         }
+
 
         if (card instanceof Room) {
             return "LOCATION";
         }
 
+
         String type = card.getCardType();
+
 
         return type == null
                 ? "EVIDENCE"
                 : type.toUpperCase(Locale.ROOT);
     }
 
+
     private Color getCategoryBackground() {
+
 
         if (card instanceof Actor) {
             return NoirTheme.SUSPECT_CARD;
         }
 
+
         if (card instanceof Weapon) {
             return NoirTheme.WEAPON_CARD;
         }
+
 
         if (card instanceof Room) {
             return NoirTheme.LOCATION_CARD;
         }
 
+
         return NoirTheme.SURFACE;
     }
 
+
     private Color getCategoryAccent() {
+
 
         if (card instanceof Actor) {
             return NoirTheme.SUSPECT_ACCENT;
         }
 
+
         if (card instanceof Weapon) {
             return NoirTheme.WEAPON_ACCENT;
         }
+
 
         if (card instanceof Room) {
             return NoirTheme.LOCATION_ACCENT;
         }
 
+
         return NoirTheme.GOLD;
     }
 
+
     // IMAGE LOADING
+
 
     private static BufferedImage readImage(
             Path path
     ) throws IOException {
 
+
         if (path == null) {
+
 
             throw new IOException(
                     "Missing card image path"
             );
         }
 
+
         BufferedImage result =
                 ImageIO.read(path.toFile());
 
+
         if (result == null) {
+
 
             throw new IOException(
                     "Unsupported card image: " + path
             );
         }
 
+
         return result;
     }
 
+
     // IMAGE COVER
+
 
     private static void drawCover(
 
+
             Graphics2D g2,
+
 
             BufferedImage source,
 
+
             double x,
+
 
             double y,
 
+
             double w,
+
 
             double h
 
+
     ) {
+
 
         double scale = Math.max(
 
+
                 w / source.getWidth(),
+
 
                 h / source.getHeight()
         );
+
 
         int destW = (int) Math.ceil(
                 source.getWidth() * scale
         );
 
+
         int destH = (int) Math.ceil(
                 source.getHeight() * scale
         );
+
 
         int destX = (int) Math.round(
                 x + (w - destW) / 2
         );
 
+
         int destY = (int) Math.round(
                 y + (h - destH) / 2
         );
 
+
         g2.drawImage(
+
 
                 source,
 
+
                 destX,
+
 
                 destY,
 
+
                 destW,
 
+
                 destH,
+
 
                 null
         );
     }
 
+
     // IMAGE CONTAIN
+
 
     private static void drawContain(
 
+
             Graphics2D g2,
+
 
             BufferedImage source,
 
+
             double x,
+
 
             double y,
 
+
             double w,
+
 
             double h
 
+
     ) {
+
 
         double scale = Math.min(
 
+
                 w / source.getWidth(),
+
 
                 h / source.getHeight()
         );
+
 
         int destW = (int) Math.round(
                 source.getWidth() * scale
         );
 
+
         int destH = (int) Math.round(
                 source.getHeight() * scale
         );
+
 
         int destX = (int) Math.round(
                 x + (w - destW) / 2
         );
 
+
         int destY = (int) Math.round(
                 y + (h - destH) / 2
         );
 
+
         g2.drawImage(
+
 
                 source,
 
+
                 destX,
+
 
                 destY,
 
+
                 destW,
 
+
                 destH,
+
 
                 null
         );
     }
 
+
     // HIT DETECTION
+
 
     @Override
     public boolean contains(int x, int y) {
+
 
         double angle = Math.toRadians(
                 rotationDegrees
         );
 
+
         double cx = LEFT + width / 2.0;
+
 
         double cy = TOP + height / 2.0;
 
+
         double dx = x - cx;
 
+
         double dy = y - cy;
+
 
         double rx = cx
                 + dx * Math.cos(angle)
                 + dy * Math.sin(angle);
 
+
         double ry = cy
                 - dx * Math.sin(angle)
                 + dy * Math.cos(angle);
 
+
         return createCardShape().contains(rx, ry);
     }
 
+
     private void updateHover(MouseEvent event) {
+
 
         boolean inside = contains(
                 event.getX(),
                 event.getY()
         );
 
+
         if (hover == inside) {
             return;
         }
 
+
         hover = inside;
 
+
         setCursor(
+
 
                 hover
                         ? Cursor.getPredefinedCursor(
@@ -927,44 +1278,60 @@ public class CardRenderer extends JPanel {
                         : Cursor.getDefaultCursor()
         );
 
+
         repaint();
     }
 
+
     // CARD SELECTION
+
 
     public Card getCard() {
         return card;
     }
 
+
     public boolean isSelected() {
         return isSelected;
     }
 
+
     void setGroup(CardGroupRenderer group) {
+
 
         this.group = group;
     }
 
+
     public void setSelected(boolean selected) {
+
 
         if (group != null) {
 
+
             group.setCardSelected(this, selected);
 
+
         } else {
+
 
             applySelected(selected);
         }
     }
 
+
     void applySelected(boolean selected) {
+
 
         if (isSelected == selected) {
             return;
         }
 
+
         isSelected = selected;
+
 
         repaint();
     }
 }
+

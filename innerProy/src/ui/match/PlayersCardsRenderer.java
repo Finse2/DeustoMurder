@@ -22,6 +22,19 @@ public class PlayersCardsRenderer extends JPanel {
     private int minStep;
     private int maxHandWidth;
 
+    // INITIAL DEAL ANIMATION
+
+    private static final int DEAL_DURATION = 600;
+    private static final int DEAL_INTERVAL = 150;
+
+    private boolean dealingCards = false;
+    private long dealStartedAt;
+    private double dealElapsed;
+
+    private final Timer dealTimer = new Timer(
+            16, e -> updateDealAnimation()
+    );
+
     private static final int ARC_DEPTH = 65;
 
     public PlayersCardsRenderer(List<Card> cards,
@@ -89,9 +102,11 @@ public class PlayersCardsRenderer extends JPanel {
         );
     }
 
-    public void setCards(List<Card> cards) {
-        this.cards = new ArrayList<>(cards);
-        refreshCards();
+
+
+    public void setCards(Object[] input) {
+        stopInitialDeal();
+        cards.clear();
     }
 
     public void addCard(Card card) {
@@ -290,4 +305,79 @@ public class PlayersCardsRenderer extends JPanel {
             );
         }
     }
+
+
+    public void prepareInitialDeal() {
+
+        dealTimer.stop();
+
+        dealingCards = !cards.isEmpty();
+        dealElapsed = 0;
+
+        repaint();
+    }
+
+    public void playInitialDeal() {
+
+        if (!dealingCards || dealTimer.isRunning()) {
+            return;
+        }
+
+        dealStartedAt = System.nanoTime();
+
+        dealTimer.start();
+    }
+
+    private void updateDealAnimation() {
+
+        dealElapsed =
+                (System.nanoTime() - dealStartedAt)
+                        / 1_000_000.0;
+
+        int totalDuration =
+                Math.max(0, cards.size() - 1)
+                        * DEAL_INTERVAL
+                        + DEAL_DURATION;
+
+        if (dealElapsed >= totalDuration) {
+
+            stopInitialDeal();
+
+        } else {
+
+            repaint();
+        }
+    }
+
+    public double getDealProgress(Card card) {
+
+        if (!dealingCards) {
+            return 1.0;
+        }
+
+        int index = cards.indexOf(card);
+
+        if (index < 0) {
+            return 1.0;
+        }
+
+        double delay = index * DEAL_INTERVAL;
+
+        double progress =
+                (dealElapsed - delay) / DEAL_DURATION;
+
+        return Math.clamp(progress,
+                0.0, 1.0);
+    }
+
+    public void stopInitialDeal() {
+
+        dealTimer.stop();
+
+        dealingCards = false;
+
+        repaint();
+    }
+
+
 }
