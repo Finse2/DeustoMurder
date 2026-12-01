@@ -121,6 +121,79 @@ public final class PlayableMatchController implements AutoCloseable {
         throw new IllegalArgumentException("Unknown card: " + data.name());
     }
 
+
+    private void decorateDealtCards() {
+
+        if (localPlayer == null) {
+            return;
+        }
+        List<Room> rooms = GameSetup.createRooms();
+        for (Card card : localPlayer.getCards()) {
+            if (card instanceof Actor actor) {
+                for (ActorsData data : ActorsData.values()) {
+                    if (!data.getName().equalsIgnoreCase(actor.getName())) {
+                        continue;
+                    }
+
+                    card.setNameToRender(data.getName());
+                    card.setRenderImages(
+                            data.getMainBackgroundImage(),
+                            data.getFrontCircleImage()
+                    );
+
+                    card.setCardBackGroundColor(data.getColor().darker().darker());
+                    break;}
+
+            } else if (card instanceof Weapon weapon) {
+                for (WeaponsData data : WeaponsData.values()) {
+                    if (!data.getName()
+                            .equalsIgnoreCase(weapon.getName())) {continue;}
+
+                    card.setNameToRender(data.getName());
+
+                    card.setRenderImages(
+                            data.getMainBackgroundImage(),
+                            data.getFrontCircleImage()
+                    );
+                    card.setCardBackGroundColor(new Color(60, 35, 25));
+                    break;}
+
+            } else if (card instanceof Room room) {
+                int index = 0;
+                for (int i = 0; i < rooms.size(); i++) {
+                    if (rooms.get(i).getName()
+                            .equals(room.getName())) {
+                        index = i;
+                        break;}
+                }
+
+                RoomsData[] images = RoomsData.values();
+
+                RoomsData data = images[index % images.length];
+
+                card.setNameToRender(room.getName());
+
+                card.setRenderImages(
+                        data.getMainBackgroundImage(),
+                        data.getFrontCircleImage()
+                );
+
+                card.setCardBackGroundColor(new Color(20, 50, 70));
+            }
+        }
+    }
+
+
+    private void refreshLocalHand() {
+        if (localPlayer == null || closed) {
+            return;
+        }
+        hand.setCards(localPlayer.getCards().toArray());
+
+        screen.updateEvidenceCount(localPlayer.getCards().size());
+    }
+
+
     private boolean isCurrentTurn() {
         return !closed && localPlayerID == currentPlayerID && step != Step.OVER;
     }
@@ -153,6 +226,8 @@ public final class PlayableMatchController implements AutoCloseable {
         }
 
         localPlayer.setCards(receivedCards);
+        decorateDealtCards();
+        refreshLocalHand();
 
         step = Step.WAIT_ROLL;
 
