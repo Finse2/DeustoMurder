@@ -162,7 +162,6 @@ public final class PlayableMatchController implements AutoCloseable {
 
     private void initializePublicClues(GameStartPacket packet) {
         publicClues.clear();
-
         for (GameStartPacket.CardData data : packet.getClues()) {
             publicClues.add(decodeCard(data));
         }
@@ -184,10 +183,70 @@ public final class PlayableMatchController implements AutoCloseable {
     }
 
     private boolean isCurrentTurn() {
-        return !closed
-                && localPlayerID == currentPlayerID
-                && step != Step.OVER;
+        return !closed && localPlayerID == currentPlayerID && step != Step.OVER;
     }
+
+    private void beginTurn() {
+        if (closed) {
+            return;
+        }
+        Player current = findPlayer(currentPlayerID);
+
+        if (current == null) {
+            throw new IllegalStateException(
+                    "Current player not found: " + currentPlayerID
+            );
+        }
+
+        board.cancelMovementAnimation();
+
+        displayedPlayer = current;
+        rolledTotal = 0;
+        reachable = Map.of();
+        step = Step.WAIT_ROLL;
+
+        board.setReachableTiles(reachable.keySet());
+
+        actions.getDiceButton().setEnabled(false);
+        actions.getEndTurnButton().setEnabled(false);
+        actions.getAccusationButton().setEnabled(false);
+
+        screen.updateMockPlayers(players, current);
+
+        screen.getTurnHUD().startTurn(current.getName());
+
+        screen.setTitle(
+                "DeustoMurder | " + current.getName() + "'s turn"
+        );
+
+        if (isCurrentTurn()) {
+            screen.getTurnHUD().setPhase("YOUR TURN");
+            chat.addSystemMessage(
+                    "It's your turn, Detective. Get ready to roll the dice."
+            );
+        } else {
+            screen.getTurnHUD().setPhase("WAITING FOR PLAYER");
+            chat.addSystemMessage(
+                    "It's " + current.getName() + "'s turn."
+            );
+        }
+    }
+
+
+    private void applyTurn(int playerID) {
+        if (closed) {
+            return;
+        }
+        Player nextPlayer = findPlayer(playerID);
+        if (nextPlayer == null) {
+            throw new IllegalArgumentException("Unknown player: " + playerID);
+        }
+
+        currentPlayerID = playerID;
+        beginTurn();
+    }
+
+
 
     public void initializeMatch(GameStartPacket packet) {
         if (closed) {
@@ -198,6 +257,7 @@ public final class PlayableMatchController implements AutoCloseable {
         players.addAll(game.getPlayers());
 
         currentPlayerID = packet.getCurrentPlayerID();
+
         localPlayer = findPlayer(localPlayerID);
         displayedPlayer = findPlayer(currentPlayerID);
 
@@ -216,29 +276,45 @@ public final class PlayableMatchController implements AutoCloseable {
         }
 
         localPlayer.setCards(receivedCards);
+
         decorateDealtCards();
         refreshLocalHand();
         initializePublicClues(packet);
 
-        step = Step.WAIT_ROLL;
-
-        screen.updateMockPlayers(players, displayedPlayer);
-
-        actions.getDiceButton().setEnabled(false);
-        actions.getEndTurnButton().setEnabled(false);
-        actions.getAccusationButton().setEnabled(false);
+        applyTurn(packet.getCurrentPlayerID());
 
         System.out.println("[MATCH] Local player: " + localPlayerID);
         System.out.println("[MATCH] Current player: " + currentPlayerID);
         System.out.println("[MATCH] Cards received: " + receivedCards.size());
+        System.out.println("[MATCH] Is my turn: " + isCurrentTurn());
     }
+
+
 
     @Override
     public void close() {
         if (closed) {
             return;
         }
+
         closed = true;
         step = Step.OVER;
+
+        rolledTotal = 0;
+        reachable = Map.of();
+        displayedPlayer = null;
+        currentPlayerID = -1;
+
+        board.cancelMovementAnimation();
+        board.setReachableTiles(reachable.keySet());
+        board.setActivePlayer(null);
+
+        actions.getDiceButton().setEnabled(false);
+        actions.getEndTurnButton().setEnabled(false);
+        actions.getAccusationButton().setEnabled(false);
+
+        screen.getTurnHUD().startTurn(null);
+        screen.getTurnHUD().setPhase("MATCH CLOSED");
     }
+
 }
