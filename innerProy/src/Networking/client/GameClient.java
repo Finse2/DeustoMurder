@@ -10,12 +10,17 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 
 import java.net.Socket;
+import java.net.InetSocketAddress;
+import java.net.SocketTimeoutException;
 
 import java.util.Objects;
 import java.util.UUID;
 import Networking.packets.GameStartPacket;
 
 public final class GameClient {
+
+    private static final int CONNECTION_TIMEOUT_MS = 5000;
+    private static final int HANDSHAKE_TIMEOUT_MS = 5000;
 
     public interface PacketListener {
 
@@ -91,11 +96,15 @@ public final class GameClient {
         connect(userName, computerName, profileId, null);
     }
 
-    public synchronized void connect(String userName, String computerName, UUID profileId,
-                                     int[] portrait) throws IOException {
+
+    public synchronized void connect(
+            String userName,
+            String computerName,
+            UUID profileId,
+            int[] portrait
+    ) throws IOException {
 
         if (connected) {
-
             throw new IllegalStateException(
                     "Client is already connected"
             );
@@ -106,9 +115,28 @@ public final class GameClient {
                 "Profile ID cannot be null"
         );
 
-        Socket newSocket = new Socket(host, port);
+        Socket newSocket = new Socket();
 
         try {
+
+            // TCP CONNECTION
+
+            try {
+                newSocket.connect(
+                        new InetSocketAddress(host, port),
+                        CONNECTION_TIMEOUT_MS
+                );
+            } catch (SocketTimeoutException e) {
+                throw new IOException(
+                        "Connection timed out: "
+                                + host + ":" + port,
+                        e
+                );
+            }
+
+            // HANDSHAKE TIMEOUT
+
+            newSocket.setSoTimeout(HANDSHAKE_TIMEOUT_MS);
 
             ObjectOutputStream newOutput =
                     new ObjectOutputStream(
@@ -117,25 +145,38 @@ public final class GameClient {
 
             newOutput.flush();
 
-            ObjectInputStream newInput =
-                    new ObjectInputStream(
-                            newSocket.getInputStream()
-                    );
+            ObjectInputStream newInput;
+
+            try {
+                newInput = new ObjectInputStream(
+                        newSocket.getInputStream()
+                );
+            } catch (SocketTimeoutException e) {
+                throw new IOException(
+                        "Server did not complete the handshake.",
+                        e
+                );
+            }
+
+            // DISABLE READ TIMEOUT FOR NORMAL GAMEPLAY
+
+            newSocket.setSoTimeout(0);
+
+            // INITIALIZE CONNECTION
 
             socket = newSocket;
-
             output = newOutput;
-
             input = newInput;
 
             this.profileId = profileId;
 
             playerID = -1;
             lobbyState = false;
-
             currentMatchId = null;
 
             connected = true;
+
+            // START RECEIVER
 
             receiveThread = new Thread(
                     () -> receiveLoop(newSocket, newInput),
@@ -143,43 +184,48 @@ public final class GameClient {
             );
 
             receiveThread.setDaemon(true);
-
             receiveThread.start();
+
+            // SEND JOIN REQUEST
 
             sendPacket(
                     new JoinPacket(
                             computerName,
                             userName,
-                            profileId, portrait
+                            profileId,
+                            portrait
                     )
             );
+
+            if (!connected) {
+                throw new IOException(
+                        "Connection lost while sending join request."
+                );
+            }
 
         } catch (IOException | RuntimeException e) {
 
             connected = false;
-
             this.profileId = null;
 
             playerID = -1;
+            lobbyState = false;
+            currentMatchId = null;
 
             try {
-
                 newSocket.close();
-
             } catch (IOException closeException) {
-
                 e.addSuppressed(closeException);
             }
 
             socket = null;
-
             input = null;
-
             output = null;
 
             throw e;
         }
     }
+
 
     // SEND PACKET
 
