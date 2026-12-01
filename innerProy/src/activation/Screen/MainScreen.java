@@ -1,14 +1,6 @@
 package activation.Screen;
 
-import java.awt.BorderLayout;
-import java.awt.Cursor;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.Graphics2D;
-import java.awt.GridBagLayout;
-import java.awt.GridLayout;
-import java.awt.Image;
-import java.awt.RenderingHints;
+import java.awt.*;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
@@ -48,6 +40,11 @@ import model.Weapon;
 import model.board.BoardFactory;
 import model.board.RawPiece;
 
+import ui.noir.NoirDialog;
+import ui.noir.NoirTheme;
+import ui.noir.NoirTextField;
+import ui.noir.NoirComboBox;
+import ui.noir.NoirActionButton;
 import ui.chat.Chat;
 import ui.match.BoardLayout;
 import ui.match.cardDisplayer.PlayersCardsRenderer;
@@ -518,122 +515,292 @@ public class MainScreen extends JFrame {
      *
      * @return A connectionValues object with the specified connection parameters, or null if the dialog was canceled.
      */
+
     private connectionValues ClientConnection() {
 
-        connectionValues connect = new connectionValues();
         final connectionValues[] result = {null};
 
-        JDialog connectionDialog = new JDialog(
-                this, "Connection Parameters", true
+        NoirDialog dialog = new NoirDialog(
+                this,
+                "JOIN GAME",
+                "Join an ongoing investigation.",
+                Dialog.ModalityType.APPLICATION_MODAL
         );
 
-        connectionDialog.setLayout(new BorderLayout(10, 10));
+        dialog.setDefaultCloseOperation(
+                JDialog.DISPOSE_ON_CLOSE
+        );
 
-        // SERVER CODE INPUT
-        JPanel codePanel = new JPanel(new BorderLayout(10, 0));
+        JPanel body = new JPanel(
+                new BorderLayout(0, 15)
+        );
 
-        JLabel codeLabel = new JLabel("Server Code:");
-        JTextField codeHolder = new JTextField();
+        body.setOpaque(false);
 
-        codePanel.add(codeLabel, BorderLayout.WEST);
-        codePanel.add(codeHolder, BorderLayout.CENTER);
+        // CONNECTION METHOD
 
-        connectionDialog.add(codePanel, BorderLayout.NORTH);
+        NoirComboBox<String> methodSelector =
+                new NoirComboBox<>(
+                        new String[]{
+                                "Invitation code",
+                                "Manual connection"
+                        }
+                );
 
-        // MANUAL CONNECTION TABLE
-        String[] columns = {"Parameter", "Value"};
+        body.add(
+                createConnectionField(
+                        "CONNECTION METHOD",
+                        "Choose how to connect to the server.",
+                        methodSelector
+                ),
+                BorderLayout.NORTH
+        );
 
-        Settings[] data = {
-                new Settings("Host name", connectionValues.hostName),
-                new Settings("IP Address", connectionValues.ipAddress),
-                new Settings("Port", connectionValues.port)
-        };
+        // INPUT FIELDS
 
-        JTable connectionTable = new JTable(Settings.toArray(data), columns
-        ) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return column != 0;
+        NoirTextField codeField =
+                new NoirTextField("");
+
+        NoirTextField hostnameField =
+                new NoirTextField("");
+
+        NoirTextField ipField =
+                new NoirTextField("");
+
+        NoirTextField portField =
+                new NoirTextField("5050");
+
+        // INVITATION CODE PANEL
+
+        JPanel codePanel = new JPanel();
+
+        codePanel.setLayout(
+                new BoxLayout(codePanel, BoxLayout.Y_AXIS)
+        );
+
+        codePanel.setOpaque(false);
+
+        codePanel.add(
+                createConnectionField(
+                        "SERVER INVITATION CODE",
+                        "Enter the invitation provided by the host.",
+                        codeField
+                )
+        );
+
+        codePanel.add(Box.createVerticalStrut(15));
+
+        JLabel codeInformation = new JLabel(
+                "<html>The server address and port will "
+                        + "be retrieved automatically from "
+                        + "your invitation code.</html>"
+        );
+
+        codeInformation.setFont(NoirTheme.BODY_FONT);
+
+        codeInformation.setForeground(
+                NoirTheme.SECONDARY_TEXT
+        );
+
+        codeInformation.setBorder(
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(
+                                NoirTheme.INNER_BORDER
+                        ),
+                        BorderFactory.createEmptyBorder(
+                                12, 12, 12, 12
+                        )
+                )
+        );
+
+        codeInformation.setBackground(NoirTheme.PANEL);
+        codeInformation.setOpaque(true);
+        codeInformation.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        codePanel.add(codeInformation);
+        codePanel.add(Box.createVerticalGlue());
+
+        // MANUAL CONNECTION PANEL
+
+        JPanel manualPanel = new JPanel();
+
+        manualPanel.setLayout(
+                new BoxLayout(manualPanel, BoxLayout.Y_AXIS)
+        );
+
+        manualPanel.setOpaque(false);
+
+        manualPanel.add(
+                createConnectionField(
+                        "HOSTNAME",
+                        "The name identifying the server.",
+                        hostnameField
+                )
+        );
+
+        manualPanel.add(Box.createVerticalStrut(12));
+
+        manualPanel.add(
+                createConnectionField(
+                        "SERVER IP ADDRESS",
+                        "Enter the IP address provided by the host.",
+                        ipField
+                )
+        );
+
+        manualPanel.add(Box.createVerticalStrut(12));
+
+        manualPanel.add(
+                createConnectionField(
+                        "SERVER PORT",
+                        "Enter the actual listening port.",
+                        portField
+                )
+        );
+
+        // SWITCH CONNECTION PANELS
+
+        CardLayout cardLayout = new CardLayout();
+
+        JPanel connectionPanels =
+                new JPanel(cardLayout);
+
+        connectionPanels.setOpaque(false);
+
+        connectionPanels.add(codePanel, "CODE");
+        connectionPanels.add(manualPanel, "MANUAL");
+
+        cardLayout.show(connectionPanels, "CODE");
+
+        methodSelector.addActionListener(event -> {
+
+            boolean useCode =
+                    methodSelector.getSelectedIndex() == 0;
+
+            cardLayout.show(
+                    connectionPanels,
+                    useCode ? "CODE" : "MANUAL"
+            );
+
+            if (useCode) {
+                codeField.requestFocusInWindow();
+            } else {
+                hostnameField.requestFocusInWindow();
             }
-        };
+        });
 
-        JScrollPane scrollPane = CluedoTableTheme.style(connectionTable);
+        body.add(
+                connectionPanels,
+                BorderLayout.CENTER
+        );
 
-        connectionDialog.add(scrollPane, BorderLayout.CENTER);
+        // ACTION BUTTONS
 
-        // CONFIRM BUTTON
-        JButton confirmButton = new JButton("Confirm");
+        NoirActionButton cancel =
+                new NoirActionButton(
+                        "Cancel",
+                        "Return to main menu",
+                        NoirActionButton.Style.SECONDARY
+                );
 
-        confirmButton.addActionListener(e -> {
+        NoirActionButton confirm =
+                new NoirActionButton(
+                        "Join server",
+                        "Enter the investigation",
+                        NoirActionButton.Style.PRIMARY
+                );
+
+        cancel.addActionListener(
+                event -> dialog.dispose()
+        );
+
+        confirm.addActionListener(event -> {
+
             try {
-                String hostName;
+
+                String hostname;
                 String ipAddress;
                 int port;
 
-                String code = codeHolder.getText().trim();
+                boolean useCode =
+                        methodSelector.getSelectedIndex() == 0;
 
-                if (!code.isEmpty()) {
+                if (useCode) {
 
-                    // CONNECTION USING SERVER CODE
+                    // CONNECTION USING INVITATION CODE
+
+                    String code =
+                            codeField.getText().trim();
+
+                    if (code.isBlank()) {
+
+                        throw new IllegalArgumentException(
+                                "Enter an invitation code."
+                        );
+                    }
+
                     ServerCode.ServerInfo info =
                             ServerCode.decode(code);
 
-                    hostName = info.hostname();
+                    hostname = info.hostname();
                     ipAddress = info.ip();
                     port = info.port();
 
                 } else {
 
                     // MANUAL CONNECTION
-                    if (connectionTable.isEditing()) {
-                        if (!connectionTable.getCellEditor()
-                                .stopCellEditing()) {
-                            return;
-                        }
-                    }
 
-                    Object nameValue = connectionTable.getValueAt(0, 1);
-                    Object ipValue = connectionTable.getValueAt(1, 1);
-                    Object portValue = connectionTable.getValueAt(2, 1);
+                    hostname =
+                            hostnameField.getText().trim();
 
-                    hostName = nameValue == null ? ""
-                            : nameValue.toString().trim();
-
-                    ipAddress = ipValue == null ? ""
-                            : ipValue.toString().trim();
+                    ipAddress =
+                            ipField.getText().trim();
 
                     port = Integer.parseInt(
-                            portValue == null ? ""
-                                    : portValue.toString().trim()
+                            portField.getText().trim()
                     );
                 }
 
-                // VALIDATE PARAMETERS
-                if (hostName.isBlank() || ipAddress.isBlank()) {
+                // VALIDATION
+
+                if (hostname.isBlank()) {
+
                     throw new IllegalArgumentException(
-                            "Hostname and IP cannot be empty."
+                            "Hostname cannot be empty."
+                    );
+                }
+
+                if (ipAddress.isBlank()) {
+
+                    throw new IllegalArgumentException(
+                            "IP address cannot be empty."
                     );
                 }
 
                 if (port < 1 || port > 65535) {
+
                     throw new IllegalArgumentException(
-                            "Invalid port."
+                            "Port must be between 1 and 65535."
                     );
                 }
 
-                // SAVE CONNECTION VALUES
-                connect.setHostName(hostName);
-                connect.setIpAddress(ipAddress);
-                connect.setPort(port);
+                // STORE CONNECTION INFORMATION
 
-                result[0] = connect;
+                connectionValues.setConnectionValues(
+                        ipAddress,
+                        port,
+                        hostname
+                );
 
-                connectionDialog.dispose();
+                result[0] = new connectionValues();
+
+                dialog.dispose();
 
             } catch (NumberFormatException ex) {
 
                 CustomOptionPane.showMessageDialog(
-                        connectionDialog, null,
+                        dialog,
+                        null,
                         "Please enter a valid numeric port.",
                         CustomOptionPane.ERROR
                 );
@@ -641,24 +808,44 @@ public class MainScreen extends JFrame {
             } catch (Exception ex) {
 
                 CustomOptionPane.showMessageDialog(
-                        connectionDialog, null,
-                        "Connection parameters error: " + ex.getMessage(),
+                        dialog,
+                        null,
+                        "Connection parameters error: "
+                                + ex.getMessage(),
                         CustomOptionPane.ERROR
                 );
             }
         });
 
-        connectionDialog.add(confirmButton, BorderLayout.SOUTH);
-
-        connectionDialog.setSize(450, 300);
-        connectionDialog.setLocationRelativeTo(this);
-        connectionDialog.setDefaultCloseOperation(
-                JDialog.DISPOSE_ON_CLOSE
+        JPanel actions = new JPanel(
+                new GridLayout(1, 2, 10, 0)
         );
 
-        connectionDialog.setVisible(true);
+        actions.setOpaque(false);
+
+        actions.add(cancel);
+        actions.add(confirm);
+
+        body.add(actions, BorderLayout.SOUTH);
+
+        // OPEN DIALOG
+
+        dialog.setBody(body);
+
+        dialog.getRootPane().setDefaultButton(confirm);
+
+        dialog.pack();
+
+        dialog.setSize(
+                Math.max(620, dialog.getWidth()),
+                dialog.getHeight()
+        );
+
+        dialog.open();
+
         return result[0];
     }
+
 
     /**
      * Opens a dialog for the user to input connection parameters, either through a server code or manual entry.
@@ -671,10 +858,11 @@ public class MainScreen extends JFrame {
 
         final ConnectionResult[] result = {null};
 
-        java.util.List<NetworkAddress> addresses;
+        List<NetworkAddress> addresses;
 
         try {
             addresses = NetworkAddressResolver.resolveAll();
+
         } catch (Exception ex) {
 
             CustomOptionPane.showMessageDialog(
@@ -698,12 +886,47 @@ public class MainScreen extends JFrame {
             return null;
         }
 
-        JDialog dialog = new JDialog(
-                this, "Server Configuration", true
+        // NOIR DIALOG
+
+        NoirDialog dialog = new NoirDialog(
+                this,
+                "SERVER CONFIGURATION",
+                "Establish your multiplayer investigation.",
+                Dialog.ModalityType.APPLICATION_MODAL
         );
 
-        JComboBox<NetworkAddress> networkSelector =
-                new JComboBox<>(
+        dialog.setDefaultCloseOperation(
+                JDialog.DISPOSE_ON_CLOSE
+        );
+
+        // MAIN BODY
+
+        JPanel body = new JPanel(new BorderLayout(0, 15));
+
+        body.setOpaque(false);
+
+        // DEFAULT HOSTNAME
+
+        String computerName = System.getenv("COMPUTERNAME");
+
+        if (computerName == null || computerName.isBlank()) {
+            computerName = System.getenv("HOSTNAME");
+        }
+
+        if (computerName == null || computerName.isBlank()) {
+            computerName = "DeustoMurder";
+        }
+
+        // NOIR INPUT COMPONENTS
+
+        NoirTextField hostnameField =
+                new NoirTextField(computerName);
+
+        NoirTextField portField =
+                new NoirTextField("5050");
+
+        NoirComboBox<NetworkAddress> networkSelector =
+                new NoirComboBox<>(
                         addresses.toArray(NetworkAddress[]::new)
                 );
 
@@ -715,46 +938,161 @@ public class MainScreen extends JFrame {
                 .findFirst()
                 .ifPresent(networkSelector::setSelectedItem);
 
-        String computerName = System.getenv("COMPUTERNAME");
+        // CONFIGURATION FIELDS
 
-        if (computerName == null || computerName.isBlank()) {
-            computerName = System.getenv("HOSTNAME");
-        }
+        JPanel fields = new JPanel();
 
-        JTextField hostnameField = new JTextField(
-                computerName != null ? computerName : "DeustoMurder"
+        fields.setLayout(
+                new BoxLayout(fields, BoxLayout.Y_AXIS)
         );
 
-        JTextField portField = new JTextField("5050");
+        fields.setOpaque(false);
 
-        JPanel fields = new JPanel(new GridLayout(3, 2, 10, 10));
+        fields.add(createConnectionField(
+                "HOSTNAME",
+                "The name identifying your server.",
+                hostnameField
+        ));
 
-        fields.setBorder(
-                BorderFactory.createEmptyBorder(15, 15, 15, 15)
+        fields.add(Box.createVerticalStrut(12));
+
+        fields.add(createConnectionField(
+                "NETWORK INTERFACE",
+                "Select the network your guests will use.",
+                networkSelector
+        ));
+
+        fields.add(Box.createVerticalStrut(12));
+
+        fields.add(createConnectionField(
+                "SERVER PORT",
+                "Enter 0 for automatic port allocation.",
+                portField
+        ));
+
+        // ENDPOINT PREVIEW
+
+        JPanel endpointPanel = new JPanel(
+                new BorderLayout(0, 6)
         );
 
-        fields.add(new JLabel("Hostname"));
-        fields.add(hostnameField);
+        endpointPanel.setBackground(NoirTheme.PANEL);
 
-        fields.add(new JLabel("Network interface"));
-        fields.add(networkSelector);
-
-        fields.add(new JLabel("Port"));
-        fields.add(portField);
-
-        JButton confirm = new ui.noir.NoirActionButton(
-                "Host server",
-                "Confirm connection settings",
-                ui.noir.NoirActionButton.Style.PRIMARY
+        endpointPanel.setBorder(
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(
+                                NoirTheme.INNER_BORDER
+                        ),
+                        BorderFactory.createEmptyBorder(
+                                12, 12, 12, 12
+                        )
+                )
         );
 
-        confirm.addActionListener(e -> {
+        JLabel endpointTitle =
+                new JLabel("SELECTED ENDPOINT");
+
+        endpointTitle.setFont(NoirTheme.SUBTITLE_FONT);
+        endpointTitle.setForeground(NoirTheme.GOLD);
+
+        JLabel endpointValue = new JLabel();
+
+        endpointValue.setFont(NoirTheme.TITLE_FONT);
+        endpointValue.setForeground(NoirTheme.TEXT);
+
+        endpointPanel.add(
+                endpointTitle,
+                BorderLayout.NORTH
+        );
+
+        endpointPanel.add(
+                endpointValue,
+                BorderLayout.CENTER
+        );
+
+        Runnable updateEndpoint = () -> {
+
+            NetworkAddress selected =
+                    (NetworkAddress)
+                            networkSelector.getSelectedItem();
+
+            String portText = portField.getText().trim();
+
+            endpointValue.setText(
+                    selected == null
+                            ? "No network selected"
+                            : selected.ipAddress()
+                            + ":"
+                            + (portText.equals("0")
+                            ? "AUTO"
+                            : portText)
+            );
+        };
+
+        networkSelector.addActionListener(
+                event -> updateEndpoint.run()
+        );
+
+        portField.getDocument().addDocumentListener(
+                new javax.swing.event.DocumentListener() {
+
+                    @Override
+                    public void insertUpdate(
+                            javax.swing.event.DocumentEvent e
+                    ) {
+                        updateEndpoint.run();
+                    }
+
+                    @Override
+                    public void removeUpdate(
+                            javax.swing.event.DocumentEvent e
+                    ) {
+                        updateEndpoint.run();
+                    }
+
+                    @Override
+                    public void changedUpdate(
+                            javax.swing.event.DocumentEvent e
+                    ) {
+                        updateEndpoint.run();
+                    }
+                }
+        );
+
+        updateEndpoint.run();
+
+        fields.add(Box.createVerticalStrut(15));
+        fields.add(endpointPanel);
+
+        body.add(fields, BorderLayout.CENTER);
+
+        // ACTION BUTTONS
+
+        NoirActionButton cancel =
+                new NoirActionButton(
+                        "Cancel",
+                        "Return to main menu",
+                        NoirActionButton.Style.SECONDARY
+                );
+
+        NoirActionButton confirm =
+                new NoirActionButton(
+                        "Host server",
+                        "Open the lobby",
+                        NoirActionButton.Style.PRIMARY
+                );
+
+        cancel.addActionListener(
+                event -> dialog.dispose()
+        );
+
+        confirm.addActionListener(event -> {
 
             try {
 
                 NetworkAddress selected =
-                        (NetworkAddress) networkSelector
-                                .getSelectedItem();
+                        (NetworkAddress)
+                                networkSelector.getSelectedItem();
 
                 if (selected == null) {
                     throw new IllegalArgumentException(
@@ -762,11 +1100,20 @@ public class MainScreen extends JFrame {
                     );
                 }
 
-                String hostname = hostnameField.getText().trim();
+                String hostname =
+                        hostnameField.getText().trim();
 
                 if (hostname.isBlank()) {
                     throw new IllegalArgumentException(
                             "Hostname cannot be empty."
+                    );
+                }
+
+                if (hostname.getBytes(
+                        java.nio.charset.StandardCharsets.UTF_8
+                ).length > 255) {
+                    throw new IllegalArgumentException(
+                            "Hostname is too long."
                     );
                 }
 
@@ -776,7 +1123,7 @@ public class MainScreen extends JFrame {
 
                 if (port < 0 || port > 65535) {
                     throw new IllegalArgumentException(
-                            "Invalid port."
+                            "Port must be between 0 and 65535."
                     );
                 }
 
@@ -788,30 +1135,102 @@ public class MainScreen extends JFrame {
 
                 dialog.dispose();
 
+            } catch (NumberFormatException ex) {
+
+                CustomOptionPane.showMessageDialog(
+                        dialog, null,
+                        "Please enter a valid numeric port.",
+                        CustomOptionPane.ERROR
+                );
+
             } catch (Exception ex) {
 
                 CustomOptionPane.showMessageDialog(
                         dialog, null,
-                        "Invalid configuration: " + ex.getMessage(),
+                        ex.getMessage(),
                         CustomOptionPane.ERROR
                 );
             }
         });
 
-        dialog.setLayout(new BorderLayout(10, 10));
-        dialog.add(fields, BorderLayout.CENTER);
-        dialog.add(confirm, BorderLayout.SOUTH);
+        JPanel actions = new JPanel(
+                new GridLayout(1, 2, 10, 0)
+        );
 
-        dialog.setSize(650, 260);
-        dialog.setLocationRelativeTo(this);
-        dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
-        dialog.setVisible(true);
+        actions.setOpaque(false);
+
+        actions.add(cancel);
+        actions.add(confirm);
+
+        body.add(actions, BorderLayout.SOUTH);
+
+        // OPEN DIALOG
+
+        dialog.setBody(body);
+
+        dialog.getRootPane().setDefaultButton(confirm);
+
+        dialog.pack();
+
+        dialog.setSize(
+                Math.max(620, dialog.getWidth()),
+                dialog.getHeight()
+        );
+
+        dialog.open();
 
         return result[0];
     }
 
 
-    /**
+    private JPanel createConnectionField(
+            String title,
+            String description,
+            JComponent component
+    ) {
+
+        JPanel panel = new JPanel(
+                new BorderLayout(0, 6)
+        );
+
+        panel.setOpaque(false);
+
+        JLabel titleLabel = new JLabel(title);
+
+        titleLabel.setFont(NoirTheme.SUBTITLE_FONT);
+        titleLabel.setForeground(NoirTheme.GOLD);
+
+        JLabel descriptionLabel =
+                new JLabel(description);
+
+        descriptionLabel.setFont(NoirTheme.BODY_FONT);
+        descriptionLabel.setForeground(
+                NoirTheme.SECONDARY_TEXT
+        );
+
+        component.setPreferredSize(
+                new Dimension(400, 38)
+        );
+
+        panel.add(titleLabel, BorderLayout.NORTH);
+        panel.add(component, BorderLayout.CENTER);
+        panel.add(descriptionLabel, BorderLayout.SOUTH);
+
+        panel.setMaximumSize(
+                new Dimension(
+                        Integer.MAX_VALUE,
+                        panel.getPreferredSize().height
+                )
+        );
+
+        panel.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        return panel;
+    }
+
+
+
+   /**
      * Opens a settings dialog that allows the user to adjust various application settings.
      * The settings are displayed in a table format, and the user can modify values as needed.
      */
