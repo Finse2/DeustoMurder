@@ -132,7 +132,6 @@ public final class PlayableMatchController implements AutoCloseable {
     }
 
     private void decorateCards(List<Card> cards) {
-        List<Room> rooms = GameSetup.createRooms();
         for (Card card : cards) {
             if (card instanceof Actor actor) {
                 for (ActorsData data : ActorsData.values()) {
@@ -145,8 +144,11 @@ public final class PlayableMatchController implements AutoCloseable {
                             data.getMainBackgroundImage(),
                             data.getFrontCircleImage()
                     );
-                    card.setCardBackGroundColor(data.getColor().darker().darker());
-                    break;}
+                    card.setCardBackGroundColor(
+                            data.getColor().darker().darker());
+
+                    break;
+                }
 
             } else if (card instanceof Weapon weapon) {
                 for (WeaponsData data : WeaponsData.values()) {
@@ -155,26 +157,19 @@ public final class PlayableMatchController implements AutoCloseable {
                     }
 
                     card.setNameToRender(data.getName());
+
                     card.setRenderImages(
                             data.getMainBackgroundImage(),
                             data.getFrontCircleImage()
                     );
 
-                    card.setCardBackGroundColor(new Color(60, 35, 25)
-                    );
-                    break;}
-            } else if (card instanceof Room room) {
-                int index = 0;
-                for (int i = 0; i < rooms.size(); i++) {
-                    if (rooms.get(i).getName()
-                            .equals(room.getName())) {
-                        index = i;
-                        break;}
+                    card.setCardBackGroundColor(new Color(60, 35, 25));
+                    break;
                 }
 
-                RoomsData[] images = RoomsData.values();
+            } else if (card instanceof Room room) {
 
-                RoomsData data = images[index % images.length];
+                RoomsData data = RoomsData.fromRoomName(room.getName());
 
                 card.setNameToRender(room.getName());
 
@@ -182,10 +177,13 @@ public final class PlayableMatchController implements AutoCloseable {
                         data.getMainBackgroundImage(),
                         data.getFrontCircleImage()
                 );
-                card.setCardBackGroundColor(new Color(20, 50, 70));
+
+                card.setCardBackGroundColor(new Color(20, 50, 70)
+                );
             }
         }
     }
+
 
 
     private void initializePublicClues(GameStartPacket packet) {

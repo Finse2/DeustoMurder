@@ -205,7 +205,7 @@ public final class AllPaths {
 
         public static final String NAME_CRAI = "CRAI";
         public static final String NAME_BANOS = "Baños";
-        public static final String NAME_CAFETERIA = "Cafteria";
+        public static final String NAME_CAFETERIA = "Cafeteria";
         public static final String NAME_LABORATORIOS = "Laboratorios";
         public static final String NAME_SALA_ACUSACION = "Sala de Acusación";
         public static final String NAME_DEUSTOTECH = "DeustoTech";

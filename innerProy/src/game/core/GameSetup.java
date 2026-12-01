@@ -4,6 +4,8 @@ import model.Actor;
 import model.Room;
 import model.Weapon;
 
+import utils.AllPaths.BoardRooms;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -30,49 +32,48 @@ public final class GameSetup {
 
     private GameSetup() {
     }
-
-    public static List<Room> createRooms () {
+    public static List<Room> createRooms() {
         List<Room> rooms = new ArrayList<>();
 
-        rooms.add(new Room ("CRAI").occupyRectangle(0,0,7,4));
-        rooms.add(new Room ("Baños").occupyRectangle(9,0,5,6));
-        rooms.add(new Room ("Cafteria").occupyRectangle(16,0,7,5));
+        rooms.add(new Room(BoardRooms.NAME_CRAI).occupyRectangle(0, 0, 7, 4));
 
-        Room maquinas = new Room("Maquinas").occupyRectangle(0,6,7,4);
-        maquinas.free(6,6);
-        maquinas.free(6,9);
+        rooms.add(new Room(BoardRooms.NAME_BANOS).occupyRectangle(9, 0, 5, 6));
 
-        rooms.add(maquinas);
-        rooms.add(new Room ("Laboratorio").occupyRectangle(9,7,5,6));
+        rooms.add(new Room(BoardRooms.NAME_CAFETERIA).occupyRectangle(16, 0, 7, 5));
 
-        Room deustoTech = new Room ("DeustoTech").occupyRectangle(16,7,7,7);
+        Room laboratorios = new Room(BoardRooms.NAME_LABORATORIOS).occupyRectangle(0, 6, 7, 4);
 
-        deustoTech.free(16,13);
-        deustoTech.free(17,13);
+        laboratorios.free(6, 6);
+        laboratorios.free(6, 9);
+        rooms.add(laboratorios);
+
+        rooms.add(new Room(BoardRooms.NAME_SALA_ACUSACION).occupyRectangle(9, 7, 5, 6));
+
+        Room deustoTech = new Room(BoardRooms.NAME_DEUSTOTECH).occupyRectangle(16, 7, 7, 7);
+
+        deustoTech.free(16, 13);
+        deustoTech.free(17, 13);
         rooms.add(deustoTech);
 
-        rooms.add(new Room ("Aula 1").occupyRectangle(0,11,6,4));
+        rooms.add(new Room(BoardRooms.NAME_AULA_E208).occupyRectangle(0, 11, 6, 4));
 
-        Room aula2 = new Room ("Aula 2").occupyRectangle(0,17,6,5);
+        Room maquinas = new Room(BoardRooms.NAME_MAQUINAS).occupyRectangle(0, 17, 6, 5);
 
-        aula2.free(0,17);
-        aula2.free(5,17);
+        maquinas.free(0, 17);
+        maquinas.free(5, 17);
+        rooms.add(maquinas);
 
-        rooms.add(aula2);
+        Room polideportivo = new Room(BoardRooms.NAME_POLIDEPORTIVO).occupyRectangle(8, 15, 7, 7);
 
-        Room room9 = new Room ("Room 9").occupyRectangle(8,15,7,7);
-        room9.free(8,21);
-        room9.free(14,21);
-        rooms.add(room9);
+        polideportivo.free(8, 21);
+        polideportivo.free(14, 21);
+        rooms.add(polideportivo);
 
-        rooms.add(
-                new Room("Room 10")
-                        .occupyRectangle(17, 16, 6, 6)
-        );
+        rooms.add(new Room(BoardRooms.NAME_DECANATO).occupyRectangle(17, 16, 6, 6));
 
         return rooms;
-
     }
+
 
     // CREAR PERSONAJES
 

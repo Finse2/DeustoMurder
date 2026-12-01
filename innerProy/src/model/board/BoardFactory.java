@@ -2,6 +2,7 @@ package model.board;
 
 import java.awt.Point;
 import java.util.List;
+import utils.AllPaths.BoardRooms;
 
 /** Immutable blueprints for the room geometry and entrance locations. */
 public final class BoardFactory {
@@ -12,7 +13,7 @@ public final class BoardFactory {
     /** Returns a fresh blueprint array so each game can construct its own rooms. */
     public static RawRoom[] createRawRooms() {
         return new RawRoom[]{
-                new RawRoom("CRAI", new int[]{0, 0, 7, 4},
+                new RawRoom(BoardRooms.NAME_CRAI, new int[]{0, 0, 7, 4},
                         List.of(),
                         List.<Point[]>of(
                                 new Point[]{
@@ -28,7 +29,7 @@ public final class BoardFactory {
                         )
                 ),
 
-                new RawRoom("Baños", new int[]{9, 0, 5, 5},
+                new RawRoom(BoardRooms.NAME_BANOS, new int[]{9, 0, 5, 5},
                         List.of(),
                         List.<Point[]>of(
                                 new Point[]{
@@ -48,7 +49,7 @@ public final class BoardFactory {
                         )
                 ),
 
-                new RawRoom("Cafeteria", new int[]{16, 0, 7, 5},
+                new RawRoom(BoardRooms.NAME_CAFETERIA, new int[]{16, 0, 7, 5},
                         List.of(),
                         List.<Point[]>of(
                                 new Point[]{
@@ -64,7 +65,7 @@ public final class BoardFactory {
                         )
                 ),
 
-                new RawRoom("Laboratorio", new int[]{0, 6, 7, 4},
+                new RawRoom(BoardRooms.NAME_LABORATORIOS, new int[]{0, 6, 7, 4},
                         List.of(
                                 new Point(6, 6),
                                 new Point(6, 9)
@@ -85,7 +86,7 @@ public final class BoardFactory {
                         )
                 ),
 
-                new RawRoom("Sala de Acusacion", new int[]{9, 7, 5, 6},
+                new RawRoom(BoardRooms.NAME_SALA_ACUSACION, new int[]{9, 7, 5, 6},
                         List.of(),
                         List.<Point[]>of(
                                 new Point[]{
@@ -105,7 +106,7 @@ public final class BoardFactory {
                         )
                 ),
 
-                new RawRoom("DeustoTech", new int[]{16, 7, 7, 7},
+                new RawRoom(	BoardRooms.NAME_DEUSTOTECH, new int[]{16, 7, 7, 7},
                         List.of(
                                 new Point(16, 13),
                                 new Point(17, 13)
@@ -124,7 +125,7 @@ public final class BoardFactory {
                         )
                 ),
 
-                new RawRoom("Aula E208", new int[]{0, 11, 6, 4},
+                new RawRoom(BoardRooms.NAME_AULA_E208, new int[]{0, 11, 6, 4},
                         List.of(),
                         List.<Point[]>of(
                                 new Point[]{
@@ -140,7 +141,7 @@ public final class BoardFactory {
                         )
                 ),
 
-                new RawRoom("Maquinas", new int[]{0, 17, 6, 5},
+                new RawRoom(BoardRooms.NAME_MAQUINAS, new int[]{0, 17, 6, 5},
                         List.of(
                                 new Point(0, 17),
                                 new Point(5, 17)
@@ -160,7 +161,7 @@ public final class BoardFactory {
                         )
                 ),
 
-                new RawRoom("Polideportivo", new int[]{8, 15, 7, 7},
+                new RawRoom(BoardRooms.NAME_POLIDEPORTIVO, new int[]{8, 15, 7, 7},
                         List.of(
                                 new Point(8, 21),
                                 new Point(14, 21)
@@ -180,7 +181,7 @@ public final class BoardFactory {
                         )
                 ),
 
-                new RawRoom("Decanato", new int[]{17, 16, 6, 6},
+                new RawRoom(BoardRooms.NAME_DECANATO, new int[]{17, 16, 6, 6},
                         List.of(),
                         List.<Point[]>of(
                                 new Point[]{

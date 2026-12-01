@@ -63,39 +63,29 @@ class RoomsLook extends JComponent {
     }
 
 
+
     private static String getImagePath(String roomName) {
         String normalized = Normalizer.normalize(
-                        roomName,
-                        Normalizer.Form.NFD
-                )
+                        roomName, Normalizer.Form.NFD)
                 .replaceAll("\\p{M}+", "")
                 .replaceAll("[^A-Za-z0-9]", "")
                 .toUpperCase(Locale.ROOT);
-
         return switch (normalized) {
             case "CRAI", "CRY" -> AllPaths.BoardRooms.CRAI;
-
             case "BANOS" -> AllPaths.BoardRooms.BANOS;
-
             case "CAFETERIA", "CAFTERIA" -> AllPaths.BoardRooms.CAFETERIA;
-
-            case "LABORATORIO", "LABORATORIOS" -> AllPaths.BoardRooms.LABORATORIOS;
-
-            case "SALADEACUSACION" -> AllPaths.BoardRooms.SALA_ACUSACION;
-
-            case "DEUSTOTECH" -> AllPaths.BoardRooms.DEUSTOTECH;
-
-            case "AULA1", "AULAE208" -> AllPaths.BoardRooms.AULA_E208;
-
             case "MAQUINAS", "SALADEMAQUINAS" -> AllPaths.BoardRooms.MAQUINAS;
-
+            case "LABORATORIO", "LABORATORIOS" -> AllPaths.BoardRooms.LABORATORIOS;
+            case "SALADEACUSACION" -> AllPaths.BoardRooms.SALA_ACUSACION;
+            case "DEUSTOTECH" -> AllPaths.BoardRooms.DEUSTOTECH;
+            case "AULA1", "AULAE208" -> AllPaths.BoardRooms.AULA_E208;
             case "AULA2" -> AllPaths.BoardRooms.AULA_2;
-
             case "ROOM9", "POLIDEPORTIVO" -> AllPaths.BoardRooms.POLIDEPORTIVO;
-
             case "ROOM10", "DECANATO" -> AllPaths.BoardRooms.DECANATO;
-            default -> null;}
-                ;}
+            default -> null;
+        };
+    }
+
 
 
     private static BufferedImage loadImage(String relativePath) {
