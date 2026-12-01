@@ -214,7 +214,6 @@ public final class PlayableMatchController implements AutoCloseable {
             return;
         }
         hand.setCards(localPlayer.getCards().toArray());
-
         screen.updateEvidenceCount(localPlayer.getCards().size());
     }
 
@@ -224,8 +223,7 @@ public final class PlayableMatchController implements AutoCloseable {
     }
 
     public void initializeMatch(GameStartPacket packet) {
-        if (closed) {
-            return;}
+        if (closed) {return;}
 
         players.clear();
         players.addAll(game.getPlayers());
@@ -276,11 +274,9 @@ public final class PlayableMatchController implements AutoCloseable {
 
     @Override
     public void close() {
-
         if (closed) {
             return;
         }
-
         closed = true;
         step = Step.OVER;
     }

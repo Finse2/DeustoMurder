@@ -8,6 +8,7 @@ import model.Card;
 import model.Room;
 import model.Weapon;
 import ui.noir.NoirTheme;
+import ui.match.inGameScreen.InGameScreen;
 
 
 import javax.imageio.ImageIO;
@@ -27,25 +28,17 @@ public class CardRenderer extends JPanel {
 
 
     private static final double LEFT = 100;
-
-
     private static final double TOP = 150;
 
 
-    private static final double CORNER_RADIUS =
-            NoirTheme.CARD_RADIUS;
+    private static final double CORNER_RADIUS = NoirTheme.CARD_RADIUS;
 
 
-    private static final Color LIGHT_GOLD =
-            new Color(236, 210, 165);
+    private static final Color LIGHT_GOLD = new Color(236, 210, 165);
 
 
     private final Card card;
-
-
     private final BufferedImage image;
-
-
     private final BufferedImage circleImage;
 
 
@@ -61,6 +54,9 @@ public class CardRenderer extends JPanel {
     private CardGroupRenderer group;
 
 
+    private boolean inspectionOpen = false;
+
+
     public CardRenderer(
             Card card,
             int height,
@@ -72,24 +68,14 @@ public class CardRenderer extends JPanel {
         this.card = card;
 
 
-        this.image = card.getMainBackgroundImage() != null
-                ? card.getMainBackgroundImage()
-                : readImage(card.getAspectToRender());
+        this.image = card.getMainBackgroundImage() != null ? card.getMainBackgroundImage() : readImage(card.getAspectToRender());
 
 
-        this.circleImage = card.getFrontCircleImage() != null
-                ? card.getFrontCircleImage()
-                : card.getCircleImageToRender() == null
-                ? null
-                : readImage(card.getCircleImageToRender());
+        this.circleImage = card.getFrontCircleImage() != null ? card.getFrontCircleImage() : card.getCircleImageToRender() == null ? null : readImage(card.getCircleImageToRender());
 
 
         this.height = height;
-
-
         this.width = width;
-
-
         this.rotationDegrees = rotationDegrees;
 
 
@@ -103,57 +89,72 @@ public class CardRenderer extends JPanel {
     }
 
 
+
     // MOUSE INTERACTION
 
 
+
     private void installMouseListeners() {
-
-
         MouseAdapter adapter = new MouseAdapter() {
-
 
             @Override
             public void mouseEntered(MouseEvent event) {
+
                 updateHover(event);
             }
 
 
             @Override
             public void mouseMoved(MouseEvent event) {
+
                 updateHover(event);
             }
 
 
             @Override
             public void mouseDragged(MouseEvent event) {
+
                 updateHover(event);
             }
 
 
             @Override
             public void mouseExited(MouseEvent event) {
-
-
                 hover = false;
-
-
                 setCursor(Cursor.getDefaultCursor());
-
-
                 repaint();
+            }
+
+
+            @Override
+            public void mouseClicked(MouseEvent event) {
+
+                if (SwingUtilities.isLeftMouseButton(event)
+                        && !event.isShiftDown()
+                        && contains(event.getX(), event.getY())
+                        && isInGameHand()) {
+
+
+                    CardInspectionOverlay.open(CardRenderer.this);
+                }
             }
 
 
             @Override
             public void mousePressed(MouseEvent event) {
 
-
                 updateHover(event);
 
+                if (!hover || !SwingUtilities.isLeftMouseButton(event)) {
+                    return;
+                }
 
-                if (!hover
-                        || !SwingUtilities.isLeftMouseButton(event)) {
 
+                // Normal click: inspect the card.
+                // Shift + click: original selection behavior.
+
+
+                if (isInGameHand() && !event.isShiftDown()) {
 
                     return;
                 }
@@ -161,12 +162,10 @@ public class CardRenderer extends JPanel {
 
                 if (group != null) {
 
-
                     group.selectCard(CardRenderer.this);
 
 
                 } else {
-
 
                     setSelected(!isSelected);
                 }
@@ -187,16 +186,19 @@ public class CardRenderer extends JPanel {
     @Override
     protected void paintComponent(Graphics graphics) {
 
-
         super.paintComponent(graphics);
 
+        // Hide the original card while it is inspected.
 
-        Graphics2D g2 =
-                (Graphics2D) graphics.create();
+
+        if (inspectionOpen) {
+            return;}
+
+
+        Graphics2D g2 = (Graphics2D) graphics.create();
 
 
         try {
-
 
             g2.setRenderingHint(
                     RenderingHints.KEY_ANTIALIASING,
@@ -221,7 +223,6 @@ public class CardRenderer extends JPanel {
                     LEFT + width / 2.0,
                     TOP + height / 2.0
             );
-
 
             Shape cardShape = createCardShape();
 
@@ -251,6 +252,7 @@ public class CardRenderer extends JPanel {
 
 
             if (hover) {
+
                 paintHoverEffect(g2, cardShape);
             }
 
@@ -267,8 +269,6 @@ public class CardRenderer extends JPanel {
 
 
         } finally {
-
-
             g2.dispose();
         }
     }
@@ -278,7 +278,6 @@ public class CardRenderer extends JPanel {
 
 
     private Shape createCardShape() {
-
 
         return new RoundRectangle2D.Double(
                 LEFT,
@@ -296,9 +295,7 @@ public class CardRenderer extends JPanel {
 
     private void paintShadow(Graphics2D g2) {
 
-
         g2.setColor(new Color(0, 0, 0, 100));
-
 
         g2.fill(new RoundRectangle2D.Double(
                 LEFT + 3,
@@ -313,7 +310,6 @@ public class CardRenderer extends JPanel {
 
     // CARD BACKGROUND
 
-
     private void paintBackground(
             Graphics2D g2,
             Shape cardShape
@@ -322,21 +318,15 @@ public class CardRenderer extends JPanel {
 
         g2.setPaint(new GradientPaint(
 
-
                 (float) LEFT,
-
 
                 (float) TOP,
 
-
                 getCategoryBackground(),
-
 
                 (float) LEFT,
 
-
                 (float) (TOP + height),
-
 
                 NoirTheme.BACKGROUND
         ));
@@ -351,98 +341,53 @@ public class CardRenderer extends JPanel {
 
     private void paintCategory(Graphics2D g2) {
 
-
         String category = getCategoryName();
-
 
         g2.setColor(getCategoryAccent());
 
-
         drawCenteredText(
-
-
                 g2,
-
-
                 category,
-
-
                 NoirTheme.CARD_CATEGORY_FONT,
-
-
                 LEFT + width / 2.0,
-
-
                 TOP + height * 0.095,
-
-
                 width - 18
         );
 
 
-        g2.setColor(
-                new Color(183, 154, 116, 100)
-        );
+        g2.setColor(new Color(183, 154, 116, 100));
 
 
         g2.drawLine(
-
-
                 (int) LEFT + 10,
-
-
                 (int) (TOP + height * 0.125),
-
-
                 (int) (LEFT + width - 10),
-
-
                 (int) (TOP + height * 0.125)
         );
     }
 
-
     // MAIN IMAGE
-
 
     private void paintMainImage(Graphics2D g2) {
 
-
         double x = LEFT + 7;
-
 
         double y = TOP + height * 0.16;
 
-
         double imageWidth = width - 14;
-
 
         double imageHeight = height * 0.58;
 
-
         if (imageWidth <= 0 || imageHeight <= 0) {
-            return;
-        }
+            return;}
 
 
         Shape picture = new RoundRectangle2D.Double(
-
-
                 x,
-
-
                 y,
-
-
                 imageWidth,
-
-
                 imageHeight,
-
-
                 8,
-
-
                 8
         );
 
@@ -468,42 +413,29 @@ public class CardRenderer extends JPanel {
 
         g2.setPaint(new GradientPaint(
 
-
                 (float) x,
-
 
                 (float) (y + imageHeight * 0.5),
 
-
                 new Color(0, 0, 0, 0),
-
 
                 (float) x,
 
-
                 (float) (y + imageHeight),
-
 
                 new Color(0, 0, 0, 100)
         ));
 
-
         g2.fill(picture);
 
-
         g2.setClip(previousClip);
-
 
         // IMAGE FRAME
 
 
-        g2.setColor(
-                new Color(183, 154, 116, 110)
-        );
-
+        g2.setColor(new Color(183, 154, 116, 110));
 
         g2.setStroke(new BasicStroke(1f));
-
 
         g2.draw(picture);
     }
@@ -514,7 +446,6 @@ public class CardRenderer extends JPanel {
 
     private void paintCircularImage(Graphics2D g2) {
 
-
         if (circleImage == null) {
             return;
         }
@@ -522,28 +453,20 @@ public class CardRenderer extends JPanel {
 
         double centerX = LEFT + width / 2.0;
 
-
         double centerY = TOP + height * 0.755;
 
-
-        double radius = Math.max(8, width * 0.115);
+        double radius = Math.max(
+                8, width * 0.115
+        );
 
 
         double size = radius * 2;
 
 
         Shape badge = new Ellipse2D.Double(
-
-
                 centerX - radius,
-
-
                 centerY - radius,
-
-
                 size,
-
-
                 size
         );
 
@@ -553,25 +476,15 @@ public class CardRenderer extends JPanel {
 
         g2.setColor(new Color(0, 0, 0, 110));
 
-
         g2.fill(new Ellipse2D.Double(
-
-
                 centerX - radius,
-
-
                 centerY - radius + 2,
-
-
                 size,
-
-
                 size
         ));
 
 
         // BACKGROUND
-
 
         g2.setColor(NoirTheme.BACKGROUND);
 
@@ -586,23 +499,11 @@ public class CardRenderer extends JPanel {
 
 
         drawContain(
-
-
                 g2,
-
-
                 circleImage,
-
-
                 centerX - radius + 2,
-
-
                 centerY - radius + 2,
-
-
                 size - 4,
-
-
                 size - 4
         );
 
@@ -617,20 +518,10 @@ public class CardRenderer extends JPanel {
 
 
                 (float) (centerX - radius),
-
-
                 (float) (centerY - radius),
-
-
                 LIGHT_GOLD,
-
-
                 (float) (centerX + radius),
-
-
                 (float) (centerY + radius),
-
-
                 NoirTheme.BORDER
         ));
 
@@ -647,44 +538,25 @@ public class CardRenderer extends JPanel {
 
     private void paintName(Graphics2D g2) {
 
-
         String name = card.getNameToRender();
 
-
         if (name == null || name.isBlank()) {
-
-
             name = "Unknown";
         }
 
 
         double centerX = LEFT + width / 2.0;
 
-
         double nameY = TOP + height * 0.91;
-
 
         g2.setColor(NoirTheme.TEXT);
 
-
         drawCenteredText(
-
-
                 g2,
-
-
                 name,
-
-
                 NoirTheme.CARD_TITLE_FONT,
-
-
                 centerX,
-
-
                 nameY,
-
-
                 width - 16
         );
     }
@@ -700,26 +572,13 @@ public class CardRenderer extends JPanel {
 
 
         g2.setPaint(new GradientPaint(
-
-
                 (float) LEFT,
-
-
                 (float) TOP,
-
-
                 new Color(236, 210, 165, 30),
-
-
                 (float) LEFT,
-
-
                 (float) (TOP + height),
-
-
                 new Color(236, 210, 165, 5)
         ));
-
 
         g2.fill(cardShape);
     }
@@ -732,72 +591,31 @@ public class CardRenderer extends JPanel {
             Graphics2D g2,
             Shape cardShape
     ) {
-
-
         Color start;
-
-
         Color end;
-
-
         float thickness;
-
-
         if (isSelected) {
-
-
             start = LIGHT_GOLD;
-
-
             end = NoirTheme.GOLD;
-
-
             thickness = 3f;
 
-
         } else if (hover) {
-
-
             start = LIGHT_GOLD;
-
-
             end = NoirTheme.BORDER;
-
-
             thickness = 2f;
-
-
         } else {
-
-
             start = NoirTheme.GOLD;
-
-
             end = NoirTheme.BORDER;
-
-
             thickness = 1.2f;
         }
 
 
         g2.setPaint(new GradientPaint(
-
-
                 (float) LEFT,
-
-
                 (float) TOP,
-
-
                 start,
-
-
                 (float) (LEFT + width),
-
-
                 (float) (TOP + height),
-
-
                 end
         ));
 
@@ -813,35 +631,15 @@ public class CardRenderer extends JPanel {
 
 
     private void paintSelectionIndicator(Graphics2D g2) {
-
-
         int size = 14;
-
-
         int x = (int) (LEFT + width - size - 3);
-
-
         int y = (int) TOP + 3;
-
-
         g2.setColor(LIGHT_GOLD);
-
-
         g2.fillOval(x, y, size, size);
-
-
         g2.setColor(NoirTheme.BACKGROUND);
-
-
         g2.setStroke(new BasicStroke(
-
-
                 1.7f,
-
-
                 BasicStroke.CAP_ROUND,
-
-
                 BasicStroke.JOIN_ROUND
         ));
 
@@ -863,23 +661,11 @@ public class CardRenderer extends JPanel {
 
 
     private void drawCenteredText(
-
-
             Graphics2D g2,
-
-
             String text,
-
-
             Font font,
-
-
             double centerX,
-
-
             double baseline,
-
-
             double maxWidth
 
 
@@ -887,59 +673,28 @@ public class CardRenderer extends JPanel {
 
 
         int fontSize = font.getSize();
-
-
         g2.setFont(font);
-
-
         FontMetrics fm = g2.getFontMetrics();
-
-
-        while (fm.stringWidth(text) > maxWidth
-                && fontSize > 8) {
-
-
+        while (fm.stringWidth(text) > maxWidth && fontSize > 8) {
             fontSize--;
-
-
-            g2.setFont(
-                    font.deriveFont((float) fontSize)
+            g2.setFont(font.deriveFont((float) fontSize)
             );
-
-
             fm = g2.getFontMetrics();
         }
-
-
         if (fm.stringWidth(text) > maxWidth) {
-
-
-            while (!text.isEmpty()
-                    && fm.stringWidth(text + "…")
-                    > maxWidth) {
-
-
+            while (!text.isEmpty() && fm.stringWidth(text + "…") > maxWidth) {
                 text = text.substring(
                         0,
                         text.length() - 1
                 );
             }
-
-
             text += "…";
         }
 
 
         g2.drawString(
-
-
                 text,
-
-
-                (float) (centerX
-                        - fm.stringWidth(text) / 2.0),
-
-
+                (float) (centerX - fm.stringWidth(text) / 2.0),
                 (float) baseline
         );
     }
@@ -950,7 +705,6 @@ public class CardRenderer extends JPanel {
 
     private String getCategoryName() {
 
-
         if (card instanceof Actor) {
             return "SUSPECT";
         }
@@ -959,39 +713,32 @@ public class CardRenderer extends JPanel {
         if (card instanceof Weapon) {
             return "WEAPON";
         }
-
-
         if (card instanceof Room) {
             return "LOCATION";
         }
 
 
         String type = card.getCardType();
-
-
-        return type == null
-                ? "EVIDENCE"
-                : type.toUpperCase(Locale.ROOT);
+        return type == null ? "EVIDENCE" : type.toUpperCase(Locale.ROOT);
     }
 
 
     private Color getCategoryBackground() {
-
-
         if (card instanceof Actor) {
             return NoirTheme.SUSPECT_CARD;
         }
 
 
         if (card instanceof Weapon) {
+
             return NoirTheme.WEAPON_CARD;
         }
 
 
         if (card instanceof Room) {
+
             return NoirTheme.LOCATION_CARD;
         }
-
 
         return NoirTheme.SURFACE;
     }
@@ -999,11 +746,9 @@ public class CardRenderer extends JPanel {
 
     private Color getCategoryAccent() {
 
-
         if (card instanceof Actor) {
             return NoirTheme.SUSPECT_ACCENT;
         }
-
 
         if (card instanceof Weapon) {
             return NoirTheme.WEAPON_ACCENT;
@@ -1028,23 +773,17 @@ public class CardRenderer extends JPanel {
 
 
         if (path == null) {
-
-
             throw new IOException(
                     "Missing card image path"
             );
         }
 
 
-        BufferedImage result =
-                ImageIO.read(path.toFile());
+        BufferedImage result = ImageIO.read(path.toFile());
 
 
         if (result == null) {
-
-
-            throw new IOException(
-                    "Unsupported card image: " + path
+            throw new IOException("Unsupported card image: " + path
             );
         }
 
@@ -1058,22 +797,11 @@ public class CardRenderer extends JPanel {
 
     private static void drawCover(
 
-
             Graphics2D g2,
-
-
             BufferedImage source,
-
-
             double x,
-
-
             double y,
-
-
             double w,
-
-
             double h
 
 
@@ -1081,53 +809,26 @@ public class CardRenderer extends JPanel {
 
 
         double scale = Math.max(
-
-
                 w / source.getWidth(),
-
-
                 h / source.getHeight()
         );
 
 
-        int destW = (int) Math.ceil(
-                source.getWidth() * scale
-        );
+        int destW = (int) Math.ceil(source.getWidth() * scale);
 
 
-        int destH = (int) Math.ceil(
-                source.getHeight() * scale
-        );
+        int destH = (int) Math.ceil(source.getHeight() * scale);
+        int destX = (int) Math.round(x + (w - destW) / 2);
 
-
-        int destX = (int) Math.round(
-                x + (w - destW) / 2
-        );
-
-
-        int destY = (int) Math.round(
-                y + (h - destH) / 2
-        );
+        int destY = (int) Math.round(y + (h - destH) / 2);
 
 
         g2.drawImage(
-
-
                 source,
-
-
                 destX,
-
-
                 destY,
-
-
                 destW,
-
-
                 destH,
-
-
                 null
         );
     }
@@ -1137,77 +838,38 @@ public class CardRenderer extends JPanel {
 
 
     private static void drawContain(
-
-
             Graphics2D g2,
-
-
             BufferedImage source,
-
-
             double x,
-
-
             double y,
-
-
             double w,
-
-
             double h
-
-
     ) {
 
 
-        double scale = Math.min(
-
-
-                w / source.getWidth(),
-
-
+        double scale = Math.min(w / source.getWidth(),
                 h / source.getHeight()
         );
 
 
-        int destW = (int) Math.round(
-                source.getWidth() * scale
-        );
+        int destW = (int) Math.round(source.getWidth() * scale);
 
 
-        int destH = (int) Math.round(
-                source.getHeight() * scale
-        );
+        int destH = (int) Math.round(source.getHeight() * scale);
 
 
-        int destX = (int) Math.round(
-                x + (w - destW) / 2
-        );
+        int destX = (int) Math.round(x + (w - destW) / 2);
 
 
-        int destY = (int) Math.round(
-                y + (h - destH) / 2
-        );
+        int destY = (int) Math.round(y + (h - destH) / 2);
 
 
         g2.drawImage(
-
-
                 source,
-
-
                 destX,
-
-
                 destY,
-
-
                 destW,
-
-
                 destH,
-
-
                 null
         );
     }
@@ -1219,40 +881,51 @@ public class CardRenderer extends JPanel {
     @Override
     public boolean contains(int x, int y) {
 
+        if (inspectionOpen) {
+            return false;
+        }
+
 
         double angle = Math.toRadians(
-                rotationDegrees
-        );
+                rotationDegrees);
 
 
         double cx = LEFT + width / 2.0;
 
-
         double cy = TOP + height / 2.0;
-
 
         double dx = x - cx;
 
-
         double dy = y - cy;
-
 
         double rx = cx
                 + dx * Math.cos(angle)
                 + dy * Math.sin(angle);
 
-
         double ry = cy
                 - dx * Math.sin(angle)
                 + dy * Math.cos(angle);
-
 
         return createCardShape().contains(rx, ry);
     }
 
 
-    private void updateHover(MouseEvent event) {
+    @Override
+    public String getToolTipText(MouseEvent event) {
 
+        if (inspectionOpen) {
+            return null;
+        }
+        if (isInGameHand()) {
+            return card.getNameToRender() + " · Click to inspect";
+        }
+
+
+        return super.getToolTipText(event);
+    }
+
+
+    private void updateHover(MouseEvent event) {
 
         boolean inside = contains(
                 event.getX(),
@@ -1264,18 +937,11 @@ public class CardRenderer extends JPanel {
             return;
         }
 
-
         hover = inside;
 
-
         setCursor(
-
-
                 hover
-                        ? Cursor.getPredefinedCursor(
-                        Cursor.HAND_CURSOR
-                )
-                        : Cursor.getDefaultCursor()
+                        ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : Cursor.getDefaultCursor()
         );
 
 
@@ -1297,41 +963,117 @@ public class CardRenderer extends JPanel {
 
 
     void setGroup(CardGroupRenderer group) {
-
-
         this.group = group;
     }
 
 
     public void setSelected(boolean selected) {
-
-
         if (group != null) {
-
-
             group.setCardSelected(this, selected);
-
-
         } else {
-
-
             applySelected(selected);
         }
     }
 
 
     void applySelected(boolean selected) {
-
-
         if (isSelected == selected) {
             return;
         }
-
-
         isSelected = selected;
-
-
         repaint();
     }
-}
 
+
+    // CARD INSPECTION
+
+
+    private boolean isInGameHand() {
+
+        return SwingUtilities.getWindowAncestor(this)
+                instanceof InGameScreen && SwingUtilities.getAncestorOfClass(
+                PlayersCardsRenderer.class,
+                this) != null;
+    }
+
+
+    Point inspectionCenter() {
+
+        return new Point(
+                (int) Math.round(LEFT + width / 2.0),
+                (int) Math.round(TOP + height / 2.0)
+        );
+    }
+
+
+    void setInspectionOpen(boolean open) {
+
+        inspectionOpen = open;
+
+        hover = false;
+
+        setCursor(Cursor.getDefaultCursor());
+
+        repaint();
+
+        if (getParent() != null) {
+            getParent().repaint();
+        }
+    }
+
+
+    private void paintDealBack(Graphics2D g2) {
+
+        CardInspectionOverlay.paintBack(
+
+                g2,
+                LEFT,
+                TOP,
+                width,
+                height,
+                CORNER_RADIUS
+        );
+    }
+
+
+    void paintInspectionFace(
+            Graphics2D graphics,
+            boolean back
+    ) {
+
+        Graphics2D g = (Graphics2D) graphics.create();
+
+        try {
+            g.translate(-LEFT, -TOP);
+            paintShadow(g);
+            // REVERSE SIDE
+
+            if (back) {
+                paintDealBack(g);
+                return;
+            }
+
+
+            // FRONT SIDE
+
+            Shape shape = createCardShape();
+            paintBackground(g, shape);
+            Shape previousClip = g.getClip();
+            g.clip(shape);
+            paintCategory(g);
+
+            paintMainImage(g);
+
+            paintName(g);
+
+            paintCircularImage(g);
+
+            g.setClip(previousClip);
+
+            paintFrame(g, shape);
+
+        } finally {
+            g.dispose();
+        }
+    }
+}
