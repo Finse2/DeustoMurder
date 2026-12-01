@@ -55,6 +55,12 @@ import utils.AllThemes;
 import Networking.NetworkAddressResolver;
 import Networking.NetworkAddressResolver.NetworkAddress;
 
+import EasterEgg.EasterEggManager;
+import EasterEgg.Triggers.KeySequenceTrigger;
+import EasterEgg.Effects.SecretDossierDialog;
+
+import java.awt.event.KeyEvent;
+
 /**
  * The MainScreen class represents the main user interface of the application.
  * It extends JFrame and provides functionality for hosting and joining games,
@@ -81,6 +87,7 @@ public class MainScreen extends JFrame {
     private JPanel[] menuPanels;
     private InGameScreen visibleGame;
     private Consumer<GameActionPacket> gameActionHandler = packet -> {};
+    private EasterEggManager easterEggManager;
 
     private PlayableMatchController matchController;
 
@@ -207,6 +214,8 @@ public class MainScreen extends JFrame {
                 centerPanel,
                 southPanel
         };
+
+        initializeEasterEggs();
 
         setVisible(true);
     }
@@ -1649,6 +1658,67 @@ public class MainScreen extends JFrame {
         }});
         screen.setVisible(true);
 
+    }
+    private void initializeEasterEggs() {
+
+        easterEggManager = new EasterEggManager(
+                this,
+                () -> !hostingServer
+                        && !joiningServer
+                        && visibleLobby == null
+                        && visibleGame == null
+        );
+
+        int[] konamiCode = {
+
+                KeyEvent.VK_UP,
+                KeyEvent.VK_UP,
+
+                KeyEvent.VK_DOWN,
+                KeyEvent.VK_DOWN,
+
+                KeyEvent.VK_LEFT,
+                KeyEvent.VK_RIGHT,
+
+                KeyEvent.VK_LEFT,
+                KeyEvent.VK_RIGHT,
+
+                KeyEvent.VK_B,
+                KeyEvent.VK_A
+        };
+
+        easterEggManager.register(
+                new KeySequenceTrigger(
+
+                        konamiCode,
+
+                        3000,
+
+                        () -> SwingUtilities.invokeLater(
+                                () -> new SecretDossierDialog(
+                                        this
+                                ).open()
+                        )
+                )
+        );
+
+        addWindowFocusListener(new WindowAdapter() {
+
+            @Override
+            public void windowLostFocus(WindowEvent e) {
+                easterEggManager.reset();
+            }
+        });
+
+        addWindowListener(new WindowAdapter() {
+
+            @Override
+            public void windowClosed(WindowEvent e) {
+                easterEggManager.close();
+            }
+        });
+
+        easterEggManager.install();
     }
 
 
