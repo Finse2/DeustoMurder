@@ -172,25 +172,51 @@ public final class AllPaths {
 
         }
 
-        public static final class BoardRooms {
 
-            private BoardRooms() {}
+    public static final class BoardRooms {
 
-            private static final String FOLDER = "ressources/RomsLook/";
+        private BoardRooms() {}
 
-            public static final String CRAI = FOLDER + "Imagen1.png";
-            public static final String BANOS = FOLDER + "Imagen10.png";
-            public static final String CAFETERIA = FOLDER + "Imagen9.png";
-            public static final String MAQUINAS = FOLDER + "Imagen8.png";
-            public static final String LABORATORIO = FOLDER + "Imagen7.png";
-            public static final String DEUSTOTECH = FOLDER + "Imagen6.png";
-            public static final String AULA_1 = FOLDER + "Imagen5.png";
-            public static final String AULA_2 = FOLDER + "Imagen4.png";
-            public static final String ROOM_9 = FOLDER + "Imagen3.png";
-            public static final String ROOM_10 = FOLDER + "Imagen2.png";
-        }
+        private static final String FOLDER =
+                "ressources/RomsLook/";
 
-        public static final class DefaultCardModels {
+        // BOARD IMAGES
+
+        public static final String CRAI = FOLDER + "Imagen1.png";
+        public static final String BANOS = FOLDER + "Imagen10.png";
+        public static final String CAFETERIA = FOLDER + "Imagen9.png";
+        public static final String MAQUINAS = FOLDER + "Imagen8.png";
+        public static final String LABORATORIO = FOLDER + "Imagen7.png";
+        public static final String DEUSTOTECH = FOLDER + "Imagen6.png";
+        public static final String AULA_1 = FOLDER + "Imagen5.png";
+        public static final String AULA_2 = FOLDER + "Imagen4.png";
+        public static final String ROOM_9 = FOLDER + "Imagen3.png";
+        public static final String ROOM_10 = FOLDER + "Imagen2.png";
+
+        // NEW BOARD IMAGE REFERENCES
+
+        public static final String LABORATORIOS = LABORATORIO;
+        public static final String SALA_ACUSACION = ROOM_9;
+        public static final String AULA_E208 = AULA_1;
+        public static final String POLIDEPORTIVO = ROOM_9;
+        public static final String DECANATO = ROOM_10;
+
+        // ROOM NAMES
+
+        public static final String NAME_CRAI = "CRAI";
+        public static final String NAME_BANOS = "Baños";
+        public static final String NAME_CAFETERIA = "Cafteria";
+        public static final String NAME_LABORATORIOS = "Laboratorios";
+        public static final String NAME_SALA_ACUSACION = "Sala de Acusación";
+        public static final String NAME_DEUSTOTECH = "DeustoTech";
+        public static final String NAME_AULA_E208 = "Aula E208";
+        public static final String NAME_MAQUINAS = "Maquinas";
+        public static final String NAME_POLIDEPORTIVO = "Polideportivo";
+        public static final String NAME_DECANATO = "Decanato";
+    }
+
+
+    public static final class DefaultCardModels {
 
             private DefaultCardModels() {}
 
@@ -268,17 +294,60 @@ public final class AllPaths {
 
 
             public enum RoomsData {
-                CRAI("CRAI", "CRAI.png", "Machete", WeaponPng.MACHETE),
-                BANOS("Baños", "Baños.png", "Tiza", WeaponPng.TIZA),
-                CAFETERIA("Cafetería", "Cafetería.png", "Teclado", WeaponPng.TECLADO),
-                SALA_DE_MAQUINAS("Sala de máquinas", "Sala de máquinas.png", "Cable", WeaponPng.CABLE),
-                LABORATORIOS("Laboratorios", "Laboratorios.png", "Silla", WeaponPng.SILLA),
-                DEUSTOTECH("DeustoTech", "DeustoTech.png", "Destornillador", WeaponPng.DESTORNILLADOR),
-                AULA_E208("Aula E208", "Aula E208.png", "Machete", WeaponPng.MACHETE),
-                // Decanato.png is not included in the supplied project.
-                // Reuse the CRAI background until a dedicated image exists.
-                DECANATO("Decanato", "CRAI.png", "Tiza", WeaponPng.TIZA),
-                POLIDEPORTIVO("Polideportivo", "Polideportivo.png", "Teclado", WeaponPng.TECLADO);
+                CRAI(
+                        "CRAI",
+                        "CRAI.png",
+                        "Machete",
+                        WeaponPng.MACHETE),
+                BANOS(
+                        "Baños",
+                        "Baños.png",
+                        "Tiza",
+                        WeaponPng.TIZA),
+                CAFETERIA(
+                        "Cafetería",
+                        "Cafetería.png",
+                        "Teclado",
+                        WeaponPng.TECLADO),
+                SALA_DE_MAQUINAS(
+                        "Maquinas",
+                        "Sala de máquinas.png",
+                        "Cable",
+                        WeaponPng.CABLE),
+                LABORATORIOS(
+                        "Laboratorios",
+                        "Laboratorios.png",
+                        "Silla",
+                        WeaponPng.SILLA),
+                DEUSTOTECH(
+                        "DeustoTech",
+                        "DeustoTech.png",
+                        "Destornillador",
+                        WeaponPng.DESTORNILLADOR),
+
+                AULA_E208(
+                        "Aula E208",
+                        "Aula E208.png",
+                        "Machete",
+                        WeaponPng.MACHETE),
+                DECANATO(
+                        "Decanato",
+                        "CRAI.png",
+                        "Tiza",
+                        WeaponPng.TIZA),
+
+                POLIDEPORTIVO(
+                        "Polideportivo",
+                        "Polideportivo.png",
+                        "Teclado",
+                        WeaponPng.TECLADO),
+
+                SALA_ACUSACION(
+                        "Sala de Acusación",
+                        "Polideportivo.png",
+                        "Teclado",
+                        WeaponPng.TECLADO);
+
 
                 private final String name;
                 private final BufferedImage mainBackgroundImage;
@@ -293,6 +362,45 @@ public final class AllPaths {
                 public String getName() {
                     return name;
                 }
+
+                public static RoomsData fromRoomName(String roomName) {
+
+                    return switch (roomName) {
+
+                        case "CRAI", "Cry" -> CRAI;
+
+                        case "Baños" -> BANOS;
+
+                        case "Cafeteria", "Cafetería", "Cafteria" ->
+                                CAFETERIA;
+
+                        case "Maquinas", "Sala de máquinas" ->
+                                SALA_DE_MAQUINAS;
+
+                        case "Laboratorio", "Laboratorios" ->
+                                LABORATORIOS;
+
+                        case "Sala de Acusación" ->
+                                SALA_ACUSACION;
+
+                        case "DeustoTech" ->
+                                DEUSTOTECH;
+
+                        case "Aula 1", "Aula E208" ->
+                                AULA_E208;
+
+                        case "Polideportivo" ->
+                                POLIDEPORTIVO;
+
+                        case "Decanato" ->
+                                DECANATO;
+
+                        default -> throw new IllegalArgumentException(
+                                "Unknown room: " + roomName
+                        );
+                    };
+                }
+
 
                 public BufferedImage getMainBackgroundImage() {
                     return mainBackgroundImage;

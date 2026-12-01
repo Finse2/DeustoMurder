@@ -12,7 +12,7 @@ public final class BoardFactory {
     /** Returns a fresh blueprint array so each game can construct its own rooms. */
     public static RawRoom[] createRawRooms() {
         return new RawRoom[]{
-                new RawRoom("Cry", new int[]{0, 0, 7, 4},
+                new RawRoom("CRAI", new int[]{0, 0, 7, 4},
                         List.of(),
                         List.<Point[]>of(
                                 new Point[]{
@@ -64,7 +64,7 @@ public final class BoardFactory {
                         )
                 ),
 
-                new RawRoom("Maquinas", new int[]{0, 6, 7, 4},
+                new RawRoom("Laboratorio", new int[]{0, 6, 7, 4},
                         List.of(
                                 new Point(6, 6),
                                 new Point(6, 9)
@@ -85,7 +85,7 @@ public final class BoardFactory {
                         )
                 ),
 
-                new RawRoom("Laboratorio", new int[]{9, 7, 5, 6},
+                new RawRoom("Sala de Acusacion", new int[]{9, 7, 5, 6},
                         List.of(),
                         List.<Point[]>of(
                                 new Point[]{
@@ -124,7 +124,7 @@ public final class BoardFactory {
                         )
                 ),
 
-                new RawRoom("Aula 1", new int[]{0, 11, 6, 4},
+                new RawRoom("Aula E208", new int[]{0, 11, 6, 4},
                         List.of(),
                         List.<Point[]>of(
                                 new Point[]{
@@ -140,7 +140,7 @@ public final class BoardFactory {
                         )
                 ),
 
-                new RawRoom("Aula 2", new int[]{0, 17, 6, 5},
+                new RawRoom("Maquinas", new int[]{0, 17, 6, 5},
                         List.of(
                                 new Point(0, 17),
                                 new Point(5, 17)
@@ -160,7 +160,7 @@ public final class BoardFactory {
                         )
                 ),
 
-                new RawRoom("Room 9", new int[]{8, 15, 7, 7},
+                new RawRoom("Polideportivo", new int[]{8, 15, 7, 7},
                         List.of(
                                 new Point(8, 21),
                                 new Point(14, 21)
@@ -180,7 +180,7 @@ public final class BoardFactory {
                         )
                 ),
 
-                new RawRoom("Room 10", new int[]{17, 16, 6, 6},
+                new RawRoom("Decanato", new int[]{17, 16, 6, 6},
                         List.of(),
                         List.<Point[]>of(
                                 new Point[]{

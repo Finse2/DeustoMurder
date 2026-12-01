@@ -69,8 +69,8 @@ class RoomsLook extends JComponent {
                 .toUpperCase(Locale.ROOT);
 
         return switch (normalized) {
-            case "CRY", "CRAI" -> AllPaths.BoardRooms.CRAI;
-            case "BANOS" -> AllPaths.BoardRooms.BANOS;
+            case "CRAI" -> AllPaths.BoardRooms.CRAI;
+            case "BAÑOS" -> AllPaths.BoardRooms.BANOS;
             case "CAFETERIA", "CAFTERIA" -> AllPaths.BoardRooms.CAFETERIA;
             case "MAQUINAS", "SALADEMAQUINAS" -> AllPaths.BoardRooms.MAQUINAS;
             case "LABORATORIO", "LABORATORIOS" -> AllPaths.BoardRooms.LABORATORIO;
