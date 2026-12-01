@@ -20,6 +20,12 @@ import static EasterEgg.Architect.VirtualProcessor.Register.*;
 import static EasterEgg.Architect.VirtualProcessor.Opcode.*;
 import static EasterEgg.Architect.VirtualProcessor.Instruction.*;
 
+
+
+// Solution 0x00000072
+
+
+
 public final class ArchitectDialog extends NoirDialog {
 
     // =====================================================
@@ -926,3 +932,8 @@ public final class ArchitectDialog extends NoirDialog {
         super.dispose();
     }
 }
+
+
+
+
+
