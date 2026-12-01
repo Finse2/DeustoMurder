@@ -1,30 +1,25 @@
 
 package Networking.match;
 
-
-import Networking.packets.GameStartPacket;
 import Networking.Client;
+import Networking.packets.GameStartPacket;
 import game.core.Game;
+import game.core.GameSetup;
+import model.Actor;
+import model.Card;
 import model.Player;
+import model.Room;
+import model.Weapon;
 import ui.chat.Chat;
 import ui.match.BoardLayout;
 import ui.match.cardDisplayer.PlayersCardsRenderer;
 import ui.match.inGameScreen.GameActionsPanel;
 import ui.match.inGameScreen.InGameScreen;
-
-import java.awt.Color;
-
 import utils.AllPaths.DefaultCardModels.ActorsData;
 import utils.AllPaths.DefaultCardModels.RoomsData;
 import utils.AllPaths.DefaultCardModels.WeaponsData;
 
-import game.core.GameSetup;
-
-import model.Actor;
-import model.Card;
-import model.Room;
-import model.Weapon;
-
+import java.awt.Color;
 import java.awt.Point;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,25 +43,16 @@ public final class PlayableMatchController implements AutoCloseable {
     private final PlayersCardsRenderer hand;
     private final Chat chat;
     private final GameActionsPanel actions;
-
     private final List<Player> players = new ArrayList<>();
-
+    private final List<Card> publicClues = new ArrayList<>();
     private final int localPlayerID;
 
     private Step step = Step.WAIT_ROLL;
-
     private Player displayedPlayer;
-
     private Map<Point, Integer> reachable = Map.of();
-
     private int rolledTotal;
-
     private int currentPlayerID = -1;
-
     private Player localPlayer;
-
-    private final List<Card> publicClues = new ArrayList<>();
-
     private boolean closed;
 
     public PlayableMatchController(
@@ -77,21 +63,21 @@ public final class PlayableMatchController implements AutoCloseable {
             PlayersCardsRenderer hand,
             Chat chat
     ) {
-
         this.game = Objects.requireNonNull(game);
         this.client = Objects.requireNonNull(client);
         this.screen = Objects.requireNonNull(screen);
         this.board = Objects.requireNonNull(board);
         this.hand = Objects.requireNonNull(hand);
         this.chat = Objects.requireNonNull(chat);
-
         this.actions = screen.getActionsPanel();
         this.localPlayerID = client.getPlayerID();
     }
+
     private Player findPlayer(int playerID) {
         for (Player player : players) {
             if (player.getPlayerID() == playerID) {
-                return player;}
+                return player;
+            }
         }
         return null;
     }
@@ -120,14 +106,15 @@ public final class PlayableMatchController implements AutoCloseable {
                 }
             }
         }
-        throw new IllegalArgumentException("Unknown card: " + data.name());
+        throw new IllegalArgumentException(
+                "Unknown card: " + data.name()
+        );
     }
-
-
 
     private void decorateDealtCards() {
         if (localPlayer == null) {
-            return;}
+            return;
+        }
         decorateCards(localPlayer.getCards());
     }
 
@@ -139,73 +126,54 @@ public final class PlayableMatchController implements AutoCloseable {
                         continue;
                     }
                     card.setNameToRender(data.getName());
-
                     card.setRenderImages(
                             data.getMainBackgroundImage(),
                             data.getFrontCircleImage()
                     );
                     card.setCardBackGroundColor(
-                            data.getColor().darker().darker());
-
+                            data.getColor().darker().darker()
+                    );
                     break;
                 }
-
             } else if (card instanceof Weapon weapon) {
                 for (WeaponsData data : WeaponsData.values()) {
                     if (!data.getName().equalsIgnoreCase(weapon.getName())) {
                         continue;
                     }
-
                     card.setNameToRender(data.getName());
-
                     card.setRenderImages(
                             data.getMainBackgroundImage(),
                             data.getFrontCircleImage()
                     );
-
                     card.setCardBackGroundColor(new Color(60, 35, 25));
                     break;
                 }
-
             } else if (card instanceof Room room) {
-
                 RoomsData data = RoomsData.fromRoomName(room.getName());
-
                 card.setNameToRender(room.getName());
-
                 card.setRenderImages(
                         data.getMainBackgroundImage(),
                         data.getFrontCircleImage()
                 );
-
-                card.setCardBackGroundColor(new Color(20, 50, 70)
-                );
+                card.setCardBackGroundColor(new Color(20, 50, 70));
             }
         }
     }
 
-
-
     private void initializePublicClues(GameStartPacket packet) {
         publicClues.clear();
 
-        // DECODE PUBLIC CLUES
         for (GameStartPacket.CardData data : packet.getClues()) {
             publicClues.add(decodeCard(data));
         }
 
-        // DECORATE PUBLIC CLUES
-
         decorateCards(publicClues);
-
-        // UPDATE PUBLIC CLUES PANEL
-
         screen.setPublicClues(publicClues);
-        System.out.println("[MATCH] Public clues received: " + publicClues.size());
+
+        System.out.println(
+                "[MATCH] Public clues received: " + publicClues.size()
+        );
     }
-
-
-
 
     private void refreshLocalHand() {
         if (localPlayer == null || closed) {
@@ -215,21 +183,22 @@ public final class PlayableMatchController implements AutoCloseable {
         screen.updateEvidenceCount(localPlayer.getCards().size());
     }
 
-
     private boolean isCurrentTurn() {
-        return !closed && localPlayerID == currentPlayerID && step != Step.OVER;
+        return !closed
+                && localPlayerID == currentPlayerID
+                && step != Step.OVER;
     }
 
     public void initializeMatch(GameStartPacket packet) {
-        if (closed) {return;}
+        if (closed) {
+            return;
+        }
 
         players.clear();
         players.addAll(game.getPlayers());
 
         currentPlayerID = packet.getCurrentPlayerID();
-
         localPlayer = findPlayer(localPlayerID);
-
         displayedPlayer = findPlayer(currentPlayerID);
 
         if (localPlayer == null) {
@@ -256,19 +225,13 @@ public final class PlayableMatchController implements AutoCloseable {
         screen.updateMockPlayers(players, displayedPlayer);
 
         actions.getDiceButton().setEnabled(false);
-
         actions.getEndTurnButton().setEnabled(false);
-
         actions.getAccusationButton().setEnabled(false);
 
         System.out.println("[MATCH] Local player: " + localPlayerID);
-
         System.out.println("[MATCH] Current player: " + currentPlayerID);
-
         System.out.println("[MATCH] Cards received: " + receivedCards.size());
     }
-
-
 
     @Override
     public void close() {
