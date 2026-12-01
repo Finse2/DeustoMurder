@@ -60,6 +60,9 @@ public final class PlayableMatchController implements AutoCloseable {
     private int currentPlayerID = -1;
     private Player localPlayer;
     private boolean closed;
+    private boolean initialized;
+    private int firstDie;
+    private int secondDie;
 
     public PlayableMatchController(
             Game game,
@@ -326,52 +329,6 @@ public final class PlayableMatchController implements AutoCloseable {
 
 
 
-    private void beginTurn() {
-        if (closed) {
-            return;
-        }
-        Player current = findPlayer(currentPlayerID);
-
-        if (current == null) {
-            throw new IllegalStateException(
-                    "Current player not found: " + currentPlayerID
-            );
-        }
-
-        board.cancelMovementAnimation();
-
-        displayedPlayer = current;
-        rolledTotal = 0;
-        reachable = Map.of();
-        step = Step.WAIT_ROLL;
-
-        board.setReachableTiles(reachable.keySet());
-
-        actions.getDiceButton().setEnabled(false);
-        actions.getEndTurnButton().setEnabled(false);
-        actions.getAccusationButton().setEnabled(false);
-
-        screen.updateMockPlayers(players, current);
-
-        screen.getTurnHUD().startTurn(current.getName());
-
-        screen.setTitle(
-                "DeustoMurder | " + current.getName() + "'s turn"
-        );
-
-        if (isCurrentTurn()) {
-            screen.getTurnHUD().setPhase("YOUR TURN");
-            chat.addSystemMessage(
-                    "It's your turn, Detective. Get ready to roll the dice."
-            );
-        } else {
-            screen.getTurnHUD().setPhase("WAITING FOR PLAYER");
-            chat.addSystemMessage(
-                    "It's " + current.getName() + "'s turn."
-            );
-        }
-    }
-
 
 
     private void beginTurn() {
@@ -418,6 +375,20 @@ public final class PlayableMatchController implements AutoCloseable {
         }
     }
 
+    private void applyTurn(int playerID) {
+        if (closed) {
+            return;
+        }
+
+        Player nextPlayer = findPlayer(playerID);
+
+        if (nextPlayer == null) {
+            throw new IllegalArgumentException("Unknown player: " + playerID
+            );
+        }
+        currentPlayerID = playerID;
+        beginTurn();
+    }
 
 
 
