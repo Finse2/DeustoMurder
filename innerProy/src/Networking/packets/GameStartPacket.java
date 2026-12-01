@@ -27,6 +27,7 @@ public final class GameStartPacket extends Packet {
 
     private final int currentPlayerID;
     private final List<CardData> cards;
+    private final List<CardData> clues;
 
     // CLIENT START REQUEST
 
@@ -38,9 +39,9 @@ public final class GameStartPacket extends Packet {
         this.matchId = null;
         this.hostId = null;
         this.startedAt = 0;
-
         this.currentPlayerID = -1;
         this.cards = List.of();
+        this.clues = List.of();
     }
 
     // LEGACY SERVER CONFIRMATION
@@ -50,12 +51,12 @@ public final class GameStartPacket extends Packet {
             UUID hostId,
             long startedAt
     ) {
-
         this(
                 matchId,
                 hostId,
                 startedAt,
                 -1,
+                List.of(),
                 List.of()
         );
     }
@@ -68,6 +69,26 @@ public final class GameStartPacket extends Packet {
             long startedAt,
             int currentPlayerID,
             List<CardData> cards
+    ) {
+        this(
+                matchId,
+                hostId,
+                startedAt,
+                currentPlayerID,
+                cards,
+                List.of()
+        );
+    }
+
+    // SERVER INITIAL STATE WITH PUBLIC CLUES
+
+    public GameStartPacket(
+            UUID matchId,
+            UUID hostId,
+            long startedAt,
+            int currentPlayerID,
+            List<CardData> cards,
+            List<CardData> clues
     ) {
 
         super(PacketType.GAME_START);
@@ -87,6 +108,7 @@ public final class GameStartPacket extends Packet {
         this.startedAt = startedAt;
         this.currentPlayerID = currentPlayerID;
         this.cards = List.copyOf(cards);
+        this.clues = List.copyOf(clues);
     }
 
     public boolean getGameStart() {
@@ -111,6 +133,10 @@ public final class GameStartPacket extends Packet {
 
     public List<CardData> getCards() {
         return cards;
+    }
+
+    public List<CardData> getClues() {
+        return clues == null ? List.of() : clues;
     }
 
     public boolean isConfirmed() {

@@ -1229,21 +1229,31 @@ public final class GameServer {
         throw new IllegalArgumentException("Unsupported card type.");
     }
 
+
     private void sendInitialGameState(UUID matchId) {
 
         if (activeGame == null || activeGame.getCurrentPlayer() == null) {
-            return;}
+            return;
+        }
 
         int currentPlayerID = activeGame.getCurrentPlayer().getPlayerID();
 
-        for (Player player : activeGame.getPlayers()) {
+        // PUBLIC CLUES
 
+        List<GameStartPacket.CardData> clues = new ArrayList<>();
+
+        for (Card card : activeGame.getClues()) {
+            clues.add(encodeCard(card));
+        }
+
+        // PRIVATE PLAYER CARDS
+
+        for (Player player : activeGame.getPlayers()) {
             ServersClientHandler target = clients.get(player.getPlayerID());
 
             if (target == null || !target.hasJoined()) {
                 continue;
             }
-
             List<GameStartPacket.CardData> cards = new ArrayList<>();
 
             for (Card card : player.getCards()) {
@@ -1255,16 +1265,23 @@ public final class GameServer {
                     hostProfileId,
                     matchManager.getStartedAt(),
                     currentPlayerID,
-                    cards
-            );
+                    cards,
+                    clues
+                    );
 
             target.sendPacket(packet);
 
             System.out.println(
-                    "[MATCH] Sent " + cards.size() + " cards to player " + player.getPlayerID()
+                    "[MATCH] Sent "
+                            + cards.size()
+                            + " private cards and "
+                            + clues.size()
+                            + " public clues to player "
+                            + player.getPlayerID()
             );
         }
     }
+
 
 
 
@@ -1273,11 +1290,8 @@ public final class GameServer {
         if (activeGame == null) {
             return;
         }
-
         System.out.println("\n--- GAME INITIALIZED ---");
-
         for (Player player : activeGame.getPlayers()) {
-
             System.out.println(
                     player.getName()
                             + " | ID: " + player.getPlayerID()

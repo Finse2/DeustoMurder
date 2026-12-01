@@ -65,6 +65,8 @@ public final class PlayableMatchController implements AutoCloseable {
 
     private Player localPlayer;
 
+    private final List<Card> publicClues = new ArrayList<>();
+
     private boolean closed;
 
     public PlayableMatchController(
@@ -122,16 +124,33 @@ public final class PlayableMatchController implements AutoCloseable {
     }
 
 
-    private void decorateDealtCards() {
 
+    private void decorateDealtCards() {
         if (localPlayer == null) {
-            return;
-        }
+            return;}
+        decorateCards(localPlayer.getCards());
+    }
+
+    private void decorateCards(List<Card> cards) {
         List<Room> rooms = GameSetup.createRooms();
-        for (Card card : localPlayer.getCards()) {
+        for (Card card : cards) {
             if (card instanceof Actor actor) {
                 for (ActorsData data : ActorsData.values()) {
                     if (!data.getName().equalsIgnoreCase(actor.getName())) {
+                        continue;
+                    }
+                    card.setNameToRender(data.getName());
+
+                    card.setRenderImages(
+                            data.getMainBackgroundImage(),
+                            data.getFrontCircleImage()
+                    );
+                    card.setCardBackGroundColor(data.getColor().darker().darker());
+                    break;}
+
+            } else if (card instanceof Weapon weapon) {
+                for (WeaponsData data : WeaponsData.values()) {
+                    if (!data.getName().equalsIgnoreCase(weapon.getName())) {
                         continue;
                     }
 
@@ -141,23 +160,9 @@ public final class PlayableMatchController implements AutoCloseable {
                             data.getFrontCircleImage()
                     );
 
-                    card.setCardBackGroundColor(data.getColor().darker().darker());
-                    break;}
-
-            } else if (card instanceof Weapon weapon) {
-                for (WeaponsData data : WeaponsData.values()) {
-                    if (!data.getName()
-                            .equalsIgnoreCase(weapon.getName())) {continue;}
-
-                    card.setNameToRender(data.getName());
-
-                    card.setRenderImages(
-                            data.getMainBackgroundImage(),
-                            data.getFrontCircleImage()
+                    card.setCardBackGroundColor(new Color(60, 35, 25)
                     );
-                    card.setCardBackGroundColor(new Color(60, 35, 25));
                     break;}
-
             } else if (card instanceof Room room) {
                 int index = 0;
                 for (int i = 0; i < rooms.size(); i++) {
@@ -177,11 +182,31 @@ public final class PlayableMatchController implements AutoCloseable {
                         data.getMainBackgroundImage(),
                         data.getFrontCircleImage()
                 );
-
                 card.setCardBackGroundColor(new Color(20, 50, 70));
             }
         }
     }
+
+
+    private void initializePublicClues(GameStartPacket packet) {
+        publicClues.clear();
+
+        // DECODE PUBLIC CLUES
+        for (GameStartPacket.CardData data : packet.getClues()) {
+            publicClues.add(decodeCard(data));
+        }
+
+        // DECORATE PUBLIC CLUES
+
+        decorateCards(publicClues);
+
+        // UPDATE PUBLIC CLUES PANEL
+
+        screen.setPublicClues(publicClues);
+        System.out.println("[MATCH] Public clues received: " + publicClues.size());
+    }
+
+
 
 
     private void refreshLocalHand() {
@@ -228,6 +253,7 @@ public final class PlayableMatchController implements AutoCloseable {
         localPlayer.setCards(receivedCards);
         decorateDealtCards();
         refreshLocalHand();
+        initializePublicClues(packet);
 
         step = Step.WAIT_ROLL;
 
