@@ -33,7 +33,6 @@ public final class ChatRenderer extends JPanel {
     private static final Color ONLINE_COLOR = NoirTheme.CHAT_ONLINE;
 
     private static final int GROUPING_SECONDS = 120;
-    private boolean grouped = false;
     private final Chat chat;
     private final DefaultListModel<ChatHistory.Message> messageModel = new DefaultListModel<>();
     private final SmoothMessageList<ChatHistory.Message> messageList = new SmoothMessageList<>(messageModel);
@@ -1377,6 +1376,7 @@ public final class ChatRenderer extends JPanel {
                 new JPanel(new BorderLayout(6, 0));
 
         private boolean mine;
+        private boolean grouped = false;
 
         private String avatarName = "";
         private Color avatarColor = GOLD;
@@ -2187,7 +2187,8 @@ public final class ChatRenderer extends JPanel {
 
             setBorder(BorderFactory.createCompoundBorder(
 
-                    BorderFactory.createMatteBorder(0, 0, 4, 0, BACKGROUND
+                    BorderFactory.createMatteBorder(
+                            0, 0, 4, 0, BACKGROUND
                     ),
 
                     BorderFactory.createCompoundBorder(
@@ -2232,13 +2233,16 @@ public final class ChatRenderer extends JPanel {
         ) {
 
             time.setText(
-                    message.time().format(DateTimeFormatter.ofPattern("HH:mm")
+                    message.time().format(
+                            DateTimeFormatter.ofPattern("HH:mm")
                     )
             );
 
             content.setText(message.text());
 
-            int width = list.getWidth() > 0 ? list.getWidth() : 280;
+            int width = list.getWidth() > 0
+                    ? list.getWidth()
+                    : 280;
 
             content.setPreferredSize(null);
 
@@ -2286,18 +2290,22 @@ public final class ChatRenderer extends JPanel {
 
             setOpaque(true);
 
-            setBorder(new EmptyBorder(4, 6, 4, 6)
+            setBorder(
+                    new EmptyBorder(4, 6, 4, 6)
             );
 
-            avatar.setPreferredSize(new Dimension(28, 28)
+            avatar.setPreferredSize(
+                    new Dimension(28, 28)
             );
 
-            nameLabel.setFont(NoirTheme.CHAT_USERNAME_FONT
+            nameLabel.setFont(
+                    NoirTheme.CHAT_USERNAME_FONT
             );
 
             nameLabel.setForeground(TEXT);
 
-            unreadLabel.setFont(new Font("Arial", Font.BOLD, 10)
+            unreadLabel.setFont(
+                    new Font("Arial", Font.BOLD, 10)
             );
 
             unreadLabel.setForeground(GOLD);
@@ -2321,20 +2329,29 @@ public final class ChatRenderer extends JPanel {
             playerName = value == null ? "" : value;
 
             nameLabel.setText(
-                    value == null ? "Select investigator" : value
+                    value == null
+                            ? "Select investigator"
+                            : value
             );
 
             int unread = getPrivateUnreadCount(value);
 
             unreadLabel.setText(
-                    unread == 0 ? "" : unread > 99 ? "99+" : String.valueOf(unread)
+                    unread == 0
+                            ? ""
+                            : unread > 99
+                            ? "99+"
+                            : String.valueOf(unread)
             );
 
             avatar.setVisible(value != null);
 
             unreadLabel.setVisible(unread > 0);
 
-            setBackground(selected ? NoirTheme.DARK_CRIMSON : NoirTheme.PANEL
+            setBackground(
+                    selected
+                            ? NoirTheme.DARK_CRIMSON
+                            : NoirTheme.PANEL
             );
 
             return this;
