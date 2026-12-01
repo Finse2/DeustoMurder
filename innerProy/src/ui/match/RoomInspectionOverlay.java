@@ -1,7 +1,303 @@
 package ui.match;
 
-public class RoomInspectionOverlay {
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.awt.geom.Rectangle2D;
+import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImage;
 
-    // Overlay para generar la animación de cuando le das doble clic derecho
-    // para que se enfoque la habitación en concreto
+public final class RoomInspectionOverlay extends JComponent {
+
+    private static final Color GOLD = new Color(205, 169, 105);
+    private static final Color CREAM = new Color(238, 222, 192);
+    private static final int OPEN_MS = 480;
+    private static final int CLOSE_MS = 330;
+    private static final Integer LAYER = 440;
+
+    private final JLayeredPane layers;
+    private final Rectangle origin;
+    private final BufferedImage photo;
+    private final String roomName;
+    private final String occupants;
+    private final Component previousFocus;
+
+    private final Timer timer = new Timer(16, e -> tick());
+
+    private final ComponentAdapter resizeListener = new ComponentAdapter() {
+        @Override
+        public void componentResized(ComponentEvent e) {
+            resizeOverlay();
+        }
+    };
+
+    private double progress;
+    private double closeFrom;
+    private long startedAt;
+    private boolean closing;
+    private boolean disposed;
+
+    private RoomInspectionOverlay(JLayeredPane layers, Rectangle origin,
+                                  BufferedImage photo, String roomName, String occupants) {
+        this.layers = layers;
+        this.origin = new Rectangle(origin);
+        this.photo = photo;
+        this.roomName = roomName;
+        this.occupants = occupants;
+
+        previousFocus = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
+
+        setOpaque(false);
+        setFocusable(true);
+        setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+
+        addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                e.consume();
+                closeAnimated();
+            }
+        });
+
+        addMouseWheelListener(MouseWheelEvent::consume);
+
+        getInputMap(WHEN_FOCUSED).put(
+                KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "closeRoom"
+        );
+
+        getActionMap().put("closeRoom", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                closeAnimated();
+            }
+        });
+    }
+
+    static boolean open(Component source, Rectangle roomBounds, BufferedImage photo,
+                        String roomName, String occupants) {
+        JRootPane root = SwingUtilities.getRootPane(source);
+
+        if (root == null || !source.isShowing() || photo == null) {
+            return false;
+        }
+
+        JLayeredPane layers = root.getLayeredPane();
+
+        for (Component component : layers.getComponents()) {
+            if (component instanceof RoomInspectionOverlay) {
+                return false;
+            }
+        }
+
+        Rectangle origin = SwingUtilities.convertRectangle(source, roomBounds, layers);
+
+        RoomInspectionOverlay overlay = new RoomInspectionOverlay(
+                layers, origin, photo, roomName, occupants
+        );
+
+        overlay.resizeOverlay();
+        layers.add(overlay, LAYER, 0);
+        layers.addComponentListener(overlay.resizeListener);
+        layers.repaint();
+
+        overlay.startedAt = System.nanoTime();
+        overlay.timer.start();
+        overlay.requestFocusInWindow();
+
+        SwingUtilities.invokeLater(() -> {
+            if (!overlay.disposed) {
+                overlay.requestFocusInWindow();
+            }
+        });
+
+        return true;
+    }
+
+    private void resizeOverlay() {
+        setBounds(0, 0, layers.getWidth(), layers.getHeight());
+        repaint();
+    }
+
+    private void closeAnimated() {
+        if (closing || disposed) {
+            return;
+        }
+
+        closing = true;
+        closeFrom = progress;
+        startedAt = System.nanoTime();
+        timer.restart();
+    }
+
+    private void tick() {
+        if (disposed || !isShowing()) {
+            finish();
+            return;
+        }
+
+        double t = Math.min(1, (System.nanoTime() - startedAt)
+                / 1_000_000.0 / (closing ? CLOSE_MS : OPEN_MS));
+
+        double eased = 1 - Math.pow(1 - t, 3);
+
+        progress = closing ? closeFrom * (1 - eased) : eased;
+
+        repaint();
+
+        if (t >= 1) {
+            timer.stop();
+
+            if (closing) {
+                finish();
+            }
+        }
+    }
+
+    private Rectangle2D targetPhoto() {
+        double maxW = Math.max(1, Math.min(900, getWidth() - 90));
+        double maxH = Math.max(1, Math.min(520, getHeight() - 170));
+
+        double scale = Math.min(maxW / photo.getWidth(), maxH / photo.getHeight());
+
+        double w = photo.getWidth() * scale;
+        double h = photo.getHeight() * scale;
+
+        return new Rectangle2D.Double(
+                (getWidth() - w) / 2,
+                (getHeight() - h) / 2,
+                w, h
+        );
+    }
+
+    private static double mix(double a, double b, double t) {
+        return a + (b - a) * t;
+    }
+
+    @Override
+    protected void paintComponent(Graphics graphics) {
+        super.paintComponent(graphics);
+
+        if (disposed || getWidth() <= 0 || getHeight() <= 0) {
+            return;
+        }
+
+        Graphics2D g = (Graphics2D) graphics.create();
+
+        try {
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                    RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                    RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+
+            g.setColor(new Color(8, 5, 7, (int) (215 * progress)));
+            g.fillRect(0, 0, getWidth(), getHeight());
+
+            Rectangle2D target = targetPhoto();
+
+            double x = mix(origin.x, target.getX(), progress);
+            double y = mix(origin.y, target.getY(), progress);
+            double w = Math.max(1, mix(origin.width, target.getWidth(), progress));
+            double h = Math.max(1, mix(origin.height, target.getHeight(), progress));
+
+            Shape frame = new RoundRectangle2D.Double(x, y, w, h, 12, 12);
+
+            g.setColor(new Color(0, 0, 0, (int) (120 * progress)));
+            g.fill(new RoundRectangle2D.Double(x + 5, y + 8, w, h, 12, 12));
+
+            Graphics2D imageGraphics = (Graphics2D) g.create();
+
+            try {
+                imageGraphics.clip(frame);
+
+                imageGraphics.drawImage(
+                        photo,
+                        (int) Math.round(x),
+                        (int) Math.round(y),
+                        Math.max(1, (int) Math.round(w)),
+                        Math.max(1, (int) Math.round(h)),
+                        null
+                );
+            } finally {
+                imageGraphics.dispose();
+            }
+
+            g.setColor(new Color(
+                    GOLD.getRed(), GOLD.getGreen(), GOLD.getBlue(),
+                    (int) (255 * progress)
+            ));
+
+            g.setStroke(new BasicStroke(2f));
+            g.draw(frame);
+
+            if (progress > .65) {
+                float alpha = (float) Math.min(1, (progress - .65) / .35);
+                g.setComposite(AlphaComposite.SrcOver.derive(alpha));
+
+                int cx = getWidth() / 2;
+                int top = (int) target.getY();
+                int bottom = (int) target.getMaxY();
+
+                g.setColor(GOLD);
+                g.setFont(new Font("Monospaced", Font.BOLD, 12));
+                center(g, "CONFIDENTIAL LOCATION / CASE FILE", cx, top - 42);
+
+                g.setColor(CREAM);
+                g.setFont(new Font("Georgia", Font.BOLD, 25));
+                center(g, roomName, cx, top - 15);
+
+                g.setFont(new Font("Georgia", Font.PLAIN, 15));
+                center(g, occupants, cx, bottom + 28);
+
+                g.setColor(GOLD);
+                g.setFont(new Font("Arial", Font.PLAIN, 11));
+                center(g, "CLICK / ESC TO RETURN TO THE BOARD", cx, bottom + 51);
+            }
+        } finally {
+            g.dispose();
+        }
+    }
+
+    private void center(Graphics2D g, String text, int x, int y) {
+        FontMetrics fm = g.getFontMetrics();
+        int max = Math.max(1, getWidth() - 36);
+
+        if (fm.stringWidth(text) > max) {
+            while (!text.isEmpty() && fm.stringWidth(text + "…") > max) {
+                text = text.substring(0, text.length() - 1);
+            }
+
+            text += "…";
+        }
+
+        g.drawString(text, x - fm.stringWidth(text) / 2, y);
+    }
+
+    private void finish() {
+        if (disposed) {
+            return;
+        }
+
+        disposed = true;
+        timer.stop();
+        layers.removeComponentListener(resizeListener);
+
+        if (getParent() == layers) {
+            layers.remove(this);
+        }
+
+        layers.revalidate();
+        layers.repaint();
+
+        if (previousFocus != null && previousFocus.isShowing()) {
+            previousFocus.requestFocusInWindow();
+        }
+    }
+
+    @Override
+    public void removeNotify() {
+        disposed = true;
+        timer.stop();
+        layers.removeComponentListener(resizeListener);
+        super.removeNotify();
+    }
 }
