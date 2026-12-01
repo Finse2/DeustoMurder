@@ -12,6 +12,11 @@ import ui.match.cardDisplayer.PlayersCardsRenderer;
 import ui.match.inGameScreen.GameActionsPanel;
 import ui.match.inGameScreen.InGameScreen;
 
+import java.awt.Color;
+
+import utils.AllPaths.DefaultCardModels.ActorsData;
+import utils.AllPaths.DefaultCardModels.RoomsData;
+import utils.AllPaths.DefaultCardModels.WeaponsData;
 
 import game.core.GameSetup;
 
