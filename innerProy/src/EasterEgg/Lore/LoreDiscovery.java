@@ -1,4 +1,50 @@
+
 package EasterEgg.Lore;
 
-public class LoreDiscovery {
+/**
+ * Stable identifiers for narrative discoveries.
+ */
+public enum LoreDiscovery {
+
+    // INITIAL DISCOVERIES
+
+    CLASSIFIED_FILES,
+    BAKER_STREET,
+
+    // ARCHITECT ARCHIVES
+
+    ARCHIVE_ACCESS,
+
+    DAVID_DOSSIER,
+    ANDRADA_DOSSIER,
+    ANTAL_DOSSIER,
+    LUKA_DOSSIER,
+
+    COUNCIL_DISCOVERED,
+
+    // ORIGIN OF THE CREATION
+
+    GENESIS,
+    RECURRENCE,
+
+    // CLASSIFIED PERSONNEL
+
+    PERSONNEL_000,
+
+    // ANOMALIES
+
+    SEVENTH_GUEST,
+    OBSERVER,
+    INTERSTICE,
+    UNIDENTIFIED_CORRESPONDENCE,
+
+    // THE UNDEFINED
+
+    UNDEFINED,
+    ORIGINAL_PROTOCOL,
+
+    // CONCLUSION
+
+    FINAL_DECISION,
+    FINAL_TRANSMISSION
 }

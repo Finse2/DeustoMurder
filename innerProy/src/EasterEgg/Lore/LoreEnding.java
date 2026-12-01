@@ -1,4 +1,9 @@
+
 package EasterEgg.Lore;
 
-public class LoreEnding {
+public enum LoreEnding {
+
+    PRESERVE_CREATION,
+
+    QUESTION_CREATION
 }
