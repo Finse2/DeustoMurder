@@ -39,6 +39,13 @@ public final class ChatRenderer extends JPanel {
     private final JTextField input = createMessageInput();
     private final JLabel participantCount = new JLabel();
 
+    private static final int BADGE_DURATION = 320;
+
+    private final Map<ChatChannel, Long> badgeAnimations = new java.util.EnumMap<>(ChatChannel.class);
+
+    private final Timer badgeTimer =
+            new Timer(16, e -> updateBadgeAnimations());
+
     private ChatChannel activeChannel = ChatChannel.GENERAL;
     private JPanel channelTabs;
     private double tabPosition = ChatChannel.GENERAL.ordinal();
@@ -242,6 +249,36 @@ public final class ChatRenderer extends JPanel {
         }
     }
 
+    private void animateBadge(ChatChannel channel) {
+        badgeAnimations.put(channel, System.nanoTime());
+        badgeTimer.start();
+    }
+
+    private void updateBadgeAnimations() {
+        long now = System.nanoTime();
+
+        badgeAnimations.entrySet().removeIf(entry ->
+                (now - entry.getValue()) / 1_000_000.0 >= BADGE_DURATION);
+
+        for (JButton button : channelButtons.values())
+            button.repaint();
+
+        if (badgeAnimations.isEmpty() || !isShowing()) {
+            badgeAnimations.clear();
+            badgeTimer.stop();
+        }
+    }
+
+    private double getBadgeScale(ChatChannel channel) {
+        Long start = badgeAnimations.get(channel);
+        if (start == null) return 1.0;
+
+        double t = Math.min(1.0,
+                (System.nanoTime() - start) / 1_000_000.0 / BADGE_DURATION);
+
+        return 1.0 + 0.55 * Math.sin(t * Math.PI * 2) * (1.0 - t);
+    }
+
     private void incrementPrivateUnread(String player) {
 
         if (player == null || player.isBlank()) {
@@ -255,6 +292,7 @@ public final class ChatRenderer extends JPanel {
         );
 
         refreshPrivateNotifications();
+        animateBadge(ChatChannel.PRIVATE);
     }
 
     private void clearPrivateUnread(String player) {
@@ -641,6 +679,12 @@ public final class ChatRenderer extends JPanel {
                     int badgeX = getWidth() - badgeWidth - 4;
                     int badgeY = 3;
 
+                    double scale = getBadgeScale(channel);
+
+                    g2.translate(badgeX + badgeWidth, badgeY);
+                    g2.scale(scale, scale);
+                    g2.translate(-badgeX - badgeWidth, -badgeY);
+
                     // BACKGROUND
                     g2.setColor(GOLD);
 
@@ -959,6 +1003,7 @@ public final class ChatRenderer extends JPanel {
         int current = unreadMessages.getOrDefault(channel, 0);
 
         unreadMessages.put(channel, current + 1);
+        animateBadge(channel);
 
         JButton button = channelButtons.get(channel);
 
