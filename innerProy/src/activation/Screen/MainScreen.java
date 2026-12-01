@@ -58,6 +58,8 @@ import Networking.NetworkAddressResolver.NetworkAddress;
 import EasterEgg.EasterEggManager;
 import EasterEgg.Triggers.KeySequenceTrigger;
 import EasterEgg.Effects.SecretDossierDialog;
+import EasterEgg.Triggers.TextTrigger;
+import EasterEgg.Effects.BakerStreetDialog;
 
 import java.awt.event.KeyEvent;
 
@@ -525,6 +527,7 @@ public class MainScreen extends JFrame {
      * @return A connectionValues object with the specified connection parameters, or null if the dialog was canceled.
      */
 
+
     private connectionValues ClientConnection() {
 
         final connectionValues[] result = {null};
@@ -703,6 +706,13 @@ public class MainScreen extends JFrame {
                 BorderLayout.CENTER
         );
 
+        // EASTER EGGS
+
+        TextTrigger forbiddenCode = new TextTrigger(
+                "221B",
+                () -> new BakerStreetDialog(dialog).open()
+        );
+
         // ACTION BUTTONS
 
         NoirActionButton cancel =
@@ -740,6 +750,18 @@ public class MainScreen extends JFrame {
 
                     String code =
                             codeField.getText().trim();
+
+                    // THE FORBIDDEN CODE — EASTER EGG
+
+                    if (forbiddenCode.accept(code)) {
+
+                        codeField.setText("");
+                        codeField.requestFocusInWindow();
+
+                        return;
+                    }
+
+                    // NORMAL INVITATION VALIDATION
 
                     if (code.isBlank()) {
 
@@ -854,6 +876,7 @@ public class MainScreen extends JFrame {
 
         return result[0];
     }
+
 
 
     /**

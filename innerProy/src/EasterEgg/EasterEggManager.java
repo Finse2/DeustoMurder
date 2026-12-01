@@ -68,6 +68,12 @@ public final class EasterEggManager
     }
 
     private boolean dispatch(KeyEvent event) {
+        if (event.getID() == KeyEvent.KEY_PRESSED) {
+            System.out.println(
+                    "[EASTER EGG] Key: "
+                            + KeyEvent.getKeyText(event.getKeyCode())
+            );
+        }
 
         KeyboardFocusManager manager =
                 KeyboardFocusManager
@@ -110,6 +116,7 @@ public final class EasterEggManager
             reset();
 
             return false;
+
         }
 
         for (KeySequenceTrigger trigger : triggers) {
@@ -118,6 +125,7 @@ public final class EasterEggManager
                 return true;
             }
         }
+
 
         return false;
     }

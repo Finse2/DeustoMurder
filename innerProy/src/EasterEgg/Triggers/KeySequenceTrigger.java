@@ -62,6 +62,10 @@ public final class KeySequenceTrigger {
         if (keyCode == sequence[progress]) {
             progress++;
         }
+        System.out.println(
+                "[EASTER EGG] Progress: "
+                        + progress + "/" + sequence.length
+        );
 
         if (progress == sequence.length) {
 
