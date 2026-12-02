@@ -560,7 +560,7 @@ public final class GameActionsPanel extends JPanel {
         repaint();
     }
 
-    private void clearDiceResult() {
+    public void clearDiceResult() {
 
         diceResultLabel.setText("");
         diceResultHint.setText("");
@@ -592,6 +592,21 @@ public final class GameActionsPanel extends JPanel {
         endTurnButton.setVisible(true);
         for (var listener : endTurnButton.getActionListeners()) endTurnButton.removeActionListener(listener);
         if (onEndTurn != null) endTurnButton.addActionListener(event -> onEndTurn.run());
+        revalidate();
+        repaint();
+    }
+
+    public void setOnEndTurnRequested(Runnable listener) {
+        endTurnButton.setVisible(listener != null);
+
+        for (var actionListener : endTurnButton.getActionListeners()) {
+            endTurnButton.removeActionListener(actionListener);
+        }
+
+        if (listener != null) {
+            endTurnButton.addActionListener(event -> listener.run());
+        }
+
         revalidate();
         repaint();
     }

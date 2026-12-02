@@ -435,16 +435,35 @@ public class Game {
     // PASAR AL SIGUIENTE TURNO (manual o por timeout)
 
     public synchronized void nextTurn() {
-        if (gameIsOver || roundManager == null || !roundManager.areTurnsActive()) return;
+        nextTurn(true);
+    }
+
+    public synchronized void nextTurn(boolean startTimer) {
+        if (gameIsOver || roundManager == null || !roundManager.areTurnsActive()) {
+            return;
+        }
 
         stopTurnTimer();
-        if (currentPlayer != null) recordTurnEvent(GameEvent.Type.TURN_ENDED, currentPlayer);
+
+        if (currentPlayer != null) {
+            recordTurnEvent(
+                    GameEvent.Type.TURN_ENDED,
+                    currentPlayer
+            );
+        }
+
         roundManager.nextTurn();
         currentPlayer = roundManager.getCurrentPlayer();
 
         if (currentPlayer != null) {
-            recordTurnEvent(GameEvent.Type.TURN_STARTED, currentPlayer);
-            beginTurnTimer();
+            recordTurnEvent(
+                    GameEvent.Type.TURN_STARTED,
+                    currentPlayer
+            );
+
+            if (startTimer) {
+                beginTurnTimer();
+            }
         }
     }
 

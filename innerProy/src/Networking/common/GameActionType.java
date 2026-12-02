@@ -7,5 +7,7 @@ public enum GameActionType {
     MOVE_ACCEPTED,
     MOVE_REJECTED,
     END_TURN,
+    TURN_CHANGED,
+    END_TURN_REJECTED,
     MAKE_ACCUSATION
 }

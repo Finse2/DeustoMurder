@@ -854,14 +854,20 @@ public final class GameServer {
                     actionPacket, handler
             );
 
-            case DICE_RESULT, MOVE_ACCEPTED, MOVE_REJECTED -> {
+            case END_TURN -> handleEndTurn(handler);
+
+            case DICE_RESULT, MOVE_ACCEPTED, MOVE_REJECTED,
+                 TURN_CHANGED, END_TURN_REJECTED -> {
                 System.err.println(
                         "[MATCH] Client attempted to send a server-only action."
                 );
             }
 
-            case END_TURN, MAKE_ACCUSATION -> {
-                sendSystemMessage(handler, "This action is not available yet.");
+            case MAKE_ACCUSATION -> {
+                sendSystemMessage(
+                        handler,
+                        "This action is not available yet."
+                );
             }
         }
     }
@@ -961,6 +967,50 @@ public final class GameServer {
         System.out.println("[MATCH] " + current.getName()
                 + " moved to (" + x + ", " + y + ")"
                 + " | Distance: " + distance);
+    }
+
+
+    private void handleEndTurn(ServersClientHandler handler) {
+        Player current = activeGame == null ? null : activeGame.getCurrentPlayer();
+
+        if (activeGame == null
+                || activeGame.isGameOver()
+                || current == null
+                || current.getPlayerID() != handler.getPlayerID()
+                || !diceRolledThisTurn) {
+
+            handler.sendPacket(new GameActionPacket(
+                    GameActionType.END_TURN_REJECTED,
+                    handler.getPlayerID(),
+                    0,
+                    0
+            ));
+
+            return;
+        }
+
+        int previousPlayerID = current.getPlayerID();
+        activeGame.nextTurn(false);
+        Player next = activeGame.getCurrentPlayer();
+        if (next == null) {
+            return;
+        }
+
+        diceRolledThisTurn = false;
+        remainingMoves = 0;
+        movedThisTurn = false;
+
+        broadcast(new GameActionPacket(
+                GameActionType.TURN_CHANGED,
+                next.getPlayerID(),
+                previousPlayerID,
+                0
+        ));
+
+        System.out.println("[MATCH] Turn changed: "
+                + current.getName()
+                + " -> "
+                + next.getName());
     }
 
 

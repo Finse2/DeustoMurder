@@ -36,6 +36,7 @@ import javax.swing.SwingUtilities;
 import java.awt.Color;
 import java.awt.Point;
 import java.util.ArrayList;
+import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -50,6 +51,7 @@ public final class PlayableMatchController implements AutoCloseable {
         WAIT_MOVE_RESULT,
         ANIMATING_MOVE,
         FINISHED,
+        WAIT_TURN_RESULT,
         OVER
     }
 
@@ -76,6 +78,10 @@ public final class PlayableMatchController implements AutoCloseable {
     private int secondDie;
     private Point lastHoveredTile;
     private MouseAdapter boardMouseListener;
+    private Step previousStep;
+
+    private final ArrayDeque<GameActionPacket> pendingActions =
+            new ArrayDeque<>();
 
     public PlayableMatchController(
             Game game,
@@ -95,6 +101,8 @@ public final class PlayableMatchController implements AutoCloseable {
         this.localPlayerID = client.getPlayerID();
         actions.setOnDiceRequested(this::requestRoll);
         actions.setOnDiceRolled(this::diceFinished);
+        actions.setOnEndTurnRequested(this::requestEndTurn);
+
         installBoardListeners();
     }
 
@@ -239,6 +247,60 @@ public final class PlayableMatchController implements AutoCloseable {
 
 
 
+    private void requestEndTurn() {
+        if (!initialized || !isCurrentTurn() || board.isMovementAnimating()) {
+            return;
+        }
+
+        if (step != Step.FINISHED && step != Step.MOVING) {
+            return;
+        }
+
+        previousStep = step;
+        step = Step.WAIT_TURN_RESULT;
+
+        actions.getEndTurnButton().setEnabled(false);
+        actions.getDiceButton().setEnabled(false);
+        actions.getAccusationButton().setEnabled(false);
+
+        lastHoveredTile = null;
+
+        board.clearPreviewPath();
+        board.setReachableTiles(java.util.Set.of());
+
+        screen.getTurnHUD().setPhase("ENDING TURN");
+
+        try {
+            client.sendGameAction(
+                    GameActionType.END_TURN, 0, 0);
+        } catch (IllegalStateException e) {restoreEndTurnState();
+
+            screen.getTurnHUD().setPhase("CONNECTION ERROR");
+
+            chat.addSystemMessage("Unable to end your turn.");
+        }
+    }
+
+    private void restoreEndTurnState() {
+        if (closed || step != Step.WAIT_TURN_RESULT) {
+            return;
+        }
+
+        step = previousStep != null ? previousStep : Step.FINISHED;
+
+        previousStep = null;
+
+        if (step == Step.MOVING) {
+            updateReachableTiles();
+        } else {
+            screen.getTurnHUD().setPhase("MOVEMENT COMPLETED");
+        }
+
+        actions.getEndTurnButton().setEnabled(
+                isCurrentTurn() && client.isConnected()
+        );
+    }
+
 
     public void handleGameAction(GameActionPacket packet) {
         if (!SwingUtilities.isEventDispatchThread()) {
@@ -250,24 +312,46 @@ public final class PlayableMatchController implements AutoCloseable {
             return;
         }
 
-        switch (packet.getActionType()) {
-            case DICE_RESULT -> applyDiceResult(
-                    packet.getPlayerID(),
-                    packet.getX(),
-                    packet.getY()
-            );
+        pendingActions.addLast(packet);
+        processPendingActions();
+    }
 
-            case MOVE_ACCEPTED -> applyMovement(
-                    packet.getPlayerID(),
-                    packet.getX(),
-                    packet.getY()
-            );
 
-            case MOVE_REJECTED -> rejectMovement(
-                    packet.getPlayerID()
-            );
+    private void processPendingActions() {
+        while (!closed && !pendingActions.isEmpty()) {
+            if (step == Step.ANIMATING_DICE || step == Step.ANIMATING_MOVE) {
+                return;
+            }
 
-            default -> {}
+            GameActionPacket packet = pendingActions.removeFirst();
+
+            switch (packet.getActionType()) {
+                case DICE_RESULT -> applyDiceResult(
+                        packet.getPlayerID(),
+                        packet.getX(),
+                        packet.getY()
+                );
+                case MOVE_ACCEPTED -> applyMovement(
+                        packet.getPlayerID(),
+                        packet.getX(),
+                        packet.getY()
+                );
+                case MOVE_REJECTED -> rejectMovement(
+                        packet.getPlayerID()
+                );
+                case TURN_CHANGED -> applyTurnChange(
+                        packet.getPlayerID(),
+                        packet.getX()
+                );
+                case END_TURN_REJECTED -> {
+                    if (packet.getPlayerID() == localPlayerID
+                            && step == Step.WAIT_TURN_RESULT) {
+                        restoreEndTurnState();
+                        chat.addSystemMessage("The server rejected your end turn request.");
+                    }
+                }
+                default -> {}
+            }
         }
     }
 
@@ -313,7 +397,7 @@ public final class PlayableMatchController implements AutoCloseable {
 
         if (first != firstDie || second != secondDie) {
             System.err.println("[MATCH] Invalid animation result.");
-            return;
+
         }
 
         rolledTotal = firstDie + secondDie;
@@ -358,6 +442,7 @@ public final class PlayableMatchController implements AutoCloseable {
                 + secondDie + " = "
                 + rolledTotal
         );
+        SwingUtilities.invokeLater(this::processPendingActions);
     }
 
 
@@ -365,6 +450,7 @@ public final class PlayableMatchController implements AutoCloseable {
 
     private void updateReachableTiles() {
         reachable = Map.of();
+        lastHoveredTile = null;
         board.clearPreviewPath();
 
         if (closed || !isCurrentTurn() || step != Step.MOVING) {board.setReachableTiles(reachable.keySet());
@@ -384,6 +470,8 @@ public final class PlayableMatchController implements AutoCloseable {
         );
 
         board.setReachableTiles(reachable.keySet());
+
+        actions.getEndTurnButton().setEnabled(isCurrentTurn());
 
         System.out.println("[MATCH] Reachable tiles: " + reachable.size()
         );
@@ -533,6 +621,7 @@ public final class PlayableMatchController implements AutoCloseable {
 
         step = Step.WAIT_MOVE_RESULT;
         lastHoveredTile = null;
+        actions.getEndTurnButton().setEnabled(false);
 
         board.clearPreviewPath();
         board.setReachableTiles(java.util.Set.of());
@@ -550,6 +639,9 @@ public final class PlayableMatchController implements AutoCloseable {
 
         } catch (IllegalStateException e) {
             step = Step.MOVING;
+            actions.getEndTurnButton().setEnabled(
+                    isCurrentTurn() && client.isConnected()
+            );
             board.setReachableTiles(reachable.keySet());
             screen.getTurnHUD().setPhase("CONNECTION ERROR");
 
@@ -669,6 +761,7 @@ public final class PlayableMatchController implements AutoCloseable {
         step = Step.FINISHED;
         reachable = Map.of();
         lastHoveredTile = null;
+        actions.getEndTurnButton().setEnabled(isCurrentTurn());
 
         board.setReachableTiles(reachable.keySet());
         board.clearPreviewPath();
@@ -697,6 +790,8 @@ public final class PlayableMatchController implements AutoCloseable {
                 + player.getName()
                 + " -> (" + destination.x
                 + ", " + destination.y + ")");
+
+        SwingUtilities.invokeLater(this::processPendingActions);
     }
 
 
@@ -712,6 +807,8 @@ public final class PlayableMatchController implements AutoCloseable {
         }
 
         board.cancelMovementAnimation();
+        actions.clearDiceResult();
+        previousStep = null;
         lastHoveredTile = null;
         board.clearPreviewPath();
 
@@ -761,6 +858,31 @@ public final class PlayableMatchController implements AutoCloseable {
         beginTurn();
     }
 
+
+    private void applyTurnChange(int nextPlayerID, int previousPlayerID) {
+        if (closed || !initialized || previousPlayerID != currentPlayerID) {
+            return;
+        }
+
+        Player next = findPlayer(nextPlayerID);
+
+        if (next == null) {
+            System.err.println("[MATCH] Unknown next player: " + nextPlayerID);
+            return;
+        }
+
+        Player previous = findPlayer(previousPlayerID);
+
+        if (previous != null) {
+            chat.addSystemMessage(previous.getName() + " has ended their turn.");
+        }
+
+        previousStep = null;
+
+        applyTurn(nextPlayerID);
+
+        System.out.println("[MATCH] New current player: " + next.getName());
+    }
 
 
 
@@ -859,6 +981,10 @@ public final class PlayableMatchController implements AutoCloseable {
 
         screen.getTurnHUD().startTurn(null);
         screen.getTurnHUD().setPhase("MATCH CLOSED");
+
+        pendingActions.clear();
+        previousStep = null;
+        actions.setOnEndTurnRequested(null);
     }
 
 }
