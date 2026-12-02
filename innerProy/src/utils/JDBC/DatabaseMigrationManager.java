@@ -12,6 +12,7 @@ import utils.JDBC.migrations.MigrationV2;
 import utils.JDBC.migrations.MigrationV3;
 import utils.JDBC.migrations.MigrationV4;
 import utils.JDBC.migrations.MigrationV5;
+import utils.JDBC.migrations.MigrationV6;
 
 public final class DatabaseMigrationManager {
 
@@ -75,7 +76,8 @@ public final class DatabaseMigrationManager {
                 new MigrationV2(),
                 new MigrationV3(),
                 new MigrationV4(),
-                new MigrationV5()
+                new MigrationV5(),
+                new MigrationV6()
         );
     }
 
