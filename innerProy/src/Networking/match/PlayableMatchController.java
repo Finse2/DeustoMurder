@@ -13,6 +13,7 @@ import model.Player;
 import model.Room;
 import model.Weapon;
 import ui.chat.Chat;
+import ui.noir.NoirToastManager;
 import ui.match.BoardLayout;
 import ui.match.cardDisplayer.PlayersCardsRenderer;
 import ui.match.inGameScreen.GameActionsPanel;
@@ -20,6 +21,8 @@ import ui.match.inGameScreen.InGameScreen;
 import utils.AllPaths.DefaultCardModels.ActorsData;
 import utils.AllPaths.DefaultCardModels.RoomsData;
 import utils.AllPaths.DefaultCardModels.WeaponsData;
+
+import game.turns.DicePathfinder;
 
 import javax.swing.SwingUtilities;
 
@@ -301,32 +304,90 @@ public final class PlayableMatchController implements AutoCloseable {
 
         if (current != null) {
             chat.addSystemMessage(
-                    current.getName()
-                            + " rolled "
-                            + firstDie
-                            + " + "
-                            + secondDie
-                            + " = "
+                    current.getName() + " rolled "
+                            + firstDie + " + "
+                            + secondDie + " = "
+                            + rolledTotal
+            );
+
+            screen.showNotification(
+                    NoirToastManager.Type.INFO,
+                    "DICE ROLLED",
+                    current.getName() + " rolled "
+                            + firstDie + " + "
+                            + secondDie + " = "
                             + rolledTotal
             );
         }
 
         if (isCurrentTurn()) {
-            screen.getTurnHUD().setPhase("WAITING FOR MOVEMENT");
+            updateReachableTiles();
         } else {
+            reachable = Map.of();
+            board.setReachableTiles(reachable.keySet());
             screen.getTurnHUD().setPhase("WAITING FOR PLAYER");
         }
 
-        System.out.println(
-                "[MATCH] Dice result: "
-                        + firstDie
-                        + " + "
-                        + secondDie
-                        + " = "
-                        + rolledTotal
+        System.out.println("[MATCH] Dice result: "
+                + firstDie + " + "
+                + secondDie + " = "
+                + rolledTotal
         );
     }
 
+
+
+
+    private void updateReachableTiles() {
+        reachable = Map.of();
+        board.clearPreviewPath();
+
+        if (closed || !isCurrentTurn() || step != Step.MOVING) {board.setReachableTiles(reachable.keySet());
+            return;
+        }
+
+        Player current = findPlayer(currentPlayerID);
+
+        if (current == null) {board.setReachableTiles(reachable.keySet());
+            return;
+        }
+
+        reachable = DicePathfinder.distances(
+                board,
+                current.getPiece(),
+                rolledTotal
+        );
+
+        board.setReachableTiles(reachable.keySet());
+
+        System.out.println("[MATCH] Reachable tiles: " + reachable.size()
+        );
+
+        if (reachable.isEmpty()) {
+            step = Step.FINISHED;
+
+            screen.getTurnHUD().setRemainingMoves(0);
+            screen.getTurnHUD().setPhase("NO AVAILABLE MOVES");
+
+            screen.showNotification(
+                    NoirToastManager.Type.WARNING,
+                    "NO AVAILABLE MOVES",
+                    "There are no reachable tiles."
+            );
+
+            chat.addSystemMessage(
+                    "There are no available destinations."
+            );
+
+            return;
+        }
+
+        screen.getTurnHUD().setPhase("SELECT DESTINATION");
+
+        chat.addSystemMessage(
+                "Select a highlighted tile to move."
+        );
+    }
 
 
 
