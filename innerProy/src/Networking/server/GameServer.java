@@ -857,20 +857,22 @@ public final class GameServer {
             return;
         }
 
+
         switch (actionType) {
             case ROLL_DICE -> handleDiceRoll(handler);
 
-            case DICE_RESULT -> {
+            case MOVE_PLAYER -> handleMoveRequest(
+                    actionPacket, handler
+            );
+
+            case DICE_RESULT, MOVE_ACCEPTED, MOVE_REJECTED -> {
                 System.err.println(
-                        "[MATCH] Client attempted to send a dice result."
+                        "[MATCH] Client attempted to send a server-only action."
                 );
             }
 
-            case MOVE_PLAYER, END_TURN, MAKE_ACCUSATION -> {
-                sendSystemMessage(
-                        handler,
-                        "This action is not available yet."
-                );
+            case END_TURN, MAKE_ACCUSATION -> {
+                sendSystemMessage(handler, "This action is not available yet.");
             }
         }
     }
@@ -914,6 +916,37 @@ public final class GameServer {
 
         System.out.println("[MATCH] " + current.getName() + " rolled " + first + " + " + second + " = " + total);
     }
+
+
+    private void handleMoveRequest(
+            GameActionPacket packet,
+            ServersClientHandler handler
+    ) {
+        Player current = activeGame.getCurrentPlayer();
+
+        if (current != null
+                && current.getPlayerID() == handler.getPlayerID()
+                && diceRolledThisTurn
+                && !activeGame.isGameOver()) {
+
+            System.out.println(
+                    "[MATCH] Movement requested by "
+                            + current.getName()
+                            + ": "
+                            + packet.getX()
+                            + ", "
+                            + packet.getY()
+            );
+        }
+
+        handler.sendPacket(new GameActionPacket(
+                GameActionType.MOVE_REJECTED,
+                handler.getPlayerID(),
+                packet.getX(),
+                packet.getY()
+        ));
+    }
+
 
     // BROADCAST TO ALL REGISTERED PLAYERS
 

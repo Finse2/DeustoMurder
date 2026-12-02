@@ -46,6 +46,7 @@ public final class PlayableMatchController implements AutoCloseable {
         WAIT_DICE_RESULT,
         ANIMATING_DICE,
         MOVING,
+        WAIT_MOVE_RESULT,
         ANIMATING_MOVE,
         FINISHED,
         OVER
@@ -236,25 +237,30 @@ public final class PlayableMatchController implements AutoCloseable {
     }
 
 
+
     public void handleGameAction(GameActionPacket packet) {
         if (!SwingUtilities.isEventDispatchThread()) {
-            SwingUtilities.invokeLater(() -> handleGameAction(packet)
-            );
+            SwingUtilities.invokeLater(() -> handleGameAction(packet));
             return;
         }
 
-        if (closed || !initialized || packet == null) {
+        if (closed || !initialized || packet == null || packet.getActionType() == null) {
             return;
         }
 
-        if (packet.getActionType() == GameActionType.DICE_RESULT) {
-            applyDiceResult(
+        switch (packet.getActionType()) {
+            case DICE_RESULT -> applyDiceResult(
                     packet.getPlayerID(),
                     packet.getX(),
                     packet.getY()
             );
+            case MOVE_REJECTED -> rejectMovement(
+                    packet.getPlayerID()
+            );
+            default -> {}
         }
     }
+
 
     private void applyDiceResult(
             int playerID,
@@ -402,6 +408,20 @@ public final class PlayableMatchController implements AutoCloseable {
         boardMouseListener = new MouseAdapter() {
 
             @Override
+            public void mouseClicked(MouseEvent event) {
+                if (!SwingUtilities.isLeftMouseButton(event)) {
+                    return;
+                }
+                Point pixel = SwingUtilities.convertPoint(
+                        event.getComponent(),
+                        event.getPoint(),
+                        board
+                );
+                Point destination = board.pixelToTile(pixel);
+                selectDestination(destination);
+            }
+
+            @Override
             public void mouseMoved(MouseEvent event) {
                 Point pixel = SwingUtilities.convertPoint(
                         event.getComponent(),
@@ -479,6 +499,73 @@ public final class PlayableMatchController implements AutoCloseable {
 
         lastHoveredTile = new Point(destination);
         board.setPreviewPath(path);
+    }
+
+
+
+    private void selectDestination(Point destination) {
+        if (!initialized
+                || !isCurrentTurn()
+                || step != Step.MOVING
+                || board.isMovementAnimating()
+                || destination == null) {
+            return;
+        }
+
+        if (!reachable.containsKey(destination)) {
+            screen.showNotification(
+                    NoirToastManager.Type.WARNING,
+                    "INVALID MOVE",
+                    "This destination is not reachable."
+            );
+            return;
+        }
+
+        step = Step.WAIT_MOVE_RESULT;
+        lastHoveredTile = null;
+
+        board.clearPreviewPath();
+        board.setReachableTiles(List.of());
+
+        screen.getTurnHUD().setPhase("VALIDATING MOVEMENT");
+
+        try {
+            client.sendGameAction(
+                    GameActionType.MOVE_PLAYER,
+                    destination.x,
+                    destination.y
+            );
+
+            System.out.println("[MATCH] Requested destination: " + destination.x + ", " + destination.y);
+
+        } catch (IllegalStateException e) {
+            step = Step.MOVING;
+            board.setReachableTiles(reachable.keySet());
+            screen.getTurnHUD().setPhase("CONNECTION ERROR");
+
+            chat.addSystemMessage("Unable to request movement.");
+        }
+    }
+
+
+    private void rejectMovement(int playerID) {
+        if (closed
+                || playerID != localPlayerID
+                || step != Step.WAIT_MOVE_RESULT) {
+            return;
+        }
+
+        step = Step.MOVING;
+        lastHoveredTile = null;
+
+        board.clearPreviewPath();
+        updateReachableTiles();
+
+        screen.showNotification(
+                NoirToastManager.Type.WARNING,
+                "MOVEMENT REJECTED",
+                "The server rejected your movement."
+        );
     }
 
 
