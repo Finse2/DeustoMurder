@@ -18,7 +18,7 @@ public final class GameSetup {
         List<Room> rooms = new ArrayList<>();
 
         rooms.add(new Room(BoardRooms.NAME_CRAI).occupyRectangle(0, 0, 7, 4));
-        rooms.add(new Room(BoardRooms.NAME_BANOS).occupyRectangle(9, 0, 5, 6));
+        rooms.add(new Room(BoardRooms.NAME_BANOS).occupyRectangle(9, 0, 5, 5));
         rooms.add(new Room(BoardRooms.NAME_CAFETERIA).occupyRectangle(16, 0, 7, 5));
 
         Room laboratorios = new Room(BoardRooms.NAME_LABORATORIOS).occupyRectangle(0, 6, 7, 4);
