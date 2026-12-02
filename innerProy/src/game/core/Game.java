@@ -1,3 +1,4 @@
+
 package game.core;
 
 import game.accusations.AccusationValidator;
@@ -50,58 +51,46 @@ public class Game {
     // JUGADORES
 
     private final List<Player> players;
-
     private Player currentPlayer;
 
     // COMPONENTES DE LA PARTIDA
 
     private GameState gameState;
-
     private RoundManager roundManager;
-
     private MoveValidator moveValidator;
-
     private AccusationValidator accusationValidator;
-
     private BoardLayout board;
-
     private DeckManager deckManager;
-
     private final Dice dice;
-
     private GameHistoryWriterThread historyWriter;
 
-    // TEMPORIZADOR: un hilo independiente por turno, configurable antes de iniciar.
+    // TEMPORIZADOR
+
     private static final int DEFAULT_TURN_SECONDS = 60;
     private int turnDurationSeconds = DEFAULT_TURN_SECONDS;
     private TurnTimerThread turnTimer;
-    private final List<Consumer<Integer>> turnTimeListeners = new CopyOnWriteArrayList<>();
+
+    private final List<Consumer<Integer>> turnTimeListeners =
+            new CopyOnWriteArrayList<>();
 
     // HISTORIAL Y ESTADÍSTICAS
 
     private final GameHistory gameHistory;
-
     private final StatisticsManager statisticsManager;
-
     private GameEventProcessorThread eventProcessor;
 
     // ESTADO GENERAL
 
     private boolean initialized;
-
     private boolean gameIsOver;
-
 
     // CONSTRUCTOR
 
     public Game() {
 
         initializer = new GameInitializer();
-
         dice = new Dice(new GameRandomizer());
-
         gameHistory = new GameHistory();
-
         statisticsManager = new StatisticsManager();
 
         players = new ArrayList<>();
@@ -118,16 +107,19 @@ public class Game {
         gameIsOver = false;
     }
 
-
     // INICIALIZAR PARTIDA
 
     public synchronized GameStartResult startGame() {
         return startGame(true);
     }
 
-    public synchronized GameStartResult startGame(
-            boolean startTimer
-    ) {
+    public synchronized GameStartResult startGame(boolean startTimer) {
+
+        if (initialized) {
+            return GameStartResult.failure(
+                    "The game has already been initialized"
+            );
+        }
 
         GameStartResult result = initializer.initialize(this);
 
@@ -146,8 +138,6 @@ public class Game {
         return result;
     }
 
-
-
     // CONFIGURAR LOS COMPONENTES DESPUÉS DE INITIALIZE
 
     void configure(
@@ -164,32 +154,23 @@ public class Game {
     ) {
 
         this.rooms = new ArrayList<>(rooms);
-
         this.actors = new ArrayList<>(actors);
-
         this.weapons = new ArrayList<>(weapons);
 
         this.solutionList = new ArrayList<>(solution);
-
         this.deck = new ArrayList<>(deck);
-
         this.clues = new ArrayList<>(clues);
 
         this.gameState = gameState;
-
         this.roundManager = roundManager;
-
         this.moveValidator = moveValidator;
-
         this.accusationValidator = accusationValidator;
 
         this.currentPlayer = roundManager.getCurrentPlayer();
 
         this.initialized = true;
-
         this.gameIsOver = false;
     }
-
 
     // AÑADIR JUGADOR
 
@@ -216,7 +197,6 @@ public class Game {
         players.add(player);
     }
 
-
     // CONFIGURAR TABLERO
 
     public void setBoard(BoardLayout board) {
@@ -230,7 +210,6 @@ public class Game {
         this.board = board;
     }
 
-
     // LANZAR DADOS
 
     public int rollDice() {
@@ -241,9 +220,14 @@ public class Game {
             );
         }
 
+        if (currentPlayer == null || currentPlayer.isEliminated()) {
+            throw new IllegalStateException(
+                    "There is no active player"
+            );
+        }
+
         return dice.roll();
     }
-
 
     // VALIDAR MOVIMIENTO
 
@@ -254,7 +238,9 @@ public class Game {
             int destinationY
     ) {
 
-        if (moveValidator == null) {
+        if (moveValidator == null
+                || player == null
+                || player.isEliminated()) {
             return false;
         }
 
@@ -266,7 +252,6 @@ public class Game {
         );
     }
 
-
     // EJECUTAR MOVIMIENTO
 
     public boolean movePiece(
@@ -275,7 +260,10 @@ public class Game {
             int destinationY
     ) {
 
-        if (board == null || player == null || player.getPiece() == null) {
+        if (board == null
+                || player == null
+                || player.isEliminated()
+                || player.getPiece() == null) {
             return false;
         }
 
@@ -310,14 +298,17 @@ public class Game {
         );
 
         if (eventProcessor != null) {
-            eventProcessor.addEvent(new GameEvent(GameEvent.Type.PLAYER_MOVED,
-                    player.getPlayerID(), player.getName(), "Player moved to (" + destinationX + ", " + destinationY + ")"));
+            eventProcessor.addEvent(new GameEvent(
+                    GameEvent.Type.PLAYER_MOVED,
+                    player.getPlayerID(),
+                    player.getName(),
+                    "Player moved to (" +
+                            destinationX + ", " + destinationY + ")"
+            ));
         }
-
 
         return true;
     }
-
 
     // COMPROBAR ACUSACIÓN
 
@@ -327,9 +318,24 @@ public class Game {
             Card weapon
     ) {
 
-        if (gameState == null || !gameState.canContinue()) {
+        if (gameState == null
+                || !gameState.canContinue()
+                || currentPlayer == null
+                || currentPlayer.isEliminated()) {
             return false;
         }
+
+        if (!(room instanceof Room)
+                || !(actor instanceof Actor)
+                || !(weapon instanceof Weapon)) {
+            return false;
+        }
+
+        if (GameSetup.isAccusationRoom(room.getName())) {
+            return false;
+        }
+
+        Player player = currentPlayer;
 
         boolean correct = accusationValidator.isCorrectAccusation(
                 room,
@@ -338,43 +344,137 @@ public class Game {
                 solutionList
         );
 
-        Player player = currentPlayer;
-
         gameHistory.record(
                 correct
                         ? GameEvent.Type.ACCUSATION_CORRECT
                         : GameEvent.Type.ACCUSATION_INCORRECT,
-                player == null ? null : player.getPlayerID(),
-                player == null ? null : player.getName(),
-                "Final accusation: " + (correct ? "correct" : "incorrect")
+                player.getPlayerID(),
+                player.getName(),
+                "Final accusation: " +
+                        (correct ? "correct" : "incorrect")
         );
 
-        if (correct && player != null) {
+        if (correct) {
 
             gameState.setWinner(player);
 
             gameIsOver = true;
             stopTurnTimer();
-            gameHistory.record(GameEvent.Type.GAME_FINISHED, null, null, "Game finished");
-            if (historyWriter != null) historyWriter.stopWriter();
+
+            gameHistory.record(
+                    GameEvent.Type.GAME_FINISHED,
+                    null,
+                    null,
+                    "Game finished"
+            );
+
+            if (historyWriter != null) {
+                historyWriter.stopWriter();
+            }
 
             currentPlayer = null;
 
             if (roundManager != null) {
                 roundManager.stopTurns();
             }
+
+        } else {
+
+            eliminatePlayer(player);
         }
 
         return correct;
     }
 
+    // ELIMINACIÓN DE JUGADORES
+
+    public synchronized boolean eliminatePlayer(Player player) {
+
+        if (!initialized
+                || gameIsOver
+                || player == null
+                || !players.contains(player)
+                || player.isEliminated()) {
+            return false;
+        }
+
+        player.eliminate();
+
+        // Las cartas del jugador permanecen intactas.
+        // No se redistribuyen ni se convierten en pistas públicas.
+
+        if (player == currentPlayer) {
+            stopTurnTimer();
+        }
+
+        if (getActivePlayerCount() == 0) {
+            finishWithoutWinner();
+        }
+
+        return true;
+    }
+
+    public synchronized boolean eliminateCurrentPlayer() {
+        return eliminatePlayer(currentPlayer);
+    }
+
+    public synchronized int getActivePlayerCount() {
+
+        int count = 0;
+
+        for (Player player : players) {
+            if (!player.isEliminated()) {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    public synchronized List<Player> getActivePlayers() {
+
+        List<Player> activePlayers = new ArrayList<>();
+
+        for (Player player : players) {
+            if (!player.isEliminated()) {
+                activePlayers.add(player);
+            }
+        }
+
+        return Collections.unmodifiableList(activePlayers);
+    }
+
+    public synchronized boolean finishWithoutWinner() {
+
+        if (!initialized
+                || gameIsOver
+                || gameState == null
+                || getActivePlayerCount() != 0) {
+            return false;
+        }
+
+        gameState.setWinner(null);
+        closeGame();
+
+        return true;
+    }
 
     // TEMPORIZADOR DE TURNOS
 
-    /** Duración aplicable a cada turno; configurar antes de iniciar la partida. */
     public synchronized void setTurnDurationSeconds(int seconds) {
-        if (seconds <= 0) throw new IllegalArgumentException("Seconds must be positive");
-        if (initialized) throw new IllegalStateException("Configure turn time before starting the game");
+
+        if (seconds <= 0) {
+            throw new IllegalArgumentException(
+                    "Seconds must be positive"
+            );
+        }
+
+        if (initialized) {
+            throw new IllegalStateException(
+                    "Configure turn time before starting the game"
+            );
+        }
+
         turnDurationSeconds = seconds;
     }
 
@@ -383,7 +483,9 @@ public class Game {
     }
 
     public synchronized int getTurnRemainingSeconds() {
-        return turnTimer == null ? 0 : turnTimer.getRemainingSeconds();
+        return turnTimer == null
+                ? 0
+                : turnTimer.getRemainingSeconds();
     }
 
     public void addTurnTimeListener(Consumer<Integer> listener) {
@@ -396,50 +498,87 @@ public class Game {
     }
 
     private void notifyTurnTime(int seconds) {
-        for (Consumer<Integer> listener : turnTimeListeners) listener.accept(seconds);
+
+        for (Consumer<Integer> listener : turnTimeListeners) {
+            listener.accept(seconds);
+        }
     }
 
     private synchronized void beginTurnTimer() {
+
         stopTurnTimer();
-        TurnTimerThread timer = new TurnTimerThread(turnDurationSeconds,
-                this::notifyTurnTime, () -> timerExpired((TurnTimerThread) Thread.currentThread()));
+
+        TurnTimerThread timer = new TurnTimerThread(
+                turnDurationSeconds,
+                this::notifyTurnTime,
+                () -> timerExpired(
+                        (TurnTimerThread) Thread.currentThread()
+                )
+        );
+
         turnTimer = timer;
         timer.start();
     }
 
     private synchronized void stopTurnTimer() {
+
         if (turnTimer != null) {
             turnTimer.stopTimer();
             turnTimer = null;
         }
     }
 
-    /** El hilo antiguo no puede avanzar un turno después de que otro lo haya sustituido. */
     private synchronized void timerExpired(TurnTimerThread expiredTimer) {
-        if (turnTimer == expiredTimer && !gameIsOver) nextTurn();
+
+        if (turnTimer == expiredTimer && !gameIsOver) {
+            nextTurn();
+        }
     }
 
     public synchronized void pauseTurnTimer() {
-        if (turnTimer != null) turnTimer.pauseTimer();
+
+        if (turnTimer != null) {
+            turnTimer.pauseTimer();
+        }
     }
 
     public synchronized void resumeTurnTimer() {
-        if (turnTimer != null) turnTimer.resumeTimer();
+
+        if (turnTimer != null) {
+            turnTimer.resumeTimer();
+        }
     }
 
     private void recordTurnEvent(GameEvent.Type type, Player player) {
-        gameHistory.record(type, player.getPlayerID(), player.getName(),
-                type == GameEvent.Type.TURN_STARTED ? "Turn started" : "Turn ended");
+
+        gameHistory.record(
+                type,
+                player.getPlayerID(),
+                player.getName(),
+                type == GameEvent.Type.TURN_STARTED
+                        ? "Turn started"
+                        : "Turn ended"
+        );
     }
 
-    // PASAR AL SIGUIENTE TURNO (manual o por timeout)
+    // PASAR AL SIGUIENTE TURNO
 
     public synchronized void nextTurn() {
         nextTurn(true);
     }
 
     public synchronized void nextTurn(boolean startTimer) {
-        if (gameIsOver || roundManager == null || !roundManager.areTurnsActive()) {
+
+        if (gameIsOver || roundManager == null) {
+            return;
+        }
+
+        if (getActivePlayerCount() == 0) {
+            finishWithoutWinner();
+            return;
+        }
+
+        if (!roundManager.areTurnsActive()) {
             return;
         }
 
@@ -455,18 +594,24 @@ public class Game {
         roundManager.nextTurn();
         currentPlayer = roundManager.getCurrentPlayer();
 
-        if (currentPlayer != null) {
-            recordTurnEvent(
-                    GameEvent.Type.TURN_STARTED,
-                    currentPlayer
-            );
+        if (currentPlayer == null) {
 
-            if (startTimer) {
-                beginTurnTimer();
+            if (getActivePlayerCount() == 0) {
+                finishWithoutWinner();
             }
+
+            return;
+        }
+
+        recordTurnEvent(
+                GameEvent.Type.TURN_STARTED,
+                currentPlayer
+        );
+
+        if (startTimer) {
+            beginTurnTimer();
         }
     }
-
 
     // FINALIZAR PARTIDA
 
@@ -496,13 +641,14 @@ public class Game {
                 "Game finished"
         );
 
-        if (historyWriter != null) historyWriter.stopWriter();
+        if (historyWriter != null) {
+            historyWriter.stopWriter();
+        }
 
         if (board != null) {
             board.repaint();
         }
     }
-
 
     // OBTENER PIEZAS
 
@@ -512,14 +658,14 @@ public class Game {
 
         for (Player player : players) {
 
-            if (player.getPiece() != null) {
+            if (player.getPiece() != null
+                    && !player.isEliminated()) {
                 pieces.add(player.getPiece());
             }
         }
 
         return pieces;
     }
-
 
     // GETTERS
 
@@ -543,12 +689,29 @@ public class Game {
         return Collections.unmodifiableList(clues);
     }
 
+    public synchronized List<Card> getSolution() {
+
+        if (!gameIsOver) {
+            throw new IllegalStateException(
+                    "The solution cannot be revealed before the game ends"
+            );
+        }
+
+        return List.copyOf(solutionList);
+    }
+
     public List<Player> getPlayers() {
         return Collections.unmodifiableList(players);
     }
 
     public Player getCurrentPlayer() {
         return currentPlayer;
+    }
+
+    public Player getWinner() {
+        return gameState == null
+                ? null
+                : gameState.getWinner();
     }
 
     public boolean isGameOver() {
@@ -588,9 +751,18 @@ public class Game {
     }
 
     public synchronized void startHistoryWriter() {
-        if (historyWriter != null && historyWriter.isAlive()) return;
-        historyWriter = new GameHistoryWriterThread(gameHistory,
-                java.nio.file.Path.of("data/history/game-history.csv"));
+
+        if (historyWriter != null && historyWriter.isAlive()) {
+            return;
+        }
+
+        historyWriter = new GameHistoryWriterThread(
+                gameHistory,
+                java.nio.file.Path.of(
+                        "data/history/game-history.csv"
+                )
+        );
+
         historyWriter.setDaemon(true);
         historyWriter.start();
     }
@@ -598,7 +770,6 @@ public class Game {
     public void startEventProcessor() {
 
         eventProcessor = new GameEventProcessorThread();
-
         eventProcessor.start();
     }
 
@@ -607,7 +778,6 @@ public class Game {
         if (eventProcessor != null) {
 
             eventProcessor.stopProcessor();
-
             eventProcessor = null;
         }
     }
