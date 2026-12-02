@@ -17,6 +17,7 @@ import Networking.packets.LobbyPortraitPacket;
 import Networking.packets.PlayerJoinedPacket;
 import Networking.packets.PlayerMovePacket;
 import game.core.Game;
+import game.turns.ServerMovementValidator;
 import game.core.GameSetup;
 import game.core.GameStartResult;
 
@@ -64,6 +65,11 @@ public final class GameServer {
     private Game activeGame;
 
     private boolean diceRolledThisTurn;
+
+    private final ServerMovementValidator movementValidator = new ServerMovementValidator();
+
+    private int remainingMoves;
+    private boolean movedThisTurn;
 
     private static final int[][] START_POSITIONS = {
             {0, 5},
@@ -804,27 +810,9 @@ public final class GameServer {
             Packet packet,
             ServersClientHandler handler
     ) {
-
-        if (!(packet instanceof PlayerMovePacket movePacket)) {
-
-            return;
-        }
-
-        PlayerMovePacket authoritativeMove =
-                new PlayerMovePacket(
-
-                        movePacket.getPlayerPosX(),
-
-                        movePacket.getPlayerPosY(),
-
-                        movePacket.getMoveDistance(),
-
-                        handler.getPlayerID()
-                );
-
-        broadcastExcept(
-                authoritativeMove,
-                handler
+        sendSystemMessage(
+                handler,
+                "Legacy movement packets are not supported."
         );
     }
 
@@ -906,6 +894,7 @@ public final class GameServer {
         int second = activeGame.getDice().getSecondDie();
 
         diceRolledThisTurn = true;
+        remainingMoves = total;
 
         broadcast(new GameActionPacket(
                 GameActionType.DICE_RESULT,
@@ -918,27 +907,57 @@ public final class GameServer {
     }
 
 
+
     private void handleMoveRequest(
             GameActionPacket packet,
             ServersClientHandler handler
     ) {
-        Player current = activeGame.getCurrentPlayer();
-
-        if (current != null
-                && current.getPlayerID() == handler.getPlayerID()
-                && diceRolledThisTurn
-                && !activeGame.isGameOver()) {
-
-            System.out.println(
-                    "[MATCH] Movement requested by "
-                            + current.getName()
-                            + ": "
-                            + packet.getX()
-                            + ", "
-                            + packet.getY()
-            );
+        if (activeGame == null || activeGame.isGameOver()) {
+            rejectMovement(packet, handler);
+            return;
         }
 
+        Player current = activeGame.getCurrentPlayer();
+
+        if (current == null
+                || current.getPlayerID() != handler.getPlayerID()
+                || !diceRolledThisTurn
+                || movedThisTurn
+                || remainingMoves <= 0) {
+
+            rejectMovement(packet, handler);
+            return;
+        }
+
+        int x = packet.getX();
+        int y = packet.getY();
+
+        int distance = movementValidator.shortestDistance(
+                current,
+                activeGame.getPlayers(),
+                x,
+                y,
+                remainingMoves
+        );
+
+        if (distance <= 0) {
+            rejectMovement(packet, handler);
+            return;
+        }
+
+        System.out.println("[MATCH] Valid destination for "
+                + current.getName()
+                + ": (" + x + ", " + y + ")"
+                + " | Distance: " + distance);
+
+        // La ejecución definitiva se conecta en el paso 14.5.
+        rejectMovement(packet, handler);
+    }
+
+    private void rejectMovement(
+            GameActionPacket packet,
+            ServersClientHandler handler
+    ) {
         handler.sendPacket(new GameActionPacket(
                 GameActionType.MOVE_REJECTED,
                 handler.getPlayerID(),
@@ -1528,6 +1547,9 @@ public final class GameServer {
         activeGame = newGame;
 
         diceRolledThisTurn = false;
+
+        remainingMoves = 0;
+        movedThisTurn = false;
 
         // Broadcast the confirmed match start.
 
