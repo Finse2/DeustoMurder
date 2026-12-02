@@ -79,6 +79,8 @@ public final class PlayableMatchController implements AutoCloseable {
     private Point lastHoveredTile;
     private MouseAdapter boardMouseListener;
     private Step previousStep;
+    private int remainingTurnSeconds = 90;
+    private int totalTurnSeconds = 90;
 
     private final ArrayDeque<GameActionPacket> pendingActions =
             new ArrayDeque<>();
@@ -216,7 +218,10 @@ public final class PlayableMatchController implements AutoCloseable {
     }
 
     private boolean isCurrentTurn() {
-        return !closed && localPlayerID == currentPlayerID && step != Step.OVER;
+        return !closed
+                && localPlayerID == currentPlayerID
+                && step != Step.OVER
+                && remainingTurnSeconds > 0;
     }
 
     private void requestRoll() {
@@ -311,6 +316,24 @@ public final class PlayableMatchController implements AutoCloseable {
         if (closed || !initialized || packet == null || packet.getActionType() == null) {
             return;
         }
+        if (packet.getActionType() == GameActionType.TURN_TIMER_UPDATE) {
+            boolean turnChangePending = pendingActions.stream().anyMatch(action -> action.getActionType() == GameActionType.TURN_CHANGED);
+            if (!turnChangePending
+                    && packet.getPlayerID() == currentPlayerID) {
+                applyTimerUpdate(
+                        packet.getPlayerID(),
+                        packet.getX(),
+                        packet.getY()
+                );
+                return;
+            }
+            GameActionPacket last = pendingActions.peekLast();
+            if (last != null
+                    && last.getActionType() == GameActionType.TURN_TIMER_UPDATE
+                    && last.getPlayerID() == packet.getPlayerID()) {
+                pendingActions.removeLast();
+            }
+        }
 
         pendingActions.addLast(packet);
         processPendingActions();
@@ -331,6 +354,7 @@ public final class PlayableMatchController implements AutoCloseable {
                         packet.getX(),
                         packet.getY()
                 );
+
                 case MOVE_ACCEPTED -> applyMovement(
                         packet.getPlayerID(),
                         packet.getX(),
@@ -341,7 +365,8 @@ public final class PlayableMatchController implements AutoCloseable {
                 );
                 case TURN_CHANGED -> applyTurnChange(
                         packet.getPlayerID(),
-                        packet.getX()
+                        packet.getX(),
+                        packet.getY() == 1
                 );
                 case END_TURN_REJECTED -> {
                     if (packet.getPlayerID() == localPlayerID
@@ -350,6 +375,11 @@ public final class PlayableMatchController implements AutoCloseable {
                         chat.addSystemMessage("The server rejected your end turn request.");
                     }
                 }
+                case TURN_TIMER_UPDATE -> applyTimerUpdate(
+                        packet.getPlayerID(),
+                        packet.getX(),
+                        packet.getY()
+                );
                 default -> {}
             }
         }
@@ -831,6 +861,13 @@ public final class PlayableMatchController implements AutoCloseable {
 
         screen.getTurnHUD().startTurn(current.getName());
 
+        remainingTurnSeconds = totalTurnSeconds;
+
+        screen.getTurnHUD().updateTimer(
+                remainingTurnSeconds,
+                totalTurnSeconds
+        );
+
         screen.setTitle("DeustoMurder | " + current.getName() + "'s turn");
 
         if (isCurrentTurn()) {
@@ -859,7 +896,12 @@ public final class PlayableMatchController implements AutoCloseable {
     }
 
 
-    private void applyTurnChange(int nextPlayerID, int previousPlayerID) {
+
+    private void applyTurnChange(
+            int nextPlayerID,
+            int previousPlayerID,
+            boolean timeExpired
+    ) {
         if (closed || !initialized || previousPlayerID != currentPlayerID) {
             return;
         }
@@ -874,7 +916,23 @@ public final class PlayableMatchController implements AutoCloseable {
         Player previous = findPlayer(previousPlayerID);
 
         if (previous != null) {
-            chat.addSystemMessage(previous.getName() + " has ended their turn.");
+            if (timeExpired) {
+                chat.addSystemMessage(
+                        previous.getName() + " ran out of time."
+                );
+
+                if (previousPlayerID == localPlayerID) {
+                    screen.showNotification(
+                            NoirToastManager.Type.WARNING,
+                            "TIME EXPIRED",
+                            "Your turn has ended."
+                    );
+                }
+            } else {
+                chat.addSystemMessage(
+                        previous.getName() + " has ended their turn."
+                );
+            }
         }
 
         previousStep = null;
@@ -884,7 +942,39 @@ public final class PlayableMatchController implements AutoCloseable {
         System.out.println("[MATCH] New current player: " + next.getName());
     }
 
+    private void applyTimerUpdate(
+            int playerID,
+            int remainingSeconds,
+            int totalSeconds
+    ) {
+        if (closed || !initialized
+                || playerID != currentPlayerID
+                || totalSeconds <= 0) {
+            return;
+        }
 
+        totalTurnSeconds = totalSeconds;
+
+        remainingTurnSeconds = Math.max(0, Math.min(remainingSeconds, totalSeconds));
+
+        screen.getTurnHUD().updateTimer(
+                remainingTurnSeconds,
+                totalTurnSeconds
+        );
+
+        if (remainingTurnSeconds == 0) {
+            actions.getDiceButton().setEnabled(false);
+            actions.getEndTurnButton().setEnabled(false);
+            actions.getAccusationButton().setEnabled(false);
+
+            lastHoveredTile = null;
+
+            board.clearPreviewPath();
+            board.setReachableTiles(java.util.Set.of());
+
+            screen.getTurnHUD().setPhase("TURN EXPIRED");
+        }
+    }
 
     public void initializeMatch(GameStartPacket packet) {
         if (closed || initialized) {
@@ -985,6 +1075,9 @@ public final class PlayableMatchController implements AutoCloseable {
         pendingActions.clear();
         previousStep = null;
         actions.setOnEndTurnRequested(null);
+
+        remainingTurnSeconds = 0;
+        screen.getTurnHUD().updateTimer(0, totalTurnSeconds);
     }
 
 }

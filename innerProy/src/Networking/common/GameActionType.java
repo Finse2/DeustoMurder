@@ -9,5 +9,6 @@ public enum GameActionType {
     END_TURN,
     TURN_CHANGED,
     END_TURN_REJECTED,
+    TURN_TIMER_UPDATE,
     MAKE_ACCUSATION
 }

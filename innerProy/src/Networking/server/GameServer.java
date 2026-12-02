@@ -28,6 +28,9 @@ import model.Room;
 import model.Weapon;
 import model.Piece;
 
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.Comparator;
 import app.ApplicationContext;
 import utils.JDBC.DAO.PlayerDAO;
@@ -71,6 +74,19 @@ public final class GameServer {
 
     private int remainingMoves;
     private boolean movedThisTurn;
+    private static final int TURN_DURATION_SECONDS = 60;
+
+    private final ScheduledExecutorService turnTimerExecutor =
+            Executors.newSingleThreadScheduledExecutor(task -> {
+                Thread thread = new Thread(task, "Server-TurnTimer");
+                thread.setDaemon(true);
+                return thread;
+            });
+
+    private ScheduledFuture<?> turnTimerTask;
+    private long turnDeadlineNanos;
+    private long turnSequence;
+    private int lastBroadcastSeconds = -1;
 
     private static final int[][] START_POSITIONS = {
             {0, 5},
@@ -846,6 +862,10 @@ public final class GameServer {
             return;
         }
 
+        if (turnDeadlineNanos != 0L && System.nanoTime() - turnDeadlineNanos >= 0L) {
+            advanceTurn(true);
+            return;
+        }
 
         switch (actionType) {
             case ROLL_DICE -> handleDiceRoll(handler);
@@ -857,7 +877,7 @@ public final class GameServer {
             case END_TURN -> handleEndTurn(handler);
 
             case DICE_RESULT, MOVE_ACCEPTED, MOVE_REJECTED,
-                 TURN_CHANGED, END_TURN_REJECTED -> {
+                 TURN_CHANGED, END_TURN_REJECTED, TURN_TIMER_UPDATE -> {
                 System.err.println(
                         "[MATCH] Client attempted to send a server-only action."
                 );
@@ -985,14 +1005,29 @@ public final class GameServer {
                     0,
                     0
             ));
+            return;
+        }
+        advanceTurn(false);
+    }
 
+
+    private synchronized void advanceTurn(boolean timeExpired) {
+        if (activeGame == null || activeGame.isGameOver()) {
+            stopTurnTimer();
             return;
         }
 
+        Player current = activeGame.getCurrentPlayer();
+
+        if (current == null) {
+            stopTurnTimer();
+            return;
+        }
+        stopTurnTimer();
         int previousPlayerID = current.getPlayerID();
         activeGame.nextTurn(false);
         Player next = activeGame.getCurrentPlayer();
-        if (next == null) {
+        if (next == null || activeGame.isGameOver()) {
             return;
         }
 
@@ -1004,13 +1039,90 @@ public final class GameServer {
                 GameActionType.TURN_CHANGED,
                 next.getPlayerID(),
                 previousPlayerID,
-                0
+                timeExpired ? 1 : 0
         ));
 
         System.out.println("[MATCH] Turn changed: "
-                + current.getName()
-                + " -> "
-                + next.getName());
+                + current.getName() + " -> " + next.getName()
+                + (timeExpired ? " (TIME EXPIRED)" : ""));
+
+        startTurnTimer();
+    }
+
+    private synchronized void startTurnTimer() {
+        stopTurnTimer();
+
+        if (activeGame == null
+                || activeGame.isGameOver()
+                || activeGame.getCurrentPlayer() == null) {
+            return;
+        }
+
+        long sequence = turnSequence;
+
+        turnDeadlineNanos = System.nanoTime()
+                + TimeUnit.SECONDS.toNanos(TURN_DURATION_SECONDS);
+
+        lastBroadcastSeconds = -1;
+
+        broadcastTurnTimer(TURN_DURATION_SECONDS);
+
+        turnTimerTask = turnTimerExecutor.scheduleAtFixedRate(() -> tickTurnTimer(sequence),
+                0,
+                200,
+                TimeUnit.MILLISECONDS
+        );
+    }
+
+    private synchronized void tickTurnTimer(long sequence) {
+        if (sequence != turnSequence
+                || activeGame == null
+                || activeGame.isGameOver()
+                || !matchManager.isInProgress()) {
+            return;
+        }
+
+        long remainingNanos = Math.max(
+                0L,
+                turnDeadlineNanos - System.nanoTime()
+        );
+
+        int remainingSeconds = (int) Math.ceil(
+                remainingNanos / 1_000_000_000.0
+        );
+
+        broadcastTurnTimer(remainingSeconds);
+
+        if (remainingNanos == 0L) {
+            advanceTurn(true);
+        }
+    }
+
+    private void broadcastTurnTimer(int remainingSeconds) {
+        if (activeGame == null
+                || activeGame.getCurrentPlayer() == null
+                || remainingSeconds == lastBroadcastSeconds) {
+            return;
+        }
+
+        lastBroadcastSeconds = remainingSeconds;
+
+        broadcast(new GameActionPacket(
+                GameActionType.TURN_TIMER_UPDATE,
+                activeGame.getCurrentPlayer().getPlayerID(),
+                remainingSeconds,
+                TURN_DURATION_SECONDS
+        ));
+    }
+
+    private synchronized void stopTurnTimer() {
+        turnSequence++;
+        if (turnTimerTask != null) {
+            turnTimerTask.cancel(false);
+            turnTimerTask = null;
+        }
+        turnDeadlineNanos = 0L;
+        lastBroadcastSeconds = -1;
     }
 
 
@@ -1058,6 +1170,7 @@ public final class GameServer {
     }
 
     private synchronized void closeActiveGame() {
+        stopTurnTimer();
 
         if (activeGame != null) {
             activeGame.closeGame();
@@ -1078,6 +1191,7 @@ public final class GameServer {
         }
 
         clientExecutor.shutdownNow();
+        turnTimerExecutor.shutdownNow();
     }
 
     // BROADCAST SYSTEM MESSAGE
@@ -1615,6 +1729,7 @@ public final class GameServer {
         // Broadcast the confirmed match start.
 
         sendInitialGameState(matchId);
+        startTurnTimer();
 
         broadcastSystemMessage(
                 "The investigation has started."
