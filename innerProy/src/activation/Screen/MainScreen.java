@@ -102,7 +102,7 @@ public class MainScreen extends JFrame {
 
     private Runnable pendingLobbyAction;
 
-    private static final Path NORMAL_BACKGROUND = Path.of("innerProy", "ressources", "MenuFrames1");
+    private static final Path NORMAL_BACKGROUND = Path.of("innerProy", "ressources", "MainMenuBackground.png");
     private static final Path JOIN_BACKGROUND = Path.of("innerProy", "ressources", "MenuFrames2");
 
     private static final int FPS = 24;
@@ -116,117 +116,101 @@ public class MainScreen extends JFrame {
      * and various panels for hosting/joining games, settings, and profile management.
      */
     public MainScreen() {
-        setTitle("Deusto Cluedo");
-        setSize(900, 600);
+        setTitle("DeustoMurder");
+        setUndecorated(true);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-
-
+        setMinimumSize(new Dimension(820, 650));
+        setSize(1280, 800);
         animatedBackGround = new AnimatedBackGround();
-        setContentPane(animatedBackGround);
-        animatedBackGround.playLoop(NORMAL_BACKGROUND,FPS);
 
-
-        // NORTH MAIN TITLE
-        JPanel northPanel = new JPanel(new BorderLayout());
-
-        JLabel Title = new JLabel("Deusto Cluedo", SwingConstants.CENTER);
-        Title.setFont(AllFonts.GEORGIA_BOLD_24);
-        Title.setForeground(AllThemes.RojoDM);
-        northPanel.add(Title, BorderLayout.CENTER);
-        northPanel.setOpaque(false);
-
-        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        buttonPanel.setOpaque(false);
-
+        JPanel header = new JPanel(new BorderLayout());
+        header.setOpaque(false);
+        header.setBorder(BorderFactory.createEmptyBorder(18, 30, 0, 30));
+        JLabel edition = new JLabel("D E U S T O   M U R D E R   /   0 1");
+        edition.setFont(NoirTheme.SUBTITLE_FONT.deriveFont(12f));
+        edition.setForeground(NoirTheme.GOLD);
+        header.add(edition, BorderLayout.WEST);
+        JPanel tools = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        tools.setOpaque(false);
+        NoirActionButton settings = new NoirActionButton("Settings", "Display and preferences", NoirActionButton.Style.SECONDARY);
+        settings.setPreferredSize(new Dimension(190, 44));
+        settings.addActionListener(e -> openSettings());
         profileButton = new ProfileButton(loadProfilePicture());
         profileButton.addActionListener(e -> openProfileStats());
-        ImageIcon icon1 = new ImageIcon("innerProy/ressources/settings.png");
-        Image image1 = icon1.getImage();
-        Image reseizedImage1 = image1.getScaledInstance(40, 40, Image.SCALE_SMOOTH);
-        JButton settings = new JButton(new ImageIcon(reseizedImage1));
-        settings.setOpaque(false);
-        settings.setBorderPainted(false);
-        settings.setContentAreaFilled(false);
-        settings.setFocusPainted(false);
-        buttonPanel.add(settings);
-        buttonPanel.add(profileButton);
-        northPanel.add(buttonPanel, BorderLayout.EAST);
+        tools.add(settings);
+        tools.add(profileButton);
+        header.add(tools, BorderLayout.EAST);
 
-        JPanel westEqualizePanel = new JPanel();
-        westEqualizePanel.setOpaque(false);
-        Dimension eastSize = buttonPanel.getPreferredSize();
-        westEqualizePanel.setPreferredSize(eastSize);
-        northPanel.add(westEqualizePanel, BorderLayout.WEST);
-        add(northPanel, BorderLayout.NORTH);
+        JPanel menu = new JPanel();
+        menu.setOpaque(false);
+        menu.setLayout(new BoxLayout(menu, BoxLayout.Y_AXIS));
+        JLabel kicker = mainMenuLabel("T H E   I N V E S T I G A T I O N   B E G I N S", NoirTheme.GOLD, NoirTheme.SUBTITLE_FONT.deriveFont(11f));
+        menu.add(kicker);
+        menu.add(Box.createVerticalStrut(12));
+        menu.add(mainMenuLabel("DEUSTO", NoirTheme.TEXT, new Font("Georgia", Font.PLAIN, 52)));
+        menu.add(mainMenuLabel("MURDER", NoirTheme.GOLD, new Font("Georgia", Font.PLAIN, 52)));
+        menu.add(Box.createVerticalStrut(12));
+        JSeparator line = new JSeparator();
+        line.setForeground(NoirTheme.BORDER);
+        line.setMaximumSize(new Dimension(350, 1));
+        line.setAlignmentX(Component.LEFT_ALIGNMENT);
+        menu.add(line);
+        menu.add(Box.createVerticalStrut(15));
+        menu.add(mainMenuLabel("Welcome, Detective.", NoirTheme.TEXT, new Font("Georgia", Font.PLAIN, 20)));
+        menu.add(Box.createVerticalStrut(5));
+        menu.add(mainMenuLabel("Every secret leaves a trace.", NoirTheme.SECONDARY_TEXT, NoirTheme.BODY_FONT.deriveFont(14f)));
+        menu.add(Box.createVerticalStrut(20));
+        menu.add(mainMenuButton("Host Game", "Open a new investigation", NoirActionButton.Style.PRIMARY, this::HostGame));
+        menu.add(Box.createVerticalStrut(9));
+        menu.add(mainMenuButton("Join Game", "Enter an existing case", NoirActionButton.Style.SECONDARY, this::JoinGame));
+        menu.add(Box.createVerticalStrut(9));
+        menu.add(mainMenuButton("Exit Game", "Leave the investigation", NoirActionButton.Style.DANGER, this::Exit));
 
-        // settings JTable
-        settings.addActionListener(e -> {
-            openSettings();
-        });
+        JPanel center = new JPanel(new GridBagLayout());
+        center.setOpaque(false);
+        GridBagConstraints c = new GridBagConstraints();
+        c.weightx = 1; c.weighty = 1; c.anchor = GridBagConstraints.WEST;
+        c.insets = new Insets(0, 48, 0, 20);
+        center.add(menu, c);
 
+        JPanel footer = new JPanel(new BorderLayout());
+        footer.setOpaque(false);
+        footer.setBorder(BorderFactory.createEmptyBorder(0, 30, 18, 30));
+        footer.add(mainMenuLabel("DEUSTO MURDER  /  V1.0", NoirTheme.SECONDARY_TEXT, NoirTheme.SUBTITLE_FONT), BorderLayout.WEST);
+        footer.add(mainMenuLabel("EVERYONE IS A SUSPECT", NoirTheme.GOLD, NoirTheme.SUBTITLE_FONT), BorderLayout.EAST);
 
-        // WEST MENU BUTTONS
-        JPanel menuPanel = new JPanel(new GridLayout(3, 1, 0, 15));
-        menuPanel.setOpaque(false);
-        menuPanel.setPreferredSize(new Dimension(230, 210));
-
-        InlaidMenuButton hostButton = new InlaidMenuButton("Host Game", this::HostGame);
-        InlaidMenuButton joinButton = new InlaidMenuButton("Join Game", this::JoinGame);
-        InlaidMenuButton exitButton = new InlaidMenuButton("Exit Game", this::Exit);
-
-        menuPanel.add(hostButton);
-        menuPanel.add(joinButton);
-        menuPanel.add(exitButton);
-
-// Container to position the menu
-        JPanel westPanel = new JPanel(new GridBagLayout());
-        westPanel.setOpaque(false);
-        westPanel.setPreferredSize(new Dimension(280, 0));
-
-        westPanel.add(menuPanel);
-
-        add(westPanel, BorderLayout.WEST);
-
-        // East Menu
-        JPanel eastPanel = new JPanel(new GridBagLayout());
-        eastPanel.setOpaque(false);
-        eastPanel.setPreferredSize(new Dimension(280, 0));
-        add(eastPanel, BorderLayout.EAST);
-
-        // Center MENU
-        JPanel centerPanel = new JPanel(new BorderLayout());
-        JLabel welcome = new JLabel("Welcome, Detective", SwingConstants.CENTER);
-        welcome.setFont(AllFonts.GEORGIA_BOLD_24);
-        welcome.setForeground(AllThemes.DoradorDM);
-        JLabel welcome2 = new JLabel("A Deusto version of the famous game Cluedo", SwingConstants.CENTER);
-        welcome2.setFont(AllFonts.GEORGIA_PLAIN_14);
-        welcome2.setForeground(AllThemes.CremaDM);
-        centerPanel.add(welcome, BorderLayout.NORTH);
-        centerPanel.add(welcome2, BorderLayout.SOUTH);
-        centerPanel.setOpaque(false);
-        add(centerPanel, BorderLayout.CENTER);
-
-
-        // South Menu
-        JPanel southPanel = new JPanel();
-        JLabel status = new JLabel("Deusto Clue version 1.0", SwingConstants.CENTER);
-        status.setFont(AllFonts.GEORGIA_PLAIN_14);
-        status.setForeground(AllThemes.CremaDM);
-        southPanel.add(status);
-        southPanel.setOpaque(false);
-        add(southPanel, BorderLayout.SOUTH);
-
-        menuPanels = new JPanel[] {
-                northPanel,
-                westPanel,
-                eastPanel,
-                centerPanel,
-                southPanel
-        };
-
+        animatedBackGround.add(header, BorderLayout.NORTH);
+        animatedBackGround.add(center, BorderLayout.CENTER);
+        animatedBackGround.add(footer, BorderLayout.SOUTH);
+        menuPanels = new JPanel[]{header, center, footer};
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(NoirTheme.BACKGROUND);
+        root.add(new ui.noir.NoirTitleBar(this, "DeustoMurder",
+                () -> dispatchEvent(new WindowEvent(this, WindowEvent.WINDOW_CLOSING))), BorderLayout.NORTH);
+        root.add(animatedBackGround, BorderLayout.CENTER);
+        setContentPane(root);
+        new ui.noir.NoirWindowResizer(this);
+        animatedBackGround.showStill(NORMAL_BACKGROUND);
         initializeEasterEggs();
-
+        setLocationRelativeTo(null);
         setVisible(true);
+    }
+
+    private JLabel mainMenuLabel(String text, Color color, Font font) {
+        JLabel label = new JLabel(text);
+        label.setForeground(color);
+        label.setFont(font);
+        label.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return label;
+    }
+
+    private NoirActionButton mainMenuButton(String title, String subtitle, NoirActionButton.Style style, Runnable action) {
+        NoirActionButton button = new NoirActionButton(title, subtitle, style);
+        button.setAlignmentX(Component.LEFT_ALIGNMENT);
+        button.setPreferredSize(new Dimension(350, 46));
+        button.setMaximumSize(new Dimension(350, 46));
+        button.addActionListener(e -> action.run());
+        return button;
     }
     /**
      * Hosts a game by establishing a server and connecting the host client.
@@ -1296,7 +1280,7 @@ public class MainScreen extends JFrame {
 
 
 
-   /**
+    /**
      * Opens a settings dialog that allows the user to adjust various application settings.
      * The settings are displayed in a table format, and the user can modify values as needed.
      */
@@ -1637,7 +1621,7 @@ public class MainScreen extends JFrame {
         connectionFinished = false;
         pendingLobbyAction = null;
 
-        animatedBackGround.playLoop(NORMAL_BACKGROUND, FPS);
+        animatedBackGround.showStill(NORMAL_BACKGROUND);
 
         setMenuVisible(true);
     }
@@ -1674,48 +1658,74 @@ public class MainScreen extends JFrame {
         app.Main.main(args);
     }
 
-    private void beginMatchTransition(
-            LobbyRoster roster, GameStartPacket packet
-    ){ if( visibleLobby == null || visibleGame != null || !packet.isConfirmed()){
-        return;
-    }
+    private void beginMatchTransition(LobbyRoster roster, GameStartPacket packet) {
+        if (visibleLobby == null || visibleGame != null || !packet.isConfirmed()) return;
+        if (roster != hostRoster && roster != joinedRoster) return;
         Client client = roster == hostRoster ? hostClient : joinedClient;
-        if(client == null || !client.isConnected()){
-            return;
-        }
+        if (client == null || !client.isConnected()) return;
+
         LobbyScreen previousLobby = visibleLobby;
+        ui.noir.MatchLoadingScreen candidate = null;
+        try {
+            candidate = new ui.noir.MatchLoadingScreen(previousLobby);
+            candidate.open();
+        } catch (RuntimeException ex) {
+            // A visual effect must never prevent a confirmed match from starting.
+            if (candidate != null) candidate.dispose();
+            candidate = null;
+            ex.printStackTrace();
+        }
+        final ui.noir.MatchLoadingScreen loading = candidate;
+        List<GameActionPacket> pendingActions = new ArrayList<>();
+        setGameActionHandler(pendingActions::add);
         visibleLobby = null;
         previousLobby.dispose();
 
-        try{
-            visibleGame = createGameScreen(roster,client,packet);
+        // Allow Swing to paint the loading screen before constructing the board.
+        Timer transition = new Timer(loading == null ? 0 : 180, event -> {
+            try {
+                if (!client.isConnected() || roster.isDisconnected()) {
+                    throw new IllegalStateException("The server closed the connection.");
+                }
+                InGameScreen screen = createGameScreen(roster, client, packet);
+                visibleGame = screen;
+                screen.addWindowListener(new WindowAdapter() {
+                    @Override public void windowClosed(WindowEvent e) {
+                        if (visibleGame != screen) return;
+                        if (loading != null) loading.dispose();
+                        visibleGame = null;
+                        roster.setOnChanged(null);
+                        releaseSession(() -> {
+                            resetTransition();
+                            MainScreen.this.setVisible(true);
+                        });
+                    }
+                });
 
-        } catch(RuntimeException ex){
-            ex.printStackTrace();
-            releaseSession(() -> {
-                resetTransition();
-                MainScreen.this.setVisible(true);
-                CustomOptionPane.showMessageDialog(MainScreen.this, null, ex.getMessage(), CustomOptionPane.ERROR);
-            });
-            return;
-        }
-
-        InGameScreen screen = visibleGame;
-        screen.addWindowListener(new WindowAdapter() {
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(visibleGame != screen){
-                return;}
-            visibleGame = null;
-            roster.setOnChanged(null);
-            releaseSession(()->{
-                resetTransition();
-                MainScreen.this.setVisible(true);
-            });
-        }});
-        screen.setVisible(true);
-
+                // Replay actions that arrived while the loading screen was opening.
+                screen.setVisible(true);
+                for (GameActionPacket action : pendingActions) gameActionHandler.accept(action);
+                pendingActions.clear();
+                if (loading != null) loading.finish();
+            } catch (RuntimeException ex) {
+                ex.printStackTrace();
+                if (loading != null) loading.dispose();
+                InGameScreen failedScreen = visibleGame;
+                visibleGame = null;
+                if (failedScreen != null) failedScreen.dispose();
+                roster.setOnChanged(null);
+                releaseSession(() -> {
+                    resetTransition();
+                    MainScreen.this.setVisible(true);
+                    CustomOptionPane.showMessageDialog(MainScreen.this, null,
+                            ex.getMessage(), CustomOptionPane.ERROR);
+                });
+            }
+        });
+        transition.setRepeats(false);
+        transition.start();
     }
+
     private void initializeEasterEggs() {
 
         easterEggManager = new EasterEggManager(
@@ -2005,7 +2015,7 @@ public class MainScreen extends JFrame {
     ) {
 
         gameActionHandler = handler != null ? handler : packet -> {};}
-    }
+}
 
 
 record ConnectionResult(
@@ -2037,4 +2047,3 @@ record Settings(String option, Object value) {
  * @param playerId The unique identifier for the host player.
  */
 record HostedSession(LobbyControl lobby, Client client, int playerId){};
-
