@@ -1,281 +1,146 @@
-
 package ui.noir;
 
 import javax.swing.*;
 import javax.swing.plaf.basic.BasicSplitPaneUI;
 import javax.swing.plaf.basic.BasicSplitPaneDivider;
 import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 
 public final class NoirSplitPane extends JSplitPane {
-
-    private static final int DIVIDER_SIZE = 10;
-
-    public NoirSplitPane(
-            int orientation,
-            Component first,
-            Component second
-    ) {
-
+    public NoirSplitPane(int orientation, Component first, Component second) {
         super(orientation, first, second);
-
         setBackground(NoirTheme.BACKGROUND);
-
-        setBorder(BorderFactory.createEmptyBorder());
-
         setOpaque(false);
-
+        setUI(new BasicSplitPaneUI() {
+            @Override public BasicSplitPaneDivider createDefaultDivider() {
+                return new NoirDivider(this);
+            }
+        });
+        setBorder(BorderFactory.createEmptyBorder());
+        setDividerSize(10);
         setContinuousLayout(true);
-
-        setOneTouchExpandable(false);
-
         setResizeWeight(0.45);
-
-        setDividerSize(DIVIDER_SIZE);
-
-        setUI(new NoirSplitPaneUI());
-
-        getAccessibleContext().setAccessibleName(
-                "Adjust panel distribution"
-        );
+        setOneTouchExpandable(false);
+        getAccessibleContext().setAccessibleName("Adjust panel distribution");
     }
 
-    // CUSTOM SPLIT PANE UI
+    private static final class NoirDivider extends BasicSplitPaneDivider {
+        private boolean hovered, dragging;
+        private double glow, from, target;
+        private long started;
+        private final Timer timer = new Timer(16, e -> animate());
+        private static final Color LIGHT = new Color(246, 216, 167);
 
-    private static final class NoirSplitPaneUI
-            extends BasicSplitPaneUI {
-
-        @Override
-        public BasicSplitPaneDivider createDefaultDivider() {
-
-            return new NoirDivider(this);
-        }
-    }
-
-    // CUSTOM DIVIDER
-
-    private static final class NoirDivider
-            extends BasicSplitPaneDivider {
-
-        private boolean hovered;
-
-        private boolean dragging;
-
-        private NoirDivider(BasicSplitPaneUI ui) {
-
+        NoirDivider(BasicSplitPaneUI ui) {
             super(ui);
-
             setBorder(null);
-
-            setBackground(NoirTheme.BACKGROUND);
-
-            installMouseEffects();
-
-            updateCursor();
-        }
-
-        // CURSOR
-
-        private void updateCursor() {
-
-            int cursor = splitPane.getOrientation()
-                    == JSplitPane.VERTICAL_SPLIT
-
-                    ? Cursor.N_RESIZE_CURSOR
-
-                    : Cursor.E_RESIZE_CURSOR;
-
-            setCursor(
-                    Cursor.getPredefinedCursor(cursor)
-            );
-        }
-
-        // MOUSE INTERACTION
-
-        private void installMouseEffects() {
-
-            addMouseListener(
-                    new java.awt.event.MouseAdapter() {
-
-                        @Override
-                        public void mouseEntered(
-                                java.awt.event.MouseEvent e
-                        ) {
-
-                            hovered = true;
-
-                            updateCursor();
-
-                            repaint();
-                        }
-
-                        @Override
-                        public void mouseExited(
-                                java.awt.event.MouseEvent e
-                        ) {
-
-                            hovered = false;
-
-                            repaint();
-                        }
-
-                        @Override
-                        public void mousePressed(
-                                java.awt.event.MouseEvent e
-                        ) {
-
-                            if (SwingUtilities.isLeftMouseButton(e)) {
-
-                                dragging = true;
-
-                                repaint();
-                            }
-                        }
-
-                        @Override
-                        public void mouseReleased(
-                                java.awt.event.MouseEvent e
-                        ) {
-
-                            dragging = false;
-
-                            repaint();
-                        }
-                    }
-            );
-        }
-
-        // DIVIDER RENDERING
-
-        @Override
-        public void paint(Graphics graphics) {
-
-            Graphics2D g2 =
-                    (Graphics2D) graphics.create();
-
-            try {
-
-                g2.setRenderingHint(
-                        RenderingHints.KEY_ANTIALIASING,
-                        RenderingHints.VALUE_ANTIALIAS_ON
-                );
-
-                boolean vertical =
-                        splitPane.getOrientation()
-                                == JSplitPane.VERTICAL_SPLIT;
-
-                // BACKGROUND
-
-                Color background = dragging
-                        ? NoirTheme.DARK_CRIMSON
-
-                        : hovered
-                        ? NoirTheme.HOVER
-                        : NoirTheme.BACKGROUND;
-
-                g2.setColor(background);
-
-                g2.fillRect(
-                        0, 0,
-                        getWidth(),
-                        getHeight()
-                );
-
-                // DIVIDER LINE
-
-                g2.setColor(
-                        hovered || dragging
-                                ? NoirTheme.GOLD
-                                : NoirTheme.INNER_BORDER
-                );
-
-                int centerX = getWidth() / 2;
-
-                int centerY = getHeight() / 2;
-
-                if (vertical) {
-
-                    g2.drawLine(
-                            0,
-                            centerY,
-                            getWidth(),
-                            centerY
-                    );
-
-                } else {
-
-                    g2.drawLine(
-                            centerX,
-                            0,
-                            centerX,
-                            getHeight()
-                    );
+            addMouseListener(new MouseAdapter() {
+                @Override public void mouseEntered(MouseEvent e) {
+                    hovered = true;
+                    setCursor(Cursor.getPredefinedCursor(vertical()
+                            ? Cursor.N_RESIZE_CURSOR : Cursor.E_RESIZE_CURSOR));
+                    transition();
                 }
-
-                paintGrip(
-                        g2,
-                        centerX,
-                        centerY,
-                        vertical,
-                        background
-                );
-
-            } finally {
-
-                g2.dispose();
-            }
+                @Override public void mouseExited(MouseEvent e) {
+                    hovered = false;
+                    transition();
+                }
+                @Override public void mousePressed(MouseEvent e) {
+                    if (SwingUtilities.isLeftMouseButton(e) && splitPane.isEnabled()) {
+                        dragging = true;
+                        transition();
+                    }
+                }
+                @Override public void mouseReleased(MouseEvent e) {
+                    if (SwingUtilities.isLeftMouseButton(e)) {
+                        dragging = false;
+                        hovered = contains(e.getPoint());
+                        transition();
+                    }
+                }
+            });
         }
 
-        // GRIP INDICATOR
+        private boolean vertical() {
+            return splitPane.getOrientation() == JSplitPane.VERTICAL_SPLIT;
+        }
 
-        private void paintGrip(
-                Graphics2D g2,
-                int x,
-                int y,
-                boolean vertical,
-                Color background
-        ) {
-
-            int gripLength = 42;
-
-            int gripThickness = 8;
-
-            g2.setColor(background);
-
-            if (vertical) {
-
-                g2.fillRoundRect(
-                        x - gripLength / 2,
-                        y - gripThickness / 2,
-                        gripLength,
-                        gripThickness,
-                        5, 5
-                );
-
-            } else {
-
-                g2.fillRoundRect(
-                        x - gripThickness / 2,
-                        y - gripLength / 2,
-                        gripThickness,
-                        gripLength,
-                        5, 5
-                );
+        private void transition() {
+            target = !splitPane.isEnabled() ? 0 : dragging ? 1 : hovered ? 0.65 : 0;
+            if (!isShowing()) {
+                timer.stop();
+                glow = target;
+                repaint();
+                return;
             }
+            from = glow;
+            started = System.nanoTime();
+            timer.restart();
+        }
 
-            g2.setColor(NoirTheme.GOLD);
-
-            for (int i = -3; i <= 3; i++) {
-
-                int dotX = vertical ? x + i * 5 : x;
-
-                int dotY = vertical ? y : y + i * 5;
-
-                g2.fillOval(
-                        dotX - 1,
-                        dotY - 1,
-                        3, 3
-                );
+        private void animate() {
+            double t = Math.min(1, (System.nanoTime() - started) / 180_000_000.0);
+            glow = from + (target - from) * (1 - Math.pow(1 - t, 3));
+            if (t >= 1 || !isShowing()) {
+                glow = target;
+                timer.stop();
             }
+            repaint();
+        }
+
+        @Override public void removeNotify() {
+            timer.stop();
+            hovered = dragging = false;
+            glow = from = target = 0;
+            super.removeNotify();
+        }
+
+        @Override public void paint(Graphics graphics) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            try {
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                int w = getWidth(), h = getHeight();
+                if (w <= 0 || h <= 0) return;
+                boolean vertical = vertical();
+                int x = w / 2, y = h / 2;
+                double p = splitPane.isEnabled() ? glow : 0;
+                Color bg = blend(NoirTheme.BACKGROUND, NoirTheme.DARK_CRIMSON, p);
+                g.setColor(bg);
+                g.fillRect(0, 0, w, h);
+                g.setColor(blend(NoirTheme.INNER_BORDER, NoirTheme.GOLD, p));
+                if (vertical) g.drawLine(0, y, w, y);
+                else g.drawLine(x, 0, x, h);
+                if (p > 0) {
+                    int length = Math.min(vertical ? w : h, 60 + (int)(100 * p));
+                    Color clear = new Color(246, 216, 167, 0);
+                    Color bright = new Color(246, 216, 167, (int)(150 * p));
+                    if (vertical) {
+                        g.setPaint(new GradientPaint(x - length / 2f, y, clear, x, y, bright, true));
+                        g.fillRect(x - length / 2, y - 2, length, 5);
+                    } else {
+                        g.setPaint(new GradientPaint(x, y - length / 2f, clear, x, y, bright, true));
+                        g.fillRect(x - 2, y - length / 2, 5, length);
+                    }
+                }
+                int grip = 42 + (int)(14 * p);
+                g.setColor(bg);
+                if (vertical) g.fillRoundRect(x - grip / 2, y - 4, grip, 8, 5, 5);
+                else g.fillRoundRect(x - 4, y - grip / 2, 8, grip, 5, 5);
+                g.setColor(blend(NoirTheme.GOLD, LIGHT, p));
+                double spacing = 5 + p;
+                for (int i = -3; i <= 3; i++) {
+                    int offset = (int)Math.round(i * spacing);
+                    g.fillOval(x + (vertical ? offset : 0) - 1,
+                            y + (vertical ? 0 : offset) - 1, 3, 3);
+                }
+            } finally { g.dispose(); }
+        }
+
+        private static Color blend(Color a, Color b, double p) {
+            return new Color((int)Math.round(a.getRed() + (b.getRed() - a.getRed()) * p),
+                    (int)Math.round(a.getGreen() + (b.getGreen() - a.getGreen()) * p),
+                    (int)Math.round(a.getBlue() + (b.getBlue() - a.getBlue()) * p));
         }
     }
 }
