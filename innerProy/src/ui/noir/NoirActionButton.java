@@ -14,7 +14,6 @@ public final class NoirActionButton extends JButton {
     private static final Color TEXT = NoirTheme.TEXT;
     private final String subtitle;
     private final Style style;
-    // ANIMATION SETTINGS
     private static final double HOVER_SPEED = 0.18;
     private static final double PRESS_SPEED = 0.26;
     private static final double PRESS_SCALE = 0.045;
@@ -22,6 +21,9 @@ public final class NoirActionButton extends JButton {
     private static final double FOCUS_SPEED = 0.28;
     private static final int SHINE_DURATION = 550;
     private static final int RIPPLE_DURATION = 420;
+    private boolean loading;
+    private boolean enabledBeforeLoading;
+    private long loadingStartedAt;
     private Point rippleOrigin;
     private long rippleStartedAt;
     private double rippleProgress = 1.0;
@@ -34,7 +36,6 @@ public final class NoirActionButton extends JButton {
     private boolean shining = false;
     private final Timer animationTimer =
             new Timer(16, e -> updateAnimation());
-    // CONSTRUCTOR
     public NoirActionButton(
             String title,
             String subtitle,
@@ -60,7 +61,6 @@ public final class NoirActionButton extends JButton {
         );
         setAlignmentX(Component.CENTER_ALIGNMENT);
         setToolTipText(subtitle);
-        // SOUND AND SHINE EFFECT
         addMouseListener(new MouseAdapter() {
             @Override
             public void mouseEntered(MouseEvent event) {
@@ -85,7 +85,12 @@ public final class NoirActionButton extends JButton {
         addActionListener(
                 event -> SoundEffect.playClick()
         );
-        // ANIMATE BUTTON MODEL CHANGES
+        addHierarchyListener(e -> {
+            if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0) {
+                if (isShowing()) startAnimation();
+                else animationTimer.stop();
+            }
+        });
         getModel().addChangeListener(
                 e -> startAnimation()
         );
@@ -100,10 +105,49 @@ public final class NoirActionButton extends JButton {
             }
         });
     }
-    // ANIMATION MANAGEMENT
+    public boolean isLoading() {
+        return loading;
+    }
+
+    public void setLoading(boolean value) {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(() -> setLoading(value));
+            return;
+        }
+        if (loading == value) return;
+        if (value) {
+            enabledBeforeLoading = isEnabled();
+            loading = true;
+            loadingStartedAt = System.nanoTime();
+            getModel().setArmed(false);
+            getModel().setPressed(false);
+            shining = false;
+            rippleProgress = 1.0;
+            super.setEnabled(false);
+            setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        } else {
+            loading = false;
+            super.setEnabled(enabledBeforeLoading);
+            setCursor(Cursor.getPredefinedCursor(isEnabled()
+                    ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
+        }
+        startAnimation();
+        repaint();
+    }
+
+    @Override
+    public void setEnabled(boolean enabled) {
+        if (loading) {
+            enabledBeforeLoading = enabled;
+            super.setEnabled(false);
+        } else {
+            super.setEnabled(enabled);
+        }
+    }
+
     private void startAnimation() {
         if (!isShowing()) {
-            enabledProgress = isEnabled() ? 1.0 : 0.0;
+            enabledProgress = isEnabled() || loading ? 1.0 : 0.0;
             focusProgress = isEnabled() && hasFocus() ? 1.0 : 0.0;
             return;
         }
@@ -119,7 +163,7 @@ public final class NoirActionButton extends JButton {
     }
     private void updateAnimation() {
         if (!isShowing()) {
-            enabledProgress = isEnabled() ? 1.0 : 0.0;
+            enabledProgress = isEnabled() || loading ? 1.0 : 0.0;
             focusProgress = isEnabled() && hasFocus() ? 1.0 : 0.0;
             rippleProgress = 1.0;
             animationTimer.stop();
@@ -135,7 +179,7 @@ public final class NoirActionButton extends JButton {
                 && getModel().isArmed();
         double hoverTarget = hovered ? 1.0 : 0.0;
         double pressTarget = pressed ? 1.0 : 0.0;
-        double enabledTarget = isEnabled() ? 1.0 : 0.0;
+        double enabledTarget = isEnabled() || loading ? 1.0 : 0.0;
         enabledProgress += (enabledTarget - enabledProgress) * ENABLE_SPEED;
         double focusTarget = isEnabled() && hasFocus() ? 1.0 : 0.0;
         focusProgress += (focusTarget - focusProgress) * FOCUS_SPEED;
@@ -167,7 +211,7 @@ public final class NoirActionButton extends JButton {
                 < 0.005
                 && Math.abs(enabledTarget - enabledProgress) < 0.005
                 && Math.abs(focusTarget - focusProgress) < 0.005
-                && !shining && rippleProgress >= 1.0) {
+                && !shining && rippleProgress >= 1.0 && !loading) {
             hoverProgress = hoverTarget;
             pressProgress = pressTarget;
             enabledProgress = enabledTarget;
@@ -176,7 +220,6 @@ public final class NoirActionButton extends JButton {
         }
         repaint();
     }
-    // MAIN RENDERING
     @Override
     protected void paintComponent(Graphics graphics) {
         Graphics2D g2 =
@@ -195,7 +238,6 @@ public final class NoirActionButton extends JButton {
             if (width <= 3 || height <= 3) {
                 return;
             }
-            // PRESS SCALE ANIMATION
             double scale = isEnabled()
                     ? 1.0 - pressProgress * PRESS_SCALE
                     : 1.0;
@@ -208,7 +250,6 @@ public final class NoirActionButton extends JButton {
                     -width / 2.0,
                     -height / 2.0
             );
-            // BUTTON COLORS
             Color background = switch (style) {
                 case PRIMARY ->
                         NoirTheme.DARK_CRIMSON;
@@ -231,7 +272,6 @@ public final class NoirActionButton extends JButton {
                 case DANGER ->
                         NoirTheme.CRIMSON;
             };
-            // ANIMATED INTERACTION STATES
             background = blend(background, background.brighter(), hoverProgress);
             background = blend(background, background.darker(), pressProgress * 0.8);
             border = blend(border, new Color(241, 210, 157), hoverProgress);
@@ -247,10 +287,8 @@ public final class NoirActionButton extends JButton {
                             12,
                             12
                     );
-            // BACKGROUND
             g2.setColor(background);
             g2.fill(buttonShape);
-            // GOLDEN HOVER
             if (isEnabled()) {
                 paintHoverGlow(
                         g2,
@@ -266,7 +304,6 @@ public final class NoirActionButton extends JButton {
                 );
             }
             paintRipple(g2, buttonShape);
-            // BORDER
             g2.setColor(border);
             g2.setStroke(new BasicStroke(1f));
             g2.draw(buttonShape);
@@ -277,14 +314,14 @@ public final class NoirActionButton extends JButton {
                 g2.draw(new RoundRectangle2D.Double(
                         4, 4, width - 9, height - 9, 9, 9));
             }
-            // ICON
             g2.setColor(foreground);
             drawIcon(
                     g2,
                     14,
                     height / 2 - 10
             );
-            // TITLE
+            Shape textClip = g2.getClip();
+            if (loading) g2.clipRect(43, 0, Math.max(0, width - 80), height);
             g2.setFont(new Font(
                     "Georgia",
                     Font.BOLD,
@@ -295,7 +332,6 @@ public final class NoirActionButton extends JButton {
                     45,
                     18
             );
-            // SUBTITLE
             g2.setFont(new Font(
                     "Arial",
                     Font.PLAIN,
@@ -304,14 +340,18 @@ public final class NoirActionButton extends JButton {
             g2.setColor(style == Style.PRIMARY
                     ? foreground
                     : blend(new Color(105, 92, 94), TEXT, enabledProgress));
-            if (subtitle != null) {
+            if (loading || subtitle != null) {
                 g2.drawString(
-                        subtitle,
+                        loading ? "Processing..." : subtitle,
                         45,
                         32
                 );
             }
-            // ANIMATED ARROW
+            g2.setClip(textClip);
+            if (loading) {
+                paintLoadingDots(g2, width, height);
+                return;
+            }
             g2.setColor(foreground);
             g2.setStroke(new BasicStroke(
                     1.5f,
@@ -341,7 +381,20 @@ public final class NoirActionButton extends JButton {
             g2.dispose();
         }
     }
-    // GOLDEN HOVER GLOW
+    private void paintLoadingDots(Graphics2D g2, int width, int height) {
+        double elapsed = (System.nanoTime() - loadingStartedAt) / 1_000_000_000.0;
+        Color gold = NoirTheme.GOLD;
+        for (int i = 0; i < 3; i++) {
+            double phase = elapsed * Math.PI * 2 / 0.9 - i * Math.PI / 3;
+            double lift = Math.max(0, Math.sin(phase));
+            int x = width - 29 + i * 8;
+            int y = (int) Math.round(height / 2.0 - 4 * lift);
+            int alpha = (int) (120 + 135 * lift);
+            g2.setColor(new Color(gold.getRed(), gold.getGreen(), gold.getBlue(), alpha));
+            g2.fillOval(x - 2, y - 2, 5, 5);
+        }
+    }
+
     private void paintRipple(Graphics2D graphics, Shape shape) {
         if (rippleOrigin == null || rippleProgress >= 1.0 || !isEnabled()) return;
         double x = rippleOrigin.x, y = rippleOrigin.y;
@@ -392,7 +445,6 @@ public final class NoirActionButton extends JButton {
             g2.dispose();
         }
     }
-    // METALLIC SHINE ANIMATION
     private void paintMetallicShine(
             Graphics2D graphics,
             Shape shape,
@@ -445,7 +497,6 @@ public final class NoirActionButton extends JButton {
             g2.dispose();
         }
     }
-    // BUTTON ICONS
     private void drawIcon(
             Graphics2D graphics,
             int x,
@@ -462,7 +513,6 @@ public final class NoirActionButton extends JButton {
             ));
             switch (style) {
                 case PRIMARY -> {
-                    // DICE
                     g2.drawRoundRect(
                             1, 1, 18, 18, 5, 5
                     );
@@ -473,7 +523,6 @@ public final class NoirActionButton extends JButton {
                     g2.fillOval(13, 13, 3, 3);
                 }
                 case SECONDARY -> {
-                    // NOTEBOOK
                     g2.drawRoundRect(
                             4, 1, 15, 19, 3, 3
                     );
@@ -489,7 +538,6 @@ public final class NoirActionButton extends JButton {
                     g2.drawLine(9, 14, 13, 14);
                 }
                 case DANGER -> {
-                    // ACCUSATION
                     g2.drawOval(1, 1, 18, 18);
                     g2.drawLine(10, 5, 10, 12);
                     g2.fillOval(9, 15, 2, 2);
@@ -499,7 +547,6 @@ public final class NoirActionButton extends JButton {
             g2.dispose();
         }
     }
-    // COLOR INTERPOLATION
     private static Color blend(
             Color from,
             Color to,
@@ -536,11 +583,10 @@ public final class NoirActionButton extends JButton {
                 )
         );
     }
-    // COMPONENT LIFECYCLE
     @Override
     public void addNotify() {
         super.addNotify();
-        enabledProgress = isEnabled() ? 1.0 : 0.0;
+        enabledProgress = isEnabled() || loading ? 1.0 : 0.0;
         focusProgress = isEnabled() && hasFocus() ? 1.0 : 0.0;
         animationTimer.start();
     }
