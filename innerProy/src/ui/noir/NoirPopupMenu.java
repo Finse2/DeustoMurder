@@ -10,6 +10,8 @@ public final class NoirPopupMenu extends JPopupMenu {
     public enum MenuIcon { IMPORT, EXPORT, SUMMARY, SETTINGS, DELETE }
 
     private static final int OPEN_DURATION = 220;
+    private static final int ITEM_DURATION = 180;
+    private static final int ITEM_DELAY = 45;
     private static final String SELECTION_PROGRESS = "noir.selectionProgress";
     private double openingProgress = 1.0;
     private long openingStartedAt;
@@ -62,7 +64,27 @@ public final class NoirPopupMenu extends JPopupMenu {
         double progress = Math.min(1.0, elapsed / OPEN_DURATION);
         openingProgress = 1.0 - Math.pow(1.0 - progress, 3);
         repaint();
-        if (progress >= 1.0) stopOpeningAnimation();
+        if (elapsed >= totalOpeningDuration()) stopOpeningAnimation();
+    }
+
+    private int totalOpeningDuration() {
+        int count = 0;
+        for (Component component : getComponents()) {
+            if (component instanceof JMenuItem && component.isVisible()) count++;
+        }
+        return Math.max(OPEN_DURATION, ITEM_DURATION + Math.min(180, Math.max(0, count - 1) * ITEM_DELAY));
+    }
+
+    private double itemOpeningProgress(JMenuItem item) {
+        if (!openingTimer.isRunning()) return 1.0;
+        int index = 0;
+        for (Component component : getComponents()) {
+            if (component == item) break;
+            if (component instanceof JMenuItem && component.isVisible()) index++;
+        }
+        double elapsed = (System.nanoTime() - openingStartedAt) / 1_000_000.0;
+        double t = Math.max(0, Math.min(1, (elapsed - Math.min(180, index * ITEM_DELAY)) / ITEM_DURATION));
+        return 1 - Math.pow(1 - t, 3);
     }
 
     private void stopOpeningAnimation() {
@@ -128,6 +150,22 @@ public final class NoirPopupMenu extends JPopupMenu {
 
     public void addAction(String title, MenuIcon icon, Runnable action) {
         JMenuItem item = new JMenuItem(title) {
+            @Override public void paint(Graphics graphics) {
+                double progress = itemOpeningProgress(this);
+                if (progress >= 1) {
+                    super.paint(graphics);
+                    return;
+                }
+                Graphics2D g2 = (Graphics2D) graphics.create();
+                try {
+                    Composite composite = g2.getComposite();
+                    float alpha = composite instanceof AlphaComposite ac ? ac.getAlpha() : 1f;
+                    g2.setComposite(AlphaComposite.SrcOver.derive((float) (alpha * progress)));
+                    g2.translate((1 - progress) * -6, 0);
+                    super.paint(g2);
+                } finally { g2.dispose(); }
+            }
+
             @Override protected void paintComponent(Graphics graphics) {
                 Graphics2D g2 = (Graphics2D) graphics.create();
                 try {
