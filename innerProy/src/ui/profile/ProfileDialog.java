@@ -345,72 +345,79 @@ public final class ProfileDialog extends NoirDialog {
     }
 
     private JPanel createStatisticsPanel() {
-        JPanel panel = new JPanel(
-                new GridLayout(2, 2, 10, 10)
-        );
+        String[] titles = {"Games Played", "Cases Solved", "Games Lost", "Win Rate"};
+        double[] values = {data.gamesPlayed(), data.gamesWon(), data.gamesLost(), data.getWinRate()};
+        Color[] colors = {NoirTheme.TEXT, NoirTheme.GOLD, NoirTheme.DANGER, NoirTheme.SUCCESS};
+        JLabel[] labels = new JLabel[titles.length];
+        for (int i = 0; i < labels.length; i++) {
+            labels[i] = new JLabel(formatStatistic(values[i], i == 3));
+        }
+        JPanel panel = new JPanel(new GridLayout(2, 2, 10, 10)) {
+            private long startedAt;
+            private final Timer counterTimer = new Timer(16, e -> tick());
+            {
+                addHierarchyListener(e -> {
+                    if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) == 0) return;
+                    if (isShowing()) {
+                        startedAt = System.nanoTime();
+                        updateValues(0);
+                        counterTimer.restart();
+                    } else finish();
+                });
+            }
+            private void tick() {
+                if (!isShowing()) { finish(); return; }
+                double t = Math.min(1, (System.nanoTime() - startedAt) / 800_000_000.0);
+                if (t >= 1) finish();
+                else updateValues(t);
+            }
+            private void updateValues(double t) {
+                double eased = 1 - Math.pow(1 - t, 3);
+                double brightness = 0.35 + 0.65 * eased;
+                for (int i = 0; i < labels.length; i++) {
+                    labels[i].setText(formatStatistic(values[i] * eased, i == 3));
+                    Color c = colors[i], bg = NoirTheme.SURFACE;
+                    labels[i].setForeground(new Color(
+                            (int) Math.round(bg.getRed() + (c.getRed() - bg.getRed()) * brightness),
+                            (int) Math.round(bg.getGreen() + (c.getGreen() - bg.getGreen()) * brightness),
+                            (int) Math.round(bg.getBlue() + (c.getBlue() - bg.getBlue()) * brightness)));
+                }
+            }
+            private void finish() {
+                counterTimer.stop();
+                updateValues(1);
+            }
+            @Override public void removeNotify() {
+                finish();
+                super.removeNotify();
+            }
+        };
         panel.setOpaque(false);
-        panel.setAlignmentX(
-                Component.LEFT_ALIGNMENT
-        );
-        panel.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 200)
-        );
-        panel.add(createStatisticCard(
-                "Games Played",
-                String.valueOf(data.gamesPlayed()),
-                NoirTheme.TEXT
-        ));
-        panel.add(createStatisticCard(
-                "Cases Solved",
-                String.valueOf(data.gamesWon()),
-                NoirTheme.GOLD
-        ));
-        panel.add(createStatisticCard(
-                "Games Lost",
-                String.valueOf(data.gamesLost()),
-                NoirTheme.DANGER
-        ));
-        panel.add(createStatisticCard(
-                "Win Rate",
-                String.format(
-                        Locale.ROOT,
-                        "%.1f%%",
-                        data.getWinRate()
-                ),
-                NoirTheme.SUCCESS
-        ));
+        panel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 200));
+        for (int i = 0; i < titles.length; i++) {
+            panel.add(createStatisticCard(titles[i], labels[i], colors[i]));
+        }
         return panel;
     }
 
-    private JPanel createStatisticCard(
-            String title,
-            String value,
-            Color valueColor
-    ) {
-        JPanel card = new JPanel(
-                new BorderLayout(0, 6)
-        );
+    private static String formatStatistic(double value, boolean percent) {
+        return percent ? String.format(Locale.ROOT, "%.1f%%", value)
+                : Long.toString(Math.round(value));
+    }
+
+    private JPanel createStatisticCard(String title, JLabel valueLabel, Color valueColor) {
+        JPanel card = new JPanel(new BorderLayout(0, 6));
         card.setBackground(NoirTheme.SURFACE);
-        card.setBorder(
-                BorderFactory.createCompoundBorder(
-                        BorderFactory.createLineBorder(
-                                NoirTheme.INNER_BORDER
-                        ),
-                        BorderFactory.createEmptyBorder(
-                                12, 14, 12, 14
-                        )
-                )
-        );
+        card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(NoirTheme.INNER_BORDER),
+                BorderFactory.createEmptyBorder(12, 14, 12, 14)));
         JLabel titleLabel = new JLabel(title);
         titleLabel.setFont(BODY_FONT);
-        titleLabel.setForeground(
-                NoirTheme.SECONDARY_TEXT
-        );
-        JLabel valueLabel = new JLabel(value);
-        valueLabel.setFont(
-                new Font("Georgia", Font.BOLD, 28)
-        );
+        titleLabel.setForeground(NoirTheme.SECONDARY_TEXT);
+        valueLabel.setFont(new Font("Georgia", Font.BOLD, 28));
         valueLabel.setForeground(valueColor);
+        valueLabel.setPreferredSize(valueLabel.getPreferredSize());
         card.add(titleLabel, BorderLayout.NORTH);
         card.add(valueLabel, BorderLayout.CENTER);
         return card;
