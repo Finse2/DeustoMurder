@@ -5,6 +5,10 @@ import java.awt.event.*;
 public class NoirDialog extends JDialog {
     private final JPanel bodyPanel;
     private Point dragOffset;
+    private double titleReveal = 1.0;
+    private long titleRevealStartedAt;
+    private JPanel animatedHeader;
+    private final Timer titleRevealTimer = new Timer(16, e -> updateTitleReveal());
     private static final int FADE_DURATION = 240;
     private static final float INITIAL_OPACITY = 0.15f;
     private long fadeStartedAt;
@@ -22,6 +26,7 @@ public class NoirDialog extends JDialog {
                                 NoirTheme.INNER_BORDER ), BorderFactory.createEmptyBorder(
                                 14, 16, 14, 16 ) ) ) ) );
         JPanel header = createHeader( title, subtitle );
+        animatedHeader = header;
         root.add( header, BorderLayout.NORTH );
         bodyPanel = new JPanel( new BorderLayout() );
         bodyPanel.setOpaque(false);
@@ -41,7 +46,17 @@ public class NoirDialog extends JDialog {
     private JPanel createHeader( String title, String subtitle ) {
         JPanel header = new JPanel( new BorderLayout(12, 8) );
         header.setOpaque(false);
-        JPanel titles = new JPanel();
+        JPanel titles = new JPanel() {
+            @Override
+            protected void paintChildren(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                double eased = 1.0 - Math.pow(1.0 - titleReveal, 3);
+                g2.setComposite(AlphaComposite.SrcOver.derive((float) eased));
+                g2.translate(-8 * (1.0 - eased), 0);
+                super.paintChildren(g2);
+                g2.dispose();
+            }
+        };
         titles.setLayout( new BoxLayout( titles, BoxLayout.Y_AXIS ) );
         titles.setOpaque(false);
         JLabel brandLabel = new JLabel( "DEUSTOMURDER / CONFIDENTIAL" );
@@ -63,16 +78,57 @@ public class NoirDialog extends JDialog {
         closeContainer.setOpaque(false);
         closeContainer.add( createCloseButton() );
         header.add( closeContainer, BorderLayout.EAST );
-        JPanel separator = new JPanel();
-        separator.setBackground( NoirTheme.BORDER );
+        JPanel separator = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                int width = getWidth();
+                double eased = 1.0 - Math.pow(1.0 - titleReveal, 3);
+                g.setColor(NoirTheme.BORDER);
+                g.fillRect(0, 0, width, getHeight());
+                int length = (int) Math.round(width * eased);
+                if (titleReveal < 1.0 && length > 0) {
+                    g.setColor(blend(NoirTheme.BORDER, NoirTheme.GOLD,
+                            Math.sin(Math.PI * titleReveal)));
+                    g.fillRect(0, 0, length, getHeight());
+                }
+            }
+        };
+        separator.setOpaque(false);
         separator.setPreferredSize( new Dimension(1, 1) );
         header.add( separator, BorderLayout.SOUTH );
+        header.addHierarchyListener(e -> {
+            if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) == 0) return;
+            if (header.isShowing()) {
+                titleReveal = 0.0;
+                titleRevealStartedAt = System.nanoTime();
+                titleRevealTimer.restart();
+                header.repaint();
+            } else {
+                stopTitleReveal();
+            }
+        });
         installDragging(header);
         installDragging(titles);
         installDragging(brandLabel);
         installDragging(titleLabel);
         installDragging(subtitleLabel);
         return header;
+    }
+
+    private void updateTitleReveal() {
+        if (animatedHeader == null || !animatedHeader.isShowing()) {
+            stopTitleReveal();
+            return;
+        }
+        titleReveal = Math.min(1.0, (System.nanoTime() - titleRevealStartedAt) / 550_000_000.0);
+        if (titleReveal >= 1.0) titleRevealTimer.stop();
+        animatedHeader.repaint();
+    }
+
+    private void stopTitleReveal() {
+        titleRevealTimer.stop();
+        titleReveal = 1.0;
+        if (animatedHeader != null) animatedHeader.repaint();
     }
 
     private JButton createCloseButton() {
@@ -280,6 +336,7 @@ public class NoirDialog extends JDialog {
 
     @Override
     public void dispose() {
+        if (titleRevealTimer != null) stopTitleReveal();
         if (fadeTimer != null) {
             stopFadeAnimation();
         }
