@@ -14,6 +14,7 @@ public class Player {
     private String name;
     private List<Card> player_cards;
     private final List<Card> detectiveNotes = new ArrayList<>();
+    private boolean eliminated;
 
     public Player(Actor self, List<Card> player_cards, int playerID) {
         this(self, player_cards, playerID, self == null ? null : self.getName());
@@ -105,6 +106,7 @@ public class Player {
         player_cards.clear();
         player_cards.addAll(newCards);
     }
+
     public void removeDetectiveNote(Card card) {
         detectiveNotes.remove(card);
     }
@@ -115,5 +117,13 @@ public class Player {
 
     public List<Card> getDetectiveNotes() {
         return detectiveNotes;
+    }
+
+    public boolean isEliminated() {
+        return eliminated;
+    }
+
+    public void eliminate() {
+        eliminated = true;
     }
 }

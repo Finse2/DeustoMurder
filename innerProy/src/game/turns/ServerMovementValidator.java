@@ -25,6 +25,7 @@ public final class ServerMovementValidator {
 
     private final Set<Point> blocked = new HashSet<>();
     private final Map<Point, RawRoom> roomPositions = new HashMap<>();
+    private final Map<Point, Set<RawRoom>> roomEntrances = new HashMap<>();
 
     public ServerMovementValidator() {
         for (RawRoom room : BoardFactory.createRawRooms()) {
@@ -43,12 +44,51 @@ public final class ServerMovementValidator {
             for (Point position : room.playerPositions()) {
                 roomPositions.put(new Point(position), room);
             }
+
+            for (Point[] entrance : room.entrance()) {
+                for (Point point : entrance) {
+                    roomEntrances
+                            .computeIfAbsent(
+                                    new Point(point),
+                                    key -> new HashSet<>()
+                            )
+                            .add(room);
+                }
+            }
         }
     }
 
     private boolean inside(Point point) {
         return point.x >= 0 && point.x < COLUMNS
                 && point.y >= 0 && point.y < ROWS;
+    }
+
+    public RawRoom getRoomAt(Point point) {
+        if (point == null) {
+            return null;
+        }
+
+        return roomPositions.get(point);
+    }
+
+    public RawRoom getRoomAt(Player player) {
+        if (player == null || player.getPiece() == null) {
+            return null;
+        }
+
+        Piece piece = player.getPiece();
+
+        return getRoomAt(
+                new Point(piece.getX(), piece.getY())
+        );
+    }
+
+    public boolean isInsideRoom(Player player) {
+        return getRoomAt(player) != null;
+    }
+
+    public boolean isRoomPosition(Point point) {
+        return roomPositions.containsKey(point);
     }
 
     public int shortestDistance(
@@ -59,7 +99,7 @@ public final class ServerMovementValidator {
             int maxSteps
     ) {
         if (player == null || player.getPiece() == null
-                || maxSteps <= 0) {
+                || players == null || maxSteps <= 0) {
             return -1;
         }
 
@@ -68,16 +108,86 @@ public final class ServerMovementValidator {
         Point start = new Point(piece.getX(), piece.getY());
         Point destination = new Point(destinationX, destinationY);
 
-        if (!inside(start) || !inside(destination)
-                || start.equals(destination)
-                || blocked.contains(destination)) {
+        RawRoom initialRoom = roomPositions.get(start);
+        RawRoom destinationRoom = roomPositions.get(destination);
+
+        if (!inside(start) || !inside(destination)) {
             return -1;
         }
 
-        if (blocked.contains(start) && !roomPositions.containsKey(start)) {
+        if (start.equals(destination) && initialRoom == null) {
             return -1;
         }
 
+        if (blocked.contains(destination) && destinationRoom == null) {
+            return -1;
+        }
+
+        if (blocked.contains(start) && initialRoom == null) {
+            return -1;
+        }
+
+        Set<Point> occupied = getOccupiedPositions(player, players);
+
+        if (occupied.contains(destination)) {
+            return -1;
+        }
+
+        Map<Point, Integer> distances = new HashMap<>();
+        ArrayDeque<Point> queue = new ArrayDeque<>();
+
+        if (initialRoom != null) {
+            for (Point[] entrance : initialRoom.entrance()) {
+                for (Point exit : entrance) {
+                    visit(exit, 0, occupied, distances, queue);
+                }
+            }
+        } else {
+            distances.put(start, 0);
+            queue.addLast(start);
+        }
+
+        while (!queue.isEmpty()) {
+            Point current = queue.removeFirst();
+            int steps = distances.get(current);
+
+            if (destinationRoom == null
+                    && current.equals(destination)
+                    && steps > 0) {
+                return steps;
+            }
+
+            if (steps >= maxSteps) {
+                continue;
+            }
+
+            if (destinationRoom != null) {
+                Set<RawRoom> accessibleRooms =
+                        roomEntrances.get(current);
+
+                if (accessibleRooms != null
+                        && accessibleRooms.contains(destinationRoom)) {
+                    return steps + 1;
+                }
+            }
+
+            for (int[] direction : DIRECTIONS) {
+                Point next = new Point(
+                        current.x + direction[0],
+                        current.y + direction[1]
+                );
+
+                visit(next, steps, occupied, distances, queue);
+            }
+        }
+
+        return -1;
+    }
+
+    private Set<Point> getOccupiedPositions(
+            Player player,
+            List<Player> players
+    ) {
         Set<Point> occupied = new HashSet<>();
 
         for (Player other : players) {
@@ -89,49 +199,7 @@ public final class ServerMovementValidator {
             }
         }
 
-        if (occupied.contains(destination)) {
-            return -1;
-        }
-
-        Map<Point, Integer> distances = new HashMap<>();
-        ArrayDeque<Point> queue = new ArrayDeque<>();
-
-        distances.put(start, 0);
-        queue.add(start);
-
-        while (!queue.isEmpty()) {
-            Point current = queue.removeFirst();
-            int steps = distances.get(current);
-
-            if (current.equals(destination)) {
-                return steps;
-            }
-
-            if (steps >= maxSteps) {
-                continue;
-            }
-
-            RawRoom room = roomPositions.get(current);
-
-            if (current.equals(start) && room != null) {
-                for (Point[] entrance : room.entrance()) {
-                    for (Point exit : entrance) {
-                        visit(exit, steps, occupied, distances, queue);
-                    }
-                }
-                continue;
-            }
-
-            for (int[] direction : DIRECTIONS) {
-                Point next = new Point(
-                        current.x + direction[0],
-                        current.y + direction[1]
-                );
-                visit(next, steps, occupied, distances, queue);
-            }
-        }
-
-        return -1;
+        return occupied;
     }
 
     private void visit(
@@ -143,6 +211,7 @@ public final class ServerMovementValidator {
     ) {
         if (!inside(point)
                 || blocked.contains(point)
+                || roomPositions.containsKey(point)
                 || occupied.contains(point)
                 || distances.containsKey(point)) {
             return;
