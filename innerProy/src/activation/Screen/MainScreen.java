@@ -46,6 +46,9 @@ import ui.noir.NoirTextField;
 import ui.noir.NoirComboBox;
 import ui.noir.NoirActionButton;
 import ui.noir.NoirMenuSelector;
+import ui.noir.NoirInvestigatorTools;
+import ui.noir.NoirDetectiveIdentity;
+import ui.audio.MusicManager;
 import ui.noir.NoirTitleBar;
 import ui.noir.NoirWindowResizer;
 import ui.noir.NoirFullscreenManager;
@@ -91,8 +94,10 @@ import java.awt.event.KeyEvent;
 public class MainScreen extends JFrame {
     private static final Path PROFILE_PATH = Path.of(System.getProperty("user.home"), ".deustoCluedo", "profile.png");
     private static final Path DEFAULT_PROFILE_PATH = Path.of("innerProy", "ressources", "DefaultProfile.jpg");
-    private ProfileButton profileButton;
+    private NoirInvestigatorTools.Tool profileButton;
+    private NoirInvestigatorTools investigatorTools;
     private final SettingsManager menuSettings = SettingsManager.getInstance();
+    private final MusicManager menuMusic = MusicManager.getInstance();
     private final NoirBrightnessOverlay menuBrightness = new NoirBrightnessOverlay();
     private NoirFullscreenManager menuFullscreen;
     private NoirToastManager menuToasts;
@@ -115,6 +120,7 @@ public class MainScreen extends JFrame {
     private boolean connectionFinished = false;
     private JPanel[] menuPanels;
     private NoirMenuSelector menuSelector;
+    private NoirDetectiveIdentity detectiveIdentity;
     private InGameScreen visibleGame;
     private Consumer<GameActionPacket> gameActionHandler = packet -> {};
     private EasterEggManager easterEggManager;
@@ -155,36 +161,21 @@ public class MainScreen extends JFrame {
         edition.setFont(NoirTheme.SUBTITLE_FONT.deriveFont(12f));
         edition.setForeground(NoirTheme.GOLD);
         header.add(edition, BorderLayout.WEST);
-        JPanel tools = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
-        tools.setOpaque(false);
-        NoirActionButton settings = new NoirActionButton("Settings", "Display and preferences", NoirActionButton.Style.SECONDARY);
-        settings.setPreferredSize(new Dimension(190, 44));
-        settings.addActionListener(e -> openSettings());
-        profileButton = new ProfileButton(loadProfilePicture());
+        investigatorTools = new NoirInvestigatorTools(loadProfilePicture());
+        investigatorTools.settingsButton().addActionListener(e -> openSettings());
+        profileButton = investigatorTools.profileButton();
         profileButton.addActionListener(e -> openProfileStats());
-        profileButton.setToolTipText("My Profile - right click to change picture");
         NoirPopupMenu profileMenu = new NoirPopupMenu("INVESTIGATOR PROFILE");
         profileMenu.addAction("Open profile", NoirPopupMenu.MenuIcon.SUMMARY, this::openProfileStats);
         profileMenu.addAction("Change profile picture", NoirPopupMenu.MenuIcon.IMPORT, this::changeProfilePicture);
         profileButton.setComponentPopupMenu(profileMenu);
-        tools.add(settings);
-        tools.add(profileButton);
-        header.add(tools, BorderLayout.EAST);
+        header.add(investigatorTools, BorderLayout.EAST);
 
         JPanel menu = new JPanel();
         menu.setOpaque(false);
         menu.setLayout(new BoxLayout(menu, BoxLayout.Y_AXIS));
-        JLabel kicker = mainMenuLabel("T H E   I N V E S T I G A T I O N   B E G I N S", NoirTheme.GOLD, NoirTheme.SUBTITLE_FONT.deriveFont(11f));
-        menu.add(kicker);
-        menu.add(Box.createVerticalStrut(12));
-        menu.add(mainMenuLabel("DEUSTO", NoirTheme.TEXT, new Font("Georgia", Font.PLAIN, 52)));
-        menu.add(mainMenuLabel("MURDER", NoirTheme.GOLD, new Font("Georgia", Font.PLAIN, 52)));
-        menu.add(Box.createVerticalStrut(12));
-        JSeparator line = new JSeparator();
-        line.setForeground(NoirTheme.BORDER);
-        line.setMaximumSize(new Dimension(350, 1));
-        line.setAlignmentX(Component.LEFT_ALIGNMENT);
-        menu.add(line);
+        detectiveIdentity = new NoirDetectiveIdentity();
+        menu.add(detectiveIdentity);
         menu.add(Box.createVerticalStrut(15));
         menu.add(mainMenuLabel("Welcome, Detective.", NoirTheme.TEXT, new Font("Georgia", Font.PLAIN, 20)));
         menu.add(Box.createVerticalStrut(5));
@@ -222,6 +213,12 @@ public class MainScreen extends JFrame {
         GameSettings initialPreferences = menuSettings.getSettings();
         animatedBackGround.setAmbientPreferences(initialPreferences.getSoundVolume(), initialPreferences.isMuted(), initialPreferences.isMovementAnimations());
         menuSelector.setPreferences(initialPreferences.getSoundVolume(), initialPreferences.isMuted(), initialPreferences.isMovementAnimations());
+        detectiveIdentity.setAnimationsEnabled(initialPreferences.isMovementAnimations());
+        investigatorTools.setAnimationsEnabled(initialPreferences.isMovementAnimations());
+        menuMusic.setVolume(initialPreferences.getMusicVolume());
+        menuMusic.setMuted(initialPreferences.isMuted());
+        menuMusic.setMenuIntensity(1f);
+        menuMusic.playMenuMusic();
         animatedBackGround.showStill(NORMAL_BACKGROUND);
         initializeEasterEggs();
         setLocationRelativeTo(null);
@@ -583,6 +580,7 @@ public class MainScreen extends JFrame {
      * Exits the application by disposing of the main window.
      */
     private void Exit() {
+        menuMusic.stop();
         suspendMenuFullscreen();
         animatedBackGround.disposePlayback();
         dispose();
@@ -1401,6 +1399,7 @@ public class MainScreen extends JFrame {
         addWindowListener(new WindowAdapter() {
             @Override public void windowClosed(WindowEvent e) {
                 menuToasts.clear();
+                menuMusic.stop();
             }
         });
     }
@@ -1410,6 +1409,8 @@ public class MainScreen extends JFrame {
         menuBrightness.setBrightness(current.getBrightness());
         animatedBackGround.setAmbientPreferences(current.getSoundVolume(), current.isMuted(), current.isMovementAnimations());
         menuSelector.setPreferences(current.getSoundVolume(), current.isMuted(), current.isMovementAnimations());
+        detectiveIdentity.setAnimationsEnabled(current.isMovementAnimations());
+        investigatorTools.setAnimationsEnabled(current.isMovementAnimations());
         menuSettings.applyCurrentSettings();
         if (isShowing() && !isConnectionBusy()) {
             changingMenuFullscreen = true;
@@ -1752,6 +1753,7 @@ public class MainScreen extends JFrame {
     private void showLobby(LobbyScreen screen) {
         visibleLobby = screen;
         lobbyRevealing = true;
+        menuMusic.setMenuIntensity(.58f);
         screen.addWindowListener(new WindowAdapter() {
             @Override public void windowClosed(WindowEvent e) {
                 if (visibleLobby != screen) return;
@@ -1861,6 +1863,9 @@ public class MainScreen extends JFrame {
         pendingLobbyAction = null;
 
         animatedBackGround.showStill(NORMAL_BACKGROUND);
+        menuMusic.setMenuIntensity(1f);
+        menuMusic.resume();
+        menuMusic.playMenuMusic();
 
         setMenuVisible(true);
         profileButton.setPicture(loadProfilePicture());

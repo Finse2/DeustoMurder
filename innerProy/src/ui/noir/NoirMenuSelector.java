@@ -19,7 +19,6 @@ public final class NoirMenuSelector extends JPanel {
     private static final Font DETAIL_FONT = new Font("SansSerif", Font.PLAIN, 11);
     private static final int WIDTH = 350, ROW = 54, GAP = 7, DURATION = 210;
     private static final float HOVER_GAIN = .75f, CONFIRM_GAIN = .85f;
-    private static final int FPS_OVERRIDE = Integer.getInteger("deusto.menu.selectorFps", 0);
     private static final boolean DEBUG = Boolean.getBoolean("deusto.menu.selectorDebug");
     private BufferedImage normalMarker, dangerMarker;
     private int markerWidth, markerHeight, markerPixelW, markerPixelH;
@@ -28,7 +27,7 @@ public final class NoirMenuSelector extends JPanel {
     private int paintedFrames;
     private long firstPaint, lastPaint;
     private final MenuButton[] buttons;
-    private final Timer animation = new Timer(16, e -> tick());
+    private final MenuAnimationClock.Subscription animation = MenuAnimationClock.subscribe(this::tick);
     private int selected;
     private double position, origin;
     private long started;
@@ -51,8 +50,6 @@ public final class NoirMenuSelector extends JPanel {
                 new MenuButton(2, "Exit Game", "Leave the investigation", exit)
         };
         for (MenuButton b : buttons) add(b);
-        animation.setCoalesce(true);
-        animation.setInitialDelay(0);
         addHierarchyListener(e -> {
             if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) == 0) return;
             if (!isShowing()) {
@@ -99,11 +96,7 @@ public final class NoirMenuSelector extends JPanel {
     }
 
     private void configureRefreshRate() {
-        GraphicsConfiguration gc = getGraphicsConfiguration();
-        int refresh = gc == null ? 0 : gc.getDevice().getDisplayMode().getRefreshRate();
-        targetFps = Math.max(30, Math.min(240, FPS_OVERRIDE > 0 ? FPS_OVERRIDE : refresh > 0 ? refresh : 60));
-        int delay = Math.max(1, (int)Math.round(1000.0 / targetFps));
-        if (animation.getDelay() != delay) animation.setDelay(delay);
+        targetFps = MenuAnimationClock.targetFps();
     }
 
     private void tick() {

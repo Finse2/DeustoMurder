@@ -4,7 +4,6 @@ import game.core.GameSetup;
 import game.dice.Dice;
 import ui.match.DetectiveCard;
 import ui.match.AccusationCard;
-import ui.noir.NoirActionButton;
 import ui.noir.NoirTheme;
 import ui.noir.NoirDialog;
 
@@ -21,17 +20,17 @@ import java.util.function.Consumer;
  */
 public final class GameActionsPanel extends JPanel {
 
-    private static final Color BACKGROUND = NoirTheme.PANEL;
+    private static final Color BACKGROUND = InvestigationSkin.PANEL;
 
-    private static final Color GOLD = NoirTheme.GOLD;
+    private static final Color GOLD = InvestigationSkin.GOLD;
 
-    private static final Color TEXT = NoirTheme.TEXT;
+    private static final Color TEXT = InvestigationSkin.IVORY;
 
-    private static final Color SECONDARY_TEXT = NoirTheme.SECONDARY_TEXT;
+    private static final Color SECONDARY_TEXT = InvestigationSkin.MUTED;
 
     private static final Color BUTTON_BACKGROUND = NoirTheme.SURFACE;
 
-    private static final Color BORDER_COLOR = NoirTheme.INNER_BORDER;
+    private static final Color BORDER_COLOR = InvestigationSkin.EDGE;
 
     private NoirDialog detectiveDialog;
     private NoirDialog accusationDialog;
@@ -43,25 +42,13 @@ public final class GameActionsPanel extends JPanel {
             onAccusationConfirmed;
 
     private final JButton detectiveButton =
-            new NoirActionButton(
-                    "Detective Notebook",
-                    "Review your evidence",
-                    NoirActionButton.Style.SECONDARY
-            );
+            InvestigationSkin.action("Detective Notebook", "Review your evidence", "notebook", false, false);
 
     private final JButton accusationButton =
-            new NoirActionButton(
-                    "Make an Accusation",
-                    "Reveal your final theory",
-                    NoirActionButton.Style.DANGER
-            );
+            InvestigationSkin.action("Make an Accusation", "Reveal your final theory", "accusation", false, true);
 
     private final JButton diceButton =
-            new NoirActionButton(
-                    "Roll Dice",
-                    "Make your next move",
-                    NoirActionButton.Style.PRIMARY
-            );
+            InvestigationSkin.action("Roll Dice", "Make your next move", "dice", true, false);
 
     private final Timer dicePulseTimer =
             new Timer(33, e -> repaint());
@@ -69,11 +56,7 @@ public final class GameActionsPanel extends JPanel {
     private long dicePulseStartedAt;
 
     private final JButton endTurnButton =
-            new NoirActionButton(
-                    "End Turn",
-                    "Finish your investigation turn",
-                    NoirActionButton.Style.SECONDARY
-            );
+            InvestigationSkin.action("End Turn", "Finish your investigation turn", "end", false, false);
     private final JPanel diceResultPanel = new JPanel(new BorderLayout());
     private final JLabel diceResultLabel = new JLabel("", SwingConstants.CENTER);
     private final JLabel diceResultHint = new JLabel("", SwingConstants.CENTER);
@@ -111,7 +94,7 @@ public final class GameActionsPanel extends JPanel {
         setBackground(BACKGROUND);
 
         setBorder(
-                BorderFactory.createEmptyBorder(8, 10, 8, 10)
+                InvestigationSkin.frame(7)
         );
 
         // HEADER
@@ -151,6 +134,7 @@ public final class GameActionsPanel extends JPanel {
         buttonsPanel.add(Box.createVerticalStrut(4));
 
         buttonsPanel.add(accusationButton);
+        buttonsPanel.add(Box.createVerticalStrut(4));
 
         // END TURN BUTTON
 
@@ -213,8 +197,8 @@ public final class GameActionsPanel extends JPanel {
                 (int) (25 + pulse * 140)));
 
         g2.setStroke(new BasicStroke(2f));
-        g2.drawRoundRect(bounds.x + 3, bounds.y + 3,
-                bounds.width - 7, bounds.height - 7, 11, 11);
+        g2.draw(InvestigationSkin.plate(bounds.x + 3, bounds.y + 3,
+                bounds.width - 7, bounds.height - 7, 7));
 
         g2.dispose();
     }
@@ -236,15 +220,15 @@ public final class GameActionsPanel extends JPanel {
 
         JLabel title = new JLabel("DETECTIVE ACTIONS");
 
-        title.setFont(NoirTheme.TITLE_FONT);
-        title.setForeground(NoirTheme.TEXT);
+        title.setFont(InvestigationSkin.HEADING);
+        title.setForeground(InvestigationSkin.IVORY);
 
         JLabel subtitle = new JLabel(
                 "Your investigation tools"
         );
 
         subtitle.setFont(NoirTheme.SUBTITLE_FONT);
-        subtitle.setForeground(NoirTheme.SECONDARY_TEXT);
+        subtitle.setForeground(InvestigationSkin.MUTED);
 
         JPanel titlePanel = new JPanel();
 
@@ -269,7 +253,7 @@ public final class GameActionsPanel extends JPanel {
 
         JPanel separator = new JPanel();
 
-        separator.setBackground(NoirTheme.BORDER);
+        separator.setBackground(InvestigationSkin.EDGE);
         separator.setPreferredSize(new Dimension(1, 1));
 
         header.add(titleRow, BorderLayout.CENTER);

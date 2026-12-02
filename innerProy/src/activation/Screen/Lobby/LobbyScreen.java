@@ -1,6 +1,6 @@
 package activation.Screen.Lobby;
 
-import activation.Screen.ProfileButton;
+import ui.noir.NoirInvestigatorTools;
 import activation.Screen.AnimatedBackGround.AnimatedBackGround;
 import activation.Screen.ServerCode;
 import activation.Screen.connectionValues;
@@ -22,6 +22,9 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.geom.Path2D;
+import java.awt.geom.Line2D;
+import java.awt.event.HierarchyEvent;
+import ui.SoundEffect;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -41,7 +44,10 @@ public final class LobbyScreen extends JFrame {
     private final LobbyScene scene = new LobbyScene();
     private final JLabel count = new JLabel();
     private final JLabel matchStatus = new JLabel();
-    private final ProfileButton profile = new ProfileButton(null);
+    private final RosterMarks rosterMarks = new RosterMarks();
+    private final JLabel sessionRole = new JLabel();
+    private final NoirInvestigatorTools investigatorTools = new NoirInvestigatorTools(null);
+    private final NoirInvestigatorTools.Tool profile = investigatorTools.profileButton();
     private final JButton start = button("Start match", "Begin the investigation", NoirActionButton.Style.PRIMARY);
     private final JButton copy = button("Copy invite code", "Share the invitation", NoirActionButton.Style.SECONDARY);
     private final boolean host;
@@ -84,50 +90,57 @@ public final class LobbyScreen extends JFrame {
         if (initialBounds != null) setBounds(initialBounds);
 
         scene.setLayout(new BorderLayout());
-        JPanel header = new JPanel(new BorderLayout());
-        header.setOpaque(false);
-        header.setBorder(BorderFactory.createEmptyBorder(21, 25, 0, 21));
-        JPanel identity = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        JPanel header = new CinematicPanel(true);
+        header.setLayout(new BorderLayout(12, 0));
+        header.setBorder(BorderFactory.createEmptyBorder(22, 28, 22, 28));
+        JPanel identity = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
         identity.setOpaque(false);
         identity.add(new JLabel(new Emblem()));
-        JPanel titles = new JPanel(new GridLayout(2, 1));
+        JPanel titles = new JPanel();
+        titles.setLayout(new BoxLayout(titles, BoxLayout.Y_AXIS));
         titles.setOpaque(false);
-        titles.add(label("D E U S T O   M U R D E R", NoirTheme.SUBTITLE_FONT.deriveFont(Font.BOLD), GOLD));
-        titles.add(label("The Courtyard", new Font("Georgia", Font.PLAIN, 28), CREAM));
+        titles.add(label("D E U S T O   M U R D E R   /   0 2", new Font("SansSerif", Font.PLAIN, 10), GOLD));
+        titles.add(Box.createVerticalStrut(3));
+        titles.add(label("The Courtyard", new Font("Georgia", Font.PLAIN, 32), CREAM));
+        titles.add(label("The investigation begins here.", new Font("Georgia", Font.ITALIC, 12), new Color(200, 180, 158)));
         identity.add(titles);
         header.add(identity, BorderLayout.WEST);
-        JPanel tools = new JPanel(new FlowLayout(FlowLayout.RIGHT, 9, 0));
-        tools.setOpaque(false);
-        JButton settings = button("Settings", "Display and preferences", NoirActionButton.Style.SECONDARY);
-        settings.setPreferredSize(new Dimension(185, 44));
+        JButton settings = investigatorTools.settingsButton();
         settings.addActionListener(e -> settings(settings));
-        tools.add(settings);
         profile.addActionListener(e -> openProfile());
-        profile.getAccessibleContext().setAccessibleName("My profile and statistics");
-        profile.setToolTipText("My Profile - right click to change picture");
-        profile.setPreferredSize(new Dimension(48, 48));
         NoirPopupMenu profileMenu = new NoirPopupMenu("INVESTIGATOR PROFILE");
         profileMenu.addAction("Open profile", NoirPopupMenu.MenuIcon.SUMMARY, this::openProfile);
         profileMenu.addAction("Change profile picture", NoirPopupMenu.MenuIcon.IMPORT, this::changePicture);
         profile.setComponentPopupMenu(profileMenu);
-        tools.add(profile);
-        header.add(tools, BorderLayout.EAST);
+        header.add(investigatorTools, BorderLayout.EAST);
         scene.add(header, BorderLayout.NORTH);
 
-        JPanel footer = new JPanel(new BorderLayout(8, 8));
-        footer.setBackground(INK);
-        footer.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, NoirTheme.BORDER),
-                BorderFactory.createEmptyBorder(12, 21, 16, 21)));
-        JPanel session = new JPanel(new GridLayout(2, 1));
+        JPanel footer = new CinematicPanel(false);
+        footer.setLayout(new BorderLayout(0, 10));
+        footer.setBorder(BorderFactory.createEmptyBorder(13, 28, 16, 28));
+        JPanel session = new JPanel(new BorderLayout(12, 0));
         session.setOpaque(false);
-        count.setFont(new Font("Georgia", Font.BOLD, 17));
+        JPanel status = new JPanel(new BorderLayout(0, 3));
+        status.setOpaque(false);
+        JPanel statusTitle = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        statusTitle.setOpaque(false);
+        count.setFont(new Font("Georgia", Font.PLAIN, 19));
         count.setForeground(CREAM);
-        matchStatus.setForeground(MUTED);
-        matchStatus.setFont(NoirTheme.BODY_FONT);
-        session.add(count);
-        session.add(matchStatus);
+        statusTitle.add(count);
+        statusTitle.add(Box.createHorizontalStrut(14));
+        statusTitle.add(rosterMarks);
+        status.add(statusTitle, BorderLayout.NORTH);
+        matchStatus.setForeground(new Color(184, 164, 151));
+        matchStatus.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        status.add(matchStatus, BorderLayout.CENTER);
+        session.add(status, BorderLayout.CENTER);
+        sessionRole.setFont(new Font("SansSerif", Font.BOLD, 10));
+        sessionRole.setForeground(GOLD);
+        sessionRole.setHorizontalAlignment(SwingConstants.RIGHT);
+        sessionRole.setText(host ? "HOST  /  INVESTIGATION LEAD" : "GUEST  /  INVESTIGATOR");
+        session.add(sessionRole, BorderLayout.EAST);
         footer.add(session, BorderLayout.NORTH);
-        JPanel controls = new JPanel(new GridLayout(0, host && onStartGame != null ? 4 : 3, 8, 8));
+        JPanel controls = new JPanel(new GridLayout(0, host && onStartGame != null ? 4 : 3, 10, 7));
         controls.setOpaque(false);
         JButton leave = button("Leave", "Return to the main menu", NoirActionButton.Style.DANGER);
         leave.addActionListener(e -> dispose());
@@ -146,15 +159,17 @@ public final class LobbyScreen extends JFrame {
         footer.add(controls, BorderLayout.CENTER);
         addComponentListener(new ComponentAdapter() {
             @Override public void componentResized(ComponentEvent e) {
-                int columns = getWidth() < 850 ? 2 : controls.getComponentCount();
+                int columns = getWidth() < (controls.getComponentCount() == 4 ? 1040 : 820) ? 2 : controls.getComponentCount();
                 GridLayout grid = (GridLayout) controls.getLayout();
                 if (grid.getColumns() != columns) {
-                    controls.setLayout(new GridLayout(0, columns, 8, 8));
+                    controls.setLayout(new GridLayout(0, columns, 10, 7));
                     footer.revalidate();
                     footer.repaint();
                 }
             }
         });
+        int initialColumns = getWidth() < (controls.getComponentCount() == 4 ? 1040 : 820) ? 2 : controls.getComponentCount();
+        controls.setLayout(new GridLayout(0, initialColumns, 10, 7));
         JPanel body = new JPanel(new BorderLayout());
         body.setBackground(INK);
         NoirTitleBar titleBar = new NoirTitleBar(this, "DeustoMurder · The Courtyard", this::dispose);
@@ -190,12 +205,13 @@ public final class LobbyScreen extends JFrame {
         if (disposed) return;
         List<LobbyRoster.Entry> players = roster.snapshot();
         scene.setLiveRoster(players);
-        count.setText(players.size() + " / " + CourtyardPath.SLOTS.length + " players");
+        count.setText(players.size() + " / " + CourtyardPath.SLOTS.length + " investigators");
+        rosterMarks.setOccupancy(players.size(), CourtyardPath.SLOTS.length);
         String names = String.join(", ", players.stream().map(LobbyRoster.Entry::name).toList());
         count.getAccessibleContext().setAccessibleDescription(names);
         count.setToolTipText(names);
         boolean started = roster.isMatchStarted();
-        matchStatus.setText(started ? "Match in progress" : host && players.size() < 2
+        matchStatus.setText(roster.isDisconnected() ? "Connection lost" : started ? "Match in progress" : host && players.size() < 2
                 ? "Waiting for a second player" : host ? "Ready to start" : "Waiting for the host");
         start.setEnabled(!started && players.size() >= 2 && !roster.isDisconnected());
     }
@@ -268,6 +284,7 @@ public final class LobbyScreen extends JFrame {
         GameSettings settings = preferences.getSettings();
         brightness.setBrightness(settings.getBrightness());
         scene.setReducedMotion(!settings.isMovementAnimations());
+        investigatorTools.setAnimationsEnabled(settings.isMovementAnimations());
         preferences.applyCurrentSettings();
         changingFullscreen = true;
         try { fullscreen.setFullscreen(settings.isFullscreen()); }
@@ -403,7 +420,222 @@ public final class LobbyScreen extends JFrame {
     }
 
     private static JButton button(String text, String subtitle, NoirActionButton.Style style) {
-        return new NoirActionButton(text, subtitle, style);
+        return new CourtyardCommand(text, subtitle, style);
+    }
+
+    private static final class CinematicPanel extends JPanel {
+        private final boolean header;
+
+        CinematicPanel(boolean header) {
+            this.header = header;
+            setOpaque(false);
+        }
+
+        @Override protected void paintComponent(Graphics graphics) {
+            super.paintComponent(graphics);
+            int w = getWidth(), h = getHeight();
+            if (w <= 0 || h <= 0) return;
+            Graphics2D g = (Graphics2D) graphics.create();
+            try {
+                g.setPaint(new GradientPaint(0, 0, header ? new Color(15, 11, 15, 218) : new Color(36, 20, 26),
+                        0, h, header ? new Color(15, 11, 15, 0) : new Color(14, 11, 15)));
+                g.fillRect(0, 0, w, h);
+                if (!header) {
+                    g.setPaint(new GradientPaint(0, 0, new Color(191, 157, 111, 35), w / 2f, 0,
+                            new Color(191, 157, 111, 165), true));
+                    g.drawLine(0, 0, w, 0);
+                    g.setColor(new Color(191, 157, 111, 35));
+                    g.drawLine(28, h - 5, w - 28, h - 5);
+                }
+            } finally { g.dispose(); }
+        }
+    }
+
+    private static final class RosterMarks extends JComponent {
+        private int occupied, capacity = 4;
+
+        RosterMarks() {
+            setPreferredSize(new Dimension(76, 19));
+            setToolTipText("Investigator slots");
+        }
+
+        void setOccupancy(int occupied, int capacity) {
+            this.occupied = occupied;
+            if (this.capacity != capacity) {
+                this.capacity = capacity;
+                setPreferredSize(new Dimension(Math.max(19, capacity * 19), 19));
+                revalidate();
+            }
+            repaint();
+        }
+
+        @Override protected void paintComponent(Graphics graphics) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            try {
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                for (int i = 0; i < capacity; i++) {
+                    int x = 9 + i * 19, y = getHeight() / 2;
+                    Path2D shape = diamond(x, y, 5);
+                    g.setColor(i < occupied ? new Color(212, 178, 126) : new Color(112, 91, 77));
+                    if (i < occupied) g.fill(shape); else g.draw(shape);
+                }
+            } finally { g.dispose(); }
+        }
+    }
+
+    private static Path2D diamond(double x, double y, double r) {
+        Path2D path = new Path2D.Double();
+        path.moveTo(x, y - r); path.lineTo(x + r, y); path.lineTo(x, y + r);
+        path.lineTo(x - r, y); path.closePath();
+        return path;
+    }
+
+    private static final class CourtyardCommand extends JButton {
+        private static final Color BRASS = new Color(191, 157, 111);
+        private static final Font TITLE = new Font("Georgia", Font.PLAIN, 15);
+        private static final Font DETAIL = new Font("SansSerif", Font.PLAIN, 10);
+        private final String detail;
+        private final NoirActionButton.Style style;
+        private double emphasis;
+        private long lastUpdate;
+        private final MenuAnimationClock.Subscription animation = MenuAnimationClock.subscribe(this::tick);
+
+        CourtyardCommand(String text, String detail, NoirActionButton.Style style) {
+            super(text);
+            this.detail = detail;
+            this.style = style;
+            setOpaque(false);
+            setBorderPainted(false);
+            setContentAreaFilled(false);
+            setFocusPainted(false);
+            setRolloverEnabled(true);
+            setPreferredSize(new Dimension(220, 49));
+            setMinimumSize(new Dimension(120, 45));
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            setToolTipText(detail);
+            getModel().addChangeListener(e -> animate());
+            addFocusListener(new java.awt.event.FocusAdapter() {
+                @Override public void focusGained(java.awt.event.FocusEvent e) { animate(); }
+                @Override public void focusLost(java.awt.event.FocusEvent e) { animate(); }
+            });
+            addMouseListener(new java.awt.event.MouseAdapter() {
+                @Override public void mouseEntered(java.awt.event.MouseEvent e) {
+                    if (isEnabled()) SoundEffect.playHover();
+                }
+            });
+            addActionListener(e -> SoundEffect.playClick());
+            addHierarchyListener(e -> {
+                if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) == 0) return;
+                if (isShowing()) animate(); else stopAnimation();
+            });
+        }
+
+        private double target() {
+            return isEnabled() && (getModel().isRollover() || hasFocus() || getModel().isPressed()) ? 1 : 0;
+        }
+
+        private void animate() {
+            if (!SwingUtilities.isEventDispatchThread()) {
+                SwingUtilities.invokeLater(this::animate);
+                return;
+            }
+            if (!isShowing()) return;
+            repaint();
+            if (Math.abs(emphasis - target()) < .005) return;
+            if (!animation.isRunning()) {
+                lastUpdate = System.nanoTime();
+                animation.start();
+            }
+        }
+
+        private void tick() {
+            if (!isShowing()) { stopAnimation(); return; }
+            long now = System.nanoTime();
+            double dt = Math.min(.05, Math.max(0, (now - lastUpdate) / 1e9));
+            lastUpdate = now;
+            double target = target();
+            emphasis += (target - emphasis) * (1 - Math.exp(-19 * dt));
+            if (Math.abs(emphasis - target) < .008) {
+                emphasis = target;
+                animation.stop();
+            }
+            repaint();
+        }
+
+        private void stopAnimation() {
+            if (!SwingUtilities.isEventDispatchThread()) {
+                SwingUtilities.invokeLater(() -> { if (!isShowing()) stopAnimation(); });
+                return;
+            }
+            animation.stop();
+            emphasis = 0;
+        }
+
+        @Override public void removeNotify() {
+            super.removeNotify();
+            stopAnimation();
+        }
+
+        @Override protected void paintComponent(Graphics graphics) {
+            int w = getWidth(), h = getHeight();
+            if (w < 8 || h < 8) return;
+            Graphics2D g = (Graphics2D) graphics.create();
+            try {
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                int cy = h / 2;
+                boolean enabled = isEnabled();
+                boolean primary = style == NoirActionButton.Style.PRIMARY;
+                boolean danger = style == NoirActionButton.Style.DANGER;
+                double active = enabled ? Math.max(emphasis, primary ? .48 : 0) : 0;
+                Path2D plate = new Path2D.Double();
+                plate.moveTo(6, 2); plate.lineTo(w - 12, 2); plate.lineTo(w - 2, cy);
+                plate.lineTo(w - 12, h - 3); plate.lineTo(6, h - 3); plate.lineTo(1, cy); plate.closePath();
+                g.setColor(new Color(18, 12, 17, enabled ? 155 : 90));
+                g.fill(plate);
+                if (active > .001) {
+                    int alpha = (int) (220 * active);
+                    g.setPaint(new GradientPaint(0, 0, new Color(112, 32, 49, alpha), w, h,
+                            new Color(49, 17, 26, alpha)));
+                    g.fill(plate);
+                }
+                if (getModel().isPressed() && enabled) {
+                    g.setColor(new Color(244, 205, 154, 30));
+                    g.fill(plate);
+                }
+                g.setColor(new Color(191, 157, 111, enabled ? (int) (48 + active * 145) : 35));
+                g.draw(plate);
+                g.setColor(enabled ? BRASS : new Color(93, 79, 74));
+                g.draw(diamond(17, cy, 5));
+                if (active > .35) g.fill(diamond(17, cy, 2));
+                g.setFont(TITLE);
+                g.setColor(!enabled ? new Color(116, 102, 99) : danger ? new Color(220, 151, 160) : new Color(242, 229, 208));
+                drawFitted(g, getText().toUpperCase(java.util.Locale.ROOT), 30, cy - 1, w - 52);
+                g.setFont(DETAIL);
+                g.setColor(enabled ? new Color(184, 164, 151) : new Color(108, 94, 90));
+                drawFitted(g, detail, 30, cy + 14, w - 52);
+                g.setColor(new Color(191, 157, 111, enabled ? (int) (90 + active * 150) : 40));
+                int x = w - 19;
+                g.draw(new Line2D.Double(x, cy - 4, x + 4, cy));
+                g.draw(new Line2D.Double(x + 4, cy, x, cy + 4));
+                if (hasFocus() && enabled) {
+                    g.setColor(new Color(239, 205, 157, 200));
+                    g.setStroke(new BasicStroke(1f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10f, new float[]{2, 4}, 0));
+                    g.drawRoundRect(7, 6, w - 16, h - 13, 4, 4);
+                }
+            } finally { g.dispose(); }
+        }
+
+        private static void drawFitted(Graphics2D g, String text, int x, int y, int width) {
+            if (width <= 0) return;
+            FontMetrics fm = g.getFontMetrics();
+            if (fm.stringWidth(text) <= width) { g.drawString(text, x, y); return; }
+            String suffix = "…";
+            if (fm.stringWidth(suffix) > width) return;
+            int end = text.length();
+            while (end > 0 && fm.stringWidth(text.substring(0, end) + suffix) > width) end--;
+            g.drawString(text.substring(0, end) + suffix, x, y);
+        }
     }
 
     private static final class Emblem implements Icon {

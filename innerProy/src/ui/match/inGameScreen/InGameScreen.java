@@ -2,7 +2,6 @@ package ui.match.inGameScreen;
 
 import ui.audio.MusicManager;
 import activation.Screen.Lobby.LobbyRoster;
-import activation.Screen.ProfileButton;
 import game.history.GameHistory;
 import game.turns.RoundManager;
 import java.awt.*;
@@ -87,12 +86,12 @@ public final class InGameScreen extends JFrame {
     private NoirWindowResizer windowResizer;
     private NoirFullscreenManager fullscreenManager;
 
-    private static final int GAP = 10;
+    private static final int GAP = 8;
     private static final int LEFT_COLUMN_WIDTH = 240;
     private static final int RIGHT_COLUMN_WIDTH = 360;
     private static final int HEADER_HEIGHT = 125;
-    private static final int CONTROL_HEIGHT = 80;
-    private static final int HAND_HEIGHT = 215;
+    private static final int CONTROL_HEIGHT = 72;
+    private static final int HAND_HEIGHT = 270;
 
     private final NoirConnectionPanel connectionPanel = new NoirConnectionPanel();
 
@@ -122,11 +121,7 @@ public final class InGameScreen extends JFrame {
 
     private NoirDialog cluesDialog;
 
-    private final JButton cluesButton = new NoirActionButton(
-            "PISTAS",
-            "Evidencias públicas",
-            NoirActionButton.Style.SECONDARY
-    );
+    private final JButton cluesButton = InvestigationSkin.action("PISTAS", "Evidencias públicas", "clues", false, false);
 
     public InGameScreen(BoardLayout board, List<Actor> actors,
                         JComponent hand, LobbyRoster roster) {
@@ -409,7 +404,7 @@ public final class InGameScreen extends JFrame {
 
         titleBar = new NoirTitleBar(
                 this,
-                "DeustoMurder",
+                "DeustoMurder | The Investigation",
                 this::exitGame
         );
 
@@ -439,9 +434,9 @@ public final class InGameScreen extends JFrame {
      */
     private void defineScreenPanels(JComponent hand) {
         // Entire window.
-        rootPanel = new WoodTablePanel(new BorderLayout(GAP, GAP));
+        rootPanel = new WoodTablePanel(new BorderLayout(GAP, GAP), false);
         rootPanel.setName("area.root");
-        rootPanel.setBackground(AllThemes.NegroDM);
+        rootPanel.setBackground(InvestigationSkin.INK);
         rootPanel.setBorder(BorderFactory.createEmptyBorder(GAP, GAP, GAP, GAP));
 
         // Main horizontal row (players | board | sidebar).
@@ -513,6 +508,7 @@ public final class InGameScreen extends JFrame {
         );
 
         toastManager = new NoirToastManager(boardLayer);
+        toastManager.setBlockedBy(diceRollPanel, turnTransitionOverlay);
 
         // RIGHT: top controls, with the history and chat below.
         rightColumnPanel = new ResponsiveSidebar();
@@ -522,7 +518,7 @@ public final class InGameScreen extends JFrame {
 
         controlsPanel = createHeaderControlsPanel();
         controlsPanel.setName("area.headerControls");
-        controlsPanel.setBackground(AllThemes.AzulOscuroDM);
+        controlsPanel.setBackground(InvestigationSkin.PANEL);
         controlsPanel.setPreferredSize(new Dimension(RIGHT_COLUMN_WIDTH, CONTROL_HEIGHT));
 
         historyPanel.setName("area.history");
@@ -564,7 +560,8 @@ public final class InGameScreen extends JFrame {
 
         handPanel = new JPanel(new BorderLayout());
         handPanel.setName("area.hand");
-        handPanel.setOpaque(false);
+        handPanel.setOpaque(true);
+        handPanel.setBackground(InvestigationSkin.PANEL);
         handPanel.setPreferredSize(new Dimension(0, HAND_HEIGHT));
         evidenceScrollPane = new JScrollPane(hand,
                 JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
@@ -576,16 +573,16 @@ public final class InGameScreen extends JFrame {
                 BorderLayout.NORTH
         );
         handPanel.setBorder(
-                BorderFactory.createEmptyBorder(3, 10, 3, 10)
+                InvestigationSkin.frame(8)
         );
 
         actionsPanel.setName("area.actions");
         actionsPanel.setPreferredSize(
-                new Dimension(RIGHT_COLUMN_WIDTH, 235)
+                new Dimension(RIGHT_COLUMN_WIDTH, 254)
         );
 
         actionsPanel.setMinimumSize(
-                new Dimension(280, 235)
+                new Dimension(260, 246)
         );
 
         styleSectionPanel(logoPanel);
@@ -594,6 +591,7 @@ public final class InGameScreen extends JFrame {
         styleSectionPanel(historyPanel);
         styleSectionPanel(chatRenderer);
         styleSectionPanel(actionsPanel);
+        boardScrollPane.setBorder(InvestigationSkin.frame(5));
     }
 
     private static final class ResponsiveSidebar extends JPanel implements Scrollable {
@@ -638,20 +636,20 @@ public final class InGameScreen extends JFrame {
         int height = rootPanel.getHeight();
         if (width <= 0 || height <= 0) return;
 
-        int left = Math.max(175, Math.min(260, width * 16 / 100));
-        int right = Math.max(290, Math.min(430, width * 24 / 100));
-        int handHeight = Math.max(180, Math.min(260, height * 27 / 100));
+        int left = Math.max(195, Math.min(252, width * 15 / 100));
+        int right = Math.max(290, Math.min(405, width * 23 / 100));
+        int handHeight = height >= 780 ? 270 : Math.max(190, height * 30 / 100);
         int logoHeight = height < 750 ? 85 : 125;
-        int controlsHeight = height < 750 ? 68 : 80;
+        int controlsHeight = height < 750 ? 62 : 72;
 
         playersColumnPanel.setPreferredSize(new Dimension(left, 0));
         logoPanel.setPreferredSize(new Dimension(left, logoHeight));
         handPanel.setPreferredSize(new Dimension(0, handHeight));
         controlsPanel.setPreferredSize(new Dimension(right - 10, controlsHeight));
-        actionsPanel.setPreferredSize(new Dimension(right - 10, 235));
+        actionsPanel.setPreferredSize(new Dimension(right - 10, 254));
         sidebarScrollPane.setPreferredSize(new Dimension(right, 0));
         rightColumnPanel.setPreferredSize(new Dimension(right - 10,
-                Math.max(720, height - GAP * 2)));
+                Math.max(710, height - GAP * 2)));
         rootPanel.revalidate();
         rootPanel.repaint();
         SwingUtilities.invokeLater(this::fitBoardToViewport);
@@ -663,10 +661,10 @@ public final class InGameScreen extends JFrame {
 
         header.setOpaque(false);
 
-        JLabel title = new JLabel("YOUR EVIDENCE");
+        JLabel title = InvestigationSkin.sectionLabel("YOUR EVIDENCE");
 
-        title.setFont(NoirTheme.TITLE_FONT);
-        title.setForeground(NoirTheme.TEXT);
+        title.setFont(InvestigationSkin.HEADING);
+        title.setForeground(InvestigationSkin.IVORY);
 
         JLabel subtitle = new JLabel("Private evidence"
         );
@@ -708,7 +706,9 @@ public final class InGameScreen extends JFrame {
 
         header.add(information, BorderLayout.EAST);
 
-        header.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, NoirTheme.BORDER));
+        header.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, InvestigationSkin.EDGE),
+                BorderFactory.createEmptyBorder(0, 4, 4, 4)));
         return header;
     }
 
@@ -1070,269 +1070,15 @@ public final class InGameScreen extends JFrame {
 
     /** The top-right control area: profile, settings and quit. */
     private JPanel createHeaderControlsPanel() {
-
-        JPanel header = new JPanel(new BorderLayout());
-
-        JPanel topButtons = new JPanel(
-                new FlowLayout(FlowLayout.CENTER, 8, 0)
-        );
-
-        topButtons.setOpaque(false);
-
-        // PROFILE BUTTON
-        BufferedImage profilePicture = null;
-
+        JPanel header = new JPanel(new GridLayout(1, 3, 6, 0));
+        BufferedImage portrait = null;
         try {
-            profilePicture = ImageIO.read(
-                    Path.of("innerProy/ressources/DefaultProfile.jpg").toFile()
-            );
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-
-        if (profilePicture != null) {
-            profilePicture = resizeIfNecessary(profilePicture, 512);
-        }
-
-        ProfileButton profileButton = new ProfileButton(profilePicture);
-
-        profileButton.setPreferredSize(new Dimension(54, 54));
-        profileButton.addActionListener(e -> openProfileStats());
-
-// SETTINGS BUTTON
-        JButton settingsButton = new JButton() {
-
-            @Override
-            protected void paintComponent(Graphics g) {
-
-                Graphics2D g2 = (Graphics2D) g.create();
-
-                g2.setRenderingHint(
-                        RenderingHints.KEY_ANTIALIASING,
-                        RenderingHints.VALUE_ANTIALIAS_ON
-                );
-
-                g2.setRenderingHint(
-                        RenderingHints.KEY_RENDERING,
-                        RenderingHints.VALUE_RENDER_QUALITY
-                );
-
-                int centerX = getWidth() / 2;
-                int centerY = getHeight() / 2;
-
-                g2.translate(centerX, centerY);
-
-                // Gear dimensions
-                int teeth = 8;
-                double outerRadius = 18;
-                double innerRadius = 14;
-
-                Polygon gear = new Polygon();
-
-                double step = 2 * Math.PI / teeth;
-
-                // Draw gear teeth
-                for (int i = 0; i < teeth; i++) {
-
-                    double angle = i * step;
-
-                    double[] angles = {
-                            angle - step * 0.30,
-                            angle - step * 0.18,
-                            angle + step * 0.18,
-                            angle + step * 0.30
-                    };
-
-                    double[] radii = {
-                            innerRadius,
-                            outerRadius,
-                            outerRadius,
-                            innerRadius
-                    };
-
-                    for (int j = 0; j < 4; j++) {
-
-                        gear.addPoint(
-                                (int) Math.round(
-                                        Math.cos(angles[j]) * radii[j]
-                                ),
-                                (int) Math.round(
-                                        Math.sin(angles[j]) * radii[j]
-                                )
-                        );
-                    }
-                }
-
-                // Gear with a transparent central hole
-                java.awt.geom.Area shape =
-                        new java.awt.geom.Area(gear);
-
-                shape.subtract(
-                        new java.awt.geom.Area(
-                                new java.awt.geom.Ellipse2D.Double(
-                                        -6, -6, 12, 12
-                                )
-                        )
-                );
-
-                // Hover effect
-                if (getModel().isPressed()) {
-
-                    g2.setColor(NoirTheme.CRIMSON);
-
-                } else if (getModel().isRollover()) {
-
-                    g2.setColor(NoirTheme.GOLD);
-
-                } else {
-
-                    g2.setColor(NoirTheme.TEXT);
-                }
-
-                g2.fill(shape);
-                g2.dispose();
-            }
-        };
-
-        settingsButton.setPreferredSize(new Dimension(54, 54));
-        settingsButton.setOpaque(false);
-        settingsButton.setBorderPainted(false);
-        settingsButton.setContentAreaFilled(false);
-        settingsButton.setFocusPainted(false);
-        settingsButton.setRolloverEnabled(true);
-
-        settingsButton.setCursor(
-                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
-        );
-
-        settingsButton.setToolTipText("Settings");
-        settingsButton.addActionListener(e -> openSettings());
-
-        // QUIT BUTTON
-        JButton exitButton = new JButton("Quit") {
-
-            @Override
-            protected void paintComponent(Graphics g) {
-
-                Graphics2D g2 = (Graphics2D) g.create();
-
-                g2.setRenderingHint(
-                        RenderingHints.KEY_ANTIALIASING,
-                        RenderingHints.VALUE_ANTIALIAS_ON
-                );
-
-                g2.setRenderingHint(
-                        RenderingHints.KEY_TEXT_ANTIALIASING,
-                        RenderingHints.VALUE_TEXT_ANTIALIAS_ON
-                );
-
-                g2.setRenderingHint(
-                        RenderingHints.KEY_RENDERING,
-                        RenderingHints.VALUE_RENDER_QUALITY
-                );
-
-                // Dimensions
-                int width = getWidth() - 4;
-                int height = 42;
-                int x = 2;
-                int y = (getHeight() - height) / 2;
-
-                // Background
-                if (getModel().isPressed()) {
-                    g2.setColor(NoirTheme.BACKGROUND);
-                } else if (getModel().isRollover()) {
-                    g2.setColor(NoirTheme.DARK_CRIMSON);
-                } else {
-                    g2.setColor(NoirTheme.SURFACE);
-                }
-
-                g2.fillRoundRect(x, y, width, height, 16, 16);
-
-                // Border
-                g2.setColor(NoirTheme.BORDER);
-                g2.setStroke(new BasicStroke(1.5f));
-                g2.drawRoundRect(x, y, width, height, 16, 16);
-
-                // Icon and text
-                g2.setColor(NoirTheme.TEXT);
-                g2.setFont(AllFonts.GEORGIA_BOLD_18);
-
-                FontMetrics fm = g2.getFontMetrics();
-
-                int iconSize = 18;
-                int iconGap = 9;
-                int textWidth = fm.stringWidth(getText());
-
-                int totalWidth = iconSize + iconGap + textWidth;
-                int startX = (getWidth() - totalWidth) / 2;
-
-                int iconX = startX + iconSize / 2;
-                int iconY = getHeight() / 2;
-
-                // Circle
-                g2.drawOval(
-                        iconX - 9,
-                        iconY - 9,
-                        iconSize,
-                        iconSize
-                );
-
-                // X icon
-                g2.setStroke(new BasicStroke(
-                        2f,
-                        BasicStroke.CAP_ROUND,
-                        BasicStroke.JOIN_ROUND
-                ));
-
-                g2.drawLine(
-                        iconX - 4, iconY - 4,
-                        iconX + 4, iconY + 4
-                );
-
-                g2.drawLine(
-                        iconX + 4, iconY - 4,
-                        iconX - 4, iconY + 4
-                );
-
-                // Quit text
-                int textX = startX + iconSize + iconGap;
-
-                int textY = (getHeight() - fm.getHeight()) / 2
-                        + fm.getAscent();
-
-                g2.drawString(getText(), textX, textY);
-
-                g2.dispose();
-            }
-        };
-
-        exitButton.setPreferredSize(new Dimension(114, 54));
-        exitButton.setMargin(new Insets(0, 0, 0, 0));
-        exitButton.setOpaque(false);
-        exitButton.setBorderPainted(false);
-        exitButton.setContentAreaFilled(false);
-        exitButton.setFocusPainted(false);
-        exitButton.setRolloverEnabled(true);
-
-        exitButton.setCursor(
-                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
-        );
-
-        exitButton.setToolTipText("Quit Game");
-        exitButton.addActionListener(e -> exitGame());
-
-        // ADD COMPONENTS
-        topButtons.add(profileButton);
-        topButtons.add(settingsButton);
-        topButtons.add(exitButton);
-
-        JPanel centeredButtons = new JPanel(new GridBagLayout());
-
-        centeredButtons.setOpaque(false);
-        centeredButtons.add(topButtons);
-
-        header.add(centeredButtons, BorderLayout.CENTER);
-
+            portrait = ImageIO.read(Path.of("innerProy/ressources/DefaultProfile.jpg").toFile());
+            if (portrait != null) portrait = resizeIfNecessary(portrait, 160);
+        } catch (IOException ignored) { }
+        header.add(InvestigationSkin.command("PROFILE", "Case file", "profile", portrait, this::openProfileStats));
+        header.add(InvestigationSkin.command("SETTINGS", "Preferences", "settings", null, this::openSettings));
+        header.add(InvestigationSkin.command("QUIT", "Leave game", "quit", null, this::exitGame));
         return header;
     }
 
@@ -1501,47 +1247,25 @@ public final class InGameScreen extends JFrame {
     }
 
     private JButton createBoardControl(String text) {
-
-        JButton button = new JButton(text);
-
-        button.setFont(new Font("Arial", Font.BOLD, 13));
-        button.setForeground(NoirTheme.GOLD);
-        button.setBackground(NoirTheme.SURFACE);
-
-        button.setFocusPainted(false);
-
-        button.setBorder(
-                BorderFactory.createCompoundBorder(
-                        BorderFactory.createLineBorder(
-                                NoirTheme.BORDER
-                        ),
-                        BorderFactory.createEmptyBorder(
-                                5, 12, 5, 12
-                        )
-                )
-        );
-
-        button.setCursor(
-                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
-        );
-
-        return button;
+        return InvestigationSkin.compact(text);
     }
 
     private JPanel createBoardControls() {
 
-        JPanel controls = new JPanel(
-                new FlowLayout(FlowLayout.CENTER, 8, 3)
-        );
+        JPanel controls = new JPanel(new FlowLayout(FlowLayout.CENTER, 7, 3));
 
         controls.setOpaque(false);
 
         JButton zoomOut = createBoardControl("-");
         JButton zoomIn = createBoardControl("+");
         JButton resetZoom = createBoardControl("Fit Board");
+        JLabel boardTitle = new JLabel("THE INVESTIGATION");
+        boardTitle.setFont(new Font("Georgia", Font.BOLD, 12));
+        boardTitle.setForeground(InvestigationSkin.GOLD);
+        controls.add(boardTitle);
 
         zoomLabel.setForeground(NoirTheme.GOLD);
-        zoomLabel.setFont(new Font("Arial", Font.BOLD, 12));
+        zoomLabel.setFont(new Font("Georgia", Font.BOLD, 12));
         zoomLabel.setHorizontalAlignment(SwingConstants.CENTER);
         zoomLabel.setPreferredSize(new Dimension(55, 28));
 
@@ -1763,8 +1487,8 @@ public final class InGameScreen extends JFrame {
     }
 
     private JScrollPane createBoardScrollPane() {
-        boardCanvas = new WoodTablePanel(new GridBagLayout());
-        boardCanvas.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        boardCanvas = new WoodTablePanel(new GridBagLayout(), true);
+        boardCanvas.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
         boardCanvas.add(board);
 
         boardScrollPane = new JScrollPane(
@@ -1977,7 +1701,7 @@ public final class InGameScreen extends JFrame {
 
         panelJugadores = new JPanel(new BorderLayout(0, 10));
 
-        panelJugadores.setBackground(AllThemes.AzulVerdosoDM);
+        panelJugadores.setBackground(InvestigationSkin.PANEL);
 
         // HEADER
         JPanel header = new JPanel();
@@ -1994,7 +1718,7 @@ public final class InGameScreen extends JFrame {
         // TITLE
         playersTitleLabel = new JLabel("INVESTIGATORS");
 
-        playersTitleLabel.setFont(NoirTheme.TITLE_FONT);
+        playersTitleLabel.setFont(InvestigationSkin.HEADING);
         playersTitleLabel.setForeground(NoirTheme.TEXT);
         playersTitleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
@@ -2011,7 +1735,7 @@ public final class InGameScreen extends JFrame {
         header.add(Box.createVerticalStrut(12));
 
         JSeparator separator = new JSeparator();
-        separator.setForeground(AllThemes.DoradorDM);
+        separator.setForeground(InvestigationSkin.EDGE);
         separator.setMaximumSize(
                 new Dimension(Integer.MAX_VALUE, 2)
         );
@@ -2200,35 +1924,8 @@ public final class InGameScreen extends JFrame {
                         RenderingHints.VALUE_ANTIALIAS_ON
                 );
 
-                // BACKGROUND
-                g2.setColor(active
-                        ? NoirTheme.DARK_CRIMSON
-                        : NoirTheme.SURFACE
-                );
-
-                g2.fillRoundRect(
-                        1, 1,
-                        getWidth() - 3,
-                        getHeight() - 3,
-                        14, 14
-                );
-
-                // BORDER
-                g2.setColor(active
-                        ? NoirTheme.GOLD
-                        : NoirTheme.INNER_BORDER
-                );
-
-                g2.setStroke(
-                        new BasicStroke(active ? 2f : 1f)
-                );
-
-                g2.drawRoundRect(
-                        1, 1,
-                        getWidth() - 3,
-                        getHeight() - 3,
-                        14, 14
-                );
+                InvestigationSkin.paintPlate(g2, 1, 1, getWidth() - 3, getHeight() - 3,
+                        active, false, false);
 
                 // PLAYER COLOR INDICATOR
                 g2.setColor(playerColor);
@@ -2324,36 +2021,9 @@ public final class InGameScreen extends JFrame {
     }
 
     private void styleSectionPanel(JComponent component) {
-
         component.setOpaque(true);
-        component.setBackground(NoirTheme.PANEL);
-
-        component.setBorder(
-                BorderFactory.createCompoundBorder(
-
-                        BorderFactory.createLineBorder(
-                                NoirTheme.BORDER, 1
-                        ),
-
-                        BorderFactory.createCompoundBorder(
-
-                                BorderFactory.createEmptyBorder(
-                                        3, 3, 3, 3
-                                ),
-
-                                BorderFactory.createCompoundBorder(
-
-                                        BorderFactory.createLineBorder(
-                                                NoirTheme.INNER_BORDER, 1
-                                        ),
-
-                                        BorderFactory.createEmptyBorder(
-                                                1, 1, 1, 1
-                                        )
-                                )
-                        )
-                )
-        );
+        component.setBackground(InvestigationSkin.PANEL);
+        component.setBorder(InvestigationSkin.frame(7));
     }
 
     public GameHistoryPanel getHistoryPanel() {
@@ -2426,6 +2096,7 @@ public final class InGameScreen extends JFrame {
         }
         responsiveTimer.stop();
         stopPlayerFocus();
+        clearNotifications();
         super.dispose();
     }
 

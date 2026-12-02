@@ -1,6 +1,7 @@
 package activation.Screen.AnimatedBackGround;
 
 import javax.imageio.ImageIO;
+import ui.noir.MenuAnimationClock;
 import javax.sound.sampled.*;
 import java.awt.event.HierarchyEvent;
 import java.awt.geom.Path2D;
@@ -73,6 +74,13 @@ public class AnimatedBackGround extends JPanel {
     private static final int DISSOLVE_MS = 260;
     private boolean storyMode;
     private boolean continuousMode;
+    private static final int THRESHOLD_MS = 2600;
+    private static final int UNLOCK_MS = 1120, DOOR_OPEN_MS = 1490;
+    private boolean thresholdActive, unlockPlayed, doorPlayed;
+    private final Clip[] thresholdClips = new Clip[2];
+    private boolean thresholdAudioRequested;
+    private static final Path[] THRESHOLD_AUDIO = {
+            menuAudio("menu_unlock.wav"), menuAudio("menu_door_open.wav")};
     private int approachMillis = 4200;
     private double sceneDoorX = .662, sceneDoorY = .586, sceneMaxZoom = 1.38;
     private long continuousStarted;
@@ -102,6 +110,7 @@ public class AnimatedBackGround extends JPanel {
     private BufferedImage frameShade;
     private BufferedImage menuRender, menuRenderSource;
     private int menuRenderW, menuRenderH, menuLogicalW, menuLogicalH;
+    private GraphicsConfiguration menuRenderConfig;
     private static final boolean DEBUG_FPS = Boolean.getBoolean("deusto.menu.debugFps");
     private long fpsStarted;
     private int fpsPaints, fpsChanges;
@@ -124,7 +133,7 @@ public class AnimatedBackGround extends JPanel {
             "Preparing investigator profiles...",
             "Initializing the Courtyard..."
     };
-    private final Timer cinematicTimer = new Timer(FRAME_MS, e -> updateCinematic());
+    private final MenuAnimationClock.Subscription cinematicTimer = MenuAnimationClock.subscribe(this::updateCinematic);
     private boolean cinematic;
     private long cinematicStarted;
     private double cinematicProgress;
@@ -148,19 +157,30 @@ public class AnimatedBackGround extends JPanel {
 
     private static final Path RAIN_AUDIO = menuAudio("menu_rain.wav");
     private boolean motionEnabled = true;
-    private final Timer atmosphereTimer = new Timer(FRAME_MS, e -> {
+    private final MenuAnimationClock.Subscription atmosphereTimer = MenuAnimationClock.subscribe(this::updateAtmosphere);
+    private void updateAtmosphere() {
         if (!isShowing() || cinematic || !stillMode || !motionEnabled) {
-            ((Timer) e.getSource()).stop();
+            atmosphereTimer.stop();
         } else {
             updateStorm();
+            updateMansion();
             syncSteps();
             repaint();
         }
-    });
+    }
     private long atmosphereStarted = System.nanoTime();
     private double frozenTime;
     private double entryTime;
     private final double[][] rain = new double[210][5];
+    private final Path2D.Float[] rainPaths = {new Path2D.Float(), new Path2D.Float(), new Path2D.Float()};
+    private static final BasicStroke[] RAIN_STROKES = {
+            new BasicStroke(.65f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND),
+            new BasicStroke(.65f + .40f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND),
+            new BasicStroke(.65f + 2 * .40f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)};
+    private static final Color RAIN_COLOR = new Color(192, 207, 220);
+    private static final Color SPLASH_COLOR = new Color(179,193,201);
+    private static final BasicStroke SPLASH_STROKE = new BasicStroke(.75f);
+    private final java.awt.geom.Ellipse2D.Double splashShape = new java.awt.geom.Ellipse2D.Double();
     private final ExecutorService audioLoader = Executors.newSingleThreadExecutor(r -> {
         Thread thread = new Thread(r, "Menu rain audio");
         thread.setDaemon(true);
@@ -193,8 +213,19 @@ public class AnimatedBackGround extends JPanel {
     private void syncAtmosphere() {
         boolean active = !disposed && isShowing() && stillMode && !cinematic && currentFrame != null;
         if (active && nextStrike == 0) nextStrike = System.nanoTime() + 4_800_000_000L;
-        if (active && !muted && rainVolume > 0) loadThunder();
+        if (active && !muted && rainVolume > 0) {
+            loadThunder();
+            if (continuousMode) {
+                loadThresholdAudio();
+                if (motionEnabled) loadMansionAudio();
+            }
+        }
+        if (!isShowing() || loading || muted || rainVolume == 0 || !motionEnabled) stopThresholdAudio();
         if (!isShowing() || loading || muted || rainVolume == 0 || !motionEnabled) stopThunder();
+        if ((!active && !cinematic) || !motionEnabled) resetMansion(false);
+        if (muted || rainVolume == 0 || !isShowing() || cinematic) {
+            if (mansionClip != null) mansionClip.stop();
+        }
         if (active && motionEnabled) {
             if (!atmosphereTimer.isRunning()) atmosphereTimer.start();
         } else atmosphereTimer.stop();
@@ -223,24 +254,34 @@ public class AnimatedBackGround extends JPanel {
             });
         }
         syncSteps();
+        if (mansionClip != null && mansionClip.isOpen() && mansionClip.isControlSupported(FloatControl.Type.MASTER_GAIN)) {
+            FloatControl gain = (FloatControl) mansionClip.getControl(FloatControl.Type.MASTER_GAIN);
+            float db = (float)(20*Math.log10(Math.max(.001,.30*rainVolume/100.0)));
+            setGainIfChanged(gain, db);
+        }
         if (rainClip == null) return;
         if (rainClip.isControlSupported(FloatControl.Type.MASTER_GAIN)) {
             FloatControl gain = (FloatControl) rainClip.getControl(FloatControl.Type.MASTER_GAIN);
-            double envelope = cinematic ? 1 - smooth((cinematicProgress - .62) / .36) : 1;
+            double envelope = cinematic ? 1 - smooth((cinematicProgress - (thresholdActive ? .34 : .62)) / (thresholdActive ? .42 : .36)) : 1;
             float db = (float) (20 * Math.log10(Math.max(.001, .65 * rainVolume / 100.0 * envelope)));
-            gain.setValue(Math.max(gain.getMinimum(), Math.min(gain.getMaximum(), db)));
+            setGainIfChanged(gain, db);
         }
         if (audible) {
             if (!rainClip.isRunning()) rainClip.loop(Clip.LOOP_CONTINUOUSLY);
         } else rainClip.stop();
     }
 
+    private static void setGainIfChanged(FloatControl gain, float db) {
+        float bounded = Math.max(gain.getMinimum(), Math.min(gain.getMaximum(), db));
+        if (Math.abs(gain.getValue() - bounded) > .05f) gain.setValue(bounded);
+    }
+
     private void syncSteps() {
-        boolean walking = !disposed && isShowing() && stillMode && motionEnabled && cinematic && (continuousMode || storyMode || sequenceEntry && sequenceMode)
+        boolean walking = !thresholdActive && !disposed && isShowing() && stillMode && motionEnabled && cinematic && (continuousMode || storyMode || sequenceEntry && sequenceMode)
                 && !loading && archStarted == 0 && loopFadeStarted == 0
                 && lastFrameAdvance != 0 && elapsed(lastFrameAdvance) < 220
                 && !muted && rainVolume > 0;
-        if (!disposed && isShowing() && stillMode && !muted && rainVolume > 0 && !loading
+        if (!continuousMode && !thresholdActive && !disposed && isShowing() && stillMode && !muted && rainVolume > 0 && !loading
                 && stepsClip == null && !stepsLoading && !stepsFailed) {
             stepsLoading = true;
             audioLoader.execute(() -> {
@@ -268,7 +309,7 @@ public class AnimatedBackGround extends JPanel {
             if (stepsClip.isControlSupported(FloatControl.Type.MASTER_GAIN)) {
                 FloatControl gain = (FloatControl) stepsClip.getControl(FloatControl.Type.MASTER_GAIN);
                 float db = (float) (20 * Math.log10(Math.max(.001, .55 * rainVolume / 100.0)));
-                gain.setValue(Math.max(gain.getMinimum(), Math.min(gain.getMaximum(), db)));
+                setGainIfChanged(gain, db);
             }
             if (!stepsClip.isRunning()) stepsClip.loop(Clip.LOOP_CONTINUOUSLY);
         } else if (stepsClip.isRunning()) {
@@ -277,7 +318,48 @@ public class AnimatedBackGround extends JPanel {
         }
     }
 
+    private void loadThresholdAudio() {
+        if (thresholdAudioRequested || disposed) return;
+        thresholdAudioRequested = true;
+        audioLoader.execute(() -> {
+            Clip[] loaded = new Clip[THRESHOLD_AUDIO.length];
+            for (int i = 0; i < loaded.length; i++) {
+                try (AudioInputStream input = AudioSystem.getAudioInputStream(THRESHOLD_AUDIO[i].toFile())) {
+                    loaded[i] = AudioSystem.getClip();
+                    loaded[i].open(input);
+                } catch (Exception ex) {
+                    if (loaded[i] != null) loaded[i].close();
+                    loaded[i] = null;
+                    System.err.println("Threshold audio unavailable: " + ex.getMessage());
+                }
+            }
+            SwingUtilities.invokeLater(() -> {
+                if (disposed) { for (Clip c : loaded) if (c != null) c.close(); return; }
+                System.arraycopy(loaded, 0, thresholdClips, 0, loaded.length);
+            });
+        });
+    }
+
+    private void playThresholdCue(int index, double volume) {
+        if (disposed || !isShowing() || muted || rainVolume == 0 || !motionEnabled || loading) return;
+        Clip clip = thresholdClips[index];
+        if (clip == null || !clip.isOpen()) return;
+        clip.stop();
+        clip.setFramePosition(0);
+        if (clip.isControlSupported(FloatControl.Type.MASTER_GAIN)) {
+            FloatControl gain = (FloatControl) clip.getControl(FloatControl.Type.MASTER_GAIN);
+            float db = (float) (20 * Math.log10(Math.max(.001, volume * rainVolume / 100.0)));
+            setGainIfChanged(gain, db);
+        }
+        clip.start();
+    }
+
+    private void stopThresholdAudio() {
+        for (Clip clip : thresholdClips) if (clip != null && clip.isRunning()) clip.stop();
+    }
+
     private void stopAtmosphere() {
+        stopThresholdAudio();
         atmosphereTimer.stop();
         stopThunder();
         if (rainClip != null) rainClip.stop();
@@ -313,6 +395,204 @@ public class AnimatedBackGround extends JPanel {
         if (thunderClips != null) for (Clip clip : thunderClips) if (clip != null) clip.stop();
     }
 
+    private static final boolean LIVING_MANSION = !Boolean.getBoolean("deusto.menu.noLivingMansion");
+    private static final boolean LIVING_DEBUG = Boolean.getBoolean("deusto.menu.livingDebug");
+    private final Random mansionRandom = new Random();
+    private MansionEffects mansion = new MansionEffects();
+    private long mansionNext, mansionStarted;
+    private int mansionEvent = -1, previousMansionEvent = -1;
+    private boolean mansionCuePlayed, mansionAudioRequested;
+    private Clip mansionClip;
+
+    private void updateMansion() {
+        if (!LIVING_MANSION || !continuousMode || !stillMode || cinematic || loading || disposed
+                || !isShowing() || !motionEnabled || currentFrame == null) return;
+        long now = System.nanoTime();
+        if (mansionNext == 0) mansionNext = now + (LIVING_DEBUG ? 1200 : 6500 + mansionRandom.nextInt(4500)) * 1_000_000L;
+        if (mansionEvent >= 0) {
+            double age = elapsed(mansionStarted);
+            if (mansionEvent == 2 && age >= 650 && !mansionCuePlayed) {
+                mansionCuePlayed = true;
+                if (!muted && rainVolume > 0) playMansionCue();
+            }
+            if (age >= mansionDuration(mansionEvent)) {
+                if (mansionClip != null && mansionClip.isRunning()) mansionClip.stop();
+                mansionEvent = -1;
+                mansionNext = now + (LIVING_DEBUG ? 1800 : 12000 + mansionRandom.nextInt(15000)) * 1_000_000L;
+            }
+        } else if (now >= mansionNext) {
+            int event;
+            if (LIVING_DEBUG) event = (previousMansionEvent + 1) % 3;
+            else {
+                do { event = mansionRandom.nextInt(3); } while (event == previousMansionEvent);
+            }
+            if (event == 2 && !STORM_PRESENCE) event = previousMansionEvent == 0 ? 1 : 0;
+            mansionEvent = previousMansionEvent = event;
+            mansionStarted = now;
+            mansionCuePlayed = false;
+            if (LIVING_DEBUG) System.out.println("[Living Mansion] " + new String[]{"Window blackout", "Lantern flicker", "Window shadow"}[event]);
+        }
+    }
+
+    private static int mansionDuration(int event) {
+        return event == 0 ? 4200 : event == 1 ? 3000 : 3400;
+    }
+
+    private void resetMansion(boolean preserveVisual) {
+        if (mansionClip != null) mansionClip.stop();
+        if (!preserveVisual) {
+            mansionNext = mansionStarted = 0;
+            mansionEvent = -1;
+            mansionCuePlayed = false;
+        }
+    }
+
+    private void loadMansionAudio() {
+        if (mansionAudioRequested || disposed || !LIVING_MANSION || !STORM_PRESENCE) return;
+        mansionAudioRequested = true;
+        Path path = menuAudio("menu_presence.wav");
+        if (!Files.isRegularFile(path)) return;
+        audioLoader.execute(() -> {
+            Clip clip = null;
+            try (AudioInputStream input = AudioSystem.getAudioInputStream(path.toFile())) {
+                clip = AudioSystem.getClip();
+                clip.open(input);
+            } catch (Exception ex) {
+                if (clip != null) clip.close();
+                clip = null;
+            }
+            Clip result = clip;
+            SwingUtilities.invokeLater(() -> {
+                if (disposed) { if (result != null) result.close(); return; }
+                mansionClip = result;
+            });
+        });
+    }
+
+    private void playMansionCue() {
+        if (mansionClip == null || !mansionClip.isOpen() || !isShowing() || cinematic || muted || rainVolume == 0) return;
+        mansionClip.stop();
+        mansionClip.setFramePosition(0);
+        if (mansionClip.isControlSupported(FloatControl.Type.MASTER_GAIN)) {
+            FloatControl gain = (FloatControl) mansionClip.getControl(FloatControl.Type.MASTER_GAIN);
+            float db = (float) (20 * Math.log10(Math.max(.001, .30 * rainVolume / 100.0)));
+            setGainIfChanged(gain, db);
+        }
+        mansionClip.start();
+    }
+
+    private void paintMansion(Graphics2D g, BufferedImage source, double x, double y, double iw, double ih, double opacity) {
+        if (!LIVING_MANSION || !continuousMode || !motionEnabled || opacity <= .001) return;
+        boolean flashShadow = !cinematic && STORM_FLASHES && STORM_PRESENCE && presence && strikeAt != 0 && elapsed(strikeAt) < 1100;
+        if (mansionEvent < 0 && !flashShadow) return;
+        mansion.prepare(source);
+        double age = mansionStarted == 0 ? 0 : elapsed(mansionStarted);
+        if (mansionEvent == 0) {
+            double dim = smooth(age / 650) * (1 - smooth((age - 3000) / 1200));
+            mansion.window.draw(g, x,y,iw,ih,opacity * .91 * dim, mansion.window.dark);
+        } else if (mansionEvent == 1) {
+            double envelope = smooth(age / 300) * (1 - smooth((age - 2300) / 700));
+            double flicker = .38 + .29 * Math.sin(age * .009) + .20 * Math.sin(age * .014 + 1.2);
+            double dim = opacity * envelope * Math.max(.10, Math.min(.90, flicker));
+            mansion.lamp.draw(g,x,y,iw,ih,dim,mansion.lamp.dark);
+            mansion.reflection.draw(g,x,y,iw,ih,dim*.62,mansion.reflection.dark);
+        } else if (mansionEvent == 2 && STORM_PRESENCE) {
+            double progress = Math.max(0, Math.min(1, age / 3400));
+            double strength = smooth(progress / .18) * (1 - smooth((progress - .78) / .22));
+            mansion.drawShadow(g,x,y,iw,ih,progress,opacity * strength * .95);
+        }
+        if (flashShadow && mansionEvent != 2) {
+            double ageFlash = elapsed(strikeAt);
+            double strength = smooth(ageFlash / 120) * (1 - smooth((ageFlash - 170) / 850));
+            mansion.drawShadow(g,x,y,iw,ih,.52,opacity*.88*strength);
+        }
+    }
+
+    private static final class MansionEffects {
+        BufferedImage source;
+        WarmRegion window, shadowWindow, lamp, reflection;
+        BufferedImage[] shadows;
+
+        void prepare(BufferedImage image) {
+            if (source == image) return;
+            source = image;
+            // Coordinates are normalized to the Continuous Storm artwork, not the window size.
+            window = new WarmRegion(image, .619, .147, .651, .302);
+            shadowWindow = new WarmRegion(image, .652, .165, .682, .324);
+            lamp = new WarmRegion(image, .849, .528, .884, .625);
+            reflection = new WarmRegion(image, .842, .795, .893, .990);
+            shadows = new BufferedImage[48];
+            for (int i=0;i<shadows.length;i++) shadows[i] = shadowWindow.shadow(i/(double)(shadows.length-1));
+        }
+
+        void drawShadow(Graphics2D g,double x,double y,double iw,double ih,double progress,double opacity) {
+            double index = Math.max(0, Math.min(shadows.length-1,progress*(shadows.length-1)));
+            int lo = (int)index, hi = Math.min(shadows.length-1,lo+1);
+            double mix = index-lo;
+            shadowWindow.draw(g,x,y,iw,ih,opacity*(1-mix),shadows[lo]);
+            if (mix>.001) shadowWindow.draw(g,x,y,iw,ih,opacity*mix,shadows[hi]);
+        }
+
+        void clear() { source = null; window = shadowWindow = lamp = reflection = null; shadows = null; }
+    }
+
+    private static final class WarmRegion {
+        final double nx,ny,nw,nh;
+        final BufferedImage dark;
+        final int width,height;
+
+        WarmRegion(BufferedImage source,double x0,double y0,double x1,double y1) {
+            int sw=source.getWidth(),sh=source.getHeight();
+            int sx=Math.min(sw-1,(int)Math.floor(sw*x0)), sy=Math.min(sh-1,(int)Math.floor(sh*y0));
+            width=Math.max(1,Math.min(sw-sx,(int)Math.ceil(sw*x1)-sx));
+            height=Math.max(1,Math.min(sh-sy,(int)Math.ceil(sh*y1)-sy));
+            nx=sx/(double)sw; ny=sy/(double)sh; nw=width/(double)sw; nh=height/(double)sh;
+            dark=new BufferedImage(width,height,BufferedImage.TYPE_INT_ARGB_PRE);
+            int[] pixels=source.getRGB(sx,sy,width,height,null,0,width);
+            for (int j=0;j<height;j++) for(int i=0;i<width;i++) {
+                int p=pixels[j*width+i],r=p>>16&255,gr=p>>8&255,b=p&255;
+                double warm=smooth((r-b-12)/65.0)*smooth((r-35)/100.0)*smooth((gr-20)/65.0);
+                double feather=smooth(Math.min(i,width-1-i)/Math.max(1.0,width*.10))*smooth(Math.min(j,height-1-j)/Math.max(1.0,height*.09));
+                int a=(int)Math.round(255*warm*feather);
+                // Darken the actual warm highlights, leaving the stone and window bars visible.
+                dark.setRGB(i,j,(a<<24)|(Math.max(8,r/9)<<16)|(Math.max(9,gr/8)<<8)|Math.max(13,b/5));
+            }
+        }
+
+        BufferedImage shadow(double progress) {
+            BufferedImage image=new BufferedImage(width,height,BufferedImage.TYPE_INT_ARGB_PRE);
+            Graphics2D g=image.createGraphics();
+            try {
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+                double cx=width*(-.28+1.56*progress), cy=height*.64;
+                double head=width*.20;
+                g.setColor(new Color(10,11,16,220));
+                g.fill(new java.awt.geom.Ellipse2D.Double(cx-head*.5,cy-height*.25,head,head*1.25));
+                Path2D.Double body=new Path2D.Double();
+                body.moveTo(cx-head*.45,cy-height*.12);
+                body.curveTo(cx-width*.29,cy-height*.10,cx-width*.26,cy+height*.19,cx-width*.24,cy+height*.28);
+                body.lineTo(cx+width*.24,cy+height*.28);
+                body.curveTo(cx+width*.26,cy+height*.19,cx+width*.29,cy-height*.10,cx+head*.45,cy-height*.12);
+                body.closePath();g.fill(body);
+                g.setComposite(AlphaComposite.DstIn);
+                g.drawImage(dark,0,0,null);
+            } finally {g.dispose();}
+            return image;
+        }
+
+        void draw(Graphics2D target,double x,double y,double iw,double ih,double opacity,BufferedImage image) {
+            if (opacity<=.001) return;
+            Graphics2D g=(Graphics2D)target.create();
+            try {
+                g.setComposite(AlphaComposite.SrcOver.derive((float)Math.min(1,opacity)));
+                g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                AffineTransform transform=AffineTransform.getTranslateInstance(x+nx*iw,y+ny*ih);
+                transform.scale(nw*iw/width,nh*ih/height);
+                g.drawImage(image,transform,null);
+            } finally {g.dispose();}
+        }
+    }
+
     private void updateStorm() {
         if (!isShowing() || disposed || !motionEnabled || loading) return;
         long now = System.nanoTime();
@@ -320,7 +600,7 @@ public class AnimatedBackGround extends JPanel {
             strikeAt = now;
             strikeCount++;
             presence = STORM_PRESENCE && strikeCount % 3 == 2;
-            thunderVariant = stormRandom.nextInt(THUNDER_AUDIO.length);
+            thunderVariant = thresholdActive ? 0 : stormRandom.nextInt(THUNDER_AUDIO.length);
             thunderAt = now + (thunderVariant == 0 ? 250 + stormRandom.nextInt(350) : 1000 + stormRandom.nextInt(800)) * 1_000_000L;
             nextStrike = cinematic ? 0 : now + (11_000 + stormRandom.nextInt(8_000)) * 1_000_000L;
             lightningBolt = new Path2D.Double();
@@ -343,7 +623,7 @@ public class AnimatedBackGround extends JPanel {
                     if (clip.isControlSupported(FloatControl.Type.MASTER_GAIN)) {
                         FloatControl gain = (FloatControl)clip.getControl(FloatControl.Type.MASTER_GAIN);
                         float db = (float)(20*Math.log10(Math.max(.001, .55*rainVolume/100.0)));
-                        gain.setValue(Math.max(gain.getMinimum(), Math.min(gain.getMaximum(), db)));
+                        setGainIfChanged(gain, db);
                     }
                     clip.start();
                 }
@@ -413,13 +693,13 @@ public class AnimatedBackGround extends JPanel {
                 fx.setStroke(new BasicStroke(Math.max(1f,w/1300f),BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
                 fx.setColor(alpha(new Color(228,237,255),.86*strength));fx.draw(bolt);
             }
-            if(presence && !cinematic && continuousMode) {
+            if(presence && !cinematic && continuousMode && !LIVING_MANSION) {
                 // A tiny shadow inside the warm upper window, not a foreground cartoon silhouette.
                 double px=x+iw*.657, py=y+ih*.251, size=ih*.032;
                 fx.setColor(alpha(new Color(11,10,12),.65*flash));
                 fx.fill(new java.awt.geom.Ellipse2D.Double(px-size*.12,py-size*.62,size*.24,size*.24));
                 fx.fill(new java.awt.geom.RoundRectangle2D.Double(px-size*.20,py-size*.38,size*.40,size*.68,size*.16,size*.16));
-            } else if(presence && !cinematic) {
+            } else if(presence && !cinematic && !continuousMode) {
                 // A distant shadow, revealed only during an occasional strike. Coordinates relative to the source frame.
                 double px=x+iw*.745,py=y+ih*.678, size=Math.max(12,ih*.072);
                 fx.setColor(alpha(new Color(8,10,14),.84*flash));
@@ -460,13 +740,15 @@ public class AnimatedBackGround extends JPanel {
         storyFuture = null; // Transfer ownership across stopPlayback.
         FrameSequence keep = sequenceMode && displayedFrame >= 0 ? sequence : null;
         int lastFrame = displayedFrame;
-        long savedStrike = strikeAt, savedNextStrike = nextStrike;
+        long savedStrike = strikeAt, savedNextStrike = nextStrike, savedThunder = thunderAt;
+        boolean useThreshold = wasContinuous && stillMode;
         long previousFade = loopFadeStarted;
         float previousBlend = loopBlend;
         BufferedImage previousStart = loopStartImage;
         boolean wasStill = stillMode;
         if (keep != null) sequence = null;
-        stopPlayback();
+        stopPlayback(useThreshold);
+        thresholdActive = useThreshold;
         stillMode = wasStill;
         storyMode = wasStory;
         continuousMode = wasContinuous;
@@ -474,6 +756,7 @@ public class AnimatedBackGround extends JPanel {
         storyShots = keepShots;
         storyWaiting = System.nanoTime();
         strikeAt = savedStrike; nextStrike = savedNextStrike;
+        if (useThreshold) thunderAt = savedThunder;
         if (keep != null) {
             sequence = keep;
             sequenceMode = sequenceEntry = true;
@@ -513,7 +796,9 @@ public class AnimatedBackGround extends JPanel {
         }
         cinematic = true;
         cinematicStarted = System.nanoTime();
-        nextStrike = strikeAt == 0 || elapsed(strikeAt) > 4000 ? cinematicStarted + 600_000_000L : 0;
+        nextStrike = strikeAt == 0 || elapsed(strikeAt) > 4000
+                ? cinematicStarted + (thresholdActive ? 380_000_000L : 600_000_000L) : 0;
+        if (thresholdActive && !muted && rainVolume > 0) loadThresholdAudio();
         cinematicProgress = 0;
         connectionReady = java.util.Objects.requireNonNull(ready);
         cinematicFinished = onFinished;
@@ -527,15 +812,17 @@ public class AnimatedBackGround extends JPanel {
         long now = System.nanoTime();
         if (!loading) {
             updateStorm();
-            cinematicProgress = continuousMode ? updateContinuous(now) : storyMode ? updateStory(now) : sequenceEntry ? updateEntryFrames(now)
+            cinematicProgress = thresholdActive ? updateThreshold(now) : continuousMode ? updateContinuous(now) : storyMode ? updateStory(now) : sequenceEntry ? updateEntryFrames(now)
                     : Math.min(1, elapsed(cinematicStarted) / TRANSITION_MS);
             if (cinematicProgress >= .20) menuSnapshot = null;
             syncSteps();
-            if (cinematicProgress > .62 && rainClip != null) syncAtmosphere();
+            if (cinematicProgress > (thresholdActive ? .34 : .62) && rainClip != null) syncAtmosphere();
             if (cinematicProgress >= 1) {
                 loading = true;
+                resetMansion(false);
                 storyRasters = null;
                 stopThunder();
+                stopThresholdAudio();
                 if (stepsClip != null) { stepsClip.stop(); stepsClip.setFramePosition(0); }
                 if (sequence != null) { sequence.close(); sequence = null; }
                 loadingTick = now;
@@ -759,8 +1046,6 @@ public class AnimatedBackGround extends JPanel {
         setLayout(new BorderLayout());
         setBackground(INK);
         setDoubleBuffered(true);
-        atmosphereTimer.setCoalesce(true);
-        cinematicTimer.setCoalesce(true);
         Random random = new Random(2026);
         for (double[] drop : rain) {
             drop[0] = random.nextDouble(); drop[1] = random.nextDouble();
@@ -798,13 +1083,17 @@ public class AnimatedBackGround extends JPanel {
         sceneTexture = null;
         currentFrame = null;
         int id = generation.get();
+        boolean prepareMansion = continuousMode && LIVING_MANSION;
         task = decoder.schedule(() -> {
             try {
                 BufferedImage frame = ImageIO.read(image.toFile());
                 if (frame == null) throw new IOException("Invalid image: " + image);
-                BufferedImage texture = prepareSceneTexture(frame);
+                BufferedImage texture = prepareMansion || frame.getType() == BufferedImage.TYPE_INT_RGB ? frame : prepareSceneTexture(frame);
+                MansionEffects prepared = new MansionEffects();
+                if (prepareMansion) prepared.prepare(frame);
                 SwingUtilities.invokeLater(() -> {
                     if (id != generation.get()) return;
+                    mansion = prepared;
                     stillPath = image;
                     stillFrame = frame;
                     if (!sequenceMode && (!storyMode || storyShots == null)) currentFrame = frame;
@@ -885,8 +1174,12 @@ public class AnimatedBackGround extends JPanel {
             throw new IllegalStateException("Animation changes must run on the Swing EDT");
     }
 
-    public void stopPlayback() {
+    public void stopPlayback() { stopPlayback(false); }
+
+    private void stopPlayback(boolean preserveExterior) {
         generation.incrementAndGet();
+        resetMansion(preserveExterior);
+        thresholdActive = unlockPlayed = doorPlayed = false;
         if (storyFuture != null) storyFuture.cancel(false);
         storyFuture = null;
         storyShots = null;
@@ -908,7 +1201,11 @@ public class AnimatedBackGround extends JPanel {
         loopStartImage = null;
         enteringAfterBlend = false;
         stillMode = false;
-        stopAtmosphere();
+        if (preserveExterior) {
+            atmosphereTimer.stop();
+            stopThresholdAudio();
+            if (stepsClip != null && stepsClip.isRunning()) stepsClip.stop();
+        } else stopAtmosphere();
         cinematicTimer.stop();
         cinematic = false;
         cinematicProgress = 0;
@@ -919,8 +1216,15 @@ public class AnimatedBackGround extends JPanel {
         completionElapsed = 0;
         loadingTick = 0;
         menuSnapshot = null;
-        menuRender = menuRenderSource = fpsLastFrame = frameShade = null;
+        if (!preserveExterior) {
+            if (menuRender != null) menuRender.flush();
+            if (frameShade != null) frameShade.flush();
+            menuRender = menuRenderSource = frameShade = null;
+            menuRenderConfig = null;
+        }
+        fpsLastFrame = null;
         fpsStarted = 0; fpsPaints = fpsChanges = 0;
+        paintStatsStart = paintCost = maxPaintCost = 0; paintCount = 0;
         if (task != null) { task.cancel(false); task = null; }
     }
 
@@ -939,6 +1243,12 @@ public class AnimatedBackGround extends JPanel {
         if (thunderClips != null) { for (Clip c : thunderClips) if (c != null) c.close(); thunderClips = null; }
         fogSprite = null;
         java.util.Arrays.fill(scaledFog,null);
+        for (int i = 0; i < thresholdClips.length; i++) {
+            if (thresholdClips[i] != null) thresholdClips[i].close();
+            thresholdClips[i] = null;
+        }
+        if (mansionClip != null) { mansionClip.close(); mansionClip = null; }
+        mansion.clear();
         audioLoader.shutdownNow();
         decoder.shutdownNow();
     }
@@ -1006,6 +1316,20 @@ public class AnimatedBackGround extends JPanel {
             double value = Double.parseDouble(props.getProperty(key, Double.toString(fallback)));
             return Double.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
         } catch (NumberFormatException ex) { return fallback; }
+    }
+
+    private double updateThreshold(long now) {
+        double ms = Math.max(0, (now - cinematicStarted) / 1_000_000.0);
+        if (!motionEnabled) return Math.min(1, ms / 220.0);
+        if (!unlockPlayed && ms >= UNLOCK_MS) {
+            unlockPlayed = true;
+            if (ms < UNLOCK_MS + 200) playThresholdCue(0, .88);
+        }
+        if (!doorPlayed && ms >= DOOR_OPEN_MS) {
+            doorPlayed = true;
+            if (ms < DOOR_OPEN_MS + 200) playThresholdCue(1, .77);
+        }
+        return Math.min(1, ms / THRESHOLD_MS);
     }
 
     private double updateContinuous(long now) {
@@ -1211,6 +1535,100 @@ public class AnimatedBackGround extends JPanel {
         return .76 * Math.max(0, (displayedFrame - entryStartFrame) / (double) Math.max(1, entryFrame - entryStartFrame));
     }
 
+    private void paintThreshold(Graphics2D g, BufferedImage frame, int w, int h, double p, double time) {
+        double scale = Math.max(w / (double) frame.getWidth(), h / (double) frame.getHeight());
+        double iw = frame.getWidth() * scale, ih = frame.getHeight() * scale;
+        double x = (w-iw)/2, y = (h-ih)/2;
+        drawCachedMenu(g, frame, w, h, x, y, iw, ih);
+        if (!motionEnabled) {
+            g.setColor(alpha(INK, smooth(p)));
+            g.fillRect(0, 0, w, h);
+            return;
+        }
+        double ms = p * THRESHOLD_MS;
+        double outside = 1 - smooth((ms-880)/820);
+        paintMansion(g, frame, x, y, iw, ih, 1-smooth(ms/700));
+        paintStorm(g, w, h, time, outside, x, y, iw, ih);
+        paintRain(g, w, h, time, outside);
+        paintWetGround(g, w, h, time, outside);
+        double dark = smooth((ms-700)/530);
+        g.setColor(alpha(INK, .95 * dark));
+        g.fillRect(0,0,w,h);
+        // The real doorway anchors the frame; no photographic enlargement.
+        double t = smooth((ms-910)/550);
+        double opening = smooth((ms-DOOR_OPEN_MS)/630.0);
+        if (t > .001) {
+            Graphics2D door = (Graphics2D) g.create();
+            try {
+                door.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                door.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+                double cx = x + iw*sceneDoorX, cy = y + ih*sceneDoorY;
+                cx += (w*.5-cx)*t; cy += (h*.5-cy)*t;
+                double fit = Math.min(w/900.0,h/600.0);
+                double width = (42+108*t)*fit, height=(78+140*t)*fit;
+                door.translate(cx,cy);
+                door.scale(width/150.0,height/218.0);
+                double visibility = smooth((ms-960)/390) * (1-smooth((ms-2110)/490));
+                door.setComposite(AlphaComposite.SrcOver.derive((float)visibility));
+                Path2D.Double outer = thresholdArch(150,218), inner = thresholdArch(133,201);
+                door.setColor(new Color(20,15,16)); door.fill(outer);
+                door.setStroke(new BasicStroke(1.7f)); door.setColor(new Color(158,123,81)); door.draw(outer);
+                door.setColor(new Color(68,45,34)); door.setStroke(new BasicStroke(6)); door.draw(inner);
+                door.setColor(new Color(230,193,137)); door.setStroke(new BasicStroke(1.1f)); door.draw(inner);
+                Graphics2D inside = (Graphics2D)door.create();
+                try {
+                    inside.clip(inner);
+                    // A symbolic aperture, not a second low-resolution photograph.
+                    inside.setColor(new Color(8,7,9)); inside.fillRect(-134,-202,268,404);
+                    double gap = 133*opening;
+                    if (gap > .1) {
+                        inside.setPaint(new GradientPaint(0,-201,new Color(72,49,32),0,100,new Color(9,8,10)));
+                        inside.fill(new java.awt.geom.Rectangle2D.Double(-gap,-201,2*gap,402));
+                    }
+                    for (int side : new int[]{-1,1}) {
+                        Graphics2D leaf=(Graphics2D)inside.create();
+                        try {
+                            leaf.scale(side,1); leaf.translate(gap,0); leaf.scale(Math.max(.001,1-opening),1);
+                            leaf.setPaint(new GradientPaint(0,0,new Color(45,28,23),133,0,new Color(21,15,15)));
+                            leaf.fillRect(0,-201,133,402);
+                            leaf.setColor(new Color(98,69,44)); leaf.setStroke(new BasicStroke(1.3f));
+                            for(int yy:new int[]{-100,47}) {
+                                leaf.draw(new java.awt.geom.RoundRectangle2D.Double(19,yy,93,123,4,4));
+                                leaf.setColor(new Color(63,40,30));
+                                leaf.draw(new java.awt.geom.RoundRectangle2D.Double(25,yy+6,81,111,3,3));
+                                leaf.setColor(new Color(98,69,44));
+                            }
+                            leaf.setColor(new Color(170,134,85)); leaf.drawLine(1,-201,1,201);
+                            leaf.fill(new java.awt.geom.Ellipse2D.Double(9,1,7,7));
+                        } finally {leaf.dispose();}
+                    }
+                } finally {inside.dispose();}
+                door.setColor(new Color(220,177,110)); door.setStroke(new BasicStroke(1.2f));
+                door.draw(inner);
+                door.setColor(new Color(131,101,70)); door.drawLine(-150,218,150,218);
+                // Keyhole glint at the unlock cue.
+                double glint = Math.sin(Math.PI * Math.max(0, Math.min(1,(ms-UNLOCK_MS)/370.0)));
+                if (glint>0) {
+                    door.setColor(alpha(new Color(245,210,149),glint*.75));
+                    door.setStroke(new BasicStroke(1)); door.drawLine(-8,4,8,4); door.drawLine(0,-4,0,12);
+                }
+            } finally {door.dispose();}
+        }
+        double fade = smooth((ms-2130)/470);
+        g.setColor(alpha(INK,fade)); g.fillRect(0,0,w,h);
+        if (DEBUG_FPS) reportContinuousFps();
+    }
+
+    private static Path2D.Double thresholdArch(double halfWidth, double halfHeight) {
+        double shoulder = -halfHeight + halfWidth;
+        Path2D.Double arch = new Path2D.Double();
+        arch.moveTo(-halfWidth, halfHeight);
+        arch.lineTo(-halfWidth, shoulder);
+        arch.curveTo(-halfWidth,-halfHeight,halfWidth,-halfHeight,halfWidth,shoulder);
+        arch.lineTo(halfWidth,halfHeight); arch.closePath();
+        return arch;
+    }
+
     private void paintContinuous(Graphics2D g, BufferedImage frame, int w, int h, double p, double time) {
         if (!cinematic) {
             paintSequenceFrame(g, frame, w, h, 0, time);
@@ -1300,17 +1718,47 @@ public class AnimatedBackGround extends JPanel {
         Graphics2D fx=(Graphics2D)g.create();
         try {
             fx.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
-            fx.setStroke(new BasicStroke(.75f));
+            fx.setStroke(SPLASH_STROKE);
             for(double[] d:splashSeeds) {
                 double f=(time*d[2]+d[3])%1;
                 if(f>.36) continue;
                 double t=f/.36, z=d[1];
                 double px=w*d[0],py=h*(.79+.19*z);
                 double rx=(1.5+9*t)*(.45+z)*h/900.0,ry=rx*.24;
-                fx.setColor(alpha(new Color(179,193,201),opacity*.15*Math.sin(Math.PI*t)));
-                fx.draw(new java.awt.geom.Ellipse2D.Double(px-rx,py-ry,rx*2,ry*2));
+                fx.setColor(alpha(SPLASH_COLOR,opacity*.15*Math.sin(Math.PI*t)));
+                splashShape.setFrame(px-rx,py-ry,rx*2,ry*2);
+                fx.draw(splashShape);
             }
         } finally {fx.dispose();}
+    }
+
+    private void drawCachedMenu(Graphics2D g, BufferedImage frame, int w, int h,
+                                double x, double y, double iw, double ih) {
+        // Compose the opaque menu only when the source frame changes. Rain is still rendered each tick.
+        AffineTransform transform = g.getTransform();
+        int dw = Math.max(1, (int) Math.ceil(w * Math.abs(transform.getScaleX())));
+        int dh = Math.max(1, (int) Math.ceil(h * Math.abs(transform.getScaleY())));
+        GraphicsConfiguration gc = getGraphicsConfiguration();
+        if (menuRender == null || menuRenderW != dw || menuRenderH != dh || menuLogicalW != w || menuLogicalH != h || menuRenderConfig != gc) {
+            if (menuRender != null) menuRender.flush();
+            menuRenderConfig = gc;
+            menuRender = gc == null ? new BufferedImage(dw, dh, BufferedImage.TYPE_INT_RGB)
+                    : gc.createCompatibleImage(dw, dh, Transparency.OPAQUE);
+            menuRender.setAccelerationPriority(1f);
+            menuRenderW = dw; menuRenderH = dh; menuLogicalW = w; menuLogicalH = h;
+            menuRenderSource = null;
+        }
+        if (menuRenderSource != frame) {
+            Graphics2D buffer = menuRender.createGraphics();
+            try {
+                buffer.scale(dw / (double) w, dh / (double) h);
+                buffer.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                buffer.drawImage(frame, (int)Math.floor(x), (int)Math.floor(y), (int)Math.ceil(iw), (int)Math.ceil(ih), null);
+                paintFrameShade(buffer, w, h, 1);
+            } finally { buffer.dispose(); }
+            menuRenderSource = frame;
+        }
+        g.drawImage(menuRender, 0, 0, w, h, null);
     }
 
     private void paintSequenceFrame(Graphics2D g, BufferedImage frame, int w, int h, double p, double time) {
@@ -1318,29 +1766,7 @@ public class AnimatedBackGround extends JPanel {
         double iw = frame.getWidth() * scale, ih = frame.getHeight() * scale;
         double x = (w - iw) / 2, y = (h - ih) / 2;
         if (!cinematic && loopStartImage == null) {
-            // Compose the opaque menu only when the source frame changes. Rain is still rendered each tick.
-            AffineTransform transform = g.getTransform();
-            int dw = Math.max(1, (int) Math.ceil(w * Math.abs(transform.getScaleX())));
-            int dh = Math.max(1, (int) Math.ceil(h * Math.abs(transform.getScaleY())));
-            if (menuRender == null || menuRenderW != dw || menuRenderH != dh || menuLogicalW != w || menuLogicalH != h) {
-                GraphicsConfiguration gc = getGraphicsConfiguration();
-                menuRender = gc == null ? new BufferedImage(dw, dh, BufferedImage.TYPE_INT_RGB)
-                        : gc.createCompatibleImage(dw, dh, Transparency.OPAQUE);
-                menuRender.setAccelerationPriority(1f);
-                menuRenderW = dw; menuRenderH = dh; menuLogicalW = w; menuLogicalH = h;
-                menuRenderSource = null;
-            }
-            if (menuRenderSource != frame) {
-                Graphics2D buffer = menuRender.createGraphics();
-                try {
-                    buffer.scale(dw / (double) w, dh / (double) h);
-                    buffer.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-                    buffer.drawImage(frame, (int)Math.floor(x), (int)Math.floor(y), (int)Math.ceil(iw), (int)Math.ceil(ih), null);
-                    paintFrameShade(buffer, w, h, 1);
-                } finally { buffer.dispose(); }
-                menuRenderSource = frame;
-            }
-            g.drawImage(menuRender, 0, 0, w, h, null);
+            drawCachedMenu(g, frame, w, h, x, y, iw, ih);
         } else {
             g.drawImage(frame, (int)Math.floor(x), (int)Math.floor(y), (int)Math.ceil(iw), (int)Math.ceil(ih), null);
             if (loopStartImage != null && loopBlend > 0) {
@@ -1354,6 +1780,7 @@ public class AnimatedBackGround extends JPanel {
         }
         double outside = cinematic ? 1 - smooth((p - .47) / .40) : 1;
         if (motionEnabled) {
+            if (!cinematic) paintMansion(g, frame, x, y, iw, ih, 1);
             paintStorm(g, w, h, time, outside, x, y, iw, ih);
             paintRain(g, w, h, time, storyMode ? outside*.55 : outside);
         }
@@ -1574,6 +2001,27 @@ public class AnimatedBackGround extends JPanel {
         return new Camera(zoom, moving.x * settle, moving.y * settle + bob, align);
     }
 
+    private static final boolean DEBUG_PERFORMANCE = Boolean.getBoolean("deusto.menu.debugPerformance");
+    private long paintStatsStart, paintCost, maxPaintCost;
+    private int paintCount;
+
+    @Override public void paint(Graphics graphics) {
+        if (!DEBUG_PERFORMANCE) { super.paint(graphics); return; }
+        long start = System.nanoTime();
+        try { super.paint(graphics); }
+        finally {
+            long now = System.nanoTime(), cost = now - start;
+            if (paintStatsStart == 0) paintStatsStart = start;
+            paintCost += cost; maxPaintCost = Math.max(maxPaintCost, cost); paintCount++;
+            if (now - paintStatsStart >= 2_000_000_000L) {
+                System.out.printf(java.util.Locale.ROOT,
+                        "[Menu paint] paints/s=%.1f | avg=%.2f ms | max=%.2f ms | size=%dx%d%n",
+                        paintCount * 1e9 / (now-paintStatsStart), paintCost/(paintCount*1e6), maxPaintCost/1e6, getWidth(), getHeight());
+                paintStatsStart=now; paintCost=maxPaintCost=0; paintCount=0;
+            }
+        }
+    }
+
     @Override protected void paintComponent(Graphics graphics) {
         if (loading) {
             graphics.setColor(INK);
@@ -1592,7 +2040,9 @@ public class AnimatedBackGround extends JPanel {
                 g.setColor(INK); g.fillRect(0, 0, w, h); return;
             }
             double time = cinematic ? entryTime + elapsed(cinematicStarted) / 1000.0 : atmosphereTime();
-            if (continuousMode && frame != null) {
+            if (thresholdActive && frame != null) {
+                paintThreshold(g, frame, w, h, p, time);
+            } else if (continuousMode && frame != null) {
                 paintContinuous(g, frame, w, h, p, time);
             } else if (storyMode && cinematic && storyShots != null) {
                 paintStory(g, w, h, p, time);
@@ -1790,7 +2240,8 @@ public class AnimatedBackGround extends JPanel {
             // Three depth layers, each drawn in one batched path.
             r.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             for (int layer = 0; layer < 3; layer++) {
-                Path2D.Float lines = new Path2D.Float();
+                Path2D.Float lines = rainPaths[layer];
+                lines.reset();
                 for (int i = layer; i < rain.length; i += 3) {
                     double[] d = rain[i];
                     double speed = (.65 + layer * .45) * d[2];
@@ -1800,8 +2251,8 @@ public class AnimatedBackGround extends JPanel {
                     lines.moveTo(x, y);
                     lines.lineTo(x + length * .16, y + length);
                 }
-                r.setStroke(new BasicStroke(.65f + layer * .40f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                r.setColor(alpha(new Color(192, 207, 220), opacity * (.16 + layer * .055)));
+                r.setStroke(RAIN_STROKES[layer]);
+                r.setColor(alpha(RAIN_COLOR, opacity * (.16 + layer * .055)));
                 r.draw(lines);
             }
         } finally { r.dispose(); }

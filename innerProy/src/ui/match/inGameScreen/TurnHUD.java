@@ -28,10 +28,8 @@ public final class TurnHUD extends JPanel {
 
     public TurnHUD() {
         super(new BorderLayout(0, 8));
-        setBackground(NoirTheme.BACKGROUND);
-        setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(NoirTheme.BORDER),
-                BorderFactory.createEmptyBorder(10, 10, 10, 10)));
+        setBackground(InvestigationSkin.INK);
+        setBorder(InvestigationSkin.frame(9));
         add(createHeader(), BorderLayout.NORTH);
         add(createMainContent(), BorderLayout.CENTER);
         add(createPhasePanel(), BorderLayout.SOUTH);
@@ -47,9 +45,9 @@ public final class TurnHUD extends JPanel {
         header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
         JLabel title = new JLabel("CURRENT TURN");
         title.setFont(new Font("Georgia", Font.BOLD, 14));
-        title.setForeground(NoirTheme.GOLD);
+        title.setForeground(InvestigationSkin.GOLD);
         playerLabel.setFont(new Font("Georgia", Font.BOLD, 19));
-        playerLabel.setForeground(NoirTheme.TEXT);
+        playerLabel.setForeground(InvestigationSkin.IVORY);
         title.setAlignmentX(LEFT_ALIGNMENT);
         playerLabel.setAlignmentX(LEFT_ALIGNMENT);
         header.add(title);
@@ -61,7 +59,7 @@ public final class TurnHUD extends JPanel {
     private JPanel createMainContent() {
         JPanel content = new JPanel(new BorderLayout(8, 0));
         content.setOpaque(false);
-        timer.setPreferredSize(new Dimension(86, 86));
+        timer.setPreferredSize(new Dimension(74, 74));
         timer.setSubtitle("TIME LEFT");
         timer.setMaximum(60);
         timer.setValue(0);
@@ -92,10 +90,8 @@ public final class TurnHUD extends JPanel {
 
     private JPanel createPhasePanel() {
         JPanel panel = new JPanel(new BorderLayout());
-        panel.setBackground(NoirTheme.SURFACE);
-        panel.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(NoirTheme.INNER_BORDER),
-                BorderFactory.createEmptyBorder(5, 4, 5, 4)));
+        panel.setBackground(InvestigationSkin.SURFACE);
+        panel.setBorder(InvestigationSkin.frame(6));
         phaseLabel.setFont(new Font("Monospaced", Font.BOLD, 10));
         phaseLabel.setForeground(NoirTheme.GOLD);
         phaseLabel.setHorizontalAlignment(SwingConstants.CENTER);
@@ -110,7 +106,7 @@ public final class TurnHUD extends JPanel {
                 Graphics2D g = (Graphics2D) graphics.create();
                 try {
                     g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                    int size = Math.min(24, getHeight() - 2);
+                    int size = Math.min(Math.min(24, getHeight() - 2), Math.max(12, (getWidth() - 30) / 2));
                     if (size <= 0) return;
                     int y = (getHeight() - size) / 2;
                     paintDice(g, 1, y, size, firstDice);
@@ -125,17 +121,14 @@ public final class TurnHUD extends JPanel {
                 } finally { g.dispose(); }
             }
         };
-        display.setPreferredSize(new Dimension(100, 26));
+        display.setPreferredSize(new Dimension(84, 26));
         display.setMaximumSize(new Dimension(Integer.MAX_VALUE, 26));
         return display;
     }
 
     private void paintDice(Graphics2D g, int x, int y, int size, int value) {
-        g.setColor(NoirTheme.SURFACE);
-        g.fillRoundRect(x, y, size, size, 6, 6);
-        g.setColor(NoirTheme.GOLD);
-        g.setStroke(new BasicStroke(1.2f));
-        g.drawRoundRect(x, y, size, size, 6, 6);
+        InvestigationSkin.paintPlate(g, x, y, size - 1, size - 1, false, false, false);
+        g.setColor(InvestigationSkin.GOLD);
         if (value < 1 || value > 6) {
             g.setFont(new Font("Georgia", Font.BOLD, 12));
             FontMetrics fm = g.getFontMetrics();

@@ -13,6 +13,30 @@ public final class NoirToastManager {
     private static final int DURATION = 5000;
     private static final int ANIMATION_DURATION = 220;
     private final JLayeredPane layeredPane;
+    private JComponent[] blockers = new JComponent[0];
+    private final ComponentAdapter blockerListener = new ComponentAdapter() {
+        @Override public void componentShown(ComponentEvent e) { syncVisibility(); }
+        @Override public void componentHidden(ComponentEvent e) { syncVisibility(); }
+    };
+    /** In the match, pause toasts while an interactive cinematic overlay is visible. */
+    public void setBlockedBy(JComponent... overlays) {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            JComponent[] copy = overlays.clone();
+            SwingUtilities.invokeLater(() -> setBlockedBy(copy));
+            return;
+        }
+        for (JComponent blocker : blockers) blocker.removeComponentListener(blockerListener);
+        blockers = overlays.clone();
+        for (JComponent blocker : blockers) blocker.addComponentListener(blockerListener);
+        syncVisibility();
+    }
+    private void syncVisibility() {
+        boolean blocked = false;
+        for (JComponent blocker : blockers) {
+            if (blocker.isVisible()) { blocked = true; break; }
+        }
+        for (ToastPanel toast : notifications) toast.setPaused(blocked);
+    }
     private final List<ToastPanel> notifications =
             new ArrayList<>();
     public enum Type {
@@ -69,6 +93,7 @@ public final class NoirToastManager {
         );
         updatePositions();
         toast.start();
+        syncVisibility();
         layeredPane.repaint();
     }
     private void updatePositions() {
@@ -83,7 +108,9 @@ public final class NoirToastManager {
                 0,
                 layeredPane.getWidth() - width - MARGIN
         );
-        int y = MARGIN;
+        int y = blockers.length == 0 ? MARGIN : Math.max(MARGIN,
+                layeredPane.getHeight() - MARGIN - notifications.size() * HEIGHT
+                        - Math.max(0, notifications.size() - 1) * GAP);
         for (int i = notifications.size() - 1; i >= 0; i--) {
             ToastPanel toast = notifications.get(i);
             toast.setBounds(
@@ -118,6 +145,7 @@ public final class NoirToastManager {
         private final Timer timer;
         private long createdAt;
         private long closingAt = -1;
+        private long pausedAt = -1;
         private float opacity = 0f;
         private float progress = 1f;
         private ToastPanel(
@@ -148,7 +176,7 @@ public final class NoirToastManager {
             content.setOpaque(false);
             JLabel titleLabel = new JLabel(title);
             titleLabel.setFont(
-                    new Font("Arial", Font.BOLD, 12)
+                    new Font(blockers.length == 0 ? "Arial" : "Georgia", Font.BOLD, 12)
             );
             titleLabel.setForeground(type.color);
             JTextArea messageLabel = new JTextArea(message);
@@ -207,6 +235,21 @@ public final class NoirToastManager {
         }
         private void stop() {
             timer.stop();
+        }
+        private void setPaused(boolean pause) {
+            long now = System.currentTimeMillis();
+            if (pause && pausedAt == -1) {
+                pausedAt = now;
+                timer.stop();
+                setVisible(false);
+            } else if (!pause && pausedAt != -1) {
+                long duration = Math.max(0, now - pausedAt);
+                createdAt += duration;
+                if (closingAt != -1) closingAt += duration;
+                pausedAt = -1;
+                setVisible(true);
+                timer.start();
+            }
         }
         private void close() {
             if (closingAt == -1) {
@@ -327,27 +370,42 @@ public final class NoirToastManager {
             );
             int width = getWidth();
             int height = getHeight();
-            g2.setColor(new Color(0, 0, 0, 80));
-            g2.fillRoundRect(
-                    3, 3,
-                    width - 3,
-                    height - 3,
-                    12, 12
-            );
-            g2.setColor(NoirTheme.PANEL);
-            g2.fillRoundRect(
-                    0, 0,
-                    width - 4,
-                    height - 4,
-                    10, 10
-            );
-            g2.setColor(type.color);
-            g2.drawRoundRect(
-                    0, 0,
-                    width - 5,
-                    height - 5,
-                    10, 10
-            );
+            if (blockers.length == 0) {
+                g2.setColor(new Color(0, 0, 0, 80));
+                g2.fillRoundRect(
+                        3, 3,
+                        width - 3,
+                        height - 3,
+                        12, 12
+                );
+                g2.setColor(NoirTheme.PANEL);
+                g2.fillRoundRect(
+                        0, 0,
+                        width - 4,
+                        height - 4,
+                        10, 10
+                );
+                g2.setColor(type.color);
+                g2.drawRoundRect(
+                        0, 0,
+                        width - 5,
+                        height - 5,
+                        10, 10
+                );
+            } else {
+                if (width < 12 || height < 12) { g2.dispose(); return; }
+                java.awt.geom.Path2D plate = new java.awt.geom.Path2D.Double();
+                int right = width - 5, bottom = height - 5, corner = 7;
+                plate.moveTo(corner, 1); plate.lineTo(right - corner, 1);
+                plate.lineTo(right, corner); plate.lineTo(right, bottom - corner);
+                plate.lineTo(right - corner, bottom); plate.lineTo(corner, bottom);
+                plate.lineTo(1, bottom - corner); plate.lineTo(1, corner); plate.closePath();
+                g2.translate(3, 3); g2.setColor(new Color(0, 0, 0, 115)); g2.fill(plate); g2.translate(-3, -3);
+                g2.setPaint(new GradientPaint(0, 0, new Color(40, 27, 34), 0, height, new Color(15, 11, 16)));
+                g2.fill(plate);
+                g2.setColor(type.color); g2.draw(plate);
+                g2.drawLine(13, 1, 34, 1); g2.drawLine(right - 34, bottom, right - 13, bottom);
+            }
             g2.fillRoundRect(
                     3, 12,
                     3, height - 28,
