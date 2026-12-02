@@ -2,6 +2,7 @@ package ui.noir;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
+import java.awt.image.BufferedImage;
 public class NoirDialog extends JDialog {
     private final JPanel bodyPanel;
     private Point dragOffset;
@@ -13,6 +14,13 @@ public class NoirDialog extends JDialog {
     private static final float INITIAL_OPACITY = 0.15f;
     private long fadeStartedAt;
     private final Timer fadeTimer = new Timer(16, e -> updateFadeAnimation());
+    private static final int CLOSE_MS = 220;
+    private long closeStartedAt;
+    private double closeProgress;
+    private Component previousGlass;
+    private JComponent closingGlass;
+    private boolean nativeCloseFade;
+    private final Timer closeTimer = new Timer(16, e -> updateCloseAnimation());
     public NoirDialog( Window owner, String title, String subtitle, Dialog.ModalityType modality ) {
         super(owner, title, modality);
         setUndecorated(true);
@@ -37,7 +45,7 @@ public class NoirDialog extends JDialog {
         getRootPane().getActionMap().put( "closeDialog", new AbstractAction() {
                     @Override
                     public void actionPerformed( ActionEvent e ) {
-                        closeDialog();
+                        animateCloseRequest();
                     }
                 }
         );
@@ -213,7 +221,7 @@ public class NoirDialog extends JDialog {
         button.setToolTipText("Close");
         button.getAccessibleContext() .setAccessibleName("Close");
         button.setCursor( Cursor.getPredefinedCursor( Cursor.HAND_CURSOR ) );
-        button.addActionListener( event -> closeDialog() );
+        button.addActionListener( event -> animateCloseRequest() );
         return button;
     }
 
@@ -300,6 +308,7 @@ public class NoirDialog extends JDialog {
             return;
         }
         if (!visible) {
+            if (closeTimer != null) cancelCloseAnimation();
             fadeTimer.stop();
             super.setVisible(false);
             if (getOpacity() != 1.0f) {
@@ -316,6 +325,80 @@ public class NoirDialog extends JDialog {
             fadeTimer.restart();
         }
         super.setVisible(true);
+    }
+
+    private void animateCloseRequest() {
+        if (closeTimer.isRunning()) return;
+        if (!isShowing() || getDefaultCloseOperation() == DO_NOTHING_ON_CLOSE
+                || getGlassPane().isVisible() || getRootPane().getWidth() <= 0
+                || getRootPane().getHeight() <= 0) {
+            closeDialog();
+            return;
+        }
+        stopFadeAnimation();
+        stopTitleReveal();
+        JRootPane root = getRootPane();
+        BufferedImage snapshot = new BufferedImage(root.getWidth(), root.getHeight(),
+                BufferedImage.TYPE_INT_RGB);
+        Graphics2D capture = snapshot.createGraphics();
+        try { root.printAll(capture); } finally { capture.dispose(); }
+        previousGlass = getGlassPane();
+        closeProgress = 0;
+        nativeCloseFade = supportsFadeAnimation();
+        closingGlass = new JComponent() {
+            @Override protected void paintComponent(Graphics graphics) {
+                Graphics2D g = (Graphics2D) graphics.create();
+                try {
+                    g.setColor(NoirTheme.BACKGROUND);
+                    g.fillRect(0, 0, getWidth(), getHeight());
+                    double eased = closeProgress * closeProgress;
+                    double scale = 1 - .06 * eased;
+                    int w = (int) Math.round(getWidth() * scale);
+                    int h = (int) Math.round(getHeight() * scale);
+                    g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                            RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                    if (!nativeCloseFade) g.setComposite(AlphaComposite.SrcOver.derive(
+                            (float) Math.max(0, 1 - closeProgress)));
+                    g.drawImage(snapshot, (getWidth() - w) / 2, (getHeight() - h) / 2, w, h, null);
+                } finally { g.dispose(); }
+            }
+        };
+        closingGlass.addMouseListener(new MouseAdapter() {});
+        closingGlass.addMouseMotionListener(new MouseMotionAdapter() {});
+        closingGlass.addMouseWheelListener(e -> e.consume());
+        setGlassPane(closingGlass);
+        closingGlass.setVisible(true);
+        closeStartedAt = System.nanoTime();
+        closeTimer.start();
+    }
+
+    private void updateCloseAnimation() {
+        if (!isShowing() || closingGlass == null) {
+            cancelCloseAnimation();
+            return;
+        }
+        closeProgress = Math.min(1, (System.nanoTime() - closeStartedAt) / (CLOSE_MS * 1_000_000.0));
+        if (nativeCloseFade && !applyOpacity((float) Math.max(.02, 1 - closeProgress))) {
+            nativeCloseFade = false;
+            applyOpacity(1f);
+        }
+        closingGlass.repaint();
+        if (closeProgress >= 1) {
+            closeTimer.stop();
+            try { closeDialog(); } finally { cancelCloseAnimation(); }
+        }
+    }
+
+    private void cancelCloseAnimation() {
+        closeTimer.stop();
+        if (closingGlass != null) {
+            closingGlass.setVisible(false);
+            if (getGlassPane() == closingGlass && previousGlass != null) setGlassPane(previousGlass);
+            closingGlass = null;
+            previousGlass = null;
+            if (getOpacity() != 1f) applyOpacity(1f);
+            getRootPane().repaint();
+        }
     }
 
     public void closeDialog() {
@@ -336,6 +419,7 @@ public class NoirDialog extends JDialog {
 
     @Override
     public void dispose() {
+        if (closeTimer != null) cancelCloseAnimation();
         if (titleRevealTimer != null) stopTitleReveal();
         if (fadeTimer != null) {
             stopFadeAnimation();
