@@ -24,8 +24,6 @@ public final class NoirToastManager {
     private final List<ToastPanel> notifications =
             new ArrayList<>();
 
-    // NOTIFICATION TYPES
-
     public enum Type {
 
         INFO(NoirTheme.GOLD, "\u24D8"),
@@ -52,8 +50,6 @@ public final class NoirToastManager {
         }
     }
 
-    // CONSTRUCTOR
-
     public NoirToastManager(JLayeredPane layeredPane) {
 
         this.layeredPane = layeredPane;
@@ -70,8 +66,6 @@ public final class NoirToastManager {
         );
     }
 
-    // SHOW NOTIFICATION
-
     public void show(
             Type type,
             String title,
@@ -86,8 +80,6 @@ public final class NoirToastManager {
 
             return;
         }
-
-        // LIMIT SIMULTANEOUS NOTIFICATIONS
 
         while (notifications.size() >= MAX_TOASTS) {
 
@@ -116,8 +108,6 @@ public final class NoirToastManager {
 
         layeredPane.repaint();
     }
-
-    // UPDATE POSITIONS
 
     private void updatePositions() {
 
@@ -153,8 +143,6 @@ public final class NoirToastManager {
         layeredPane.repaint();
     }
 
-    // REMOVE NOTIFICATION
-
     private void removeToast(ToastPanel toast) {
 
         toast.stop();
@@ -168,8 +156,6 @@ public final class NoirToastManager {
         layeredPane.revalidate();
         layeredPane.repaint();
     }
-
-    // CLEAR ALL
 
     public void clear() {
 
@@ -185,8 +171,6 @@ public final class NoirToastManager {
             removeToast(toast);
         }
     }
-
-    // TOAST PANEL
 
     private final class ToastPanel extends JPanel {
 
@@ -220,8 +204,6 @@ public final class NoirToastManager {
                     )
             );
 
-            // ICON
-
             JLabel icon = new JLabel(
                     type.symbol,
                     SwingConstants.CENTER
@@ -238,8 +220,6 @@ public final class NoirToastManager {
             );
 
             add(icon, BorderLayout.WEST);
-
-            // CONTENT
 
             JPanel content = new JPanel(
                     new BorderLayout(0, 4)
@@ -274,8 +254,6 @@ public final class NoirToastManager {
             content.add(messageLabel, BorderLayout.CENTER);
 
             add(content, BorderLayout.CENTER);
-
-            // CLOSE BUTTON
 
             JButton closeButton = new JButton("\u00D7");
 
@@ -322,8 +300,6 @@ public final class NoirToastManager {
 
             add(closePanel, BorderLayout.EAST);
 
-            // ANIMATION TIMER
-
             timer = new Timer(
                     16,
                     event -> updateAnimation()
@@ -361,8 +337,6 @@ public final class NoirToastManager {
                     1f - (float) elapsed / DURATION
             );
 
-            // FADE IN
-
             if (closingAt == -1) {
 
                 opacity = Math.min(
@@ -375,8 +349,6 @@ public final class NoirToastManager {
                     close();
                 }
             }
-
-            // FADE OUT
 
             if (closingAt != -1) {
 
@@ -399,8 +371,6 @@ public final class NoirToastManager {
             repaint();
         }
 
-        // APPLY OPACITY TO THE ENTIRE PANEL
-
         @Override
         public void paint(Graphics g) {
 
@@ -418,7 +388,37 @@ public final class NoirToastManager {
             g2.dispose();
         }
 
-        // CUSTOM BACKGROUND
+        private void paintCountdown(Graphics2D g2, int width, int height) {
+            int x = 12, y = height - 11, trackWidth = width - 28;
+            if (trackWidth <= 0 || y < 0) return;
+
+            g2.setColor(NoirTheme.SURFACE);
+            g2.fillRoundRect(x, y, trackWidth, 3, 3, 3);
+            int remaining = Math.min(trackWidth, Math.max(0, Math.round(trackWidth * progress)));
+            if (remaining == 0) return;
+
+            Graphics2D bar = (Graphics2D) g2.create();
+            try {
+                bar.clip(new java.awt.geom.RoundRectangle2D.Float(x, y, remaining, 3, 3, 3));
+                Color base = type.color;
+                double pulse = progress < 0.2f
+                        ? 0.5 + 0.5 * Math.sin((1 - progress) * 10 * Math.PI) : 0;
+                double brightness = 0.28 + 0.22 * pulse;
+                Color tip = new Color(
+                        (int) (base.getRed() + (255 - base.getRed()) * brightness),
+                        (int) (base.getGreen() + (255 - base.getGreen()) * brightness),
+                        (int) (base.getBlue() + (255 - base.getBlue()) * brightness));
+                bar.setPaint(new GradientPaint(x, y, base, x + remaining, y, tip));
+                bar.fillRect(x, y, remaining, 3);
+                int band = Math.min(20, remaining);
+                int end = x + remaining;
+                bar.setPaint(new GradientPaint(end - band, y, new Color(255, 255, 255, 0),
+                        end, y, new Color(255, 255, 255, 100 + (int) (90 * pulse))));
+                bar.fillRect(end - band, y, band, 3);
+            } finally {
+                bar.dispose();
+            }
+        }
 
         @Override
         protected void paintComponent(Graphics g) {
@@ -433,8 +433,6 @@ public final class NoirToastManager {
             int width = getWidth();
             int height = getHeight();
 
-            // SHADOW
-
             g2.setColor(new Color(0, 0, 0, 80));
 
             g2.fillRoundRect(
@@ -443,8 +441,6 @@ public final class NoirToastManager {
                     height - 3,
                     12, 12
             );
-
-            // BACKGROUND
 
             g2.setColor(NoirTheme.PANEL);
 
@@ -455,8 +451,6 @@ public final class NoirToastManager {
                     10, 10
             );
 
-            // BORDER
-
             g2.setColor(type.color);
 
             g2.drawRoundRect(
@@ -466,37 +460,13 @@ public final class NoirToastManager {
                     10, 10
             );
 
-            // LEFT ACCENT
-
             g2.fillRoundRect(
                     3, 12,
                     3, height - 28,
                     3, 3
             );
 
-            // PROGRESS BACKGROUND
-
-            g2.setColor(NoirTheme.SURFACE);
-
-            g2.fillRoundRect(
-                    12,
-                    height - 11,
-                    width - 28,
-                    3,
-                    3, 3
-            );
-
-            // PROGRESS
-
-            g2.setColor(type.color);
-
-            g2.fillRoundRect(
-                    12,
-                    height - 11,
-                    (int) ((width - 28) * progress),
-                    3,
-                    3, 3
-            );
+            paintCountdown(g2, width, height);
 
             g2.dispose();
         }
