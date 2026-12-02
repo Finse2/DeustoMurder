@@ -426,21 +426,9 @@ public final class BoardLayout extends JPanel {
         }
     }
 
-    public void movePiece(
-            Piece piece,
-            int xorigin,
-            int yorigin,
-            int xdestination,
-            int ydestination
-    ) {
-
+    public void movePiece(Piece piece, int xorigin, int yorigin, int xdestination, int ydestination) {
         if (piece == null) {
             throw new IllegalArgumentException("Piece cannot be null");
-        }
-
-        if (piece.getOwner() != null
-                && piece.getOwner().isEliminated()) {
-            throw new IllegalStateException("Player has been eliminated");
         }
 
         Tile origin = getTileAt(xorigin, yorigin);
@@ -450,39 +438,27 @@ public final class BoardLayout extends JPanel {
             throw new IllegalArgumentException("Piece is not at the supplied origin tile");
         }
 
-        if (destination.isDisabled()
-                && !destination.isRoomPosition()) {
+        if (destination.isDisabled()) {
             throw new IllegalArgumentException("Destination tile is disabled");
         }
 
-        if (destination.getPieceOnThisTile() != null
-                && destination.getPieceOnThisTile() != piece) {
+        if (destination.getPieceOnThisTile() != null && destination.getPieceOnThisTile() != piece) {
             throw new IllegalArgumentException("Destination tile is occupied");
         }
 
-        boolean leavingRoom = origin.isRoomPosition()
-                && origin.getRoom() == destination.getAccessibleRoom();
-
+        // Al salir de una habitacion hacia su propia puerta, no reentrar
+        // automaticamente: de otro modo la ficha quedaria encerrada.
+        boolean leavingRoom = origin.isRoomPosition() && origin.getRoom() == destination.getAccessibleRoom();
         origin.setPieceOnThisTile(null);
         destination.setPieceOnThisTile(piece);
-
         piece.setPosition(xdestination, ydestination);
-
         repaint();
-
-        if (!leavingRoom && !destination.isRoomPosition()) {
-            notifyEntrance(destination);
-        }
+        if (!leavingRoom) notifyEntrance(destination);
     }
 
     public void enterRoom(Piece piece, Room room) {
-
         if (piece == null || room == null) {
             throw new IllegalArgumentException("Piece and room cannot be null");
-        }
-
-        if (piece.getOwner() != null && piece.getOwner().isEliminated()) {
-            throw new IllegalStateException("Player has been eliminated");
         }
 
         Tile origin = getTileAt(piece.getX(), piece.getY());
@@ -497,44 +473,11 @@ public final class BoardLayout extends JPanel {
             throw new IllegalStateException("No empty blue tile is available in room '" + room.getName() + "'");
         }
 
-        Tile destination = getTileAt(
-                destinationCell.column(),
-                destinationCell.row()
-        );
+        Tile destination = getTileAt(destinationCell.column(), destinationCell.row());
 
         origin.setPieceOnThisTile(null);
         destination.setPieceOnThisTile(piece);
-
-        piece.setPosition(
-                destinationCell.column(),
-                destinationCell.row()
-        );
-
-        repaint();
-    }
-    public void removePiece(Piece piece) {
-
-        if (piece == null) {
-            return;
-        }
-
-        if (animatedPiece == piece) {
-            cancelMovementAnimation();
-        }
-
-        for (int row = 0; row < rows; row++) {
-
-            for (int column = 0; column < columns; column++) {
-
-                Tile tile = tiles[row][column];
-
-                if (tile != null && tile.getPieceOnThisTile() == piece) {
-
-                    tile.setPieceOnThisTile(null);
-                }
-            }
-        }
-        pieces.remove(piece);
+        piece.setPosition(destinationCell.column(), destinationCell.row());
         repaint();
     }
 
@@ -972,6 +915,7 @@ public final class BoardLayout extends JPanel {
     // PLAYER CAMERA FOCUS
     private String playerFocusName;
     private double playerFocusPulse;
+    private long playerFocusVisualStartedAt;
 
     private Piece findFocusPiece(String name) {
         if (name == null) return null;
@@ -1013,6 +957,9 @@ public final class BoardLayout extends JPanel {
     }
 
     public void setPlayerFocusEffect(String name, double progress) {
+        if (!Objects.equals(playerFocusName, name) || progress < playerFocusPulse) {
+            playerFocusVisualStartedAt = System.nanoTime();
+        }
         playerFocusName = name;
         playerFocusPulse = Math.max(0.0, Math.min(1.0, progress));
         repaint(getVisibleRect());
@@ -1022,15 +969,23 @@ public final class BoardLayout extends JPanel {
         if (playerFocusName == null) return;
         playerFocusName = null;
         playerFocusPulse = 0.0;
+        playerFocusVisualStartedAt = 0L;
         repaint(getVisibleRect());
     }
 
     private void paintPlayerFocus(Graphics graphics) {
         Piece piece = findFocusPiece(playerFocusName);
         Point center = focusPoint(piece);
-        if (center == null) return;
+        if (piece == null || center == null) return;
+        int tileSize = calculateTileSize();
+        java.awt.Rectangle visible = getVisibleRect();
+        double elapsed = (System.nanoTime() - playerFocusVisualStartedAt) / 1_000_000.0;
+        PlayerFocusBubble.paintAtmosphere(graphics, visible, center,
+                tileSize, playerFocusPulse, elapsed);
         paintCameraFocus(graphics, center.x, center.y,
-                calculateTileSize(), piece.getColor(), playerFocusPulse);
+                tileSize, piece.getColor(), playerFocusPulse);
+        PlayerFocusBubble.paint(graphics, visible, center,
+                tileSize, playerFocusName, playerFocusPulse);
     }
 
 
