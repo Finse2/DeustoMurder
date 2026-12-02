@@ -7,12 +7,16 @@ import java.util.Random;
 
 /** Cinematic, indeterminate loading screen for the lobby-to-match transition. */
 public final class MatchLoadingScreen extends JWindow {
-    private static final int FADE_IN_MS = 180;
-    private static final int FADE_OUT_MS = 220;
-    private final long openedAt = System.nanoTime();
+    private static final int FADE_IN_MS = 380;
+    private static final int MIN_DISPLAY_MS = 2200;
+    private static final int READY_HOLD_MS = 650;
+    private static final int FADE_OUT_MS = 450;
+    private long openedAt;
     private final LoadingPanel panel = new LoadingPanel();
     private final Timer animation = new Timer(16, e -> animate());
+    private long readyAt = -1;
     private long finishedAt = -1;
+    private long fadeStartedAt = -1;
     private boolean translucent;
 
     public MatchLoadingScreen(Window reference) {
@@ -28,19 +32,26 @@ public final class MatchLoadingScreen extends JWindow {
     }
 
     public void open() {
+        openedAt = System.nanoTime();
         setVisible(true);
         animation.start();
     }
 
     public void finish() {
-        if (finishedAt >= 0) return;
-        finishedAt = System.nanoTime();
+        if (readyAt >= 0) return;
+        readyAt = System.nanoTime();
         panel.repaint();
     }
 
     private void animate() {
-        if (finishedAt >= 0) {
-            float progress = Math.min(1f, elapsed(finishedAt) / FADE_OUT_MS);
+        if (readyAt >= 0 && finishedAt < 0 && elapsed(openedAt) >= MIN_DISPLAY_MS) {
+            finishedAt = System.nanoTime();
+        }
+        if (finishedAt >= 0 && fadeStartedAt < 0 && elapsed(finishedAt) >= READY_HOLD_MS) {
+            fadeStartedAt = System.nanoTime();
+        }
+        if (fadeStartedAt >= 0) {
+            float progress = ease(Math.min(1f, elapsed(fadeStartedAt) / FADE_OUT_MS));
             if (progress >= 1f) {
                 dispose();
                 return;
@@ -54,6 +65,10 @@ public final class MatchLoadingScreen extends JWindow {
             }
         }
         panel.repaint();
+    }
+
+    private static float ease(float t) {
+        return t * t * (3f - 2f * t);
     }
 
     private static float elapsed(long since) {
@@ -88,7 +103,7 @@ public final class MatchLoadingScreen extends JWindow {
             if (w <= 0 || h <= 0) { g.dispose(); return; }
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            float time = elapsed(openedAt) / 1000f;
+            float time = openedAt == 0 ? 0f : elapsed(openedAt) / 1000f;
             g.setPaint(new RadialGradientPaint(new Point2D.Float(w / 2f, h * 0.43f),
                     Math.max(w, h) * 0.70f, new float[]{0f, .43f, 1f},
                     new Color[]{new Color(61, 30, 36), NoirTheme.PANEL, NoirTheme.BACKGROUND}));
@@ -116,7 +131,7 @@ public final class MatchLoadingScreen extends JWindow {
             drawMagnifier(g, time);
             label(g, finishedAt < 0 ? "Opening the case" : "The investigation begins",
                     NoirTheme.TEXT, NoirTheme.TITLE_FONT.deriveFont(Font.PLAIN, 36f), 38);
-            label(g, finishedAt < 0 ? "Preparing your investigation..." : "Case file ready",
+            label(g, finishedAt < 0 ? (time < 1.15f ? "Preparing your investigation..." : "Stand by, Detective...") : "Case file ready",
                     NoirTheme.SECONDARY_TEXT, NoirTheme.BODY_FONT.deriveFont(15f), 70);
 
             Shape track = new RoundRectangle2D.Double(-175, 101, 350, 5, 5, 5);
@@ -136,14 +151,15 @@ public final class MatchLoadingScreen extends JWindow {
             bar.dispose();
             label(g, finishedAt < 0 ? "LOADING CASE FILE" : "CASE FILE READY", NoirTheme.GOLD,
                     NoirTheme.SUBTITLE_FONT.deriveFont(Font.BOLD, 11f), 130);
+            drawEvidenceSeal(g, time);
             label(g, "EVERYONE IS A SUSPECT", NoirTheme.SECONDARY_TEXT,
                     NoirTheme.SUBTITLE_FONT.deriveFont(12f), 232);
             g.dispose();
 
             Graphics2D fade = (Graphics2D) graphics.create();
-            float alpha = Math.max(0f, 1f - elapsed(openedAt) / FADE_IN_MS);
-            if (finishedAt >= 0 && !translucent) {
-                alpha = Math.min(1f, elapsed(finishedAt) / FADE_OUT_MS);
+            float alpha = 1f - ease(Math.min(1f, openedAt == 0 ? 0f : elapsed(openedAt) / FADE_IN_MS));
+            if (fadeStartedAt >= 0 && !translucent) {
+                alpha = ease(Math.min(1f, elapsed(fadeStartedAt) / FADE_OUT_MS));
             }
             if (alpha > 0) {
                 fade.setColor(new Color(0f, 0f, 0f, alpha));
@@ -162,14 +178,69 @@ public final class MatchLoadingScreen extends JWindow {
             icon.setColor(NoirTheme.GOLD);
             icon.setStroke(new BasicStroke(2.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             icon.draw(new Arc2D.Double(-66, -66, 132, 132, -time * 90, 68, Arc2D.OPEN));
+            Graphics2D radar = (Graphics2D) icon.create();
+            radar.rotate(-time * 1.9);
+            for (int i = 0; i < 36; i++) {
+                double angle = i * Math.PI / 18;
+                double inner = i % 3 == 0 ? 72 : 76;
+                radar.setColor(new Color(183, 154, 116, i % 3 == 0 ? 120 : 44));
+                radar.setStroke(new BasicStroke(1f));
+                radar.draw(new Line2D.Double(Math.cos(angle) * inner, Math.sin(angle) * inner,
+                        Math.cos(angle) * 80, Math.sin(angle) * 80));
+            }
+            for (int i = 0; i < 20; i++) {
+                radar.setColor(new Color(183, 154, 116, 2 + i * 2));
+                radar.fill(new Arc2D.Double(-56, -56, 112, 112, 40 + i * 3, 3, Arc2D.PIE));
+            }
+            radar.dispose();
             icon.rotate(Math.sin(time * 1.7) * .10);
             icon.setStroke(new BasicStroke(3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             icon.draw(new Ellipse2D.Double(-26, -32, 54, 54));
             icon.draw(new Line2D.Double(20, 14, 43, 37));
+            Graphics2D scan = (Graphics2D) icon.create();
+            scan.clip(new Ellipse2D.Double(-24, -30, 50, 50));
+            float y = -30 + (time * 34 % 50);
+            scan.setPaint(new GradientPaint(0, y - 11, new Color(183, 154, 116, 0),
+                    0, y, new Color(241, 229, 207, 135)));
+            scan.fill(new Rectangle2D.Float(-25, y - 11, 52, 11));
+            scan.setColor(new Color(241, 229, 207, 145));
+            scan.setStroke(new BasicStroke(1f));
+            scan.draw(new Line2D.Float(-25, y, 27, y));
+            scan.dispose();
             icon.setColor(new Color(241, 229, 207, 100));
             icon.setStroke(new BasicStroke(1.7f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             icon.draw(new Arc2D.Double(-20, -26, 42, 42, 92, 75, Arc2D.OPEN));
             icon.dispose();
+        }
+
+        private void drawEvidenceSeal(Graphics2D g, float time) {
+            Graphics2D seal = (Graphics2D) g.create();
+            seal.translate(0, 176);
+            if (finishedAt < 0) {
+                // Decorative file indicators, not a measure of network progress.
+                for (int i = 0; i < 3; i++) {
+                    float glow = (float) (.35 + .35 * Math.sin(time * 4 - i * 1.15));
+                    seal.setColor(new Color(183, 154, 116, 38 + (int)(glow * 120)));
+                    int x = -46 + i * 36;
+                    seal.drawRoundRect(x, -12, 20, 25, 3, 3);
+                    for (int j = 0; j < 3; j++) seal.drawLine(x + 4, -5 + j * 5, x + 15, -5 + j * 5);
+                }
+            } else {
+                float p = Math.min(1f, elapsed(finishedAt) / 260f);
+                float eased = 1f - (float)Math.pow(1f - p, 3);
+                seal.setComposite(AlphaComposite.SrcOver.derive(eased));
+                seal.rotate(Math.toRadians(-7));
+                float size = 1f + .38f * (1f - eased);
+                seal.scale(size, size);
+                seal.setColor(new Color(101, 187, 135, 32));
+                seal.fillRoundRect(-100, -16, 200, 32, 5, 5);
+                seal.setColor(NoirTheme.SUCCESS);
+                seal.setStroke(new BasicStroke(1.6f));
+                seal.drawRoundRect(-100, -16, 200, 32, 5, 5);
+                label(seal, "CASE OPENED", NoirTheme.SUCCESS,
+                        NoirTheme.SUBTITLE_FONT.deriveFont(Font.BOLD, 15f), 5);
+            }
+            seal.dispose();
         }
 
         private void label(Graphics2D g, String text, Color color, Font font, int y) {

@@ -51,6 +51,8 @@ import ui.noir.NoirFullscreenManager;
 import ui.noir.NoirBrightnessOverlay;
 import ui.noir.NoirToastManager;
 import ui.noir.NoirPopupMenu;
+import ui.noir.NoirFileChooser;
+import ui.noir.NoirMessageDialog;
 import ui.profile.ProfileData;
 import ui.profile.ProfileDialog;
 import ui.settings.GameSettings;
@@ -123,9 +125,6 @@ public class MainScreen extends JFrame {
     private Runnable pendingLobbyAction;
 
     private static final Path NORMAL_BACKGROUND = Path.of("innerProy", "ressources", "MainMenuBackground.png");
-    private static final Path JOIN_BACKGROUND = Path.of("innerProy", "ressources", "MenuFrames2");
-
-    private static final int FPS = 24;
 
     private final ProfileMatchTracker hostMatchTracker = new ProfileMatchTracker();
 
@@ -239,6 +238,66 @@ public class MainScreen extends JFrame {
         button.addActionListener(e -> action.run());
         return button;
     }
+    private void showNoirMessage(Component parent, Object unused, String message, Color type) {
+        NoirMessageDialog.Type style = type == CustomOptionPane.ERROR ? NoirMessageDialog.Type.ERROR
+                : type == CustomOptionPane.WARNING ? NoirMessageDialog.Type.WARNING : NoirMessageDialog.Type.INFO;
+        String title = style == NoirMessageDialog.Type.ERROR ? "INVESTIGATION ERROR"
+                : style == NoirMessageDialog.Type.WARNING ? "ATTENTION, DETECTIVE" : "INVESTIGATION NOTICE";
+        NoirMessageDialog.showMessage(parent, title, message, style);
+    }
+
+    private String requestUsername() {
+        final String[] result = {null};
+        NoirDialog dialog = new NoirDialog(this, "INVESTIGATOR IDENTITY",
+                "Identify yourself before entering the investigation", Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        NoirTextField name = new NoirTextField(menuSettings.getPlayerName());
+        name.setPreferredSize(new Dimension(420, 42));
+        JLabel status = new JLabel("Use a name other investigators can recognize.");
+        status.setFont(NoirTheme.BODY_FONT);
+        status.setForeground(NoirTheme.SECONDARY_TEXT);
+        NoirActionButton cancel = new NoirActionButton("Cancel", "Return to the menu", NoirActionButton.Style.SECONDARY);
+        NoirActionButton confirm = new NoirActionButton("Continue", "Enter the Courtyard", NoirActionButton.Style.PRIMARY);
+        cancel.addActionListener(e -> dialog.closeDialog());
+        confirm.addActionListener(e -> {
+            String value = name.getText().trim();
+            if (value.isBlank() || value.length() > 64) {
+                status.setForeground(NoirTheme.DANGER);
+                status.setText("Enter a name between 1 and 64 characters.");
+                name.requestFocusInWindow();
+                return;
+            }
+            result[0] = value;
+            dialog.closeDialog();
+        });
+        name.addActionListener(e -> confirm.doClick());
+        JPanel fields = new JPanel(new BorderLayout(0, 9));
+        fields.setOpaque(false);
+        fields.add(mainMenuLabel("DETECTIVE ALIAS", NoirTheme.GOLD, NoirTheme.SUBTITLE_FONT), BorderLayout.NORTH);
+        fields.add(name, BorderLayout.CENTER);
+        fields.add(status, BorderLayout.SOUTH);
+        JPanel actions = new JPanel(new GridLayout(1, 2, 10, 0));
+        actions.setOpaque(false);
+        actions.add(cancel);
+        actions.add(confirm);
+        JPanel body = new JPanel(new BorderLayout(0, 20));
+        body.setOpaque(false);
+        body.add(fields, BorderLayout.CENTER);
+        body.add(actions, BorderLayout.SOUTH);
+        dialog.setBody(body);
+        dialog.getRootPane().setDefaultButton(confirm);
+        dialog.pack();
+        dialog.setSize(Math.max(540, dialog.getWidth()), dialog.getHeight());
+        dialog.addWindowListener(new WindowAdapter() {
+            @Override public void windowOpened(WindowEvent e) {
+                name.requestFocusInWindow();
+                name.selectAll();
+            }
+        });
+        dialog.open();
+        return result[0];
+    }
+
     /**
      * Hosts a game by establishing a server and connecting the host client.
      * This method checks if the user is already hosting a game, opens a connection dialog,
@@ -247,7 +306,7 @@ public class MainScreen extends JFrame {
     private void HostGame() {
 
         if (isConnectionBusy()) {
-            CustomOptionPane.showMessageDialog(
+            showNoirMessage(
                     this, null,
                     "A connection is already active or in progress.",
                     CustomOptionPane.WARNING
@@ -257,7 +316,7 @@ public class MainScreen extends JFrame {
 
         if (hostingServer || (hostedLobby != null && hostedLobby.isRunning())) {
 
-            CustomOptionPane.showMessageDialog(
+            showNoirMessage(
                     this, null,
                     "You are already hosting a game.",
                     CustomOptionPane.WARNING
@@ -271,11 +330,7 @@ public class MainScreen extends JFrame {
             return;
         }
 
-        String username = CustomOptionPane.showInputDialog(
-                this, null,
-                "What is your username?",
-                CustomOptionPane.DEFAULT
-        );
+        String username = requestUsername();
 
         if (username == null || username.isBlank()) {
             return;
@@ -394,7 +449,7 @@ public class MainScreen extends JFrame {
      */
     private void JoinGame() {
         if (isConnectionBusy()) {
-            CustomOptionPane.showMessageDialog(
+            showNoirMessage(
                     this, null,
                     "A connection is already active or in progress.",
                     CustomOptionPane.WARNING
@@ -403,7 +458,7 @@ public class MainScreen extends JFrame {
         }
         if (joiningServer || (joinedClient != null && joinedClient.isConnected())) {
 
-            CustomOptionPane.showMessageDialog(
+            showNoirMessage(
                     this, null,
                     "You are already joining or connected to a game.",
                     CustomOptionPane.WARNING
@@ -418,23 +473,19 @@ public class MainScreen extends JFrame {
             return;
         }
 
-        String username = CustomOptionPane.showInputDialog(
-                this, null,
-                "What is your username?",
-                CustomOptionPane.DEFAULT
-        );
+        String username = requestUsername();
 
         if (username == null || username.isBlank()) {
             return;
         }
 
         ClientUserName = username.trim();
-        startTransition();
 
         String ipAddress = connectionValues.getIpAddress();
         int port = connectionValues.getPort();
 
         joiningServer = true;
+        startTransition();
         setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
 
         LobbyRoster roster = new LobbyRoster();
@@ -875,7 +926,7 @@ public class MainScreen extends JFrame {
 
             } catch (NumberFormatException ex) {
 
-                CustomOptionPane.showMessageDialog(
+                showNoirMessage(
                         dialog,
                         null,
                         "Please enter a valid numeric port.",
@@ -884,7 +935,7 @@ public class MainScreen extends JFrame {
 
             } catch (Exception ex) {
 
-                CustomOptionPane.showMessageDialog(
+                showNoirMessage(
                         dialog,
                         null,
                         "Connection parameters error: "
@@ -943,7 +994,7 @@ public class MainScreen extends JFrame {
 
         } catch (Exception ex) {
 
-            CustomOptionPane.showMessageDialog(
+            showNoirMessage(
                     this, null,
                     "Could not detect network interfaces: "
                             + ex.getMessage(),
@@ -955,7 +1006,7 @@ public class MainScreen extends JFrame {
 
         if (addresses.isEmpty()) {
 
-            CustomOptionPane.showMessageDialog(
+            showNoirMessage(
                     this, null,
                     "No usable network interfaces found.",
                     CustomOptionPane.ERROR
@@ -1215,7 +1266,7 @@ public class MainScreen extends JFrame {
 
             } catch (NumberFormatException ex) {
 
-                CustomOptionPane.showMessageDialog(
+                showNoirMessage(
                         dialog, null,
                         "Please enter a valid numeric port.",
                         CustomOptionPane.ERROR
@@ -1223,7 +1274,7 @@ public class MainScreen extends JFrame {
 
             } catch (Exception ex) {
 
-                CustomOptionPane.showMessageDialog(
+                showNoirMessage(
                         dialog, null,
                         ex.getMessage(),
                         CustomOptionPane.ERROR
@@ -1499,7 +1550,7 @@ public class MainScreen extends JFrame {
      * If an error occurs during the process, an error message is displayed.
      */
     private void changeProfilePicture() {
-        JFileChooser chooser = new JFileChooser();
+        NoirFileChooser chooser = new NoirFileChooser(true);
         chooser.setDialogTitle("Choose Profile Picture");
         chooser.setFileFilter(new FileNameExtensionFilter(
                 "Image files (*.png, *.jpg, *.jpeg)", "png", "jpg", "jpeg"
@@ -1549,7 +1600,7 @@ public class MainScreen extends JFrame {
 
                     } catch (Exception e) {
 
-                        CustomOptionPane.showMessageDialog(
+                        showNoirMessage(
 
                                 MainScreen.this,
 
@@ -1566,7 +1617,7 @@ public class MainScreen extends JFrame {
 
             }.execute();
         } catch (IOException | IllegalArgumentException ex) {
-            CustomOptionPane.showMessageDialog(
+            showNoirMessage(
                     this, null,
                     "Could not update profile picture: " + ex.getMessage(),
                     CustomOptionPane.ERROR
@@ -1691,8 +1742,10 @@ public class MainScreen extends JFrame {
                 });
             }
         });
+        AnimatedBackGround.revealWindow(screen);
         menuToasts.clear();
         setVisible(false);
+        animatedBackGround.stopPlayback();
     }
 
     /** Socket shutdown may wait for a writer. Keep it off the Swing event thread. */
@@ -1733,16 +1786,12 @@ public class MainScreen extends JFrame {
         connectionFinished = false;
         pendingLobbyAction = null;
 
+        menuToasts.clear();
+        animatedBackGround.playCinematicTransition(() -> {
+            animationFinished = true;
+            checkTransition();
+        });
         setMenuVisible(false);
-
-        animatedBackGround.playOnce(
-                JOIN_BACKGROUND,
-                FPS,
-                () -> {
-                    animationFinished = true;
-                    checkTransition();
-                }
-        );
     }
     private void connectionReady(Runnable openLobby){
         connectionFinished = true;
@@ -1772,6 +1821,7 @@ public class MainScreen extends JFrame {
         animatedBackGround.showStill(NORMAL_BACKGROUND);
 
         setMenuVisible(true);
+        profileButton.setPicture(loadProfilePicture());
         if (isShowing()) applyMenuPreferences();
     }
 
@@ -1781,7 +1831,7 @@ public class MainScreen extends JFrame {
         releaseSession(() -> {
             setCursor(Cursor.getDefaultCursor());
             resetTransition();
-            CustomOptionPane.showMessageDialog(this, null, message, CustomOptionPane.ERROR);
+            showNoirMessage(this, null, message, CustomOptionPane.ERROR);
         });
     }
 
@@ -1866,7 +1916,7 @@ public class MainScreen extends JFrame {
                 releaseSession(() -> {
                     resetTransition();
                     MainScreen.this.setVisible(true);
-                    CustomOptionPane.showMessageDialog(MainScreen.this, null,
+                    showNoirMessage(MainScreen.this, null,
                             ex.getMessage(), CustomOptionPane.ERROR);
                 });
             }
@@ -2141,17 +2191,8 @@ public class MainScreen extends JFrame {
 
                     exception.printStackTrace();
 
-                    JOptionPane.showMessageDialog(
-
-                            owner,
-
-                            "Investigation progress could not "
-                                    + "be saved. Please try again.",
-
-                            "Archive Error",
-
-                            JOptionPane.ERROR_MESSAGE
-                    );
+                    NoirMessageDialog.showMessage(owner, "ARCHIVE ERROR",
+                            "Investigation progress could not be saved. Please try again.", NoirMessageDialog.Type.ERROR);
                 }
             }
 
