@@ -413,7 +413,15 @@ public final class SettingsDialog extends NoirDialog {
         );
         slider.getAccessibleContext()
                 .setAccessibleName(title);
-        header.add(label, BorderLayout.WEST);
+        if (slider == musicSlider || slider == soundSlider) {
+            JPanel titleRow = new JPanel(new BorderLayout(6, 0));
+            titleRow.setOpaque(false);
+            titleRow.add(new SoundWaveIcon(slider, muteSwitch), BorderLayout.WEST);
+            titleRow.add(label, BorderLayout.CENTER);
+            header.add(titleRow, BorderLayout.WEST);
+        } else {
+            header.add(label, BorderLayout.WEST);
+        }
         header.add(value, BorderLayout.EAST);
         row.add(header, BorderLayout.NORTH);
         row.add(slider, BorderLayout.CENTER);
@@ -426,6 +434,96 @@ public final class SettingsDialog extends NoirDialog {
         );
         row.setAlignmentX(Component.LEFT_ALIGNMENT);
         return row;
+    }
+    private static final class SoundWaveIcon extends JComponent {
+        private static final long WAVE_NS = 750_000_000L;
+        private final JSlider slider;
+        private final AbstractButton mute;
+        private final Timer timer = new Timer(16, e -> tick());
+        private long startedAt, lastChange;
+        private int lastValue;
+
+        SoundWaveIcon(JSlider slider, AbstractButton mute) {
+            this.slider = slider;
+            this.mute = mute;
+            lastValue = slider.getValue();
+            setPreferredSize(new Dimension(33, 22));
+            setOpaque(false);
+            slider.addChangeListener(e -> {
+                int value = slider.getValue();
+                if (value == lastValue) return;
+                lastValue = value;
+                if (isShowing() && !silent()) {
+                    lastChange = System.nanoTime();
+                    if (!timer.isRunning()) {
+                        startedAt = lastChange;
+                        timer.start();
+                    }
+                } else stop();
+                repaint();
+            });
+            mute.addItemListener(e -> {
+                if (silent()) stop();
+                repaint();
+            });
+            addHierarchyListener(e -> {
+                if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0
+                        && !isShowing()) stop();
+            });
+        }
+
+        private boolean silent() {
+            return mute.isSelected() || slider.getValue() <= slider.getMinimum();
+        }
+
+        private void tick() {
+            if (!isShowing() || silent() || System.nanoTime() - lastChange >= WAVE_NS) stop();
+            repaint();
+        }
+
+        private void stop() { timer.stop(); startedAt = lastChange = 0; repaint(); }
+
+        @Override public void removeNotify() {
+            stop();
+            super.removeNotify();
+        }
+
+        @Override protected void paintComponent(Graphics graphics) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            try {
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g.translate((getWidth() - 33) / 2.0, (getHeight() - 22) / 2.0);
+                g.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                boolean muted = silent();
+                Color gold = NoirTheme.GOLD;
+                g.setColor(muted ? NoirTheme.SECONDARY_TEXT : gold);
+                g.drawPolygon(new int[]{2, 6, 11, 11, 6, 2}, new int[]{8, 8, 3, 19, 14, 14}, 6);
+                if (muted) {
+                    g.drawLine(16, 8, 23, 15);
+                    g.drawLine(23, 8, 16, 15);
+                    return;
+                }
+                double level = (slider.getValue() - slider.getMinimum())
+                        / (double) Math.max(1, slider.getMaximum() - slider.getMinimum());
+                int count = Math.max(1, (int) Math.ceil(level * 3));
+                long now = System.nanoTime();
+                double phase = timer.isRunning() ? (now - startedAt) / 1_000_000_000.0 : 0;
+                double fade = timer.isRunning() ? Math.max(0, 1 - (now - lastChange) / (double) WAVE_NS) : 0;
+                for (int i = 0; i < count; i++) {
+                    double pulse = fade * (.5 + .5 * Math.sin(phase * 2 * Math.PI * 2.4 - i * 1.2));
+                    double radius = 4 + 3.8 * i + 1.4 * pulse;
+                    g.setColor(blendTabSound(gold, new Color(255, 227, 178), pulse));
+                    g.draw(new java.awt.geom.Arc2D.Double(10 - radius, 11 - radius,
+                            radius * 2, radius * 2, -58, 116, java.awt.geom.Arc2D.OPEN));
+                }
+            } finally { g.dispose(); }
+        }
+
+        private static Color blendTabSound(Color a, Color b, double p) {
+            return new Color((int) Math.round(a.getRed() + (b.getRed() - a.getRed()) * p),
+                    (int) Math.round(a.getGreen() + (b.getGreen() - a.getGreen()) * p),
+                    (int) Math.round(a.getBlue() + (b.getBlue() - a.getBlue()) * p));
+        }
     }
     // TOGGLE ROW
     private JPanel createToggleRow(
