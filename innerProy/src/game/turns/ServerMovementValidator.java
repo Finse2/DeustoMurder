@@ -1,6 +1,7 @@
 
 package game.turns;
 
+import game.core.GameSetup;
 import model.Piece;
 import model.Player;
 import model.board.BoardFactory;
@@ -18,7 +19,6 @@ public final class ServerMovementValidator {
 
     private static final int COLUMNS = 23;
     private static final int ROWS = 22;
-
     private static final int[][] DIRECTIONS = {
             {0, -1}, {1, 0}, {0, 1}, {-1, 0}
     };
@@ -64,11 +64,7 @@ public final class ServerMovementValidator {
     }
 
     public RawRoom getRoomAt(Point point) {
-        if (point == null) {
-            return null;
-        }
-
-        return roomPositions.get(point);
+        return point == null ? null : roomPositions.get(point);
     }
 
     public RawRoom getRoomAt(Player player) {
@@ -83,12 +79,55 @@ public final class ServerMovementValidator {
         );
     }
 
+    public String getRoomName(Player player) {
+        RawRoom room = getRoomAt(player);
+        return room == null ? null : room.name();
+    }
+
     public boolean isInsideRoom(Player player) {
         return getRoomAt(player) != null;
     }
 
     public boolean isRoomPosition(Point point) {
         return roomPositions.containsKey(point);
+    }
+
+    public Point getSecretPassageDestination(
+            Player player,
+            List<Player> players
+    ) {
+        if (player == null || player.isEliminated() || players == null) {
+            return null;
+        }
+
+        RawRoom currentRoom = getRoomAt(player);
+
+        if (currentRoom == null) {
+            return null;
+        }
+
+        String destinationName =
+                GameSetup.getSecretPassageDestination(currentRoom.name());
+
+        if (destinationName == null) {
+            return null;
+        }
+
+        Set<Point> occupied = getOccupiedPositions(player, players);
+
+        for (RawRoom room : BoardFactory.createRawRooms()) {
+            if (!room.name().equalsIgnoreCase(destinationName)) {
+                continue;
+            }
+
+            for (Point position : room.playerPositions()) {
+                if (!occupied.contains(position)) {
+                    return new Point(position);
+                }
+            }
+        }
+
+        return null;
     }
 
     public int shortestDistance(
@@ -98,8 +137,11 @@ public final class ServerMovementValidator {
             int destinationY,
             int maxSteps
     ) {
-        if (player == null || player.getPiece() == null
-                || players == null || maxSteps <= 0) {
+        if (player == null
+                || player.isEliminated()
+                || player.getPiece() == null
+                || players == null
+                || maxSteps <= 0) {
             return -1;
         }
 
@@ -191,7 +233,10 @@ public final class ServerMovementValidator {
         Set<Point> occupied = new HashSet<>();
 
         for (Player other : players) {
-            if (other != player && other.getPiece() != null) {
+            if (other != player
+                    && !other.isEliminated()
+                    && other.getPiece() != null) {
+
                 occupied.add(new Point(
                         other.getPiece().getX(),
                         other.getPiece().getY()
