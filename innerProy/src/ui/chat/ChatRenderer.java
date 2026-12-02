@@ -39,17 +39,7 @@ public final class ChatRenderer extends JPanel {
     private final JTextField input = createMessageInput();
     private final JLabel participantCount = new JLabel();
 
-    private static final int BADGE_DURATION = 320;
-
-    private final Map<ChatChannel, Long> badgeAnimations = new java.util.EnumMap<>(ChatChannel.class);
-
-    private final Timer badgeTimer =
-            new Timer(16, e -> updateBadgeAnimations());
-
     private ChatChannel activeChannel = ChatChannel.GENERAL;
-    private JPanel channelTabs;
-    private double tabPosition = ChatChannel.GENERAL.ordinal();
-    private final Timer tabTimer = new Timer(16, e -> updateTabIndicator());
     private final Map<ChatChannel, Integer> unreadMessages = new java.util.EnumMap<>(ChatChannel.class);
     private final Map<String, Integer> privateUnreadMessages = new java.util.HashMap<>();
     private final CardLayout channelLayout = new CardLayout();
@@ -80,6 +70,79 @@ public final class ChatRenderer extends JPanel {
     // MESSAGE NOTIFICATION
     private final JLabel activityLabel = new JLabel(" ");
     private Timer activityTimer;
+    private static final int SHINE_DURATION = 550;
+    private final Map<ChatHistory.Message, Long> messageShines = new java.util.IdentityHashMap<>();
+    private final Timer messageShineTimer = new Timer(16, e -> updateMessageShines());
+    private final Map<ChatChannel, Long> badgeAnimations = new java.util.EnumMap<>(ChatChannel.class);
+    private final Timer badgeTimer = new Timer(16, e -> updateBadgeAnimations());
+    private JPanel channelTabs;
+    private double tabPosition = ChatChannel.GENERAL.ordinal();
+    private final Timer tabTimer = new Timer(16, e -> updateTabAnimation());
+
+    private void startMessageShine(ChatHistory.Message message, JList<ChatHistory.Message> list) {
+        if (!list.isShowing()) return;
+        messageShines.put(message, System.nanoTime());
+        list.putClientProperty("messageShines", messageShines);
+        messageShineTimer.start();
+        list.repaint();
+    }
+
+    private void updateMessageShines() {
+        long now = System.nanoTime();
+        messageShines.entrySet().removeIf(entry -> now - entry.getValue() >= SHINE_DURATION * 1_000_000L);
+        if (!isShowing()) messageShines.clear();
+        if (messageShines.isEmpty()) messageShineTimer.stop();
+        messageList.repaint();
+        privateList.repaint();
+    }
+
+    private void clearMessageShines() {
+        messageShineTimer.stop();
+        messageShines.clear();
+        messageList.repaint();
+        privateList.repaint();
+    }
+
+    private void animateBadge(ChatChannel channel) {
+        if (!isShowing()) return;
+        badgeAnimations.put(channel, System.nanoTime());
+        badgeTimer.start();
+    }
+
+    private void updateBadgeAnimations() {
+        long now = System.nanoTime();
+        badgeAnimations.entrySet().removeIf(entry -> now - entry.getValue() >= 320_000_000L);
+        if (!isShowing()) badgeAnimations.clear();
+        for (JButton button : channelButtons.values()) button.repaint();
+        if (badgeAnimations.isEmpty()) badgeTimer.stop();
+    }
+
+    private double getBadgeScale(ChatChannel channel) {
+        Long start = badgeAnimations.get(channel);
+        if (start == null) return 1;
+        double t = Math.min(1, (System.nanoTime() - start) / 320_000_000.0);
+        return 1 + .26 * Math.sin(Math.PI * t) * (1 - .5 * t);
+    }
+
+    private void updateTabAnimation() {
+        double target = activeChannel.ordinal();
+        tabPosition += (target - tabPosition) * .22;
+        if (!isShowing() || Math.abs(target - tabPosition) < .005) {
+            tabPosition = target;
+            tabTimer.stop();
+        }
+        if (channelTabs != null) channelTabs.repaint();
+    }
+
+    @Override public void removeNotify() {
+        clearMessageShines();
+        badgeTimer.stop();
+        badgeAnimations.clear();
+        tabTimer.stop();
+        tabPosition = activeChannel.ordinal();
+        if (activityTimer != null) activityTimer.stop();
+        super.removeNotify();
+    }
 
     public ChatRenderer(Chat chat) {
         this(chat, Map.of());
@@ -247,36 +310,6 @@ public final class ChatRenderer extends JPanel {
         if (!messageModel.isEmpty()) {
             messageList.ensureIndexIsVisible(messageModel.size() - 1);
         }
-    }
-
-    private void animateBadge(ChatChannel channel) {
-        badgeAnimations.put(channel, System.nanoTime());
-        badgeTimer.start();
-    }
-
-    private void updateBadgeAnimations() {
-        long now = System.nanoTime();
-
-        badgeAnimations.entrySet().removeIf(entry ->
-                (now - entry.getValue()) / 1_000_000.0 >= BADGE_DURATION);
-
-        for (JButton button : channelButtons.values())
-            button.repaint();
-
-        if (badgeAnimations.isEmpty() || !isShowing()) {
-            badgeAnimations.clear();
-            badgeTimer.stop();
-        }
-    }
-
-    private double getBadgeScale(ChatChannel channel) {
-        Long start = badgeAnimations.get(channel);
-        if (start == null) return 1.0;
-
-        double t = Math.min(1.0,
-                (System.nanoTime() - start) / 1_000_000.0 / BADGE_DURATION);
-
-        return 1.0 + 0.55 * Math.sin(t * Math.PI * 2) * (1.0 - t);
     }
 
     private void incrementPrivateUnread(String player) {
@@ -534,60 +567,47 @@ public final class ChatRenderer extends JPanel {
     }
 
     private JPanel createChannelTabs() {
+
         JPanel tabs = new JPanel(new GridLayout(1, 3, 4, 0)) {
-            @Override
-            protected void paintChildren(Graphics g) {
+            @Override protected void paintChildren(Graphics g) {
                 super.paintChildren(g);
-
                 if (getComponentCount() == 0) return;
-
-                int first = Math.min((int) tabPosition, getComponentCount() - 1);
-                int next = Math.min(first + 1, getComponentCount() - 1);
-                double fraction = tabPosition - first;
-
-                Rectangle a = getComponent(first).getBounds();
-                Rectangle b = getComponent(next).getBounds();
-
-                int x = (int) (a.x + (b.x - a.x) * fraction);
-                int width = (int) (a.width + (b.width - a.width) * fraction);
-
+                double pos = Math.max(0, Math.min(getComponentCount() - 1, tabPosition));
+                int left = (int) Math.floor(pos);
+                int right = Math.min(getComponentCount() - 1, left + 1);
+                double fraction = pos - left;
+                Rectangle a = getComponent(left).getBounds(), b = getComponent(right).getBounds();
+                int x = (int) Math.round(a.x + (b.x - a.x) * fraction);
+                int width = (int) Math.round(a.width + (b.width - a.width) * fraction);
                 Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
-                        RenderingHints.VALUE_ANTIALIAS_ON);
-
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.setColor(GOLD);
-                g2.fillRoundRect(x + 5, getHeight() - 4,
-                        Math.max(0, width - 10), 2, 2, 2);
+                g2.fillRoundRect(x + 5, getHeight() - 4, Math.max(0, width - 10), 2, 2, 2);
                 g2.dispose();
             }
         };
+        channelTabs = tabs;
 
         tabs.setOpaque(false);
+
         tabs.setAlignmentX(Component.LEFT_ALIGNMENT);
+
         tabs.setPreferredSize(new Dimension(280, 46));
-        tabs.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
+
+        tabs.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 46)
+        );
 
         for (ChatChannel channel : ChatChannel.values()) {
+
             JButton button = createChannelButton(channel);
+
             channelButtons.put(channel, button);
+
             tabs.add(button);
         }
 
-        channelTabs = tabs;
         return tabs;
-    }
-
-    private void updateTabIndicator() {
-        double target = activeChannel.ordinal();
-        tabPosition += (target - tabPosition) * 0.28;
-
-        if (!channelTabs.isShowing()
-                || Math.abs(target - tabPosition) < 0.005) {
-            tabPosition = target;
-            tabTimer.stop();
-        }
-
-        channelTabs.repaint();
     }
 
     private JButton createChannelButton(ChatChannel channel) {
@@ -678,9 +698,7 @@ public final class ChatRenderer extends JPanel {
 
                     int badgeX = getWidth() - badgeWidth - 4;
                     int badgeY = 3;
-
                     double scale = getBadgeScale(channel);
-
                     g2.translate(badgeX + badgeWidth, badgeY);
                     g2.scale(scale, scale);
                     g2.translate(-badgeX - badgeWidth, -badgeY);
@@ -710,7 +728,6 @@ public final class ChatRenderer extends JPanel {
                 }
 
                 g2.dispose();
-
 
             }
         };
@@ -930,16 +947,11 @@ public final class ChatRenderer extends JPanel {
         privateList.cancelAnimations();
         systemList.cancelAnimations();
 
+        clearMessageShines();
         activeChannel = channel;
-
-        if (channelTabs != null) {
-            if (channelTabs.isShowing()) {
-                tabTimer.start();
-            } else {
-                tabPosition = channel.ordinal();
-                channelTabs.repaint();
-            }
-        }
+        if (isShowing()) tabTimer.start();
+        else tabPosition = channel.ordinal();
+        if (channelTabs != null) channelTabs.repaint();
 
         if (channel != ChatChannel.PRIVATE) {
 
@@ -1328,6 +1340,10 @@ public final class ChatRenderer extends JPanel {
                 case GENERAL -> {
 
                     messageList.appendMessage(message);
+                    if (activeChannel == ChatChannel.GENERAL
+                            && !Objects.equals(message.sender(), chat.getLocalPlayer())) {
+                        startMessageShine(message, messageList);
+                    }
 
                     if (activeChannel != ChatChannel.GENERAL && !Objects.equals(
                             message.sender(),
@@ -1367,6 +1383,15 @@ public final class ChatRenderer extends JPanel {
                     else if (Objects.equals(selected, otherPlayer)) appendPrivateMessages();
 
                     if (currentConversation) {
+                        if (!mine) {
+                            for (int i = privateModel.size() - 1; i >= 0; i--) {
+                                ChatHistory.Message displayed = privateModel.getElementAt(i);
+                                if (Objects.equals(displayed, message)) {
+                                    startMessageShine(displayed, privateList);
+                                    break;
+                                }
+                            }
+                        }
                         clearPrivateUnread(otherPlayer);
                     } else if (!mine) {
                         incrementPrivateUnread(otherPlayer);
@@ -1449,6 +1474,7 @@ public final class ChatRenderer extends JPanel {
 
         private boolean mine;
         private boolean grouped = false;
+        private double shineProgress = 1.0;
 
         private String avatarName = "";
         private Color avatarColor = GOLD;
@@ -1490,6 +1516,16 @@ public final class ChatRenderer extends JPanel {
                                 16, 16
                         );
 
+                        if (shineProgress < 1.0 && getWidth() > 3 && getHeight() > 3) {
+                            int w = getWidth(), h = getHeight();
+                            float band = Math.max(15f, w * .35f);
+                            float x = (float) (-band - h * .5 + (w + band * 2 + h * .5) * shineProgress);
+                            g2.setPaint(new LinearGradientPaint(x, 0, x + band, band * .5f,
+                                    new float[]{0f, .5f, 1f},
+                                    new Color[]{new Color(236, 210, 165, 0), new Color(255, 225, 175, 65),
+                                            new Color(236, 210, 165, 0)}));
+                            g2.fillRoundRect(1, 1, w - 3, h - 3, 16, 16);
+                        }
                         g2.dispose();
                     }
                 };
@@ -1671,7 +1707,11 @@ public final class ChatRenderer extends JPanel {
         ) {
 
             removeAll();
-
+            shineProgress = 1.0;
+            if (list.getClientProperty("messageShines") instanceof Map<?, ?> shines
+                    && shines.get(message) instanceof Long startedAt) {
+                shineProgress = Math.min(1.0, (System.nanoTime() - startedAt) / (SHINE_DURATION * 1_000_000.0));
+            }
             mine = message.sender().equals(localPlayer);
 
             grouped = shouldGroupMessage(
@@ -2328,7 +2368,6 @@ public final class ChatRenderer extends JPanel {
             return this;
         }
     }
-
 
     private final class RecipientRenderer
             extends JPanel
