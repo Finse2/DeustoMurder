@@ -170,6 +170,18 @@ public class Game {
 
         this.initialized = true;
         this.gameIsOver = false;
+
+    }
+    public synchronized List<Card> getSolutionCards() {
+
+        if (!initialized) {
+
+            throw new IllegalStateException(
+                    "Game has not been initialized."
+            );
+        }
+
+        return List.copyOf(solutionList);
     }
 
     // AÑADIR JUGADOR
