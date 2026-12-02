@@ -24,6 +24,12 @@ import utils.AllPaths.DefaultCardModels.WeaponsData;
 
 import game.turns.DicePathfinder;
 
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+
+
 import javax.swing.SwingUtilities;
 
 import java.awt.Color;
@@ -66,6 +72,8 @@ public final class PlayableMatchController implements AutoCloseable {
     private boolean initialized;
     private int firstDie;
     private int secondDie;
+    private Point lastHoveredTile;
+    private MouseAdapter boardMouseListener;
 
     public PlayableMatchController(
             Game game,
@@ -85,6 +93,7 @@ public final class PlayableMatchController implements AutoCloseable {
         this.localPlayerID = client.getPlayerID();
         actions.setOnDiceRequested(this::requestRoll);
         actions.setOnDiceRolled(this::diceFinished);
+        installBoardListeners();
     }
 
     private Player findPlayer(int playerID) {
@@ -375,21 +384,102 @@ public final class PlayableMatchController implements AutoCloseable {
                     "There are no reachable tiles."
             );
 
-            chat.addSystemMessage(
-                    "There are no available destinations."
-            );
-
+            chat.addSystemMessage("There are no available destinations.");
             return;
         }
 
         screen.getTurnHUD().setPhase("SELECT DESTINATION");
 
-        chat.addSystemMessage(
-                "Select a highlighted tile to move."
-        );
+        chat.addSystemMessage("Select a highlighted tile to move.");
     }
 
 
+
+    private void installBoardListeners() {
+        if (boardMouseListener != null) {
+            return;
+        }
+        boardMouseListener = new MouseAdapter() {
+
+            @Override
+            public void mouseMoved(MouseEvent event) {
+                Point pixel = SwingUtilities.convertPoint(
+                        event.getComponent(),
+                        event.getPoint(),
+                        board
+                );
+
+                Point destination = board.pixelToTile(pixel);
+                previewDestination(destination);
+            }
+
+            @Override
+            public void mouseExited(MouseEvent event) {
+                Point pixel = SwingUtilities.convertPoint(
+                        event.getComponent(),
+                        event.getPoint(),
+                        board
+                );
+
+                if (board.pixelToTile(pixel) == null) {
+                    lastHoveredTile = null;
+                    board.clearPreviewPath();
+                }
+            }
+        };
+
+        registerBoardListeners(board);
+    }
+
+
+    private void registerBoardListeners(Component component) {
+        component.addMouseListener(boardMouseListener);
+        component.addMouseMotionListener(boardMouseListener);
+
+        if (component instanceof Container container) {
+            for (Component child : container.getComponents()) {
+                registerBoardListeners(child);
+            }
+        }
+    }
+
+
+    private void previewDestination(Point destination) {
+        if (!initialized
+                || !isCurrentTurn()
+                || step != Step.MOVING
+                || !board.isHighlightMovesEnabled()
+                || board.isMovementAnimating()
+                || destination == null
+                || !reachable.containsKey(destination)) {
+
+            lastHoveredTile = null;
+            board.clearPreviewPath();
+            return;
+        }
+
+        if (destination.equals(lastHoveredTile)) {
+            return;
+        }
+
+        Player current = findPlayer(currentPlayerID);
+
+        if (current == null) {
+            lastHoveredTile = null;
+            board.clearPreviewPath();
+            return;
+        }
+
+        List<Point> path = DicePathfinder.findPath(
+                board,
+                current.getPiece(),
+                destination,
+                rolledTotal
+        );
+
+        lastHoveredTile = new Point(destination);
+        board.setPreviewPath(path);
+    }
 
 
     private void beginTurn() {
@@ -404,6 +494,8 @@ public final class PlayableMatchController implements AutoCloseable {
         }
 
         board.cancelMovementAnimation();
+        lastHoveredTile = null;
+        board.clearPreviewPath();
 
         displayedPlayer = current;
 
@@ -499,6 +591,27 @@ public final class PlayableMatchController implements AutoCloseable {
 
 
 
+    private void uninstallBoardListeners() {
+        if (boardMouseListener == null) {
+            return;
+        }
+        removeBoardListeners(board);
+        boardMouseListener = null;
+        lastHoveredTile = null;
+        board.clearPreviewPath();
+    }
+
+    private void removeBoardListeners(Component component) {
+        component.removeMouseListener(boardMouseListener);
+        component.removeMouseMotionListener(boardMouseListener);
+
+        if (component instanceof Container container) {
+            for (Component child : container.getComponents()) {
+                removeBoardListeners(child);
+            }
+        }
+    }
+
 
     @Override
     public void close() {
@@ -507,6 +620,7 @@ public final class PlayableMatchController implements AutoCloseable {
         }
 
         closed = true;
+        uninstallBoardListeners();
         step = Step.OVER;
 
         rolledTotal = 0;
