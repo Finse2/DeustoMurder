@@ -45,6 +45,19 @@ import ui.noir.NoirTheme;
 import ui.noir.NoirTextField;
 import ui.noir.NoirComboBox;
 import ui.noir.NoirActionButton;
+import ui.noir.NoirTitleBar;
+import ui.noir.NoirWindowResizer;
+import ui.noir.NoirFullscreenManager;
+import ui.noir.NoirBrightnessOverlay;
+import ui.noir.NoirToastManager;
+import ui.noir.NoirPopupMenu;
+import ui.profile.ProfileData;
+import ui.profile.ProfileDialog;
+import ui.settings.GameSettings;
+import ui.settings.SettingsManager;
+import game.settings.SettingKey;
+import game.statistics.StatisticsSnapshot;
+import app.ApplicationContext;
 import ui.chat.Chat;
 import ui.match.BoardLayout;
 import ui.match.cardDisplayer.PlayersCardsRenderer;
@@ -76,6 +89,13 @@ public class MainScreen extends JFrame {
     private static final Path PROFILE_PATH = Path.of(System.getProperty("user.home"), ".deustoCluedo", "profile.png");
     private static final Path DEFAULT_PROFILE_PATH = Path.of("innerProy", "ressources", "DefaultProfile.jpg");
     private ProfileButton profileButton;
+    private final SettingsManager menuSettings = SettingsManager.getInstance();
+    private final NoirBrightnessOverlay menuBrightness = new NoirBrightnessOverlay();
+    private NoirFullscreenManager menuFullscreen;
+    private NoirToastManager menuToasts;
+    private boolean changingMenuFullscreen;
+    private boolean loadingProfile;
+    private boolean savingMenuSettings;
     private LobbyControl hostedLobby;
     private Client hostClient;
     private boolean hostingServer;
@@ -137,6 +157,11 @@ public class MainScreen extends JFrame {
         settings.addActionListener(e -> openSettings());
         profileButton = new ProfileButton(loadProfilePicture());
         profileButton.addActionListener(e -> openProfileStats());
+        profileButton.setToolTipText("My Profile - right click to change picture");
+        NoirPopupMenu profileMenu = new NoirPopupMenu("INVESTIGATOR PROFILE");
+        profileMenu.addAction("Open profile", NoirPopupMenu.MenuIcon.SUMMARY, this::openProfileStats);
+        profileMenu.addAction("Change profile picture", NoirPopupMenu.MenuIcon.IMPORT, this::changeProfilePicture);
+        profileButton.setComponentPopupMenu(profileMenu);
         tools.add(settings);
         tools.add(profileButton);
         header.add(tools, BorderLayout.EAST);
@@ -185,11 +210,13 @@ public class MainScreen extends JFrame {
         menuPanels = new JPanel[]{header, center, footer};
         JPanel root = new JPanel(new BorderLayout());
         root.setBackground(NoirTheme.BACKGROUND);
-        root.add(new ui.noir.NoirTitleBar(this, "DeustoMurder",
-                () -> dispatchEvent(new WindowEvent(this, WindowEvent.WINDOW_CLOSING))), BorderLayout.NORTH);
+        NoirTitleBar titleBar = new NoirTitleBar(this, "DeustoMurder",
+                () -> dispatchEvent(new WindowEvent(this, WindowEvent.WINDOW_CLOSING)));
+        root.add(titleBar, BorderLayout.NORTH);
         root.add(animatedBackGround, BorderLayout.CENTER);
         setContentPane(root);
-        new ui.noir.NoirWindowResizer(this);
+        NoirWindowResizer windowResizer = new NoirWindowResizer(this);
+        installMenuPreferences(titleBar, windowResizer);
         animatedBackGround.showStill(NORMAL_BACKGROUND);
         initializeEasterEggs();
         setLocationRelativeTo(null);
@@ -507,6 +534,7 @@ public class MainScreen extends JFrame {
      * Exits the application by disposing of the main window.
      */
     private void Exit() {
+        suspendMenuFullscreen();
         animatedBackGround.disposePlayback();
         dispose();
     }
@@ -1282,25 +1310,142 @@ public class MainScreen extends JFrame {
 
     /**
      * Opens a settings dialog that allows the user to adjust various application settings.
-     * The settings are displayed in a table format, and the user can modify values as needed.
+     * Uses the same animated Noir dialog as the active match.
      */
     public void openSettings() {
-
-        SettingsDialog dialog =
-                new SettingsDialog(this);
-
+        if (savingMenuSettings || isConnectionBusy()) return;
+        ui.settings.SettingsDialog dialog = new ui.settings.SettingsDialog(
+                this, menuSettings.getSettings(), this::saveMenuPreferences);
         dialog.setVisible(true);
     }
-    /**
-     * Opens a profile statistics dialog that displays the user's game statistics and allows them to change their profile picture.
-     * The statistics are displayed in a table format, and the user can modify their profile picture as needed.
-     */
-    public void openProfileStats() {
-        ProfileStatisticsDialog.open(
-                this,
-                this::changeProfilePicture
-        );
+
+    private void installMenuPreferences(NoirTitleBar titleBar, NoirWindowResizer resizer) {
+        JLayeredPane layeredPane = getLayeredPane();
+        menuToasts = new NoirToastManager(layeredPane);
+        layeredPane.add(menuBrightness, Integer.valueOf(500));
+        Runnable resizeOverlay = () -> menuBrightness.setBounds(0, 0,
+                layeredPane.getWidth(), layeredPane.getHeight());
+        layeredPane.addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override public void componentResized(java.awt.event.ComponentEvent e) {
+                resizeOverlay.run();
+            }
+        });
+        resizeOverlay.run();
+        menuFullscreen = new NoirFullscreenManager(this, titleBar, resizer);
+        menuFullscreen.setOnFullscreenChanged(enabled -> {
+            if (changingMenuFullscreen) return;
+            if (isConnectionBusy()) {
+                suspendMenuFullscreen();
+                return;
+            }
+            GameSettings current = menuSettings.getSettings();
+            if (current.isFullscreen() != enabled) {
+                current.setFullscreen(enabled);
+                menuSettings.applySettings(current);
+            }
+        });
+        addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override public void componentShown(java.awt.event.ComponentEvent e) {
+                if (isShowing() && !isConnectionBusy()) applyMenuPreferences();
+            }
+        });
+        addWindowListener(new WindowAdapter() {
+            @Override public void windowClosed(WindowEvent e) {
+                menuToasts.clear();
+            }
+        });
     }
+
+    private void applyMenuPreferences() {
+        GameSettings current = menuSettings.getSettings();
+        menuBrightness.setBrightness(current.getBrightness());
+        menuSettings.applyCurrentSettings();
+        if (isShowing() && !isConnectionBusy()) {
+            changingMenuFullscreen = true;
+            try {
+                menuFullscreen.setFullscreen(current.isFullscreen());
+            } finally {
+                changingMenuFullscreen = false;
+            }
+        }
+    }
+
+    private void suspendMenuFullscreen() {
+        if (menuFullscreen == null || !menuFullscreen.isFullscreen()) return;
+        changingMenuFullscreen = true;
+        try {
+            menuFullscreen.setFullscreen(false);
+        } finally {
+            changingMenuFullscreen = false;
+        }
+    }
+
+    private void saveMenuPreferences() {
+        applyMenuPreferences();
+        GameSettings current = menuSettings.getSettings();
+        savingMenuSettings = true;
+        new SwingWorker<Void, Void>() {
+            @Override protected Void doInBackground() throws Exception {
+                ApplicationContext context = ApplicationContext.getInstance();
+                var service = context.getSettingsService();
+                var playerId = context.getLocalPlayerId();
+                service.setInt(playerId, SettingKey.MUSIC_VOLUME, current.getMusicVolume());
+                service.setInt(playerId, SettingKey.SOUND_EFFECTS_VOLUME, current.getSoundVolume());
+                service.setBoolean(playerId, SettingKey.MUTE_AUDIO, current.isMuted());
+                service.setInt(playerId, SettingKey.BRIGHTNESS, current.getBrightness());
+                service.setBoolean(playerId, SettingKey.FULLSCREEN, current.isFullscreen());
+                service.setBoolean(playerId, SettingKey.ANIMATIONS_ENABLED, current.isMovementAnimations());
+                service.setBoolean(playerId, SettingKey.HIGHLIGHT_POSSIBLE_MOVES, current.isHighlightMoves());
+                service.setString(playerId, SettingKey.DEFAULT_SERVER_ADDRESS, current.getServerAddress());
+                service.setInt(playerId, SettingKey.DEFAULT_SERVER_PORT, current.getServerPort());
+                String name = current.getPlayerName();
+                if (!name.isBlank()) context.getProfileService().updateName(name);
+                return null;
+            }
+            @Override protected void done() {
+                savingMenuSettings = false;
+                try {
+                    get();
+                    if (isShowing()) menuToasts.show(NoirToastManager.Type.SUCCESS,
+                            "SETTINGS APPLIED", "Your investigation preferences have been saved.");
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                    if (isShowing()) menuToasts.show(NoirToastManager.Type.WARNING,
+                            "SETTINGS APPLIED LOCALLY", "Database synchronization may be incomplete.");
+                }
+            }
+        }.execute();
+    }
+
+    public void openProfileStats() {
+        if (loadingProfile || isConnectionBusy()) return;
+        loadingProfile = true;
+        profileButton.setEnabled(false);
+        new SwingWorker<ProfileData, Void>() {
+            @Override protected ProfileData doInBackground() throws Exception {
+                ApplicationContext context = ApplicationContext.getInstance();
+                StatisticsSnapshot stats = context.getStatisticsService().getStatistics(context.getLocalPlayerId());
+                String name = context.getProfileService().getDisplayName();
+                return new ProfileData(name, Math.toIntExact(stats.gamesPlayed()),
+                        Math.toIntExact(stats.wins()), Math.toIntExact(stats.losses()),
+                        Math.toIntExact(stats.totalPoints()));
+            }
+            @Override protected void done() {
+                loadingProfile = false;
+                profileButton.setEnabled(true);
+                if (!isShowing() || isConnectionBusy()) return;
+                try {
+                    ProfileDialog dialog = new ProfileDialog(MainScreen.this, get(), loadProfilePicture());
+                    dialog.setVisible(true);
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                    menuToasts.show(NoirToastManager.Type.ERROR, "PROFILE UNAVAILABLE",
+                            "Could not load your investigation statistics.");
+                }
+            }
+        }.execute();
+    }
+
     /**
      * Creates a custom-styled JButton for use in dialogs.
      *
@@ -1518,6 +1663,7 @@ public class MainScreen extends JFrame {
     }
 
     private void openHostLobby() throws Exception {
+        suspendMenuFullscreen();
         Client client = hostClient;
         showLobby(new LobbyScreen(hostRoster, true, () -> CompletableFuture.runAsync(() -> {
             try {
@@ -1529,6 +1675,7 @@ public class MainScreen extends JFrame {
     }
 
     private void openJoinedLobby() throws Exception {
+        suspendMenuFullscreen();
         showLobby(new LobbyScreen(joinedRoster));
     }
 
@@ -1544,6 +1691,7 @@ public class MainScreen extends JFrame {
                 });
             }
         });
+        menuToasts.clear();
         setVisible(false);
     }
 
@@ -1624,6 +1772,7 @@ public class MainScreen extends JFrame {
         animatedBackGround.showStill(NORMAL_BACKGROUND);
 
         setMenuVisible(true);
+        if (isShowing()) applyMenuPreferences();
     }
 
 
