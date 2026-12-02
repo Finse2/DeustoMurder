@@ -60,12 +60,14 @@ import Networking.packets.GameOverPacket;
 
 import java.util.ArrayList;
 import java.util.List;
+import Networking.match.NetworkAchievementTracker;
 
 public final class GameServer {
 
     // SERVER FIELDS
 
     private final NetworkMatchManager matchManager = new NetworkMatchManager();
+    private NetworkAchievementTracker achievementTracker;
     private Game activeGame;
 
     private boolean diceRolledThisTurn;
@@ -923,6 +925,22 @@ public final class GameServer {
         diceRolledThisTurn = true;
         remainingMoves = total;
 
+        if (achievementTracker != null) {
+
+            achievementTracker.recordDiceRoll(
+
+                    handler.getPlayerID(),
+
+                    first,
+
+                    second
+            );
+        }
+
+        matchManager.recordDiceRoll(
+                handler.getPlayerID()
+        );
+
         broadcast(new GameActionPacket(
                 GameActionType.DICE_RESULT,
                 handler.getPlayerID(),
@@ -972,7 +990,35 @@ public final class GameServer {
             return;
         }
 
+        String previousRoom =
+                movementValidator.getRoomName(current);
+
         current.getPiece().setPosition(x, y);
+
+        String destinationRoom =
+                movementValidator.getRoomName(current);
+
+        if (achievementTracker != null) {
+
+            achievementTracker.recordMovement(
+
+                    current.getPlayerID(),
+
+                    distance,
+
+                    previousRoom,
+
+                    destinationRoom
+            );
+        }
+
+        matchManager.recordMovement(
+
+                current.getPlayerID(),
+
+                distance
+        );
+
 
         remainingMoves = 0;
         movedThisTurn = true;
@@ -1034,6 +1080,16 @@ public final class GameServer {
         diceRolledThisTurn = false;
         remainingMoves = 0;
         movedThisTurn = false;
+        if (achievementTracker != null) {
+
+            achievementTracker.recordTurn(
+                    next.getPlayerID()
+            );
+        }
+
+        matchManager.recordTurn(
+                next.getPlayerID()
+        );
 
         broadcast(new GameActionPacket(
                 GameActionType.TURN_CHANGED,
@@ -1170,10 +1226,22 @@ public final class GameServer {
     }
 
     private synchronized void closeActiveGame() {
+
         stopTurnTimer();
 
+        if (achievementTracker != null) {
+
+            achievementTracker.cancelMatch(
+                    "Active game closed"
+            );
+
+            achievementTracker = null;
+        }
+
         if (activeGame != null) {
+
             activeGame.closeGame();
+
             activeGame = null;
         }
     }
@@ -1720,6 +1788,21 @@ public final class GameServer {
         }
 
         activeGame = newGame;
+        achievementTracker = NetworkAchievementTracker.start(
+
+                matchManager,
+
+                activeGame,
+
+                START_POSITIONS.length
+        );
+
+        int firstPlayerId =
+                activeGame.getCurrentPlayer().getPlayerID();
+
+        achievementTracker.recordTurn(firstPlayerId);
+
+        matchManager.recordTurn(firstPlayerId);
 
         diceRolledThisTurn = false;
 
