@@ -343,10 +343,9 @@ public class Game {
             return false;
         }
 
-        if (GameSetup.isAccusationRoom(room.getName())) {
+        if (GameSetup.isAccusationRoom(((Room) room).getName())) {
             return false;
         }
-
         Player player = currentPlayer;
 
         boolean correct = accusationValidator.isCorrectAccusation(
