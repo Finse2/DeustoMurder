@@ -77,6 +77,7 @@ public final class ChatRenderer extends JPanel {
     private final Timer badgeTimer = new Timer(16, e -> updateBadgeAnimations());
     private JPanel channelTabs;
     private double tabPosition = ChatChannel.GENERAL.ordinal();
+    private final Map<ChatChannel, Double> tabHover = new java.util.EnumMap<>(ChatChannel.class);
     private final Timer tabTimer = new Timer(16, e -> updateTabAnimation());
 
     private void startMessageShine(ChatHistory.Message message, JList<ChatHistory.Message> list) {
@@ -124,13 +125,28 @@ public final class ChatRenderer extends JPanel {
         return 1 + .26 * Math.sin(Math.PI * t) * (1 - .5 * t);
     }
 
+    private static Color blendTabColor(Color a, Color b, double p) {
+        return new Color((int) Math.round(a.getRed() + (b.getRed() - a.getRed()) * p),
+                (int) Math.round(a.getGreen() + (b.getGreen() - a.getGreen()) * p),
+                (int) Math.round(a.getBlue() + (b.getBlue() - a.getBlue()) * p));
+    }
+
     private void updateTabAnimation() {
         double target = activeChannel.ordinal();
+        boolean showing = isShowing();
         tabPosition += (target - tabPosition) * .22;
-        if (!isShowing() || Math.abs(target - tabPosition) < .005) {
-            tabPosition = target;
-            tabTimer.stop();
+        if (!showing || Math.abs(target - tabPosition) < .005) tabPosition = target;
+        boolean running = showing && tabPosition != target;
+        for (var entry : channelButtons.entrySet()) {
+            JButton button = entry.getValue();
+            double goal = showing && button.isEnabled() && button.getModel().isRollover() ? 1 : 0;
+            double p = tabHover.getOrDefault(entry.getKey(), 0.0);
+            double next = p + (goal - p) * .24;
+            if (!showing || Math.abs(goal - next) < .008) next = goal;
+            tabHover.put(entry.getKey(), next);
+            running |= showing && next != goal;
         }
+        if (!running) tabTimer.stop();
         if (channelTabs != null) channelTabs.repaint();
     }
 
@@ -139,6 +155,7 @@ public final class ChatRenderer extends JPanel {
         badgeTimer.stop();
         badgeAnimations.clear();
         tabTimer.stop();
+        tabHover.clear();
         tabPosition = activeChannel.ordinal();
         if (activityTimer != null) activityTimer.stop();
         super.removeNotify();
@@ -637,12 +654,10 @@ public final class ChatRenderer extends JPanel {
 
                 boolean active = activeChannel == channel;
 
-                // BACKGROUND
-                if (active || getModel().isRollover()) {
-                    g2.setColor(active ? NoirTheme.DARK_CRIMSON : HOVER_BACKGROUND);
-                } else {
-                    g2.setColor(BUTTON_BACKGROUND);
-                }
+                double hover = tabHover.getOrDefault(channel, 0.0);
+                Color base = active ? NoirTheme.DARK_CRIMSON : BUTTON_BACKGROUND;
+                Color highlight = active ? blendTabColor(base, GOLD, .22) : HOVER_BACKGROUND;
+                g2.setColor(blendTabColor(base, highlight, hover));
 
                 g2.fillRoundRect(
                         1, 1,
@@ -651,17 +666,20 @@ public final class ChatRenderer extends JPanel {
                         8, 8
                 );
 
-                // ICON
-                Color color = active ? GOLD : SECONDARY_TEXT;
+                if (hover > 0) {
+                    g2.setColor(new Color(GOLD.getRed(), GOLD.getGreen(), GOLD.getBlue(),
+                            (int) Math.round(150 * hover)));
+                    g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 8, 8);
+                }
+                Color color = active ? GOLD : blendTabColor(SECONDARY_TEXT, GOLD, hover);
 
                 g2.setColor(color);
 
-                drawChannelIcon(
-                        g2,
-                        channel,
-                        getWidth() / 2 - 9,
-                        5
-                );
+                Graphics2D icon = (Graphics2D) g2.create();
+                icon.translate(getWidth() / 2.0, 14 - 2 * hover);
+                icon.scale(1 + .08 * hover, 1 + .08 * hover);
+                drawChannelIcon(icon, channel, -9, -9);
+                icon.dispose();
 
                 // LABEL
                 g2.setColor(color);
@@ -742,6 +760,12 @@ public final class ChatRenderer extends JPanel {
                 Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
         );
 
+        button.getModel().addChangeListener(e -> {
+            double goal = button.isEnabled() && button.getModel().isRollover() ? 1 : 0;
+            if (button.isShowing() && tabHover.getOrDefault(channel, 0.0) != goal) {
+                tabTimer.start();
+            }
+        });
         button.addActionListener(event -> switchChannel(channel));
 
         return button;
