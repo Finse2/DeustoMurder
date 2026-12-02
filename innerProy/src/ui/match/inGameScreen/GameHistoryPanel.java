@@ -443,143 +443,129 @@ public final class GameHistoryPanel extends JPanel {
     }
 
     private JTextField createSearchField() {
-
         JTextField field = new JTextField() {
+            private double progress = 0;
+            private final Timer morphTimer = new Timer(16, e -> animate());
+
+            {
+                getDocument().addDocumentListener(new DocumentListener() {
+                    public void insertUpdate(DocumentEvent e) { startMorph(); }
+                    public void removeUpdate(DocumentEvent e) { startMorph(); }
+                    public void changedUpdate(DocumentEvent e) { startMorph(); }
+                });
+
+                addMouseListener(new java.awt.event.MouseAdapter() {
+                    @Override
+                    public void mouseClicked(java.awt.event.MouseEvent e) {
+                        if (SwingUtilities.isLeftMouseButton(e)
+                                && e.getX() < 32 && !getText().isEmpty()
+                                && isEnabled() && isEditable()) {
+                            setText("");
+                            requestFocusInWindow();
+                        }
+                    }
+                });
+            }
+
+            private void startMorph() {
+                if (isShowing()) morphTimer.start();
+                else {
+                    progress = getText().isEmpty() ? 0 : 1;
+                    repaint();
+                }
+            }
+
+            private void animate() {
+                double target = getText().isEmpty() ? 0 : 1;
+                progress += (target - progress) * 0.22;
+
+                if (!isShowing() || Math.abs(target - progress) < 0.01) {
+                    progress = target;
+                    morphTimer.stop();
+                }
+
+                repaint();
+            }
 
             @Override
             protected void paintComponent(Graphics g) {
-
                 Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON);
 
-                g2.setRenderingHint(
-                        RenderingHints.KEY_ANTIALIASING,
-                        RenderingHints.VALUE_ANTIALIAS_ON
-                );
-
-                g2.setRenderingHint(
-                        RenderingHints.KEY_TEXT_ANTIALIASING,
-                        RenderingHints.VALUE_TEXT_ANTIALIAS_ON
-                );
-
-                // BACKGROUND
                 g2.setColor(BACKGROUND);
+                g2.fillRoundRect(1, 1, getWidth() - 3,
+                        getHeight() - 3, 12, 12);
 
-                g2.fillRoundRect(
-                        1, 1,
-                        getWidth() - 3,
-                        getHeight() - 3,
-                        12, 12
-                );
+                g2.setColor(hasFocus() ? GOLD : BORDER_COLOR);
+                g2.setStroke(new BasicStroke(hasFocus() ? 1.5f : 1f));
+                g2.drawRoundRect(1, 1, getWidth() - 3,
+                        getHeight() - 3, 12, 12);
 
-                // BORDER
-                g2.setColor(
-                        hasFocus() ? GOLD : BORDER_COLOR
-                );
+                g2.translate(19, getHeight() / 2.0);
+                g2.setStroke(new BasicStroke(1.7f,
+                        BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 
-                g2.setStroke(
-                        new BasicStroke(hasFocus() ? 1.5f : 1f)
-                );
+                Graphics2D search = (Graphics2D) g2.create();
+                search.setComposite(AlphaComposite.SrcOver.derive(
+                        (float) (1 - progress)));
+                search.setColor(hasFocus() ? GOLD : SECONDARY_TEXT);
+                search.rotate(progress * Math.PI / 3);
+                search.drawOval(-7, -7, 11, 11);
+                search.drawLine(2, 2, 8, 8);
+                search.dispose();
 
-                g2.drawRoundRect(
-                        1, 1,
-                        getWidth() - 3,
-                        getHeight() - 3,
-                        12, 12
-                );
-
-                // SEARCH ICON
-                g2.setColor(
-                        hasFocus() ? GOLD : SECONDARY_TEXT
-                );
-
-                g2.setStroke(new BasicStroke(
-                        1.7f,
-                        BasicStroke.CAP_ROUND,
-                        BasicStroke.JOIN_ROUND
-                ));
-
-                int iconX = 12;
-                int iconY = getHeight() / 2 - 7;
-
-                g2.drawOval(iconX, iconY, 11, 11);
-
-                g2.drawLine(
-                        iconX + 9,
-                        iconY + 9,
-                        iconX + 15,
-                        iconY + 15
-                );
+                Graphics2D clear = (Graphics2D) g2.create();
+                clear.setComposite(AlphaComposite.SrcOver.derive(
+                        (float) progress));
+                clear.setColor(GOLD);
+                clear.rotate((1 - progress) * -Math.PI / 2);
+                clear.drawLine(-5, -5, 5, 5);
+                clear.drawLine(-5, 5, 5, -5);
+                clear.dispose();
 
                 g2.dispose();
-
-                // DRAW USER TEXT
                 super.paintComponent(g);
 
-                // PLACEHOLDER
                 if (getText().isEmpty()) {
-
-                    Graphics2D placeholder =
-                            (Graphics2D) g.create();
-
-                    placeholder.setRenderingHint(
-                            RenderingHints.KEY_TEXT_ANTIALIASING,
-                            RenderingHints.VALUE_TEXT_ANTIALIAS_ON
-                    );
-
+                    Graphics2D placeholder = (Graphics2D) g.create();
                     placeholder.setColor(SECONDARY_TEXT);
                     placeholder.setFont(getFont());
 
                     FontMetrics fm = placeholder.getFontMetrics();
-
-                    int textY = (getHeight() - fm.getHeight()) / 2
+                    int y = (getHeight() - fm.getHeight()) / 2
                             + fm.getAscent();
 
-                    placeholder.drawString(
-                            "Search evidence...",
-                            getInsets().left,
-                            textY
-                    );
-
+                    placeholder.drawString("Search evidence...",
+                            getInsets().left, y);
                     placeholder.dispose();
                 }
             }
+
+            @Override
+            public void removeNotify() {
+                morphTimer.stop();
+                progress = getText().isEmpty() ? 0 : 1;
+                super.removeNotify();
+            }
         };
 
-        // TEXT STYLE
         field.setFont(new Font("Arial", Font.PLAIN, 12));
         field.setForeground(TEXT);
         field.setCaretColor(GOLD);
-
-        // TEXT SELECTION
         field.setSelectionColor(HOVER_BACKGROUND);
         field.setSelectedTextColor(TEXT);
-
-        // TRANSPARENCY
         field.setOpaque(false);
-
-        // INTERNAL PADDING
-        field.setBorder(
-                BorderFactory.createEmptyBorder(5, 36, 5, 10)
-        );
-
-        // DIMENSIONS
+        field.setBorder(BorderFactory.createEmptyBorder(5, 36, 5, 10));
         field.setPreferredSize(new Dimension(280, 34));
-
-        field.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 34)
-        );
-
+        field.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
         field.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        // FOCUS EFFECT
         field.addFocusListener(new java.awt.event.FocusAdapter() {
-
-            @Override
             public void focusGained(java.awt.event.FocusEvent e) {
                 field.repaint();
             }
 
-            @Override
             public void focusLost(java.awt.event.FocusEvent e) {
                 field.repaint();
             }
