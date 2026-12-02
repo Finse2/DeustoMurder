@@ -1,136 +1,348 @@
 package achievements;
 
-import javax.swing.*;
-import java.net.URL;
-import java.util.Locale;
-import java.util.function.BiConsumer;
-import java.util.function.Consumer;
+import utils.JDBC.DAO.AchievementDAO;
 
-public class Achievement implements Consumer<AchievementType> {
+import java.time.Instant;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
 
-    private final String name;
-    private String stage;
-    private final AchievementType type;
-    private ImageIcon achievementIcon;
-    private ImageIcon borderIcon;
-    private int progress;
+public final class Achievement {
 
-    private BiConsumer<Achievement, Integer> onTierUnlocked;
+    private final UUID playerId;
 
-    public Achievement(AchievementType type, String name, boolean hidden) {
+    private final AchievementCatalogue.Entry definition;
 
-        this.type = type;
-        this.name = name;
-        this.progress = 0;
-    }
+    private final long progress;
 
-    @Override
-    public void accept(AchievementType event) {
-        if (type == event) {
-            addProgress(1);
-        }
-    }
+    private final AchievementLevel level;
 
-    // LOAD ACHIEVEMENT AND BORDER ICONS
+    private final Long unlockedAt;
 
-    private ImageIcon loadIcon(String path) {
-        URL url = getClass().getResource(path);
+    private final Long updatedAt;
 
-        if (url == null) {
-            return null;
-        }
+    // ==============================
+    // CONSTRUCTOR
+    // ==============================
 
-        return new ImageIcon(url);
-    }
+    public Achievement(
+            UUID playerId,
+            AchievementCatalogue.Entry definition,
+            long progress,
+            AchievementLevel level,
+            Long unlockedAt,
+            Long updatedAt
+    ) {
 
-    private void updateBorderIcon() {
-        borderIcon = loadIcon ("/resources/borders" + getTier() + ".png");
-    }
+        this.playerId = Objects.requireNonNull(playerId);
+        this.definition = Objects.requireNonNull(definition);
+        this.level = Objects.requireNonNull(level);
 
-    // DETECT WHEN A NEW TIER IS UNLOCKED
-
-    public void addProgress(int amount) {
-        if (amount < 0 ) {
-            throw new IllegalArgumentException("Progress cannot be negative");
+        if (progress < 0) {
+            throw new IllegalArgumentException(
+                    "Achievement progress cannot be negative."
+            );
         }
 
-        int previousTier = getTier();
-        progress = Math.addExact(progress, amount);
-        int currentTier = getTier();
+        if (level != AchievementLevel.LOCKED
+                && definition.getTier(level).isEmpty()) {
 
-        if (currentTier > previousTier) {
-            updateBorderIcon();
-
-            for (int tier = previousTier + 1; tier <= currentTier; tier++) {
-                if (onTierUnlocked != null) {
-                    onTierUnlocked.accept(this, tier);
-                }
-            }
+            throw new IllegalArgumentException(
+                    "Unsupported achievement level: " + level
+            );
         }
+
+        this.progress = progress;
+        this.unlockedAt = unlockedAt;
+        this.updatedAt = updatedAt;
     }
 
-    // REGISTER NOTIFICATION LISTENER
+    // ==============================
+    // DATABASE CONVERSION
+    // ==============================
 
-    public void setOnTierUnlocked(BiConsumer<Achievement, Integer> listener) {
-        this.onTierUnlocked = listener;
+    public static Achievement fromProgress(
+            AchievementDAO.AchievementProgress progress,
+            AchievementCatalogue catalogue
+    ) {
+
+        return new Achievement(
+
+                progress.playerId(),
+
+                catalogue.require(
+                        progress.definition().code()
+                ),
+
+                progress.progress(),
+
+                AchievementLevel.valueOf(
+                        progress.level()
+                ),
+
+                progress.unlockedAt(),
+
+                progress.updatedAt()
+        );
     }
 
-    public boolean isHidden() {
-        return type.isHidden();
+    // ==============================
+    // IDENTITY
+    // ==============================
+
+    public UUID getPlayerId() {
+        return playerId;
+    }
+
+    public String getCode() {
+        return definition.code();
+    }
+
+    public String getCatalogueId() {
+        return definition.catalogueId();
+    }
+
+    public AchievementCatalogue.Entry getDefinition() {
+        return definition;
+    }
+
+    public String getCategory() {
+        return definition.category();
     }
 
     public String getName() {
-        return name;
+        return definition.name();
     }
 
-    public AchievementType getType() {
-        return type;
+    public String getDescription() {
+        return definition.description();
     }
 
-    public int getProgress() {
+    // ==============================
+    // ACHIEVEMENT STATE
+    // ==============================
 
+    public long getProgress() {
         return progress;
     }
 
-    public int getTier() {
-        int tier = 0;
-
-        for (int requirement : type.getRequirements()) {
-            if (progress >= requirement) {
-                tier++;
-            }
-        }
-
-        return tier;
+    public AchievementLevel getLevel() {
+        return level;
     }
 
-    public int getNextRequirement() {
-        int [] requirements = type.getRequirements();
-
-        for (int requirement : requirements) {
-            if (progress < requirement) {
-                return requirement;
-            }
-        }
-
-        return -1;
+    public AchievementLevel getHighestLevel() {
+        return definition.getHighestLevel();
     }
 
-    public int getRemainingProgress () {
-        int next = getNextRequirement();
-        return next == -1 ? 0 : next - progress;
+    public boolean isHidden() {
+        return definition.hidden();
+    }
+
+    public boolean isUnlocked() {
+        return level.isUnlocked();
     }
 
     public boolean isCompleted() {
-        return getTier() == type.getRequirements().length;
+        return level == getHighestLevel();
     }
 
-    public ImageIcon getAchievementIcon() {
-        return achievementIcon;
+    public boolean isVisible() {
+        return !isHidden() || isUnlocked();
     }
 
-    public ImageIcon getBorderIcon() {
-        return borderIcon;
+    public boolean isSingleLevel() {
+        return definition.isSingleLevel();
     }
 
+    // ==============================
+    // CURRENT TIER
+    // ==============================
+
+    public Optional<AchievementCatalogue.Tier> getCurrentTier() {
+        return definition.getTier(level);
+    }
+
+    public String getCurrentTierName() {
+
+        return getCurrentTier()
+                .map(AchievementCatalogue.Tier::name)
+                .orElse("Locked");
+    }
+
+    public String getCurrentTierDescription() {
+
+        return getCurrentTier()
+                .map(AchievementCatalogue.Tier::description)
+                .orElse(definition.description());
+    }
+
+    // ==============================
+    // NEXT TIER
+    // ==============================
+
+    public Optional<AchievementCatalogue.Tier> getNextTier() {
+
+        return definition.tiers()
+                .stream()
+                .filter(tier ->
+                        tier.level().isHigherThan(level)
+                )
+                .findFirst();
+    }
+
+    public Optional<AchievementLevel> getNextLevel() {
+
+        return getNextTier()
+                .map(AchievementCatalogue.Tier::level);
+    }
+
+    public Optional<Long> getNextRequirement() {
+
+        return getNextTier()
+                .map(AchievementCatalogue.Tier::requirement);
+    }
+
+    public long getRemainingProgress() {
+
+        return getNextRequirement()
+                .map(requirement ->
+                        Math.max(0L, requirement - progress)
+                )
+                .orElse(0L);
+    }
+
+    // ==============================
+    // PROGRESSION
+    // ==============================
+
+    public int getUnlockedMilestones() {
+
+        return (int) definition.tiers()
+                .stream()
+                .filter(tier ->
+                        level.isAtLeast(tier.level())
+                )
+                .count();
+    }
+
+    public int getTotalMilestones() {
+        return definition.tiers().size();
+    }
+
+    public double getProgressPercentage() {
+
+        if (isCompleted()) {
+            return 100.0;
+        }
+
+        long nextRequirement =
+                getNextRequirement().orElseThrow();
+
+        return Math.min(
+                100.0,
+                100.0 * progress / nextRequirement
+        );
+    }
+
+    public double getTierProgressPercentage() {
+
+        if (isCompleted()) {
+            return 100.0;
+        }
+
+        long currentRequirement = getCurrentTier()
+                .map(AchievementCatalogue.Tier::requirement)
+                .orElse(0L);
+
+        long nextRequirement =
+                getNextRequirement().orElseThrow();
+
+        long interval =
+                nextRequirement - currentRequirement;
+
+        long relativeProgress =
+                Math.max(0L, progress - currentRequirement);
+
+        return Math.min(
+                100.0,
+                100.0 * relativeProgress / interval
+        );
+    }
+
+    public double getMasteryPercentage() {
+
+        return 100.0
+                * getUnlockedMilestones()
+                / getTotalMilestones();
+    }
+
+    // ==============================
+    // TIMESTAMPS
+    // ==============================
+
+    public Optional<Instant> getUnlockedAt() {
+
+        return Optional.ofNullable(unlockedAt)
+                .map(Instant::ofEpochMilli);
+    }
+
+    public Optional<Instant> getUpdatedAt() {
+
+        return Optional.ofNullable(updatedAt)
+                .map(Instant::ofEpochMilli);
+    }
+
+    // ==============================
+    // VISUAL ASSETS
+    // ==============================
+
+    public Optional<String> getIconPath() {
+
+        return Optional.ofNullable(
+                definition.iconPath()
+        );
+    }
+
+    public Optional<String> getBorderPath() {
+
+        String base =
+                "ressources/Achievements_Images/borders/";
+
+        return switch (level) {
+
+            case LOCKED -> Optional.empty();
+
+            case BRONZE -> Optional.of(
+                    base + "BRONCE_STAGE_1.png"
+            );
+
+            case GOLD -> Optional.of(
+                    base + "ORO_STAGE_2.png"
+            );
+
+            case DIAMOND -> Optional.of(
+                    base + "DIAMANTE_STAGE_3.png"
+            );
+
+            case CHAMP -> Optional.of(
+                    base + "CAMPEON_STAGE_4.png"
+            );
+        };
+    }
+
+    // ==============================
+    // DEBUGGING
+    // ==============================
+
+    @Override
+    public String toString() {
+
+        return "Achievement{" +
+                "playerId=" + playerId +
+                ", code='" + getCode() + '\'' +
+                ", level=" + level +
+                ", progress=" + progress +
+                ", completed=" + isCompleted() +
+                '}';
+    }
 }
