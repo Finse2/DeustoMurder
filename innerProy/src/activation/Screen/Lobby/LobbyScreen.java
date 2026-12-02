@@ -1,6 +1,7 @@
 package activation.Screen.Lobby;
 
 import activation.Screen.ProfileButton;
+import activation.Screen.AnimatedBackGround.AnimatedBackGround;
 import activation.Screen.ServerCode;
 import activation.Screen.connectionValues;
 import app.ApplicationContext;
@@ -63,6 +64,15 @@ public final class LobbyScreen extends JFrame {
     public LobbyScreen(LobbyRoster roster) { this(roster, false, null); }
 
     public LobbyScreen(LobbyRoster roster, boolean host, Runnable onStartGame) {
+        this(roster, host, onStartGame, null);
+    }
+
+    public LobbyScreen(LobbyRoster roster, boolean host, Runnable onStartGame, Rectangle initialBounds) {
+        this(roster, host, onStartGame, initialBounds, null, null);
+    }
+
+    public LobbyScreen(LobbyRoster roster, boolean host, Runnable onStartGame, Rectangle initialBounds,
+                       BufferedImage entranceFrame, Consumer<LobbyScreen> onRevealed) {
         super("Deusto Murder · The Courtyard");
         this.roster = Objects.requireNonNull(roster);
         this.host = host;
@@ -71,6 +81,7 @@ public final class LobbyScreen extends JFrame {
         setMinimumSize(new Dimension(680, 500));
         setSize(1160, 800);
         setLocationRelativeTo(null);
+        if (initialBounds != null) setBounds(initialBounds);
 
         scene.setLayout(new BorderLayout());
         JPanel header = new JPanel(new BorderLayout());
@@ -156,6 +167,16 @@ public final class LobbyScreen extends JFrame {
         installAdministrativeShortcut();
         roster.setOnChanged(this::refresh);
         refresh();
+        if (entranceFrame != null) {
+            scene.setPaused(true);
+            AnimatedBackGround.revealWindow(this, entranceFrame, scene::assetsReady, () -> {
+                if (disposed) return;
+                scene.setPaused(false);
+                if (onRevealed != null) onRevealed.accept(this);
+            });
+        } else if (initialBounds != null) {
+            AnimatedBackGround.revealWindow(this);
+        }
         setVisible(true);
         applyPreferences();
         async(() -> ServerCode.Encode(ip, port, hostname), result -> {

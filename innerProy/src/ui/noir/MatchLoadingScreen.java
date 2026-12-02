@@ -8,10 +8,12 @@ import java.util.Random;
 /** Cinematic, indeterminate loading screen for the lobby-to-match transition. */
 public final class MatchLoadingScreen extends JWindow {
     private static final int FADE_IN_MS = 380;
-    private static final int MIN_DISPLAY_MS = 2200;
-    private static final int READY_HOLD_MS = 650;
-    private static final int FADE_OUT_MS = 450;
+    private static final int MIN_DISPLAY_MS = 3500;
+    private static final int READY_HOLD_MS = 850;
+    private static final int FADE_OUT_MS = 550;
     private long openedAt;
+    private long lastTick;
+    private long animationNanos;
     private final LoadingPanel panel = new LoadingPanel();
     private final Timer animation = new Timer(16, e -> animate());
     private long readyAt = -1;
@@ -33,22 +35,27 @@ public final class MatchLoadingScreen extends JWindow {
 
     public void open() {
         openedAt = System.nanoTime();
+        lastTick = openedAt;
+        animationNanos = 0;
         setVisible(true);
         animation.start();
     }
 
     public void finish() {
         if (readyAt >= 0) return;
-        readyAt = System.nanoTime();
+        readyAt = animationNanos;
         panel.repaint();
     }
 
     private void animate() {
-        if (readyAt >= 0 && finishedAt < 0 && elapsed(openedAt) >= MIN_DISPLAY_MS) {
-            finishedAt = System.nanoTime();
+        long now = System.nanoTime();
+        animationNanos += Math.min(40_000_000L, Math.max(0L, now - lastTick));
+        lastTick = now;
+        if (readyAt >= 0 && finishedAt < 0 && elapsed(0) >= MIN_DISPLAY_MS) {
+            finishedAt = animationNanos;
         }
         if (finishedAt >= 0 && fadeStartedAt < 0 && elapsed(finishedAt) >= READY_HOLD_MS) {
-            fadeStartedAt = System.nanoTime();
+            fadeStartedAt = animationNanos;
         }
         if (fadeStartedAt >= 0) {
             float progress = ease(Math.min(1f, elapsed(fadeStartedAt) / FADE_OUT_MS));
@@ -71,8 +78,8 @@ public final class MatchLoadingScreen extends JWindow {
         return t * t * (3f - 2f * t);
     }
 
-    private static float elapsed(long since) {
-        return (System.nanoTime() - since) / 1_000_000f;
+    private float elapsed(long since) {
+        return (animationNanos - since) / 1_000_000f;
     }
 
     @Override public void dispose() {
@@ -103,7 +110,7 @@ public final class MatchLoadingScreen extends JWindow {
             if (w <= 0 || h <= 0) { g.dispose(); return; }
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            float time = openedAt == 0 ? 0f : elapsed(openedAt) / 1000f;
+            float time = openedAt == 0 ? 0f : elapsed(0) / 1000f;
             g.setPaint(new RadialGradientPaint(new Point2D.Float(w / 2f, h * 0.43f),
                     Math.max(w, h) * 0.70f, new float[]{0f, .43f, 1f},
                     new Color[]{new Color(61, 30, 36), NoirTheme.PANEL, NoirTheme.BACKGROUND}));
@@ -157,7 +164,7 @@ public final class MatchLoadingScreen extends JWindow {
             g.dispose();
 
             Graphics2D fade = (Graphics2D) graphics.create();
-            float alpha = 1f - ease(Math.min(1f, openedAt == 0 ? 0f : elapsed(openedAt) / FADE_IN_MS));
+            float alpha = 1f - ease(Math.min(1f, openedAt == 0 ? 0f : elapsed(0) / FADE_IN_MS));
             if (fadeStartedAt >= 0 && !translucent) {
                 alpha = ease(Math.min(1f, elapsed(fadeStartedAt) / FADE_OUT_MS));
             }

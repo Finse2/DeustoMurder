@@ -104,6 +104,7 @@ public class MainScreen extends JFrame {
     private Client joinedClient;
     private boolean joiningServer = false;
     private LobbyScreen visibleLobby;
+    private boolean lobbyRevealing;
     private LobbyRoster hostRoster;
     private LobbyRoster joinedRoster;
     private String HostUserName;
@@ -123,6 +124,9 @@ public class MainScreen extends JFrame {
     private PlayableMatchController matchController;
 
     private Runnable pendingLobbyAction;
+    private LobbyRoster pendingStartRoster;
+    private GameStartPacket pendingStartPacket;
+    private final List<GameActionPacket> entranceActions = new ArrayList<>();
 
     private static final Path NORMAL_BACKGROUND = Path.of("innerProy", "ressources", "MainMenuBackground.png");
 
@@ -235,6 +239,8 @@ public class MainScreen extends JFrame {
         button.setAlignmentX(Component.LEFT_ALIGNMENT);
         button.setPreferredSize(new Dimension(350, 46));
         button.setMaximumSize(new Dimension(350, 46));
+        button.setToolTipText(null);
+        ToolTipManager.sharedInstance().unregisterComponent(button);
         button.addActionListener(e -> action.run());
         return button;
     }
@@ -1696,15 +1702,30 @@ public class MainScreen extends JFrame {
             @Override public void onGameStarted(GameStartPacket packet) {
                 tracker.onGameStarted();
                 roster.markMatchStarted();
-                SwingUtilities.invokeLater(() -> beginMatchTransition(roster, packet));
+                SwingUtilities.invokeLater(() -> {
+                    if (visibleGame == null && (lobbyRevealing ||
+                            (visibleLobby == null && (hostingServer || joiningServer)))
+                            && packet.isConfirmed()) {
+                        if (pendingStartPacket == null) {
+                            pendingStartRoster = roster;
+                            pendingStartPacket = packet;
+                        }
+                    } else {
+                        beginMatchTransition(roster, packet);
+                    }
+                });
             }
 
             @Override
             public void onGameAction(GameActionPacket packet) {
 
-                SwingUtilities.invokeLater(() ->
-                        gameActionHandler.accept(packet)
-                );
+                SwingUtilities.invokeLater(() -> {
+                    if (pendingStartRoster == roster && pendingStartPacket != null) {
+                        entranceActions.add(packet);
+                    } else {
+                        gameActionHandler.accept(packet);
+                    }
+                });
             }
 
             @Override public void onGameOverPacket(GameOverPacket result) {
@@ -1714,6 +1735,8 @@ public class MainScreen extends JFrame {
     }
 
     private void openHostLobby() throws Exception {
+        Rectangle bounds = getBounds();
+        BufferedImage entranceFrame = AnimatedBackGround.captureWindow(this);
         suspendMenuFullscreen();
         Client client = hostClient;
         showLobby(new LobbyScreen(hostRoster, true, () -> CompletableFuture.runAsync(() -> {
@@ -1722,16 +1745,19 @@ public class MainScreen extends JFrame {
             } catch (IllegalStateException lostConnection) {
                 // The disconnect callback restores the menu.
             }
-        })));
+        }), bounds, entranceFrame, this::finishLobbyReveal));
     }
 
     private void openJoinedLobby() throws Exception {
+        Rectangle bounds = getBounds();
+        BufferedImage entranceFrame = AnimatedBackGround.captureWindow(this);
         suspendMenuFullscreen();
-        showLobby(new LobbyScreen(joinedRoster));
+        showLobby(new LobbyScreen(joinedRoster, false, null, bounds, entranceFrame, this::finishLobbyReveal));
     }
 
     private void showLobby(LobbyScreen screen) {
         visibleLobby = screen;
+        lobbyRevealing = true;
         screen.addWindowListener(new WindowAdapter() {
             @Override public void windowClosed(WindowEvent e) {
                 if (visibleLobby != screen) return;
@@ -1742,10 +1768,20 @@ public class MainScreen extends JFrame {
                 });
             }
         });
-        AnimatedBackGround.revealWindow(screen);
         menuToasts.clear();
+        // Keep the old window intact until the overlay has revealed the new one.
+    }
+
+    private void finishLobbyReveal(LobbyScreen screen) {
+        if (visibleLobby != screen || !screen.isShowing()) return;
+        lobbyRevealing = false;
         setVisible(false);
         animatedBackGround.stopPlayback();
+        if (pendingStartPacket != null) {
+            GameStartPacket packet = pendingStartPacket;
+            LobbyRoster roster = pendingStartRoster;
+            beginMatchTransition(roster, packet);
+        }
     }
 
     /** Socket shutdown may wait for a writer. Keep it off the Swing event thread. */
@@ -1757,6 +1793,12 @@ public class MainScreen extends JFrame {
         }
 
         setGameActionHandler(null);
+        clearPendingEntrance();
+        lobbyRevealing = false;
+        animationFinished = false;
+        connectionFinished = false;
+        pendingLobbyAction = null;
+        animatedBackGround.stopPlayback();
 
         Client host = hostClient;
         Client guest = joinedClient;
@@ -1780,14 +1822,20 @@ public class MainScreen extends JFrame {
         }));
     }
 
-    private void startTransition() {
+    private void clearPendingEntrance() {
+        pendingStartRoster = null;
+        pendingStartPacket = null;
+        entranceActions.clear();
+    }
 
+    private void startTransition() {
+        clearPendingEntrance();
         animationFinished = false;
         connectionFinished = false;
         pendingLobbyAction = null;
 
         menuToasts.clear();
-        animatedBackGround.playCinematicTransition(() -> {
+        animatedBackGround.playCinematicTransition(() -> connectionFinished, () -> {
             animationFinished = true;
             checkTransition();
         });
@@ -1864,6 +1912,7 @@ public class MainScreen extends JFrame {
         if (client == null || !client.isConnected()) return;
 
         LobbyScreen previousLobby = visibleLobby;
+        Rectangle matchBounds = previousLobby.getBounds();
         ui.noir.MatchLoadingScreen candidate = null;
         try {
             candidate = new ui.noir.MatchLoadingScreen(previousLobby);
@@ -1876,6 +1925,8 @@ public class MainScreen extends JFrame {
         }
         final ui.noir.MatchLoadingScreen loading = candidate;
         List<GameActionPacket> pendingActions = new ArrayList<>();
+        if (pendingStartRoster == roster) pendingActions.addAll(entranceActions);
+        clearPendingEntrance();
         setGameActionHandler(pendingActions::add);
         visibleLobby = null;
         previousLobby.dispose();
@@ -1902,7 +1953,12 @@ public class MainScreen extends JFrame {
                 });
 
                 // Replay actions that arrived while the loading screen was opening.
+                screen.setBounds(matchBounds);
                 screen.setVisible(true);
+                if (loading != null) {
+                    loading.setBounds(screen.getBounds());
+                    loading.toFront();
+                }
                 for (GameActionPacket action : pendingActions) gameActionHandler.accept(action);
                 pendingActions.clear();
                 if (loading != null) loading.finish();
