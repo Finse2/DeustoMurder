@@ -215,10 +215,10 @@ public final class ChatRenderer extends JPanel {
         input.setToolTipText("Write a message");
 
         // SEND BUTTON
-        JButton sendButton = createSendButton();
+        AnimatedSendButton sendButton = createSendButton();
 
-        sendButton.addActionListener(event -> sendMessage());
-        input.addActionListener(event -> sendMessage());
+        sendButton.addActionListener(event -> sendMessage(sendButton));
+        input.addActionListener(event -> sendMessage(sendButton));
 
         sendButton.setEnabled(!input.getText().isBlank());
 
@@ -1148,97 +1148,130 @@ public final class ChatRenderer extends JPanel {
         return field;
     }
 
-    private JButton createSendButton() {
+    private AnimatedSendButton createSendButton() {
+        return new AnimatedSendButton();
+    }
 
-        JButton button = new JButton() {
+    private static final class AnimatedSendButton extends JButton {
+        private static final int SEND_MS = 1000;
+        private double progress = 1;
+        private long lastFrame;
+        private final Timer timer = new Timer(16, e -> tick());
 
-            @Override
-            protected void paintComponent(Graphics g) {
+        AnimatedSendButton() {
+            setPreferredSize(new Dimension(40, 38));
+            setOpaque(false);
+            setBorderPainted(false);
+            setContentAreaFilled(false);
+            setFocusPainted(false);
+            setRolloverEnabled(true);
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            setToolTipText("Send message");
+            getAccessibleContext().setAccessibleName("Send message");
+            addHierarchyListener(e -> {
+                if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0
+                        && !isShowing()) finish();
+            });
+        }
 
-                Graphics2D g2 = (Graphics2D) g.create();
+        void playSendAnimation() {
+            if (!isShowing()) return;
+            progress = 0;
+            lastFrame = System.nanoTime();
+            timer.restart();
+            repaint();
+        }
 
-                g2.setRenderingHint(
-                        RenderingHints.KEY_ANTIALIASING,
-                        RenderingHints.VALUE_ANTIALIAS_ON
-                );
+        private void tick() {
+            if (!isShowing()) { finish(); return; }
+            long now = System.nanoTime();
+            double elapsed = Math.min(48, (now - lastFrame) / 1_000_000.0);
+            lastFrame = now;
+            progress = Math.min(1, progress + elapsed / SEND_MS);
+            if (progress >= 1) finish();
+            else repaint();
+        }
 
-                // BUTTON BACKGROUND
-                if (!isEnabled()) {
+        private void finish() {
+            timer.stop();
+            progress = 1;
+            repaint();
+        }
 
-                    g2.setColor(HOVER_BACKGROUND);
+        @Override public void removeNotify() {
+            finish();
+            super.removeNotify();
+        }
 
-                } else if (getModel().isPressed()) {
+        private static Color blend(Color a, Color b, double p) {
+            p = Math.max(0, Math.min(1, p));
+            return new Color((int) Math.round(a.getRed() + (b.getRed() - a.getRed()) * p),
+                    (int) Math.round(a.getGreen() + (b.getGreen() - a.getGreen()) * p),
+                    (int) Math.round(a.getBlue() + (b.getBlue() - a.getBlue()) * p));
+        }
 
-                    g2.setColor(new Color(174, 139, 76));
-
-                } else if (getModel().isRollover()) {
-
-                    g2.setColor(new Color(235, 204, 145));
-
-                } else {
-
-                    g2.setColor(GOLD);
+        @Override protected void paintComponent(Graphics graphics) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            try {
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                int w = getWidth(), h = getHeight();
+                if (w < 3 || h < 3) return;
+                boolean flying = progress < 1;
+                Color idle = !isEnabled() ? HOVER_BACKGROUND
+                        : getModel().isPressed() ? new Color(174, 139, 76)
+                        : getModel().isRollover() ? new Color(235, 204, 145) : GOLD;
+                Color bright = new Color(243, 213, 158);
+                Color background = flying ? blend(bright, idle,
+                        Math.max(0, (progress - .68) / .32)) : idle;
+                java.awt.geom.RoundRectangle2D shape = new java.awt.geom.RoundRectangle2D.Double(
+                        1, 1, w - 2, h - 2, 12, 12);
+                g.setColor(background);
+                g.fill(shape);
+                g.clip(shape);
+                double offset = 0, opacity = 1;
+                if (flying && progress < .18) {
+                    offset = -3 * Math.sin(Math.PI * progress / .18);
+                } else if (flying && progress < .55) {
+                    double t = (progress - .18) / .37;
+                    offset = 25 * t * t;
+                    opacity = 1 - t;
+                } else if (flying && progress < .78) {
+                    opacity = 0;
+                } else if (flying) {
+                    double t = (progress - .78) / .22;
+                    offset = -10 * (1 - t);
+                    opacity = t;
                 }
-
-                g2.fillRoundRect(
-                        1, 1,
-                        getWidth() - 2,
-                        getHeight() - 2,
-                        12, 12
-                );
-
-                // ICON POSITION
-                int x = (getWidth() - 20) / 2;
-                int y = (getHeight() - 20) / 2;
-
-                g2.translate(x, y);
-
-                // ICON COLOR
-                g2.setColor(
-                        isEnabled() ? BACKGROUND : SECONDARY_TEXT
-                );
-
-                g2.setStroke(new BasicStroke(
-                        1.7f,
-                        BasicStroke.CAP_ROUND,
-                        BasicStroke.JOIN_ROUND
-                ));
-
-                // PAPER PLANE
-                Polygon plane = new Polygon();
-
-                plane.addPoint(1, 8);
-                plane.addPoint(19, 1);
-                plane.addPoint(12, 19);
-                plane.addPoint(8, 12);
-
-                g2.drawPolygon(plane);
-
-                g2.drawLine(8, 12, 19, 1);
-
-                g2.dispose();
-            }
-        };
-
-        button.setPreferredSize(new Dimension(40, 38));
-
-        button.setOpaque(false);
-        button.setBorderPainted(false);
-        button.setContentAreaFilled(false);
-        button.setFocusPainted(false);
-        button.setRolloverEnabled(true);
-
-        button.setCursor(
-                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
-        );
-
-        button.setToolTipText("Send message");
-
-        button.getAccessibleContext().setAccessibleName(
-                "Send message"
-        );
-
-        return button;
+                double scale = Math.min(1, Math.min(w, h) / 25.0);
+                if (flying && progress >= .18 && progress < .55) {
+                    g.setColor(new Color(65, 38, 22, 100));
+                    g.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                    int cx = w / 2, cy = h / 2;
+                    for (int i = 0; i < 3; i++) {
+                        int x = cx - 8 + (int) offset - i * 4;
+                        int y = cy + 8 - (int) offset + i * 4;
+                        g.drawLine(x - 5, y + 5, x, y);
+                    }
+                }
+                if (flying && progress >= .55 && progress < .78) {
+                    g.setColor(BACKGROUND);
+                    g.setStroke(new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                    int cx = w / 2, cy = h / 2;
+                    g.drawLine(cx - 6, cy, cx - 2, cy + 4);
+                    g.drawLine(cx - 2, cy + 4, cx + 7, cy - 5);
+                }
+                g.translate(w / 2.0 + offset * scale, h / 2.0 - offset * scale);
+                g.scale(scale, scale);
+                g.translate(-10, -10);
+                g.setComposite(AlphaComposite.SrcOver.derive((float) opacity));
+                g.setColor(flying ? blend(BACKGROUND, isEnabled() ? BACKGROUND : SECONDARY_TEXT,
+                        Math.max(0, (progress - .78) / .22)) : isEnabled() ? BACKGROUND : SECONDARY_TEXT);
+                g.setStroke(new BasicStroke(1.7f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                Polygon plane = new Polygon(new int[]{1, 19, 12, 8}, new int[]{8, 1, 19, 12}, 4);
+                g.drawPolygon(plane);
+                g.drawLine(8, 12, 19, 1);
+            } finally { g.dispose(); }
+        }
     }
 
     private void styleScrollBar(JScrollBar scrollBar) {
@@ -1249,10 +1282,11 @@ public final class ChatRenderer extends JPanel {
         scrollBar.setUI(new NoirScrollBarUI());
     }
 
-    private void sendMessage() {
+    private void sendMessage(AnimatedSendButton sendButton) {
         if (input.getText().isBlank()) return;
         try {
             chat.send(input.getText());
+            sendButton.playSendAnimation();
             input.setText("");
         } catch (RuntimeException exception) {
             NoirMessageDialog.showMessage(this, "MESSAGE NOT SENT",
@@ -1975,7 +2009,7 @@ public final class ChatRenderer extends JPanel {
         // PRIVATE INPUT
         privateInput.setToolTipText("Write a private message");
 
-        JButton sendButton = createSendButton();
+        AnimatedSendButton sendButton = createSendButton();
 
         Runnable updateButton = () -> {
 
@@ -1987,9 +2021,9 @@ public final class ChatRenderer extends JPanel {
 
         updatePrivateSendButton = updateButton;
 
-        sendButton.addActionListener(e -> sendPrivateMessage());
+        sendButton.addActionListener(e -> sendPrivateMessage(sendButton));
 
-        privateInput.addActionListener(e -> sendPrivateMessage());
+        privateInput.addActionListener(e -> sendPrivateMessage(sendButton));
 
         privateInput.getDocument().addDocumentListener(
                 new DocumentListener() {
@@ -2216,7 +2250,7 @@ public final class ChatRenderer extends JPanel {
         }
     }
 
-    private void sendPrivateMessage() {
+    private void sendPrivateMessage(AnimatedSendButton sendButton) {
 
         String recipient =
                 (String) recipientSelector.getSelectedItem();
@@ -2231,6 +2265,7 @@ public final class ChatRenderer extends JPanel {
 
             chat.sendPrivate(recipient, text);
 
+            sendButton.playSendAnimation();
             privateInput.setText("");
             privateInput.requestFocusInWindow();
 
