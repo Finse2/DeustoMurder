@@ -8,11 +8,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.logging.Logger;
-import utils.JDBC.migrations.MigrationV2;
-import utils.JDBC.migrations.MigrationV3;
-import utils.JDBC.migrations.MigrationV4;
-import utils.JDBC.migrations.MigrationV5;
-import utils.JDBC.migrations.MigrationV6;
+
+import utils.JDBC.migrations.*;
 
 public final class DatabaseMigrationManager {
 
@@ -77,7 +74,8 @@ public final class DatabaseMigrationManager {
                 new MigrationV3(),
                 new MigrationV4(),
                 new MigrationV5(),
-                new MigrationV6()
+                new MigrationV6(),
+                new MigrationV7()
         );
     }
 
