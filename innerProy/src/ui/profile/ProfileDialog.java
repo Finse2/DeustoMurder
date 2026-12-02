@@ -269,41 +269,77 @@ public final class ProfileDialog extends NoirDialog {
 
     private JComponent createExperienceBar() {
         JComponent bar = new JComponent() {
-            @Override
-            protected void paintComponent(Graphics graphics) {
-                Graphics2D g2 =
-                        (Graphics2D) graphics.create();
-                g2.setRenderingHint(
-                        RenderingHints.KEY_ANTIALIASING,
-                        RenderingHints.VALUE_ANTIALIAS_ON
-                );
-                int width = getWidth();
-                int height = getHeight();
-                g2.setColor(NoirTheme.INNER_BORDER);
-                g2.fillRoundRect(
-                        0, 0,
-                        width, height,
-                        height, height
-                );
-                double progress =
-                        data.getLevelProgress() / 1000.0;
-                g2.setColor(NoirTheme.GOLD);
-                g2.fillRoundRect(
-                        0, 0,
-                        (int) Math.round(width * progress),
-                        height,
-                        height,
-                        height
-                );
-                g2.dispose();
+            private final double target = Math.max(0, Math.min(1, data.getLevelProgress() / 1000.0));
+            private double progress = 1;
+            private long startedAt;
+            private final Timer timer = new Timer(16, e -> tick());
+
+            {
+                addHierarchyListener(e -> {
+                    if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) == 0) return;
+                    if (isShowing()) {
+                        progress = 0;
+                        startedAt = System.nanoTime();
+                        timer.restart();
+                        repaint();
+                    } else finish();
+                });
+            }
+
+            private void tick() {
+                if (!isShowing()) { finish(); return; }
+                progress = Math.min(1, (System.nanoTime() - startedAt) / 950_000_000.0);
+                if (progress >= 1) finish();
+                else repaint();
+            }
+
+            private void finish() {
+                timer.stop();
+                progress = 1;
+                repaint();
+            }
+
+            @Override public void removeNotify() {
+                finish();
+                super.removeNotify();
+            }
+
+            @Override protected void paintComponent(Graphics graphics) {
+                Graphics2D g = (Graphics2D) graphics.create();
+                try {
+                    g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                    int w = getWidth(), h = getHeight();
+                    if (w <= 0 || h <= 0) return;
+                    Shape track = new java.awt.geom.RoundRectangle2D.Double(0, 0, w, h, h, h);
+                    g.setColor(NoirTheme.INNER_BORDER);
+                    g.fill(track);
+                    double eased = 1 - Math.pow(1 - progress, 3);
+                    int filled = (int) Math.round(w * target * eased);
+                    if (filled > 0) {
+                        g.setColor(NoirTheme.GOLD);
+                        g.fillRoundRect(0, 0, filled, h, h, h);
+                    }
+                    if (progress < 1) {
+                        // At zero XP, animate only the empty track, not a fictional fill.
+                        double extent = target == 0 ? w : filled;
+                        if (extent > 0) {
+                            g.clip(track);
+                            g.clip(new Rectangle(0, 0, (int) extent, h));
+                            float band = Math.max(8f, (float) extent * .3f);
+                            float x = (float) (-band + (extent + 2 * band) * progress);
+                            g.setPaint(new LinearGradientPaint(x, 0, x + band, 0,
+                                    new float[]{0f, .5f, 1f}, new Color[]{
+                                    new Color(255, 225, 175, 0),
+                                    new Color(255, 225, 175, target == 0 ? 55 : 130),
+                                    new Color(255, 225, 175, 0)}));
+                            g.fillRect(0, 0, w, h);
+                        }
+                    }
+                } finally { g.dispose(); }
             }
         };
-        bar.setPreferredSize(
-                new Dimension(200, 7)
-        );
-        bar.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 7)
-        );
+        bar.setPreferredSize(new Dimension(200, 7));
+        bar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 7));
         bar.setAlignmentX(Component.LEFT_ALIGNMENT);
         return bar;
     }
