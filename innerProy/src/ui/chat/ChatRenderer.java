@@ -79,6 +79,36 @@ public final class ChatRenderer extends JPanel {
     private double tabPosition = ChatChannel.GENERAL.ordinal();
     private final Map<ChatChannel, Double> tabHover = new java.util.EnumMap<>(ChatChannel.class);
     private final Timer tabTimer = new Timer(16, e -> updateTabAnimation());
+    private static final long IDLE_PERIOD_MS = 4000;
+    private static final double IDLE_MOTION_MS = 1200;
+    private long idleStartedAt, idleFrameAt;
+    private static final long CHANNEL_ACTIVATION_NS = 1_100_000_000L;
+    private static final long SYSTEM_ACTIVATION_NS = 1_900_000_000L;
+    private static final String SYSTEM_ACCESS_TEXT = "ACCESS ALLOWED";
+    private long channelActivationStartedAt;
+    private ChatChannel animatingChannel;
+
+    private double activationProgress(ChatChannel channel) {
+        if (animatingChannel != channel || channelActivationStartedAt == 0) return 1;
+        return Math.max(0, Math.min(1,
+                (System.nanoTime() - channelActivationStartedAt) / (double)
+                        (channel == ChatChannel.SYSTEM ? SYSTEM_ACTIVATION_NS : CHANNEL_ACTIVATION_NS)));
+    }
+
+    private static double ease(double value) {
+        double t = Math.max(0, Math.min(1, value));
+        return t * t * (3 - 2 * t);
+    }
+
+    private double idleProgress(ChatChannel channel, long extraDelay) {
+        JButton button = channelButtons.get(channel);
+        if (channel == activeChannel || idleStartedAt == 0 || button == null || !button.isShowing()
+                || !button.isEnabled() || button.getModel().isPressed()) return 0;
+        long elapsed = (idleFrameAt - idleStartedAt) / 1_000_000L;
+        long offset = channel.ordinal() * 650L + extraDelay;
+        if (elapsed < offset) return 0;
+        return Math.min(1, ((elapsed - offset) % IDLE_PERIOD_MS) / IDLE_MOTION_MS);
+    }
 
     private void startMessageShine(ChatHistory.Message message, JList<ChatHistory.Message> list) {
         if (!list.isShowing()) return;
@@ -146,7 +176,20 @@ public final class ChatRenderer extends JPanel {
             tabHover.put(entry.getKey(), next);
             running |= showing && next != goal;
         }
-        if (!running) tabTimer.stop();
+        if (showing && channelTabs != null && channelTabs.isShowing()) {
+            idleFrameAt = System.nanoTime();
+            if (idleStartedAt == 0) idleStartedAt = idleFrameAt;
+            if (animatingChannel != null && activationProgress(animatingChannel) >= 1) {
+                animatingChannel = null;
+                channelActivationStartedAt = 0;
+            }
+            tabTimer.setDelay(running || animatingChannel != null ? 16 : 33);
+        } else {
+            tabTimer.stop();
+            idleStartedAt = idleFrameAt = 0;
+            animatingChannel = null;
+            channelActivationStartedAt = 0;
+        }
         if (channelTabs != null) channelTabs.repaint();
     }
 
@@ -155,6 +198,9 @@ public final class ChatRenderer extends JPanel {
         badgeTimer.stop();
         badgeAnimations.clear();
         tabTimer.stop();
+        idleStartedAt = idleFrameAt = 0;
+        animatingChannel = null;
+        channelActivationStartedAt = 0;
         tabHover.clear();
         tabPosition = activeChannel.ordinal();
         if (activityTimer != null) activityTimer.stop();
@@ -604,6 +650,20 @@ public final class ChatRenderer extends JPanel {
             }
         };
         channelTabs = tabs;
+        tabs.addHierarchyListener(e -> {
+            if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) == 0) return;
+            if (tabs.isShowing()) {
+                idleStartedAt = idleFrameAt = System.nanoTime();
+                tabTimer.start();
+            } else {
+                tabTimer.stop();
+                idleStartedAt = idleFrameAt = 0;
+                animatingChannel = null;
+                channelActivationStartedAt = 0;
+                tabHover.clear();
+                tabPosition = activeChannel.ordinal();
+            }
+        });
 
         tabs.setOpaque(false);
 
@@ -677,7 +737,11 @@ public final class ChatRenderer extends JPanel {
 
                 Graphics2D icon = (Graphics2D) g2.create();
                 icon.translate(getWidth() / 2.0, 14 - 2 * hover);
-                icon.scale(1 + .08 * hover, 1 + .08 * hover);
+                double iconScale = 1 + .08 * hover;
+                if (channel == ChatChannel.SYSTEM) {
+                    iconScale = Math.min(iconScale, Math.max(.25, (getWidth() - 8) / 50.0));
+                }
+                icon.scale(iconScale, iconScale);
                 drawChannelIcon(icon, channel, -9, -9);
                 icon.dispose();
 
@@ -918,52 +982,171 @@ public final class ChatRenderer extends JPanel {
                 BasicStroke.JOIN_ROUND
         ));
 
+        double p = idleProgress(channel, 0);
         switch (channel) {
-
             case GENERAL -> {
-
-                // FIRST PERSON
-                g2.drawOval(3, 1, 6, 6);
-
-                g2.drawRoundRect(
-                        1, 9, 10, 7, 4, 4
-                );
-
-                // SECOND PERSON
-                g2.drawArc(10, 1, 6, 6, -90, 180);
-
-                g2.drawArc(10, 9, 7, 7, -90, 180);
+                double t = activationProgress(channel);
+                if (t < 1) paintHighFive(g2, t);
+                else paintGeneralIdle(g2, p, idleProgress(channel, 180));
             }
-
             case PRIVATE -> {
-
-                // LOCK BODY
-                g2.drawRoundRect(
-                        2, 7, 14, 10, 3, 3
-                );
-
-                // LOCK ARCH
-                g2.drawArc(5, 0, 8, 12, 0, 180);
-
-                // KEYHOLE
-                g2.fillOval(8, 11, 2, 2);
-                g2.drawLine(9, 12, 9, 15);
+                double t = activationProgress(channel);
+                if (channel == activeChannel) paintUnlock(g2, t);
+                else {
+                    g2.rotate(Math.toRadians(9 * Math.sin(2 * Math.PI * p)), 9, 9);
+                    paintLock(g2, 0);
+                }
             }
+            case SYSTEM -> paintSystemTerminal(g2, channel == activeChannel,
+                    activationProgress(channel), p);
+        }
+        g2.dispose();
+    }
 
-            case SYSTEM -> {
+    private static void paintGeneralIdle(Graphics2D g, double first, double second) {
+        Graphics2D person = (Graphics2D) g.create();
+        person.translate(0, -1.6 * Math.sin(2 * Math.PI * first));
+        person.drawOval(3, 1, 6, 6);
+        person.drawRoundRect(1, 9, 10, 7, 4, 4);
+        person.dispose();
+        person = (Graphics2D) g.create();
+        person.translate(0, -1.6 * Math.sin(2 * Math.PI * second));
+        person.drawArc(10, 1, 6, 6, -90, 180);
+        person.drawArc(10, 9, 7, 7, -90, 180);
+        person.dispose();
+    }
 
-                // RADIO SIGNAL
-                g2.fillOval(7, 7, 4, 4);
+    private static void paintHighFive(Graphics2D g, double t) {
+        double visibility = Math.min(ease(t / .12), ease((1 - t) / .16));
+        Graphics2D original = (Graphics2D) g.create();
+        original.setComposite(AlphaComposite.SrcOver.derive((float) (1 - visibility)));
+        paintGeneralIdle(original, 0, 0);
+        original.dispose();
 
-                g2.drawArc(4, 4, 10, 10, -50, 100);
-                g2.drawArc(4, 4, 10, 10, 130, 100);
-
-                g2.drawArc(0, 0, 18, 18, -50, 100);
-                g2.drawArc(0, 0, 18, 18, 130, 100);
+        Graphics2D people = (Graphics2D) g.create();
+        people.setComposite(AlphaComposite.SrcOver.derive((float) visibility));
+        double reach = ease((t - .12) / .30) * (1 - ease((t - .60) / .24));
+        double lift = -1.1 * reach;
+        for (int side : new int[]{-1, 1}) {
+            double cx = 9 + side * 6;
+            people.draw(new java.awt.geom.Ellipse2D.Double(cx - 2.5, 1 + lift, 5, 5));
+            people.draw(new java.awt.geom.RoundRectangle2D.Double(cx - 3.2, 9 + lift,
+                    6.4, 7, 3, 3));
+            double shoulderX = cx - side * 2.6, shoulderY = 10 + lift;
+            double handX = shoulderX + (9 - shoulderX) * reach;
+            double handY = shoulderY + 3 - 9 * reach;
+            java.awt.geom.Path2D arm = new java.awt.geom.Path2D.Double();
+            arm.moveTo(shoulderX, shoulderY);
+            arm.lineTo(shoulderX - side * reach * 1.8, shoulderY - 2 * reach);
+            arm.lineTo(handX, handY);
+            people.draw(arm);
+            people.fill(new java.awt.geom.Ellipse2D.Double(handX - .8, handY - .8, 1.6, 1.6));
+        }
+        if (t >= .42 && t < .66) {
+            double spark = (t - .42) / .24;
+            people.setComposite(AlphaComposite.SrcOver.derive((float) (1 - spark)));
+            people.setColor(new Color(255, 226, 167));
+            people.setStroke(new BasicStroke(1f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            for (int i = 0; i < 5; i++) {
+                double angle = Math.PI + i * Math.PI / 4;
+                double radius = 2.2 + spark * 2.6;
+                people.draw(new java.awt.geom.Line2D.Double(
+                        9 + Math.cos(angle) * radius, 3 + Math.sin(angle) * radius,
+                        9 + Math.cos(angle) * (radius + 1.7), 3 + Math.sin(angle) * (radius + 1.7)));
             }
         }
+        people.dispose();
+    }
 
-        g2.dispose();
+    private static void paintLock(Graphics2D g, double opening) {
+        g.drawRoundRect(2, 7, 14, 10, 3, 3);
+        Graphics2D arch = (Graphics2D) g.create();
+        arch.rotate(Math.toRadians(36 * opening), 13, 7);
+        arch.drawArc(5, 0, 8, 12, 0, 180);
+        arch.drawLine(13, 6, 13, 7);
+        arch.drawLine(5, 6, 5, 7);
+        arch.dispose();
+        g.fillOval(8, 11, 2, 2);
+        g.drawLine(9, 12, 9, 15);
+    }
+
+    private static void paintUnlock(Graphics2D g, double t) {
+        paintLock(g, ease((t - .48) / .24));
+        if (t >= .94) return;
+        double arrival = ease(t / .34);
+        double leave = ease((t - .73) / .21);
+        double tipX = 9 - 18 * (1 - arrival) - 16 * leave;
+        double opacity = Math.min(ease(t / .13), 1 - leave);
+        Graphics2D key = (Graphics2D) g.create();
+        key.setComposite(AlphaComposite.SrcOver.derive((float) opacity));
+        key.setColor(new Color(255, 218, 151));
+        key.setStroke(new BasicStroke(1.3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        key.translate(tipX, 12);
+        key.rotate(Math.toRadians(50 * ease((t - .34) / .24) * (1 - leave)));
+        key.drawOval(-13, -2, 4, 4);
+        key.drawLine(-9, 0, 0, 0);
+        key.drawLine(-3, 0, -3, 2);
+        key.drawLine(-1, 0, -1, 2);
+        key.dispose();
+    }
+
+    private static String systemTerminalText(double progress) {
+        double typing = Math.max(0, Math.min(1, (progress - .18) / .62));
+        int count = (int) Math.floor(typing * SYSTEM_ACCESS_TEXT.length());
+        return SYSTEM_ACCESS_TEXT.substring(0, Math.min(count, SYSTEM_ACCESS_TEXT.length()));
+    }
+
+    private static void paintSystemTerminal(Graphics2D graphics, boolean active,
+                                            double progress, double idle) {
+        Graphics2D g = (Graphics2D) graphics.create();
+        try {
+            Color outline = g.getColor();
+            double expansion = active ? ease(progress / .18) : 0;
+            double width = 24 + 24 * expansion;
+            double left = 9 - width / 2;
+            int top = -2, height = 20;
+            g.setStroke(new BasicStroke(1.25f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            java.awt.geom.RoundRectangle2D monitor = new java.awt.geom.RoundRectangle2D.Double(
+                    left, top, width, height, 3, 3);
+            g.setColor(BACKGROUND);
+            g.fill(monitor);
+            g.setColor(outline);
+            g.draw(monitor);
+            g.drawLine(9, 18, 9, 22);
+            g.drawLine(3, 22, 15, 22);
+
+            Graphics2D screen = (Graphics2D) g.create();
+            try {
+                screen.clip(new java.awt.geom.Rectangle2D.Double(left + 2, top + 2, width - 4, height - 4));
+                if (!active || progress < .18) {
+                    screen.setColor(outline);
+                    screen.drawLine(2, 4, 5, 7);
+                    screen.drawLine(5, 7, 2, 10);
+                    double pulse = Math.sin(Math.PI * idle);
+                    screen.setComposite(AlphaComposite.SrcOver.derive((float) (1 - .75 * pulse)));
+                    screen.drawLine(8, 11, 14, 11);
+                    return;
+                }
+                String typed = systemTerminalText(progress);
+                String first = typed.substring(0, Math.min(6, typed.length()));
+                String second = typed.length() > 7 ? typed.substring(7) : "";
+                boolean finished = typed.length() == SYSTEM_ACCESS_TEXT.length();
+                screen.setFont(new Font(Font.MONOSPACED, Font.BOLD, 8));
+                screen.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                        RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                screen.setColor(finished ? new Color(151, 221, 165) : new Color(246, 213, 155));
+                int x = (int) Math.ceil(left + 4);
+                screen.drawString(first, x, 6);
+                screen.drawString(second, x, 14);
+                if (!finished && ((int) (progress * 12)) % 2 == 0) {
+                    FontMetrics fm = screen.getFontMetrics();
+                    String line = typed.length() < 7 ? first : second;
+                    int cursorX = x + fm.stringWidth(line);
+                    int cursorY = typed.length() < 7 ? 7 : 15;
+                    screen.drawLine(cursorX, cursorY, cursorX + 3, cursorY);
+                }
+            } finally { screen.dispose(); }
+        } finally { g.dispose(); }
     }
 
     private void switchChannel(ChatChannel channel) {
@@ -972,8 +1155,16 @@ public final class ChatRenderer extends JPanel {
         systemList.cancelAnimations();
 
         clearMessageShines();
+        boolean changed = activeChannel != channel;
         activeChannel = channel;
-        if (isShowing()) tabTimer.start();
+        if (changed) {
+            animatingChannel = isShowing() ? channel : null;
+            channelActivationStartedAt = animatingChannel == null ? 0 : System.nanoTime();
+        }
+        if (isShowing()) {
+            tabTimer.setDelay(16);
+            tabTimer.start();
+        }
         else tabPosition = channel.ordinal();
         if (channelTabs != null) channelTabs.repaint();
 
