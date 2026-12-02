@@ -7,6 +7,7 @@ import Networking.Client;
 import Networking.packets.GameStartPacket;
 import game.core.Game;
 import game.core.GameSetup;
+import model.Piece;
 import model.Actor;
 import model.Card;
 import model.Player;
@@ -238,6 +239,7 @@ public final class PlayableMatchController implements AutoCloseable {
 
 
 
+
     public void handleGameAction(GameActionPacket packet) {
         if (!SwingUtilities.isEventDispatchThread()) {
             SwingUtilities.invokeLater(() -> handleGameAction(packet));
@@ -254,9 +256,17 @@ public final class PlayableMatchController implements AutoCloseable {
                     packet.getX(),
                     packet.getY()
             );
+
+            case MOVE_ACCEPTED -> applyMovement(
+                    packet.getPlayerID(),
+                    packet.getX(),
+                    packet.getY()
+            );
+
             case MOVE_REJECTED -> rejectMovement(
                     packet.getPlayerID()
             );
+
             default -> {}
         }
     }
@@ -525,7 +535,7 @@ public final class PlayableMatchController implements AutoCloseable {
         lastHoveredTile = null;
 
         board.clearPreviewPath();
-        board.setReachableTiles(List.of());
+        board.setReachableTiles(java.util.Set.of());
 
         screen.getTurnHUD().setPhase("VALIDATING MOVEMENT");
 
@@ -566,6 +576,127 @@ public final class PlayableMatchController implements AutoCloseable {
                 "MOVEMENT REJECTED",
                 "The server rejected your movement."
         );
+    }
+
+
+    private void applyMovement(int playerID, int x, int y) {
+        if (closed || !initialized || playerID != currentPlayerID) {
+            return;
+        }
+
+        if (step != Step.MOVING
+                && step != Step.WAIT_MOVE_RESULT
+                && step != Step.ANIMATING_DICE) {
+            return;
+        }
+
+        Player player = findPlayer(playerID);
+
+        if (player == null) {
+            return;
+        }
+
+        Piece piece = player.getPiece();
+        Point origin = new Point(piece.getX(), piece.getY());
+        Point destination = new Point(x, y);
+
+        if (origin.equals(destination)) {
+            return;
+        }
+
+        if (!board.canMovePiece(piece, x, y)) {
+            System.err.println("[MATCH] Board state mismatch.");
+            screen.getTurnHUD().setPhase("SYNCHRONIZATION ERROR");
+            return;
+        }
+
+        List<Point> path = DicePathfinder.findPath(
+                board,
+                piece,
+                destination,
+                rolledTotal
+        );
+
+        step = Step.ANIMATING_MOVE;
+        reachable = Map.of();
+        lastHoveredTile = null;
+
+        board.clearPreviewPath();
+        board.setReachableTiles(reachable.keySet());
+
+        actions.getDiceButton().setEnabled(false);
+        actions.getEndTurnButton().setEnabled(false);
+        actions.getAccusationButton().setEnabled(false);
+
+        screen.getTurnHUD().setPhase("MOVING");
+
+        Runnable onFinished = () -> finishMovement(
+                player,
+                origin,
+                destination
+        );
+
+        if (path.size() < 2) {
+            onFinished.run();
+            return;
+        }
+
+        board.animatePieceMovement(
+                piece,
+                path,
+                onFinished
+        );
+    }
+
+
+    private void finishMovement(
+            Player player,
+            Point origin,
+            Point destination
+    ) {
+        if (closed || step != Step.ANIMATING_MOVE) {
+            return;
+        }
+
+        board.movePiece(
+                player.getPiece(),
+                origin.x,
+                origin.y,
+                destination.x,
+                destination.y
+        );
+
+        step = Step.FINISHED;
+        reachable = Map.of();
+        lastHoveredTile = null;
+
+        board.setReachableTiles(reachable.keySet());
+        board.clearPreviewPath();
+
+        screen.getTurnHUD().setRemainingMoves(0);
+
+        chat.addSystemMessage(
+                player.getName() + " moved to ("
+                        + destination.x + ", "
+                        + destination.y + ")."
+        );
+
+        if (isCurrentTurn()) {
+            screen.getTurnHUD().setPhase("MOVEMENT COMPLETED");
+
+            screen.showNotification(
+                    NoirToastManager.Type.INFO,
+                    "MOVEMENT COMPLETED",
+                    "Your detective has reached the destination."
+            );
+        } else {
+            screen.getTurnHUD().setPhase("WAITING FOR PLAYER");
+        }
+
+        System.out.println("[MATCH] Movement completed: "
+                + player.getName()
+                + " -> (" + destination.x
+                + ", " + destination.y + ")");
     }
 
 

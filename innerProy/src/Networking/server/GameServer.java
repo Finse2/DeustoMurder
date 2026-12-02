@@ -26,6 +26,7 @@ import model.Player;
 import model.Card;
 import model.Room;
 import model.Weapon;
+import model.Piece;
 
 import java.util.Comparator;
 import app.ApplicationContext;
@@ -908,6 +909,7 @@ public final class GameServer {
 
 
 
+
     private void handleMoveRequest(
             GameActionPacket packet,
             ServersClientHandler handler
@@ -924,7 +926,6 @@ public final class GameServer {
                 || !diceRolledThisTurn
                 || movedThisTurn
                 || remainingMoves <= 0) {
-
             rejectMovement(packet, handler);
             return;
         }
@@ -945,14 +946,23 @@ public final class GameServer {
             return;
         }
 
-        System.out.println("[MATCH] Valid destination for "
-                + current.getName()
-                + ": (" + x + ", " + y + ")"
-                + " | Distance: " + distance);
+        current.getPiece().setPosition(x, y);
 
-        // La ejecución definitiva se conecta en el paso 14.5.
-        rejectMovement(packet, handler);
+        remainingMoves = 0;
+        movedThisTurn = true;
+
+        broadcast(new GameActionPacket(
+                GameActionType.MOVE_ACCEPTED,
+                current.getPlayerID(),
+                x,
+                y
+        ));
+
+        System.out.println("[MATCH] " + current.getName()
+                + " moved to (" + x + ", " + y + ")"
+                + " | Distance: " + distance);
     }
+
 
     private void rejectMovement(
             GameActionPacket packet,
@@ -965,6 +975,7 @@ public final class GameServer {
                 packet.getY()
         ));
     }
+
 
 
     // BROADCAST TO ALL REGISTERED PLAYERS
@@ -1766,8 +1777,7 @@ public final class GameServer {
         }
 
         return name.replaceAll(
-                "[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]",
-                "?"
+                "[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]", "?"
         );
     }
 
