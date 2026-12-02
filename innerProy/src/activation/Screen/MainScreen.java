@@ -220,6 +220,8 @@ public class MainScreen extends JFrame {
         setContentPane(root);
         NoirWindowResizer windowResizer = new NoirWindowResizer(this);
         installMenuPreferences(titleBar, windowResizer);
+        GameSettings initialPreferences = menuSettings.getSettings();
+        animatedBackGround.setAmbientPreferences(initialPreferences.getSoundVolume(), initialPreferences.isMuted(), initialPreferences.isMovementAnimations());
         animatedBackGround.showStill(NORMAL_BACKGROUND);
         initializeEasterEggs();
         setLocationRelativeTo(null);
@@ -1416,6 +1418,7 @@ public class MainScreen extends JFrame {
     private void applyMenuPreferences() {
         GameSettings current = menuSettings.getSettings();
         menuBrightness.setBrightness(current.getBrightness());
+        animatedBackGround.setAmbientPreferences(current.getSoundVolume(), current.isMuted(), current.isMovementAnimations());
         menuSettings.applyCurrentSettings();
         if (isShowing() && !isConnectionBusy()) {
             changingMenuFullscreen = true;
