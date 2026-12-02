@@ -45,6 +45,7 @@ import ui.noir.NoirTheme;
 import ui.noir.NoirTextField;
 import ui.noir.NoirComboBox;
 import ui.noir.NoirActionButton;
+import ui.noir.NoirMenuSelector;
 import ui.noir.NoirTitleBar;
 import ui.noir.NoirWindowResizer;
 import ui.noir.NoirFullscreenManager;
@@ -113,6 +114,7 @@ public class MainScreen extends JFrame {
     private boolean animationFinished = false;
     private boolean connectionFinished = false;
     private JPanel[] menuPanels;
+    private NoirMenuSelector menuSelector;
     private InGameScreen visibleGame;
     private Consumer<GameActionPacket> gameActionHandler = packet -> {};
     private EasterEggManager easterEggManager;
@@ -188,11 +190,8 @@ public class MainScreen extends JFrame {
         menu.add(Box.createVerticalStrut(5));
         menu.add(mainMenuLabel("Every secret leaves a trace.", NoirTheme.SECONDARY_TEXT, NoirTheme.BODY_FONT.deriveFont(14f)));
         menu.add(Box.createVerticalStrut(20));
-        menu.add(mainMenuButton("Host Game", "Open a new investigation", NoirActionButton.Style.PRIMARY, this::HostGame));
-        menu.add(Box.createVerticalStrut(9));
-        menu.add(mainMenuButton("Join Game", "Enter an existing case", NoirActionButton.Style.SECONDARY, this::JoinGame));
-        menu.add(Box.createVerticalStrut(9));
-        menu.add(mainMenuButton("Exit Game", "Leave the investigation", NoirActionButton.Style.DANGER, this::Exit));
+        menuSelector = new NoirMenuSelector(this::HostGame, this::JoinGame, this::Exit);
+        menu.add(menuSelector);
 
         JPanel center = new JPanel(new GridBagLayout());
         center.setOpaque(false);
@@ -222,6 +221,7 @@ public class MainScreen extends JFrame {
         installMenuPreferences(titleBar, windowResizer);
         GameSettings initialPreferences = menuSettings.getSettings();
         animatedBackGround.setAmbientPreferences(initialPreferences.getSoundVolume(), initialPreferences.isMuted(), initialPreferences.isMovementAnimations());
+        menuSelector.setPreferences(initialPreferences.getSoundVolume(), initialPreferences.isMuted(), initialPreferences.isMovementAnimations());
         animatedBackGround.showStill(NORMAL_BACKGROUND);
         initializeEasterEggs();
         setLocationRelativeTo(null);
@@ -236,16 +236,6 @@ public class MainScreen extends JFrame {
         return label;
     }
 
-    private NoirActionButton mainMenuButton(String title, String subtitle, NoirActionButton.Style style, Runnable action) {
-        NoirActionButton button = new NoirActionButton(title, subtitle, style);
-        button.setAlignmentX(Component.LEFT_ALIGNMENT);
-        button.setPreferredSize(new Dimension(350, 46));
-        button.setMaximumSize(new Dimension(350, 46));
-        button.setToolTipText(null);
-        ToolTipManager.sharedInstance().unregisterComponent(button);
-        button.addActionListener(e -> action.run());
-        return button;
-    }
     private void showNoirMessage(Component parent, Object unused, String message, Color type) {
         NoirMessageDialog.Type style = type == CustomOptionPane.ERROR ? NoirMessageDialog.Type.ERROR
                 : type == CustomOptionPane.WARNING ? NoirMessageDialog.Type.WARNING : NoirMessageDialog.Type.INFO;
@@ -1419,6 +1409,7 @@ public class MainScreen extends JFrame {
         GameSettings current = menuSettings.getSettings();
         menuBrightness.setBrightness(current.getBrightness());
         animatedBackGround.setAmbientPreferences(current.getSoundVolume(), current.isMuted(), current.isMovementAnimations());
+        menuSelector.setPreferences(current.getSoundVolume(), current.isMuted(), current.isMovementAnimations());
         menuSettings.applyCurrentSettings();
         if (isShowing() && !isConnectionBusy()) {
             changingMenuFullscreen = true;

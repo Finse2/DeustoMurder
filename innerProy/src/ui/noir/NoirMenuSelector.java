@@ -1,0 +1,388 @@
+package ui.noir;
+
+import javax.sound.sampled.*;
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.awt.geom.*;
+import java.awt.image.BufferedImage;
+import java.io.*;
+import java.nio.file.*;
+
+/** A shared animated selection marker, used only in the main menu. */
+public final class NoirMenuSelector extends JPanel {
+    private static final Color GOLD = new Color(191, 157, 111);
+    private static final Color IVORY = new Color(242, 229, 208);
+    private static final Color MUTED = new Color(174, 155, 140);
+    private static final Color ROSE = new Color(219, 151, 160);
+    private static final Font LABEL_FONT = menuFont();
+    private static final Font DETAIL_FONT = new Font("SansSerif", Font.PLAIN, 11);
+    private static final int WIDTH = 350, ROW = 54, GAP = 7, DURATION = 210;
+    private static final float HOVER_GAIN = .75f, CONFIRM_GAIN = .85f;
+    private static final int FPS_OVERRIDE = Integer.getInteger("deusto.menu.selectorFps", 0);
+    private static final boolean DEBUG = Boolean.getBoolean("deusto.menu.selectorDebug");
+    private BufferedImage normalMarker, dangerMarker;
+    private int markerWidth, markerHeight, markerPixelW, markerPixelH;
+    private GraphicsConfiguration markerConfig;
+    private int targetFps = 60;
+    private int paintedFrames;
+    private long firstPaint, lastPaint;
+    private final MenuButton[] buttons;
+    private final Timer animation = new Timer(16, e -> tick());
+    private int selected;
+    private double position, origin;
+    private long started;
+    private boolean motion = true, muted;
+    private int volume = 80;
+    private Clip hoverClip, confirmClip;
+    private int audioGeneration;
+
+    public NoirMenuSelector(Runnable host, Runnable join, Runnable exit) {
+        super(new GridLayout(3, 1, 0, GAP));
+        setOpaque(false);
+        Dimension size = new Dimension(WIDTH, ROW * 3 + GAP * 2);
+        setPreferredSize(size);
+        setMaximumSize(size);
+        setMinimumSize(new Dimension(240, size.height));
+        setAlignmentX(Component.LEFT_ALIGNMENT);
+        buttons = new MenuButton[]{
+                new MenuButton(0, "Host Game", "Open a new investigation", host),
+                new MenuButton(1, "Join Game", "Enter an existing case", join),
+                new MenuButton(2, "Exit Game", "Leave the investigation", exit)
+        };
+        for (MenuButton b : buttons) add(b);
+        animation.setCoalesce(true);
+        animation.setInitialDelay(0);
+        addHierarchyListener(e -> {
+            if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) == 0) return;
+            if (!isShowing()) {
+                animation.stop();
+                position = selected;
+                stop(hoverClip);
+                stop(confirmClip);
+            } else configureRefreshRate();
+        });
+    }
+
+    public void setPreferences(int soundVolume, boolean soundMuted, boolean animations) {
+        volume = Math.max(0, Math.min(100, soundVolume));
+        muted = soundMuted;
+        motion = animations;
+        if (!motion) {
+            animation.stop();
+            position = selected;
+            repaint();
+        }
+        updateGain(hoverClip, HOVER_GAIN);
+        updateGain(confirmClip, CONFIRM_GAIN);
+        if (muted || volume == 0) {
+            stop(hoverClip);
+            stop(confirmClip);
+        }
+    }
+
+    private void select(int index, boolean sound) {
+        if (index == selected || !buttons[index].isEnabled()) return;
+        selected = index;
+        origin = position;
+        started = System.nanoTime();
+        if (motion && isShowing()) {
+            configureRefreshRate();
+            if (!animation.isRunning()) {
+                paintedFrames = 0;
+                firstPaint = lastPaint = 0;
+                animation.start();
+            }
+        } else { animation.stop(); position = selected; }
+        if (sound) play(hoverClip, HOVER_GAIN);
+        repaint();
+    }
+
+    private void configureRefreshRate() {
+        GraphicsConfiguration gc = getGraphicsConfiguration();
+        int refresh = gc == null ? 0 : gc.getDevice().getDisplayMode().getRefreshRate();
+        targetFps = Math.max(30, Math.min(240, FPS_OVERRIDE > 0 ? FPS_OVERRIDE : refresh > 0 ? refresh : 60));
+        int delay = Math.max(1, (int)Math.round(1000.0 / targetFps));
+        if (animation.getDelay() != delay) animation.setDelay(delay);
+    }
+
+    private void tick() {
+        double previous = position;
+        double t = Math.min(1, (System.nanoTime() - started) / (DURATION * 1_000_000.0));
+        double eased = 1 - (1 - t) * (1 - t) * (1 - t);
+        position = origin + (selected - origin) * eased;
+        boolean done = t >= 1 || !isShowing();
+        if (done) {
+            position = selected;
+            animation.stop();
+            if (DEBUG && paintedFrames > 1 && lastPaint > firstPaint) {
+                double fps = (paintedFrames - 1) * 1e9 / (lastPaint - firstPaint);
+                System.out.printf(java.util.Locale.ROOT,
+                        "[Menu selector] target=%d FPS; paints=%d; measured=%.1f paints/s%n",
+                        targetFps, paintedFrames, fps);
+            }
+        }
+        repaintMarker(previous, position);
+    }
+
+    private void repaintMarker(double oldPosition, double newPosition) {
+        int stride = buttons[1].getY() - buttons[0].getY();
+        int top = (int)Math.floor(buttons[0].getY() + Math.min(oldPosition, newPosition) * stride) - 2;
+        int bottom = (int)Math.ceil(buttons[0].getY() + Math.max(oldPosition, newPosition) * stride + buttons[0].getHeight()) + 2;
+        int y = Math.max(0, top);
+        int height = Math.min(getHeight(), bottom) - y;
+        if (height > 0) repaint(0, y, getWidth(), height);
+    }
+
+    private void navigate(int from, int direction) {
+        int next = from;
+        for (int i = 0; i < buttons.length; i++) {
+            next = Math.floorMod(next + direction, buttons.length);
+            if (buttons[next].isEnabled()) {
+                select(next, true);
+                buttons[next].requestFocusInWindow();
+                return;
+            }
+        }
+    }
+
+    @Override protected void paintComponent(Graphics graphics) {
+        super.paintComponent(graphics);
+        if (getWidth() < 30 || getHeight() < 30 || buttons == null) return;
+        Graphics2D g = (Graphics2D) graphics.create();
+        try {
+            int w = getWidth(), row = buttons[0].getHeight();
+            if (row < 16) return;
+            double y = buttons[0].getY() + position * (buttons[1].getY() - buttons[0].getY());
+            ensureMarkers(g, w, row);
+            BufferedImage image = selected == 2 ? dangerMarker : normalMarker;
+            // Native-resolution texture, positioned at fractional logical coordinates.
+            AffineTransform placement = AffineTransform.getTranslateInstance(0, y);
+            placement.scale(w / (double) image.getWidth(), row / (double) image.getHeight());
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g.drawImage(image, placement, null);
+            if (DEBUG && animation.isRunning()) {
+                long now = System.nanoTime();
+                if (paintedFrames++ == 0) firstPaint = now;
+                lastPaint = now;
+            }
+        } finally { g.dispose(); }
+    }
+
+    private void ensureMarkers(Graphics2D g, int w, int h) {
+        AffineTransform tx = g.getTransform();
+        int pw = Math.max(1, (int)Math.ceil(w * Math.max(1, Math.hypot(tx.getScaleX(), tx.getShearY()))));
+        int ph = Math.max(1, (int)Math.ceil(h * Math.max(1, Math.hypot(tx.getScaleY(), tx.getShearX()))));
+        GraphicsConfiguration gc = g.getDeviceConfiguration();
+        if (normalMarker != null && markerWidth == w && markerHeight == h && markerPixelW == pw
+                && markerPixelH == ph && markerConfig == gc) return;
+        clearMarkers();
+        markerWidth = w; markerHeight = h; markerPixelW = pw; markerPixelH = ph; markerConfig = gc;
+        normalMarker = renderMarker(gc, w, h, pw, ph, false);
+        dangerMarker = renderMarker(gc, w, h, pw, ph, true);
+    }
+
+    private static BufferedImage renderMarker(GraphicsConfiguration gc, int w, int row, int pw, int ph, boolean danger) {
+        BufferedImage image = gc == null ? new BufferedImage(pw, ph, BufferedImage.TYPE_INT_ARGB_PRE)
+                : gc.createCompatibleImage(pw, ph, Transparency.TRANSLUCENT);
+        image.setAccelerationPriority(1f);
+        Graphics2D g = image.createGraphics();
+        try {
+            g.scale(pw / (double)w, ph / (double)row);
+            quality(g);
+            double y = 0, h = row - 3;
+            Path2D shape = marker(1, 1, w - 3, h);
+            Color accent = danger ? new Color(113, 32, 45) : new Color(100, 30, 43);
+            g.setPaint(new LinearGradientPaint(0, 0, w, 0, new float[]{0f, .20f, .72f, 1f},
+                    new Color[]{new Color(33, 14, 21, 245), accent, new Color(65, 20, 32, 225), new Color(23, 12, 19, 130)}));
+            g.fill(shape);
+            g.setStroke(new BasicStroke(1f));
+            g.setColor(new Color(191, 157, 111, 130));
+            g.draw(shape);
+            g.setPaint(new GradientPaint(0, (float) y + 5, new Color(239, 205, 157, 200),
+                    0, (float) (y + h), new Color(152, 100, 62, 70)));
+            g.fill(new Rectangle2D.Double(2, y + 7, 2, h - 12));
+            g.setPaint(new LinearGradientPaint(7, 0, w - 9, 0, new float[]{0, .35f, 1},
+                    new Color[]{new Color(229, 190, 132, 175), new Color(191, 157, 111, 80), new Color(191, 157, 111, 0)}));
+            g.draw(new Line2D.Double(13, y + 4, w - 15, y + 4));
+            g.draw(new Line2D.Double(13, y + h - 2, w - 15, y + h - 2));
+            g.clip(shape);
+            g.setColor(new Color(255, 220, 180, 13));
+            for (int x = 70; x < w; x += 22) g.draw(new Line2D.Double(x, y + h, x + 24, y));
+        } finally { g.dispose(); }
+        return image;
+    }
+
+    private void clearMarkers() {
+        if (normalMarker != null) normalMarker.flush();
+        if (dangerMarker != null) dangerMarker.flush();
+        normalMarker = dangerMarker = null;
+        markerConfig = null;
+    }
+
+    private static Path2D marker(double x, double y, double w, double h) {
+        Path2D p = new Path2D.Double();
+        p.moveTo(x + 9, y); p.lineTo(x + w - 14, y); p.lineTo(x + w, y + h / 2);
+        p.lineTo(x + w - 14, y + h); p.lineTo(x + 9, y + h);
+        p.lineTo(x, y + h - 9); p.lineTo(x, y + 9); p.closePath();
+        return p;
+    }
+
+    private static Font menuFont() {
+        Font font = new Font("Georgia", Font.PLAIN, 20);
+        return "Dialog".equalsIgnoreCase(font.getFamily()) ? new Font("Serif", Font.PLAIN, 20) : font;
+    }
+
+    private static void quality(Graphics2D g) {
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+    }
+
+    private final class MenuButton extends JButton {
+        private final int index;
+        private final String detail;
+        MenuButton(int index, String title, String detail, Runnable action) {
+            super(title);
+            this.index = index;
+            this.detail = detail;
+            setOpaque(false);
+            setContentAreaFilled(false);
+            setBorderPainted(false);
+            setFocusPainted(false);
+            setFocusable(true);
+            setRolloverEnabled(true);
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            getAccessibleContext().setAccessibleDescription(detail);
+            addMouseListener(new MouseAdapter() {
+                @Override public void mouseEntered(MouseEvent e) { select(index, true); }
+            });
+            addFocusListener(new FocusAdapter() {
+                @Override public void focusGained(FocusEvent e) { select(index, true); repaint(); }
+                @Override public void focusLost(FocusEvent e) { repaint(); }
+            });
+            addActionListener(e -> {
+                select(index, false);
+                play(confirmClip, CONFIRM_GAIN);
+                action.run();
+            });
+            bind("UP", "previous", -1);
+            bind("DOWN", "next", 1);
+            getInputMap(WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "activate");
+            getActionMap().put("activate", new AbstractAction() {
+                @Override public void actionPerformed(ActionEvent e) { doClick(0); }
+            });
+        }
+
+        private void bind(String key, String name, int direction) {
+            getInputMap(WHEN_FOCUSED).put(KeyStroke.getKeyStroke(key), name);
+            getActionMap().put(name, new AbstractAction() {
+                @Override public void actionPerformed(ActionEvent e) { navigate(index, direction); }
+            });
+        }
+
+        @Override protected void paintComponent(Graphics graphics) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            try {
+                quality(g);
+                int w = getWidth(), h = getHeight();
+                boolean active = selected == index;
+                Color text = !isEnabled() ? new Color(104, 93, 88) : active ? IVORY : index == 2 ? ROSE : new Color(218, 204, 186);
+                if (getModel().isPressed()) {
+                    g.setColor(new Color(235, 185, 126, 28));
+                    g.fill(marker(1, 1, w - 3, h - 3));
+                }
+                if (hasFocus() && active) {
+                    g.setColor(new Color(231, 197, 149, 170));
+                    g.setStroke(new BasicStroke(1f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10, new float[]{2, 4}, 0));
+                    g.drawRoundRect(7, 5, w - 15, h - 11, 5, 5);
+                }
+                int cy = h / 2;
+                g.setStroke(new BasicStroke(1.25f));
+                g.setColor(active ? GOLD : new Color(151, 128, 101));
+                Path2D diamond = new Path2D.Double();
+                diamond.moveTo(20, cy - 7); diamond.lineTo(27, cy); diamond.lineTo(20, cy + 7); diamond.lineTo(13, cy); diamond.closePath();
+                g.draw(diamond);
+                if (active) g.fill(new Ellipse2D.Double(18.5, cy - 1.5, 3, 3));
+                g.setFont(LABEL_FONT);
+                g.setColor(text);
+                g.drawString(getText().toUpperCase(java.util.Locale.ROOT), 40, cy - 1);
+                g.setFont(DETAIL_FONT);
+                g.setColor(active ? new Color(222, 198, 180) : MUTED);
+                g.drawString(detail, 41, cy + 15);
+                g.setColor(active ? IVORY : new Color(149, 122, 103, 140));
+                g.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                int x = w - 26;
+                g.draw(new Line2D.Double(x, cy - 5, x + 5, cy));
+                g.draw(new Line2D.Double(x + 5, cy, x, cy + 5));
+            } finally { g.dispose(); }
+        }
+    }
+
+    @Override public void addNotify() {
+        super.addNotify();
+        final int generation = ++audioGeneration;
+        new SwingWorker<Clip[], Void>() {
+            @Override protected Clip[] doInBackground() {
+                return new Clip[]{load("menu_select.wav"), load("menu_confirm.wav")};
+            }
+            @Override protected void done() {
+                try {
+                    Clip[] clips = get();
+                    if (generation != audioGeneration || !isDisplayable()) {
+                        close(clips[0]); close(clips[1]); return;
+                    }
+                    close(hoverClip); close(confirmClip);
+                    hoverClip = clips[0]; confirmClip = clips[1];
+                    updateGain(hoverClip, HOVER_GAIN); updateGain(confirmClip, CONFIRM_GAIN);
+                } catch (Exception ex) { /* Audio is optional; the menu remains usable. */ }
+            }
+        }.execute();
+    }
+
+    @Override public void removeNotify() {
+        ++audioGeneration;
+        animation.stop();
+        close(hoverClip); close(confirmClip);
+        hoverClip = confirmClip = null;
+        clearMarkers();
+        super.removeNotify();
+    }
+
+    private static Clip load(String filename) {
+        Clip clip = null;
+        Path[] paths = {Path.of("innerProy", "ressources", "CinematicMenu", "audio", filename),
+                Path.of("ressources", "CinematicMenu", "audio", filename)};
+        try {
+            InputStream raw = null;
+            for (Path path : paths) if (Files.isRegularFile(path)) { raw = Files.newInputStream(path); break; }
+            if (raw == null) raw = NoirMenuSelector.class.getResourceAsStream("/CinematicMenu/audio/" + filename);
+            if (raw == null) return null;
+            try (InputStream input = new BufferedInputStream(raw); AudioInputStream stream = AudioSystem.getAudioInputStream(input)) {
+                clip = AudioSystem.getClip();
+                clip.open(stream);
+                return clip;
+            }
+        } catch (Exception ex) { close(clip); return null; }
+    }
+
+    private void updateGain(Clip clip, float factor) {
+        if (clip == null || !clip.isControlSupported(FloatControl.Type.MASTER_GAIN)) return;
+        gain(clip, factor);
+    }
+
+    private void gain(Clip clip, float factor) {
+        if (!clip.isControlSupported(FloatControl.Type.MASTER_GAIN)) return;
+        FloatControl control = (FloatControl) clip.getControl(FloatControl.Type.MASTER_GAIN);
+        double linear = muted ? 0 : volume / 100.0 * factor;
+        float db = linear <= 0 ? control.getMinimum() : (float)(20 * Math.log10(linear));
+        control.setValue(Math.max(control.getMinimum(), Math.min(control.getMaximum(), db)));
+    }
+
+    private void play(Clip clip, float factor) {
+        if (clip == null || muted || volume == 0 || !isShowing()) return;
+        try { stop(clip); gain(clip, factor); clip.setFramePosition(0); clip.start(); }
+        catch (IllegalStateException ignored) { }
+    }
+    private static void stop(Clip clip) { if (clip != null && clip.isOpen()) clip.stop(); }
+    private static void close(Clip clip) { if (clip != null) { clip.stop(); clip.close(); } }
+}
