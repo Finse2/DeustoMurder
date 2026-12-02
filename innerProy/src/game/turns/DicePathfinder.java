@@ -1,3 +1,4 @@
+
 package game.turns;
 
 import model.Piece;
@@ -7,78 +8,47 @@ import ui.match.BoardLayout;
 
 import java.awt.Point;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.ArrayList;
-import java.util.List;
 
-/**
- * Rutas ortogonales de movimiento en el tablero. No atraviesa habitaciones
- * (Tile.disabled) ni otras fichas; busca el camino mas corto mediante BFS.
- * El origen es valido aunque en el futuro una ficha comience dentro de una sala.
- */
 public final class DicePathfinder {
 
-    private static final int[][] DIRECTIONS = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
+    private static final int[][] DIRECTIONS = {
+            {0, -1}, {1, 0}, {0, 1}, {-1, 0}
+    };
 
-    private DicePathfinder() {}
+    private DicePathfinder() {
+    }
 
-    /** Casillas alcanzables en hasta maxSteps movimientos; la inicial no se incluye. */
-    public static Map<Point, Integer> distances(BoardLayout board, Piece piece, int maxSteps) {
-        if (board == null || piece == null || maxSteps <= 0) return Map.of();
-        Point start = new Point(piece.getX(), piece.getY());
-        if (!inside(start.x, start.y)) return Map.of();
-        if (board.getTileAt(start.x, start.y).getPieceOnThisTile() != piece) return Map.of();
-
+    public static Map<Point, Integer> distances(
+            BoardLayout board,
+            Piece piece,
+            int maxSteps
+    ) {
+        Map<Point, List<Point>> paths = searchPaths(board, piece, maxSteps);
         Map<Point, Integer> distances = new HashMap<>();
-        Set<Point> visited = new HashSet<>();
-        ArrayDeque<Point> queue = new ArrayDeque<>();
-        visited.add(start);
-        queue.add(start);
 
-        while (!queue.isEmpty()) {
-            Point current = queue.removeFirst();
-            int steps = current.equals(start) ? 0 : distances.get(current);
-            if (steps >= maxSteps) continue;
-
-            // Desde una casilla azul de una habitacion, las puertas de ESA sala
-            // cuentan como los primeros destinos, a coste de una casilla.
-            // Esto permite salir en el siguiente turno despues del teletransporte.
-            Tile currentTile = board.getTileAt(current.x, current.y);
-            if (current.equals(start) && currentTile.isRoomPosition() && currentTile.getRoom() != null) {
-                Room room = currentTile.getRoom();
-                for (java.util.List<Room.Cell> entrance : room.getEntrances()) {
-                    for (Room.Cell cell : entrance) {
-                        Point next = new Point(cell.column(), cell.row());
-                        if (!inside(next.x, next.y) || !visited.add(next)) continue;
-                        Tile exit = board.getTileAt(next.x, next.y);
-                        if (exit.isDisabled() || (exit.getPieceOnThisTile() != null
-                                && exit.getPieceOnThisTile() != piece)) continue;
-                        distances.put(next, steps + 1);
-                        queue.addLast(next);
-                    }
-                }
-                continue;
-            }
-
-            for (int[] direction : DIRECTIONS) {
-                Point next = new Point(current.x + direction[0], current.y + direction[1]);
-                if (!inside(next.x, next.y) || !visited.add(next)) continue;
-                Tile tile = board.getTileAt(next.x, next.y);
-                if (tile.isDisabled()) continue;
-                if (tile.getPieceOnThisTile() != null && tile.getPieceOnThisTile() != piece) continue;
-                distances.put(next, steps + 1);
-                queue.addLast(next);
-            }
+        for (Map.Entry<Point, List<Point>> entry : paths.entrySet()) {
+            distances.put(entry.getKey(), entry.getValue().size() - 1);
         }
+
         return Collections.unmodifiableMap(distances);
     }
 
-    public static int shortestDistance(BoardLayout board, Piece piece, int x, int y, int limit) {
-        return distances(board, piece, limit).getOrDefault(new Point(x, y), -1);
+    public static int shortestDistance(
+            BoardLayout board,
+            Piece piece,
+            int x,
+            int y,
+            int limit
+    ) {
+        return distances(board, piece, limit)
+                .getOrDefault(new Point(x, y), -1);
     }
 
     public static List<Point> findPath(
@@ -87,204 +57,206 @@ public final class DicePathfinder {
             Point destination,
             int maxSteps
     ) {
-
-        if (board == null || piece == null
-                || destination == null || maxSteps < 0) {
-
+        if (destination == null) {
             return List.of();
         }
 
-        Point start = new Point(
-                piece.getX(),
-                piece.getY()
-        );
+        return searchPaths(board, piece, maxSteps)
+                .getOrDefault(destination, List.of());
+    }
 
-        if (!inside(start.x, start.y)
-                || !inside(destination.x, destination.y)) {
-
-            return List.of();
+    private static Map<Point, List<Point>> searchPaths(
+            BoardLayout board,
+            Piece piece,
+            int maxSteps
+    ) {
+        if (board == null || piece == null || maxSteps <= 0) {
+            return Map.of();
         }
 
-        if (board.getTileAt(start.x, start.y)
-                .getPieceOnThisTile() != piece) {
+        Point start = new Point(piece.getX(), piece.getY());
 
-            return List.of();
+        if (!inside(start.x, start.y)) {
+            return Map.of();
         }
 
-        // BFS STRUCTURES
+        Tile startTile = board.getTileAt(start.x, start.y);
 
-        Map<Point, Integer> distances = new HashMap<>();
+        if (startTile.getPieceOnThisTile() != piece) {
+            return Map.of();
+        }
 
-        Map<Point, Point> predecessors = new HashMap<>();
+        Room initialRoom = startTile.isRoomPosition()
+                ? startTile.getRoom()
+                : null;
 
+        Map<Point, List<Point>> paths = new HashMap<>();
+        Map<Point, List<Point>> corridorPaths = new HashMap<>();
+
+        Set<Point> visited = new HashSet<>();
         ArrayDeque<Point> queue = new ArrayDeque<>();
 
-        distances.put(start, 0);
+        Map<Point, List<Point>> roomDestinations = collectRoomDestinations(board);
 
-        queue.add(start);
+        if (initialRoom != null) {
+            for (List<Room.Cell> entrance : initialRoom.getEntrances()) {
+                for (Room.Cell cell : entrance) {
+                    Point exit = new Point(cell.column(), cell.row());
 
-        // BFS SEARCH
+                    if (!isAvailableCorridor(board, piece, exit)
+                            || !visited.add(exit)) {
+                        continue;
+                    }
+
+                    List<Point> path = List.of(
+                            new Point(start),
+                            new Point(exit)
+                    );
+
+                    corridorPaths.put(exit, path);
+                    paths.put(exit, path);
+                    queue.addLast(exit);
+                }
+            }
+        } else {
+            visited.add(start);
+            corridorPaths.put(start, List.of(new Point(start)));
+            queue.addLast(start);
+        }
 
         while (!queue.isEmpty()) {
-
             Point current = queue.removeFirst();
+            List<Point> currentPath = corridorPaths.get(current);
 
-            if (current.equals(destination)) {
-
-                return reconstructPath(
-                        predecessors,
-                        start,
-                        destination
-                );
-            }
-
-            int steps = distances.get(current);
+            int steps = currentPath.size() - 1;
 
             if (steps >= maxSteps) {
                 continue;
             }
 
-            Tile currentTile = board.getTileAt(
-                    current.x,
-                    current.y
-            );
+            List<Point> availableRooms = roomDestinations.get(current);
 
-            // EXIT FROM ROOM
+            if (availableRooms != null) {
+                for (Point destination : availableRooms) {
+                    Tile destinationTile = board.getTileAt(
+                            destination.x,
+                            destination.y
+                    );
 
-            if (current.equals(start)
-                    && currentTile.isRoomPosition()
-                    && currentTile.getRoom() != null) {
+                    Piece occupyingPiece = destinationTile.getPieceOnThisTile();
 
-                Room room = currentTile.getRoom();
-
-                for (List<Room.Cell> entrance
-                        : room.getEntrances()) {
-
-                    for (Room.Cell cell : entrance) {
-
-                        Point next = new Point(
-                                cell.column(),
-                                cell.row()
-                        );
-
-                        visitNeighbour(
-                                board,
-                                piece,
-                                current,
-                                next,
-                                steps,
-                                distances,
-                                predecessors,
-                                queue
-                        );
+                    if (occupyingPiece != null && occupyingPiece != piece) {
+                        continue;
                     }
-                }
 
-                continue;
+                    List<Point> roomPath = appendPoint(
+                            currentPath, destination
+                    );
+
+                    saveShortestPath(paths, destination, roomPath);
+                }
             }
 
-            // NORMAL MOVEMENT
-
             for (int[] direction : DIRECTIONS) {
-
                 Point next = new Point(
                         current.x + direction[0],
                         current.y + direction[1]
                 );
 
-                visitNeighbour(
-                        board,
-                        piece,
-                        current,
-                        next,
-                        steps,
-                        distances,
-                        predecessors,
-                        queue
-                );
+                if (!isAvailableCorridor(board, piece, next)
+                        || !visited.add(next)) {
+                    continue;
+                }
+
+                List<Point> nextPath = appendPoint(currentPath, next);
+
+                corridorPaths.put(next, nextPath);
+                saveShortestPath(paths, next, nextPath);
+                queue.addLast(next);
             }
         }
 
-        return List.of();
+        return Collections.unmodifiableMap(paths);
     }
 
-    private static void visitNeighbour(
+    private static Map<Point, List<Point>> collectRoomDestinations(
+            BoardLayout board
+    ) {
+        Map<Point, List<Point>> destinations = new HashMap<>();
+
+        for (int x = 0; x < BoardLayout.GRID_COLUMNS; x++) {
+            for (int y = 0; y < BoardLayout.GRID_ROWS; y++) {
+                Tile tile = board.getTileAt(x, y);
+
+                if (!tile.isRoomPosition() || tile.getRoom() == null) {
+                    continue;
+                }
+
+                Point roomPosition = new Point(x, y);
+                Room room = tile.getRoom();
+
+                for (List<Room.Cell> entrance : room.getEntrances()) {
+                    for (Room.Cell cell : entrance) {
+                        Point entrancePoint = new Point(
+                                cell.column(),
+                                cell.row()
+                        );
+
+                        destinations.computeIfAbsent(
+                                entrancePoint,
+                                key -> new ArrayList<>()
+                        ).add(roomPosition);
+                    }
+                }
+            }
+        }
+
+        return destinations;
+    }
+
+    private static boolean isAvailableCorridor(
             BoardLayout board,
             Piece piece,
-            Point current,
-            Point next,
-            int steps,
-            Map<Point, Integer> distances,
-            Map<Point, Point> predecessors,
-            ArrayDeque<Point> queue
+            Point point
     ) {
-
-        if (!inside(next.x, next.y)) {
-            return;
+        if (!inside(point.x, point.y)) {
+            return false;
         }
 
-        if (distances.containsKey(next)) {
-            return;
-        }
+        Tile tile = board.getTileAt(point.x, point.y);
 
-        Tile tile = board.getTileAt(
-                next.x,
-                next.y
-        );
-
-        if (tile.isDisabled()) {
-            return;
+        if (tile.isDisabled() || tile.isRoomPosition()) {
+            return false;
         }
 
         Piece occupyingPiece = tile.getPieceOnThisTile();
 
-        if (occupyingPiece != null
-                && occupyingPiece != piece) {
-
-            return;
-        }
-
-        // SAVE DISTANCE
-
-        distances.put(next, steps + 1);
-
-        // SAVE PREDECESSOR
-
-        predecessors.put(next, current);
-
-        // ADD TO BFS QUEUE
-
-        queue.addLast(next);
+        return occupyingPiece == null || occupyingPiece == piece;
     }
 
-    private static List<Point> reconstructPath(
-            Map<Point, Point> predecessors,
-            Point start,
-            Point destination
+    private static List<Point> appendPoint(
+            List<Point> path,
+            Point point
     ) {
+        List<Point> result = new ArrayList<>(path);
+        result.add(new Point(point));
+        return Collections.unmodifiableList(result);
+    }
 
-        List<Point> path = new ArrayList<>();
+    private static void saveShortestPath(
+            Map<Point, List<Point>> paths,
+            Point destination,
+            List<Point> path
+    ) {
+        List<Point> previous = paths.get(destination);
 
-        Point current = destination;
-
-        while (current != null) {
-
-            path.add(new Point(current));
-
-            if (current.equals(start)) {
-
-                Collections.reverse(path);
-
-                return path;
-            }
-
-            current = predecessors.get(current);
+        if (previous == null || path.size() < previous.size()) {
+            paths.put(new Point(destination), path);
         }
-
-        return List.of();
     }
 
     private static boolean inside(int x, int y) {
-        return x >= 0 && x < BoardLayout.GRID_COLUMNS && y >= 0 && y < BoardLayout.GRID_ROWS;
+        return x >= 0 && x < BoardLayout.GRID_COLUMNS
+                && y >= 0 && y < BoardLayout.GRID_ROWS;
     }
 }

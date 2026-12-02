@@ -9,7 +9,6 @@ import game.turns.MoveValidator;
 import game.turns.RoundManager;
 import model.*;
 import ui.match.BoardLayout;
-import utils.AllPaths.BoardRooms;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,15 +29,13 @@ public class GameInitializer {
         }
 
         List<Player> players = game.getPlayers();
-        List<Room> rooms = new ArrayList<>(GameSetup.createRooms());
-        rooms.removeIf(room ->
-                BoardRooms.NAME_SALA_ACUSACION.equalsIgnoreCase(room.getName()));
-
+        List<Room> rooms = GameSetup.createRooms();
+        List<Room> roomCards = GameSetup.createRoomCards();
         List<Actor> actors = GameSetup.createActors();
         List<Weapon> weapons = GameSetup.createWeapons();
 
         String error = startValidator.validate(
-                players, rooms, actors, weapons, game.isInitialized()
+                players, roomCards, actors, weapons, game.isInitialized()
         );
 
         if (error != null) {
@@ -47,13 +44,13 @@ public class GameInitializer {
 
         try {
             List<Card> solution = List.of(
-                    randomizer.selectRandom(rooms),
+                    randomizer.selectRandom(roomCards),
                     randomizer.selectRandom(actors),
                     randomizer.selectRandom(weapons)
             );
 
             List<Card> cards = new ArrayList<>();
-            cards.addAll(rooms);
+            cards.addAll(roomCards);
             cards.addAll(actors);
             cards.addAll(weapons);
             cards.removeAll(solution);
@@ -62,10 +59,10 @@ public class GameInitializer {
             deckManager.shuffleDeck();
 
             List<Card> shuffledDeck = deckManager.getDeck();
-
             deckManager.dealCards(players);
 
             List<Card> clues = deckManager.getRemainingCards();
+
             GameState gameState = new GameState(players);
             RoundManager roundManager = new RoundManager(players);
             AccusationValidator accusationValidator =
