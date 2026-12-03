@@ -24,6 +24,9 @@ import administration.AdminService;
 import java.util.Optional;
 
 import achievements.AchievementService;
+import achievements.AchievementRecoveryService;
+import achievements.PendingAchievementStore;
+import utils.JDBC.DatabaseConfig;
 
 public final class ApplicationContext
         implements AutoCloseable {
@@ -50,6 +53,8 @@ public final class ApplicationContext
     private LoreManager loreManager;
 
     private final AchievementService achievementService;
+
+    private final AchievementRecoveryService achievementRecoveryService;
 
     private boolean initialized;
 
@@ -78,6 +83,11 @@ public final class ApplicationContext
 
         this.achievementService =
                 new AchievementService(database);
+
+        this.achievementRecoveryService = new AchievementRecoveryService(
+                PendingAchievementStore.forDatabase(DatabaseConfig.getInstance()),
+                achievementService
+        );
     }
 
     public static ApplicationContext getInstance() {
@@ -127,6 +137,12 @@ public final class ApplicationContext
 
             migrator.migrate(playerId);
 
+            // Recover durable match receipts after catalogue and profile initialization.
+            // A failed replay remains on disk and does not prevent menu startup.
+            AchievementRecoveryService.logReport(
+                    achievementRecoveryService.recover(playerId)
+            );
+
             // RESTORE NARRATIVE PROGRESS
 
             loreManager = LoreManager.restore(
@@ -143,8 +159,11 @@ public final class ApplicationContext
 
             initialized = true;
             this.adminService = localAdminService;
+            achievementRecoveryService.start(playerId);
 
         } catch (Exception e) {
+
+            achievementRecoveryService.close();
 
             if (localAdminService != null) {
                 localAdminService.shutdown();
@@ -308,9 +327,15 @@ public final class ApplicationContext
     // SHUTDOWN
     // =====================================================
 
+    public synchronized AchievementRecoveryService getAchievementRecoveryService() {
+        requireInitialized();
+        return achievementRecoveryService;
+    }
+
     public synchronized void shutdown() {
 
         initialized = false;
+        achievementRecoveryService.close();
 
         if (adminService != null) {
 

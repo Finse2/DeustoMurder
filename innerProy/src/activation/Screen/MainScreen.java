@@ -65,6 +65,7 @@ import ui.settings.SettingsManager;
 import game.settings.SettingKey;
 import game.statistics.StatisticsSnapshot;
 import app.ApplicationContext;
+import achievements.AchievementRecoveryService;
 import ui.chat.Chat;
 import ui.match.BoardLayout;
 import ui.match.cardDisplayer.PlayersCardsRenderer;
@@ -1736,30 +1737,38 @@ public class MainScreen extends JFrame {
             }
 
             @Override public void onGameOverPacket(GameOverPacket result) {
-                SwingUtilities.invokeLater(() -> acceptCompletedMatch(roster, result));
+                AchievementRecoveryService recovery;
+                UUID profileId;
                 try {
                     ApplicationContext context = ApplicationContext.getInstance();
-                    var unlocks = context.getAchievementService().completeMatch(
-                            result, context.getLocalPlayerId(), localID
-                    );
+                    profileId = context.getLocalPlayerId();
+                    recovery = context.getAchievementRecoveryService();
 
-                    for (var unlock : unlocks) {
-                        System.out.println(
-                                "[ACHIEVEMENT UNLOCKED] "
-                                        + unlock.achievementName()
-                                        + " | "
-                                        + unlock.previousLevel()
-                                        + " -> "
-                                        + unlock.newLevel()
-                        );
-                    }
+                    // Journal before revealing the results screen, so closing the
+                    // window cannot normally lose an already-received reward.
+                    recovery.enqueue(result, profileId, localID);
                 } catch (Exception error) {
-                    System.err.println("[ACHIEVEMENTS] Match persistence failed.");
+                    System.err.println("[ACHIEVEMENTS] Could not queue match progression.");
                     error.printStackTrace();
                     SwingUtilities.invokeLater(() -> menuToasts.show(
                             NoirToastManager.Type.ERROR,
                             "PROGRESS NOT SAVED",
-                            "The match result could not be fully saved."
+                            "The match result could not be stored for recovery."
+                    ));
+                    return;
+                } finally {
+                    // A storage failure must not prevent the normal winner transition.
+                    SwingUtilities.invokeLater(() -> acceptCompletedMatch(roster, result));
+                }
+
+                // JDBC runs on the receiver thread, never the Swing EDT.
+                var report = recovery.recover(profileId);
+                AchievementRecoveryService.logReport(report);
+                if (!report.complete()) {
+                    SwingUtilities.invokeLater(() -> menuToasts.show(
+                            NoirToastManager.Type.WARNING,
+                            "PROGRESS PENDING",
+                            "Your result is queued. Database synchronization will be retried."
                     ));
                 }
             }
