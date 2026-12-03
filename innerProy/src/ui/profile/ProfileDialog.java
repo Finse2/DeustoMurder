@@ -424,33 +424,8 @@ public final class ProfileDialog extends NoirDialog {
     }
 
     private JPanel createAchievementsPanel() {
-        JPanel panel = new JPanel(
-                new GridLayout(1, 4, 8, 0)
-        );
-        panel.setOpaque(false);
-        panel.setAlignmentX(
-                Component.LEFT_ALIGNMENT
-        );
-        panel.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 105)
-        );
-        panel.add(createAchievement(
-                "First Case",
-                1
-        ));
-        panel.add(createAchievement(
-                "Detective",
-                5
-        ));
-        panel.add(createAchievement(
-                "Master Mind",
-                25
-        ));
-        panel.add(createAchievement(
-                "Legend",
-                50
-        ));
-        return panel;
+
+        return new ui.achievements.ProfileAchievementPanel();
     }
 
     private JPanel createAchievement(
