@@ -34,7 +34,6 @@ import activation.Screen.Lobby.LobbyRoster;
 import activation.Screen.Lobby.LobbyScreen;
 import game.core.GameSetup;
 import game.history.GameHistory;
-import game.statistics.ProfileMatchTracker;
 import model.Actor;
 import model.Player;
 import model.Room;
@@ -76,7 +75,6 @@ import utils.AllFonts;
 import utils.AllThemes;
 import Networking.NetworkAddressResolver;
 import Networking.NetworkAddressResolver.NetworkAddress;
-import game.statistics.ProfileMatchTracker;
 
 import EasterEgg.EasterEggManager;
 import EasterEgg.Triggers.KeySequenceTrigger;
@@ -360,7 +358,7 @@ public class MainScreen extends JFrame {
                         NetworkAddressResolver.resolveLocalIP(),
                         actualPort,
                         lobbyListener(
-                                roster, accepted, HostUserName, computerName, hostMatchTracker
+                                roster, accepted, HostUserName, computerName
                         )
                 );
                 try {
@@ -500,7 +498,7 @@ public class MainScreen extends JFrame {
 
                 String computerName = System.getenv().getOrDefault("COMPUTERNAME", "Unknown-PC");
                 Client client = new Client(ipAddress, port,
-                        lobbyListener(roster, accepted, ClientUserName, computerName, joinedMatchTracker));
+                        lobbyListener(roster, accepted, ClientUserName, computerName));
                 try {
                     client.connectWithPortrait(ClientUserName, computerName,
                             LobbyRoster.portraitPixels(readImage(PROFILE_PATH)));
@@ -1656,7 +1654,7 @@ public class MainScreen extends JFrame {
         return result;
     }
     private Client.Listener lobbyListener(LobbyRoster roster, CompletableFuture<Integer> accepted,
-                                          String name, String computerName, ProfileMatchTracker tracker) {
+                                          String name, String computerName) {
         return new Client.Listener() {
             private int localID;
             private boolean authoritative;
@@ -1664,7 +1662,6 @@ public class MainScreen extends JFrame {
             @Override public void onConnected(int id, boolean supportsLobbyState) {
                 localID = id;
                 authoritative = supportsLobbyState;
-                tracker.onConnected(id, name);
                 if (!authoritative) {
                     roster.upsert(id, name, computerName);
                     accepted.complete(id);
@@ -1707,7 +1704,6 @@ public class MainScreen extends JFrame {
             }
 
             @Override public void onGameStarted(GameStartPacket packet) {
-                tracker.onGameStarted();
                 SwingUtilities.invokeLater(() -> {
                     if (roster != hostRoster && roster != joinedRoster) return;
                     if (!packet.isConfirmed()) return;
@@ -1740,12 +1736,31 @@ public class MainScreen extends JFrame {
             }
 
             @Override public void onGameOverPacket(GameOverPacket result) {
-                // UI completion must not depend on a legacy statistics write succeeding.
                 SwingUtilities.invokeLater(() -> acceptCompletedMatch(roster, result));
                 try {
-                    tracker.onGameOver(result);
-                } catch (RuntimeException error) {
+                    ApplicationContext context = ApplicationContext.getInstance();
+                    var unlocks = context.getAchievementService().completeMatch(
+                            result, context.getLocalPlayerId(), localID
+                    );
+
+                    for (var unlock : unlocks) {
+                        System.out.println(
+                                "[ACHIEVEMENT UNLOCKED] "
+                                        + unlock.achievementName()
+                                        + " | "
+                                        + unlock.previousLevel()
+                                        + " -> "
+                                        + unlock.newLevel()
+                        );
+                    }
+                } catch (Exception error) {
+                    System.err.println("[ACHIEVEMENTS] Match persistence failed.");
                     error.printStackTrace();
+                    SwingUtilities.invokeLater(() -> menuToasts.show(
+                            NoirToastManager.Type.ERROR,
+                            "PROGRESS NOT SAVED",
+                            "The match result could not be fully saved."
+                    ));
                 }
             }
 
