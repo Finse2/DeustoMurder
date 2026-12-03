@@ -16,6 +16,7 @@ import java.net.SocketTimeoutException;
 import java.util.Objects;
 import java.util.UUID;
 import Networking.packets.GameStartPacket;
+import Networking.packets.LobbyReturnPacket;
 
 public final class GameClient {
 
@@ -265,6 +266,7 @@ public final class GameClient {
 
         connected = false;
         lobbyState = false;
+        currentMatchId = null;
 
         if (socket != null) {
 
@@ -325,11 +327,16 @@ public final class GameClient {
                     currentMatchId = startPacket.getMatchId();
                 }
                 if (listener != null) {
-
                     listener.onPacket(packet);
                 }
+                // Clear only after dispatching the matching acknowledgement.
+                // STATUS may still arrive afterwards and is routed by match ID in the UI.
+                if (packet instanceof LobbyReturnPacket returned
+                        && returned.isConfirmed()
+                        && returned.getMatchId().equals(currentMatchId)) {
+                    currentMatchId = null;
+                }
             }
-
         } catch (ClassNotFoundException | IOException e) {
 
             if (!owner.isClosed()) {

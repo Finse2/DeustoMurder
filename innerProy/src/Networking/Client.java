@@ -13,6 +13,7 @@ import Networking.packets.GameStartPacket;
 import Networking.packets.JoinAcceptedPacket;
 import Networking.packets.PlayerJoinedPacket;
 import Networking.packets.LobbyStatePacket;
+import Networking.packets.LobbyReturnPacket;
 import Networking.packets.LobbyPortraitPacket;
 import Networking.packets.PlayerMovePacket;
 import Networking.match.NetworkMatchResult;
@@ -39,6 +40,8 @@ public final class Client {
         }
 
         default void onLobbyState(LobbyStatePacket snapshot) {}
+
+        default void onLobbyReturn(LobbyReturnPacket packet) {}
 
         default void onGameOverPacket(GameOverPacket packet) {}
 
@@ -302,6 +305,16 @@ public final class Client {
         );
     }
 
+    /** Return from the completed match without closing the connection. */
+    public void requestLobbyReturn(UUID matchId) {
+        requireConnection();
+        Objects.requireNonNull(matchId, "matchId");
+        if (!matchId.equals(client.getCurrentMatchId())) {
+            throw new IllegalStateException("This match is no longer active on this connection.");
+        }
+        client.sendPacket(LobbyReturnPacket.request(matchId));
+    }
+
     public void endGame(String winner) {
         client.sendPacket(new GameOverPacket(true, winner));
     }
@@ -446,6 +459,10 @@ public final class Client {
         } else if (packet instanceof LobbyStatePacket snapshot) {
             listener.onLobbyState(snapshot);
 
+        } else if (packet instanceof LobbyReturnPacket returnPacket) {
+            if (!returnPacket.isRequest()) {
+                listener.onLobbyReturn(returnPacket);
+            }
         } else if (packet instanceof PlayerJoinedPacket joinedPacket) {
             listener.onPlayerJoined(
                     joinedPacket.getPlayerID(),

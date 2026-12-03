@@ -18,12 +18,14 @@ public final class WinnerScreen extends JFrame {
     private final FadePanel headline;
     private final FadePanel evidence;
     private int elapsedMs;
+    private final JButton returnButton;
 
     /**
      * @param result        verified final match result received from the server
      * @param localPlayerID this client's own player ID
-     * @param onReturn      application callback to close the match and show
-     *                      the main menu (nullable; the screen still closes)
+     * @param onReturn      request a return to the existing lobby; the application
+     *                      closes this window only after server confirmation
+     *                      (nullable for standalone previews)
      */
     public WinnerScreen(GameOverPacket result, int localPlayerID, Runnable onReturn) {
         Objects.requireNonNull(result, "Game over packet is required");
@@ -31,8 +33,8 @@ public final class WinnerScreen extends JFrame {
             throw new IllegalArgumentException("Cannot show a winner while the game is running");
         }
 
-        boolean localPlayerWon = result.getWinnerID() >= 0
-                && result.getWinnerID() == localPlayerID;
+        boolean hasWinner = result.getWinnerID() >= 0;
+        boolean localPlayerWon = hasWinner && result.getWinnerID() == localPlayerID;
         String winnerName = readable(result.getWinnerName(), "No winner");
 
         setTitle("Deusto Cluedo | Case Closed");
@@ -56,18 +58,19 @@ public final class WinnerScreen extends JFrame {
         headline.add(centeredLabel("✦  DEUSTO CLUEDO  ✦",
                 AllFonts.GEORGIA_PLAIN_14, AllThemes.CremaDM));
         headline.add(Box.createVerticalStrut(14));
-        headline.add(centeredLabel("THE MYSTERY HAS BEEN SOLVED",
+        headline.add(centeredLabel(hasWinner ? "THE MYSTERY HAS BEEN SOLVED" : "THE CASE REMAINS UNSOLVED",
                 AllFonts.GEORGIA_BOLD_28, AllThemes.DoradorDM));
         headline.add(Box.createVerticalStrut(22));
-        headline.add(centeredLabel(localPlayerWon ? "YOU WON!" : "THE WINNER IS",
+        headline.add(centeredLabel(!hasWinner ? "NO DETECTIVE WON" : localPlayerWon ? "YOU WON!" : "THE WINNER IS",
                 AllFonts.GEORGIA_BOLD_21, AllThemes.CremaDM));
         headline.add(Box.createVerticalStrut(10));
         int nameSize = winnerName.length() > 23 ? 33 : winnerName.length() > 15 ? 41 : 52;
         headline.add(centeredLabel(winnerName,
                 new Font("Georgia", Font.BOLD, nameSize), AllThemes.DoradorDM));
         headline.add(Box.createVerticalStrut(9));
-        headline.add(centeredLabel(localPlayerWon
-                        ? "You uncovered the truth. Case closed."
+        headline.add(centeredLabel(!hasWinner
+                        ? "The investigation ended without a correct accusation."
+                        : localPlayerWon ? "You uncovered the truth. Case closed."
                         : "The case has finally been solved.",
                 AllFonts.SANS_SERIF_PLAIN_15, AllThemes.CremaDM));
 
@@ -88,7 +91,7 @@ public final class WinnerScreen extends JFrame {
         cards.add(new CaseCard("03", "LOCATION", readable(result.getRoom(), "Not revealed")));
         evidence.add(cards);
 
-        JButton returnButton = new JButton("RETURN TO MAIN MENU");
+        returnButton = new JButton("RETURN TO LOBBY");
         returnButton.setFont(AllFonts.GEORGIA_BOLD_15);
         returnButton.setForeground(AllThemes.CremaDM);
         returnButton.setBackground(AllThemes.GranateDM);
@@ -100,10 +103,12 @@ public final class WinnerScreen extends JFrame {
         returnButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         returnButton.setAlignmentX(Component.CENTER_ALIGNMENT);
         returnButton.addActionListener(event -> {
-            dispose();
-            if (onReturn != null) {
-                onReturn.run();
+            if (onReturn == null) {
+                dispose();
+                return;
             }
+            setReturning(true);
+            onReturn.run();
         });
 
         content.add(headline);
@@ -151,6 +156,12 @@ public final class WinnerScreen extends JFrame {
 
     public WinnerScreen(GameOverPacket result, int localPlayerID) {
         this(result, localPlayerID, null);
+    }
+
+    /** Keep the result visible until the server confirms the return. */
+    public void setReturning(boolean returning) {
+        returnButton.setEnabled(!returning);
+        returnButton.setText(returning ? "RETURNING..." : "RETURN TO LOBBY");
     }
 
     @Override

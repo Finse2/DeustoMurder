@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -22,6 +23,7 @@ import game.core.Game;
 import Networking.Client;
 import Networking.packets.GameStartPacket;
 import Networking.packets.LobbyStatePacket;
+import Networking.packets.LobbyReturnPacket;
 import Networking.packets.GameOverPacket;
 import Networking.packets.GameActionPacket;
 
@@ -69,6 +71,7 @@ import ui.match.BoardLayout;
 import ui.match.cardDisplayer.PlayersCardsRenderer;
 import ui.match.cardDisplayer.PlayersHandsRendererHeader;
 import ui.match.inGameScreen.InGameScreen;
+import ui.match.inGameScreen.WinnerScreen;
 import utils.AllFonts;
 import utils.AllThemes;
 import Networking.NetworkAddressResolver;
@@ -122,6 +125,10 @@ public class MainScreen extends JFrame {
     private NoirMenuSelector menuSelector;
     private NoirDetectiveIdentity detectiveIdentity;
     private InGameScreen visibleGame;
+    private WinnerScreen visibleWinner;
+    private UUID completedMatchId;
+    private GameOverPacket pendingGameOver;
+    private ui.noir.MatchLoadingScreen activeMatchLoading;
     private Consumer<GameActionPacket> gameActionHandler = packet -> {};
     private EasterEggManager easterEggManager;
     private final LoreManager loreManager =
@@ -1682,10 +1689,17 @@ public class MainScreen extends JFrame {
                     if (hostRoster!= roster && joinedRoster != roster) {
                         return;
                     }
-                    if(visibleGame != null) {
+                    if (visibleWinner != null) {
+                        visibleWinner.dispose();
+                    } else if (visibleGame != null) {
                         visibleGame.dispose();
-                    } else if (visibleLobby!=null) {
+                    } else if (visibleLobby != null) {
                         visibleLobby.dispose();
+                    } else if (activeMatchLoading != null || pendingGameOver != null) {
+                        releaseSession(() -> {
+                            resetTransition();
+                            MainScreen.this.setVisible(true);
+                        });
                     }
                 });
             }
@@ -1696,8 +1710,12 @@ public class MainScreen extends JFrame {
 
             @Override public void onGameStarted(GameStartPacket packet) {
                 tracker.onGameStarted();
-                roster.markMatchStarted();
                 SwingUtilities.invokeLater(() -> {
+                    if (roster != hostRoster && roster != joinedRoster) return;
+                    if (!packet.isConfirmed()) return;
+                    completedMatchId = null;
+                    pendingGameOver = null;
+                    roster.markMatchStarted();
                     if (visibleGame == null && (lobbyRevealing ||
                             (visibleLobby == null && (hostingServer || joiningServer)))
                             && packet.isConfirmed()) {
@@ -1724,9 +1742,141 @@ public class MainScreen extends JFrame {
             }
 
             @Override public void onGameOverPacket(GameOverPacket result) {
-                tracker.onGameOver(result);
+                // UI completion must not depend on a legacy statistics write succeeding.
+                SwingUtilities.invokeLater(() -> acceptCompletedMatch(roster, result));
+                try {
+                    tracker.onGameOver(result);
+                } catch (RuntimeException error) {
+                    error.printStackTrace();
+                }
+            }
+
+            @Override public void onLobbyReturn(LobbyReturnPacket packet) {
+                SwingUtilities.invokeLater(() -> acceptLobbyReturn(roster, packet));
             }
         };
+    }
+
+    /** Accept one authoritative completion per match, including during loading. */
+    private void acceptCompletedMatch(LobbyRoster roster, GameOverPacket result) {
+        if (roster != hostRoster && roster != joinedRoster) return;
+        Client client = roster == hostRoster ? hostClient : joinedClient;
+        if (client == null || !client.isConnected() || !result.isConfirmed()
+                || result.getMatchId() == null
+                || !result.getMatchId().equals(client.getCurrentMatchId())
+                || result.getMatchId().equals(completedMatchId)) return;
+
+        completedMatchId = result.getMatchId();
+        pendingGameOver = result;
+        if (visibleGame != null) showCompletedMatch(roster, client, result);
+    }
+
+    private void showCompletedMatch(LobbyRoster roster, Client client, GameOverPacket result) {
+        if (visibleGame == null || visibleWinner != null) return;
+        InGameScreen oldGame = visibleGame;
+        Rectangle bounds = oldGame.getBounds();
+        pendingGameOver = null;
+        // Clear the identity BEFORE disposing: the game window's close listener
+        // otherwise treats this as leaving the multiplayer session.
+        visibleGame = null;
+        if (activeMatchLoading != null) {
+            activeMatchLoading.dispose();
+            activeMatchLoading = null;
+        }
+        if (matchController != null) {
+            matchController.close();
+            matchController = null;
+        }
+        setGameActionHandler(null);
+        oldGame.dispose();
+        roster.setOnChanged(null);
+
+        try {
+            WinnerScreen winner = new WinnerScreen(result, client.getPlayerID(),
+                    () -> requestLobbyReturn(roster, client, result.getMatchId()));
+            visibleWinner = winner;
+            winner.setBounds(bounds);
+            winner.addWindowListener(new WindowAdapter() {
+                @Override public void windowClosed(WindowEvent e) {
+                    if (visibleWinner != winner) return;
+                    // Closing the results window with X deliberately leaves the session.
+                    visibleWinner = null;
+                    releaseSession(() -> {
+                        resetTransition();
+                        MainScreen.this.setVisible(true);
+                    });
+                }
+            });
+            winner.setVisible(true);
+        } catch (RuntimeException failure) {
+            recoverCompletedSession(failure);
+        }
+    }
+
+    private void requestLobbyReturn(LobbyRoster roster, Client client, UUID matchId) {
+        WinnerScreen winner = visibleWinner;
+        if (winner == null || !matchId.equals(completedMatchId)) return;
+        CompletableFuture.runAsync(() -> client.requestLobbyReturn(matchId))
+                .whenComplete((ignored, failure) -> SwingUtilities.invokeLater(() -> {
+                    if (visibleWinner != winner || failure == null) return;
+                    winner.setReturning(false);
+                    showNoirMessage(winner, null, "Could not request a return to the lobby.",
+                            CustomOptionPane.ERROR);
+                }));
+    }
+
+    private void acceptLobbyReturn(LobbyRoster roster, LobbyReturnPacket packet) {
+        if (roster != hostRoster && roster != joinedRoster) return;
+        if (completedMatchId == null || !completedMatchId.equals(packet.getMatchId())) return;
+        if (packet.isRejected()) {
+            if (visibleWinner != null) {
+                visibleWinner.setReturning(false);
+                showNoirMessage(visibleWinner, null, packet.getMessage(), CustomOptionPane.ERROR);
+            }
+            return;
+        }
+        if (!packet.isConfirmed() && !packet.isStatus()) return;
+        roster.applyLobbyReturn(packet);
+        if (!packet.isConfirmed() || visibleWinner == null) return;
+
+        Client client = roster == hostRoster ? hostClient : joinedClient;
+        if (client == null || !client.isConnected()) return;
+        WinnerScreen winner = visibleWinner;
+        Rectangle bounds = winner.getBounds();
+        boolean host = roster == hostRoster;
+        Runnable start = host ? () -> CompletableFuture.runAsync(() -> {
+            try {
+                client.startGame();
+            } catch (IllegalStateException lostConnection) {
+                // The disconnect callback owns the session shutdown.
+            }
+        }) : null;
+        try {
+            // No menu animation and no socket reconnect: reuse the same roster.
+            LobbyScreen lobby = new LobbyScreen(roster, host, start, bounds);
+            showLobby(lobby);
+            lobbyRevealing = false;
+            visibleWinner = null;
+            winner.dispose();
+        } catch (RuntimeException failure) {
+            recoverCompletedSession(failure);
+        }
+    }
+
+    private void recoverCompletedSession(RuntimeException failure) {
+        failure.printStackTrace();
+        WinnerScreen winner = visibleWinner;
+        visibleWinner = null;
+        if (winner != null) winner.dispose();
+        LobbyScreen lobby = visibleLobby;
+        visibleLobby = null;
+        if (lobby != null) lobby.dispose();
+        releaseSession(() -> {
+            resetTransition();
+            MainScreen.this.setVisible(true);
+            showNoirMessage(MainScreen.this, null, "Unable to reopen the multiplayer session.",
+                    CustomOptionPane.ERROR);
+        });
     }
 
     private void openHostLobby() throws Exception {
@@ -1782,6 +1932,15 @@ public class MainScreen extends JFrame {
 
     /** Socket shutdown may wait for a writer. Keep it off the Swing event thread. */
     private void releaseSession(Runnable whenClosed) {
+        completedMatchId = null;
+        pendingGameOver = null;
+        if (activeMatchLoading != null) {
+            activeMatchLoading.dispose();
+            activeMatchLoading = null;
+        }
+        WinnerScreen winner = visibleWinner;
+        visibleWinner = null;
+        if (winner != null) winner.dispose();
 
         if (matchController != null) {
             matchController.close();
@@ -1905,7 +2064,7 @@ public class MainScreen extends JFrame {
     }
 
     private void beginMatchTransition(LobbyRoster roster, GameStartPacket packet) {
-        if (visibleLobby == null || visibleGame != null || !packet.isConfirmed()) return;
+        if (visibleLobby == null || visibleGame != null || visibleWinner != null || !packet.isConfirmed()) return;
         if (roster != hostRoster && roster != joinedRoster) return;
         Client client = roster == hostRoster ? hostClient : joinedClient;
         if (client == null || !client.isConnected()) return;
@@ -1923,6 +2082,7 @@ public class MainScreen extends JFrame {
             ex.printStackTrace();
         }
         final ui.noir.MatchLoadingScreen loading = candidate;
+        activeMatchLoading = loading;
         List<GameActionPacket> pendingActions = new ArrayList<>();
         if (pendingStartRoster == roster) pendingActions.addAll(entranceActions);
         clearPendingEntrance();
@@ -1933,6 +2093,11 @@ public class MainScreen extends JFrame {
         // Allow Swing to paint the loading screen before constructing the board.
         Timer transition = new Timer(loading == null ? 0 : 180, event -> {
             try {
+                // A disconnect may already have released this session during the delay.
+                if (roster != hostRoster && roster != joinedRoster) {
+                    if (loading != null) loading.dispose();
+                    return;
+                }
                 if (!client.isConnected() || roster.isDisconnected()) {
                     throw new IllegalStateException("The server closed the connection.");
                 }
@@ -1960,7 +2125,11 @@ public class MainScreen extends JFrame {
                 }
                 for (GameActionPacket action : pendingActions) gameActionHandler.accept(action);
                 pendingActions.clear();
-                if (loading != null) loading.finish();
+                if (pendingGameOver != null && pendingGameOver.getMatchId().equals(packet.getMatchId())) {
+                    showCompletedMatch(roster, client, pendingGameOver);
+                } else if (loading != null) {
+                    loading.finish();
+                }
             } catch (RuntimeException ex) {
                 ex.printStackTrace();
                 if (loading != null) loading.dispose();

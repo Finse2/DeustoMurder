@@ -1985,10 +1985,11 @@ public final class PlayableMatchController implements AutoCloseable {
         }
 
         closed = true;
-
+        pendingActions.clear();
         uninstallBoardListeners();
-
+        chat.bind(null);
         finishMatchInterface();
+        game.closeGame();
 
         actions.setOnDiceRequested(null);
         actions.setOnDiceRolled(null);

@@ -211,9 +211,15 @@ public final class LobbyScreen extends JFrame {
         count.getAccessibleContext().setAccessibleDescription(names);
         count.setToolTipText(names);
         boolean started = roster.isMatchStarted();
-        matchStatus.setText(roster.isDisconnected() ? "Connection lost" : started ? "Match in progress" : host && players.size() < 2
-                ? "Waiting for a second player" : host ? "Ready to start" : "Waiting for the host");
-        start.setEnabled(!started && players.size() >= 2 && !roster.isDisconnected());
+        boolean waitingForReturns = roster.isWaitingForReturns();
+        matchStatus.setText(roster.isDisconnected() ? "Connection lost"
+                : started ? "Match in progress"
+                : waitingForReturns ? "Returning detectives: " + roster.getReturnedPlayers()
+                        + " / " + roster.getExpectedReturnPlayers()
+                : host && players.size() < 2 ? "Waiting for a second player"
+                : host ? "Ready to start" : "Waiting for the host");
+        start.setEnabled(host && !started && !waitingForReturns
+                && players.size() >= 2 && !roster.isDisconnected());
     }
 
     private void copyCode() {

@@ -63,30 +63,25 @@ public final class ProfileMatchTracker {
                 return;
             }
 
-            // A valid winner must be known before recording a loss.
-            if (result.getWinnerID() < 0 &&
-                    (result.getWinnerName() == null ||
-                            result.getWinnerName().isBlank())) {
-                return;
-            }
-
-            if (result.getWinnerID() >= 0) {
+            // Use the authoritative result when available, including no-winner matches.
+            if (result.hasMatchResult()) {
+                var local = result.getMatchResult().getPlayer(localPlayerId);
+                if (local.isEmpty()) return;
+                won = local.get().hasWon();
+            } else if (result.getWinnerID() >= 0) {
 
                 won = result.getWinnerID() == localPlayerId;
 
             } else {
 
-                won = localPlayerName.equalsIgnoreCase(
-                        result.getWinnerName().trim()
-                );
+                String winnerName = result.getWinnerName();
+                if (winnerName == null || winnerName.isBlank()) return;
+                won = localPlayerName.equalsIgnoreCase(winnerName.trim());
             }
 
-            durationMillis = Math.max(
-                    0,
-                    TimeUnit.NANOSECONDS.toMillis(
-                            System.nanoTime() - startNanos
-                    )
-            );
+            durationMillis = result.hasMatchResult()
+                    ? result.getMatchResult().durationMillis()
+                    : Math.max(0, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos));
 
             playerName = localPlayerName;
 

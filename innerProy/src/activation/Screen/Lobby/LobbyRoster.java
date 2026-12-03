@@ -2,6 +2,7 @@ package activation.Screen.Lobby;
 
 import Networking.packets.LobbyPortraitPacket;
 import Networking.packets.LobbyStatePacket;
+import Networking.packets.LobbyReturnPacket;
 import javax.swing.SwingUtilities;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -26,6 +27,8 @@ public final class LobbyRoster {
     private long revision = -1;
     private boolean disconnected;
     private boolean matchStarted;
+    private int returnedPlayers;
+    private int expectedReturnPlayers;
     private Runnable onChanged;
     private boolean notificationPending;
     private Consumer<int[]> portraitSender;
@@ -87,8 +90,27 @@ public final class LobbyRoster {
     public synchronized void markMatchStarted() {
         if (disconnected || matchStarted) return;
         matchStarted = true;
+        returnedPlayers = 0;
+        expectedReturnPlayers = 0;
         notifyChanged();
     }
+
+    /** Called only for a server acknowledgement of the current completed match. */
+    public synchronized void applyLobbyReturn(LobbyReturnPacket packet) {
+        if (disconnected || packet == null
+                || (!packet.isConfirmed() && !packet.isStatus())) return;
+        if (packet.isConfirmed()) matchStarted = false;
+        returnedPlayers = packet.getReturnedPlayers();
+        expectedReturnPlayers = packet.getExpectedPlayers();
+        notifyChanged();
+    }
+
+    public synchronized boolean isWaitingForReturns() {
+        return returnedPlayers < expectedReturnPlayers;
+    }
+
+    public synchronized int getReturnedPlayers() { return returnedPlayers; }
+    public synchronized int getExpectedReturnPlayers() { return expectedReturnPlayers; }
 
     public synchronized boolean isMatchStarted() { return matchStarted; }
     public synchronized boolean isDisconnected() { return disconnected; }
