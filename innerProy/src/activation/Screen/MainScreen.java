@@ -76,6 +76,7 @@ import utils.AllFonts;
 import utils.AllThemes;
 import Networking.NetworkAddressResolver;
 import Networking.NetworkAddressResolver.NetworkAddress;
+import game.statistics.ProfileMatchTracker;
 
 import EasterEgg.EasterEggManager;
 import EasterEgg.Triggers.KeySequenceTrigger;
@@ -145,9 +146,6 @@ public class MainScreen extends JFrame {
 
     private static final Path NORMAL_BACKGROUND = Path.of("innerProy", "ressources", "MainMenuBackground.png");
 
-    private final ProfileMatchTracker hostMatchTracker = new ProfileMatchTracker();
-
-    private final ProfileMatchTracker joinedMatchTracker = new ProfileMatchTracker();
     /**
      * Constructor for the MainScreen class.
      * Initializes the main user interface, including the title, size, background image,

@@ -75,7 +75,8 @@ public final class DatabaseMigrationManager {
                 new MigrationV4(),
                 new MigrationV5(),
                 new MigrationV6(),
-                new MigrationV7()
+                new MigrationV7(),
+                new MigrationV8()
         );
     }
 

@@ -5,6 +5,7 @@ import game.statistics.StatisticsSnapshot;
 import utils.JDBC.DBManager;
 import utils.JDBC.DatabaseService;
 import game.statistics.LegacyStatisticsSnapshot;
+import Networking.match.NetworkMatchResult;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -628,6 +629,127 @@ public final class StatisticsDAO {
             );
 
             return affected == 1;
+        });
+    }
+
+    public boolean recordNetworkMatch(
+
+            NetworkMatchResult result,
+
+            UUID playerId
+
+    ) throws Exception {
+
+        Objects.requireNonNull(result);
+        Objects.requireNonNull(playerId);
+
+        var player = result.getPlayer(playerId)
+
+                .orElseThrow(() ->
+
+                        new IllegalArgumentException(
+                                "Local player did not participate."
+                        )
+                );
+
+        return database.execute(db -> {
+
+            int won = player.hasWon() ? 1 : 0;
+
+            int inserted = db.executeUpdate("""
+
+                INSERT INTO network_match_statistics (
+
+                    match_id,
+
+                    player_id,
+
+                    won,
+
+                    finished_at,
+
+                    duration_millis,
+
+                    correct_accusations,
+
+                    incorrect_accusations,
+
+                    points
+
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+
+                ON CONFLICT(match_id, player_id)
+
+                DO NOTHING
+                """,
+
+                    result.matchId().toString(),
+
+                    playerId.toString(),
+
+                    won,
+
+                    result.finishedAt(),
+
+                    result.durationMillis(),
+
+                    player.correctAccusations(),
+
+                    player.incorrectAccusations(),
+
+                    player.pointsEarned()
+            );
+
+            if (inserted == 1) {
+
+                return true;
+            }
+
+            // DUPLICATE OR CONFLICTING RESULT
+
+            try (var rs = db.executeQuery("""
+
+                SELECT *
+                FROM network_match_statistics
+
+                WHERE match_id = ?
+
+                  AND player_id = ?
+
+                """,
+
+                    result.matchId().toString(),
+
+                    playerId.toString()
+            )) {
+
+                if (!rs.next()
+
+                        || rs.getInt("won") != won
+
+                        || rs.getLong("finished_at")
+                        != result.finishedAt()
+
+                        || rs.getLong("duration_millis")
+                        != result.durationMillis()
+
+                        || rs.getLong("correct_accusations")
+                        != player.correctAccusations()
+
+                        || rs.getLong("incorrect_accusations")
+                        != player.incorrectAccusations()
+
+                        || rs.getLong("points")
+                        != player.pointsEarned()) {
+
+                    throw new SQLException(
+
+                            "Conflicting network match statistics."
+                    );
+                }
+            }
+
+            return false;
         });
     }
 

@@ -23,6 +23,8 @@ import java.util.UUID;
 import administration.AdminService;
 import java.util.Optional;
 
+import achievements.AchievementService;
+
 public final class ApplicationContext
         implements AutoCloseable {
 
@@ -46,6 +48,8 @@ public final class ApplicationContext
     private final LoreDAO loreDAO;
 
     private LoreManager loreManager;
+
+    private final AchievementService achievementService;
 
     private boolean initialized;
 
@@ -71,6 +75,9 @@ public final class ApplicationContext
 
         this.statisticsService =
                 new PlayerStatisticsService(database);
+
+        this.achievementService =
+                new AchievementService(database);
     }
 
     public static ApplicationContext getInstance() {
@@ -288,6 +295,14 @@ public final class ApplicationContext
             );
         }
     }
+    public synchronized AchievementService
+    getAchievementService() {
+
+        requireInitialized();
+
+        return achievementService;
+    }
+
 
     // =====================================================
     // SHUTDOWN

@@ -5,11 +5,14 @@ import Networking.Server;
 import Networking.common.Packet;
 import Networking.common.PacketType;
 import Networking.match.NetworkMatchResult;
+import Networking.match.NetworkAchievementResult;
 
 import java.util.Objects;
 import java.util.UUID;
 
 public final class GameOverPacket extends Packet {
+
+    private final NetworkAchievementResult achievementResult;
 
     private static final long serialVersionUID =
             Server.serialVersionUID;
@@ -45,6 +48,7 @@ public final class GameOverPacket extends Packet {
 
         this.matchId = null;
         this.matchResult = null;
+        this.achievementResult = null;
     }
 
     // LEGACY DETAILED RESULT
@@ -91,6 +95,7 @@ public final class GameOverPacket extends Packet {
 
         this.matchId = null;
         this.matchResult = null;
+        this.achievementResult = null;
     }
 
     // MATCH-AWARE COMPLETION REQUEST
@@ -130,18 +135,34 @@ public final class GameOverPacket extends Packet {
         this.room = room;
 
         this.matchResult = null;
+        this.achievementResult = null;
     }
 
     // AUTHORITATIVE SERVER RESULT
+    public GameOverPacket(NetworkMatchResult result) {
+
+        this(result, null);
+    }
 
     public GameOverPacket(
-            NetworkMatchResult result
+
+            NetworkMatchResult result,
+
+            NetworkAchievementResult achievementResult
+
     ) {
 
         super(PacketType.GAME_OVER);
 
         this.matchResult =
                 Objects.requireNonNull(result);
+
+        if (achievementResult != null) {
+
+            achievementResult.validateAgainst(result);
+        }
+
+        this.achievementResult = achievementResult;
 
         this.gameOver = true;
 
@@ -217,6 +238,16 @@ public final class GameOverPacket extends Packet {
 
     public boolean hasMatchResult() {
         return matchResult != null;
+    }
+
+    public NetworkAchievementResult getAchievementResult() {
+
+        return achievementResult;
+    }
+
+    public boolean hasAchievementResult() {
+
+        return achievementResult != null;
     }
 
     public boolean isConfirmed() {

@@ -5,6 +5,7 @@ import achievements.AchievementEvaluator;
 import achievements.AchievementLevel;
 import achievements.AchievementManager;
 import achievements.MatchAchievementTracker;
+import Networking.match.NetworkAchievementResult;
 
 import utils.JDBC.DBManager;
 import utils.JDBC.DatabaseService;
@@ -103,6 +104,29 @@ public final class AchievementMatchDAO {
         Objects.requireNonNull(match);
         Objects.requireNonNull(playerId);
 
+        return applyCompletedMatch(
+
+                NetworkAchievementResult.from(
+                        match,
+                        playerId
+                ),
+
+                finishedAt
+        );
+    }
+
+    public AwardResult applyCompletedMatch(
+
+            NetworkAchievementResult evidence,
+
+            long finishedAt
+
+    ) throws Exception {
+
+        Objects.requireNonNull(evidence);
+
+        UUID playerId = evidence.playerId();
+
         if (finishedAt < 0) {
 
             throw new IllegalArgumentException(
@@ -110,30 +134,28 @@ public final class AchievementMatchDAO {
             );
         }
 
-        match.requirePlayer(playerId);
-
         AchievementCatalogue catalogue =
                 manager.getCatalogue();
-
-        // DatabaseService serializes these operations
-        // inside the current application process.
 
         AwardResult result = database.execute(db ->
 
                 processMatch(
+
                         db,
+
                         catalogue,
-                        match,
-                        playerId,
+
+                        evidence,
+
                         finishedAt
                 )
         );
 
-        // Collector progression is absolute and therefore
-        // safe to recalculate after a duplicate submission.
-
         List<AchievementManager.AchievementUnlock> unlocks =
                 new ArrayList<>(result.unlocks());
+
+        // Collector progression can safely be recalculated
+        // even after a duplicate match submission.
 
         long collectorProgress =
                 manager.calculateCollectorProgress(playerId);
@@ -205,28 +227,22 @@ public final class AchievementMatchDAO {
     // ==============================
     // INTERNAL MATCH PROCESSING
     // ==============================
-
     private AwardResult processMatch(
 
             DBManager db,
 
             AchievementCatalogue catalogue,
 
-            MatchAchievementTracker.MatchSnapshot match,
-
-            UUID playerId,
+            NetworkAchievementResult evidence,
 
             long finishedAt
 
     ) throws SQLException {
 
         AchievementEvaluator.CareerMatch current =
-                AchievementEvaluator.CareerMatch.from(
+                evidence.careerMatch();
 
-                        match,
-
-                        playerId
-                );
+        UUID playerId = current.playerId();
 
         List<StoredAward> history =
                 readHistory(db, playerId);
@@ -234,22 +250,20 @@ public final class AchievementMatchDAO {
         List<AchievementEvaluator.CareerMatch> career =
                 new ArrayList<>();
 
-        // ==============================
         // DUPLICATE PROTECTION
-        // ==============================
 
         for (StoredAward stored : history) {
 
             career.add(stored.careerMatch());
 
             if (stored.careerMatch().matchId()
-                    .equals(match.matchId())) {
+                    .equals(current.matchId())) {
 
                 verifyDuplicate(
 
                         stored,
 
-                        match,
+                        evidence,
 
                         current,
 
@@ -260,7 +274,7 @@ public final class AchievementMatchDAO {
 
                 return new AwardResult(
 
-                        match.matchId(),
+                        current.matchId(),
 
                         playerId,
 
@@ -271,9 +285,7 @@ public final class AchievementMatchDAO {
             }
         }
 
-        // ==============================
         // CHRONOLOGICAL VALIDATION
-        // ==============================
 
         if (!history.isEmpty()) {
 
@@ -286,13 +298,15 @@ public final class AchievementMatchDAO {
 
                     finishedAt == latest.finishedAt()
 
-                            && match.matchId().toString().compareTo(
+                            && current.matchId()
+                            .toString()
+                            .compareTo(
 
-                            latest.careerMatch()
-                                    .matchId()
-                                    .toString()
+                                    latest.careerMatch()
+                                            .matchId()
+                                            .toString()
 
-                    ) <= 0;
+                            ) <= 0;
 
             if (older || invalidTie) {
 
@@ -305,16 +319,14 @@ public final class AchievementMatchDAO {
 
         career.add(current);
 
-        // ==============================
         // GENERATE PROGRESSION PLAN
-        // ==============================
 
         AchievementManager.MatchProgressPlan plan =
                 manager.planCompletedMatch(
 
-                        match,
+                        current,
 
-                        playerId,
+                        evidence.incrementalProgress(),
 
                         career
                 );
@@ -324,9 +336,7 @@ public final class AchievementMatchDAO {
         Map<String, ProgressState> previous =
                 readProgress(db, playerId);
 
-        // ==============================
         // APPLY ATOMIC DATABASE AWARD
-        // ==============================
 
         int affected = insertAward(
 
@@ -347,8 +357,7 @@ public final class AchievementMatchDAO {
             );
         }
 
-        // The SQL trigger has now applied progress
-        // and evaluated the resulting achievement levels.
+        // READ UPDATED PROGRESSION
 
         Map<String, ProgressState> updated =
                 readProgress(db, playerId);
@@ -367,7 +376,7 @@ public final class AchievementMatchDAO {
 
         return new AwardResult(
 
-                match.matchId(),
+                current.matchId(),
 
                 playerId,
 
@@ -376,10 +385,6 @@ public final class AchievementMatchDAO {
                 unlocks
         );
     }
-
-    // ==============================
-    // VALIDATE PROGRESSION PLAN
-    // ==============================
 
     private void validatePlan(
 
@@ -503,7 +508,7 @@ public final class AchievementMatchDAO {
 
             StoredAward stored,
 
-            MatchAchievementTracker.MatchSnapshot match,
+            NetworkAchievementResult evidence,
 
             AchievementEvaluator.CareerMatch current,
 
@@ -516,9 +521,9 @@ public final class AchievementMatchDAO {
         AchievementManager.MatchProgressPlan expected =
                 manager.planCompletedMatch(
 
-                        match,
+                        current,
 
-                        current.playerId(),
+                        evidence.incrementalProgress(),
 
                         history
                 );
@@ -546,12 +551,12 @@ public final class AchievementMatchDAO {
         if (!identical) {
 
             throw new IllegalStateException(
+
                     "Conflicting achievement award for match: "
                             + current.matchId()
             );
         }
     }
-
     // ==============================
     // RETRIEVE CAREER HISTORY
     // ==============================

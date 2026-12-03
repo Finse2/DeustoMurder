@@ -306,16 +306,40 @@ public final class AchievementManager {
         Objects.requireNonNull(match);
         Objects.requireNonNull(playerId);
 
-        history = List.copyOf(history);
+        return planCompletedMatch(
 
-        AchievementEvaluator.CareerMatch current =
                 AchievementEvaluator.CareerMatch.from(
                         match,
                         playerId
-                );
+                ),
+
+                evaluator.evaluateMatch(
+                        match,
+                        playerId
+                ),
+
+                history
+        );
+    }
+
+    public MatchProgressPlan planCompletedMatch(
+
+            AchievementEvaluator.CareerMatch current,
+
+            Map<String, Long> matchProgress,
+
+            List<AchievementEvaluator.CareerMatch> history
+
+    ) {
+
+        Objects.requireNonNull(current);
+        Objects.requireNonNull(matchProgress);
+
+        UUID playerId = current.playerId();
+
+        history = List.copyOf(history);
 
         if (history.isEmpty()
-
                 || !history.getLast().equals(current)) {
 
             throw new IllegalArgumentException(
@@ -325,12 +349,7 @@ public final class AchievementManager {
         }
 
         Map<String, Long> incremental =
-                new LinkedHashMap<>(
-                        evaluator.evaluateMatch(
-                                match,
-                                playerId
-                        )
-                );
+                new LinkedHashMap<>(matchProgress);
 
         Map<String, Long> absolute =
                 new LinkedHashMap<>(
@@ -341,7 +360,7 @@ public final class AchievementManager {
                 );
 
         // StatisticsDAO remains authoritative for these
-        // achievements. Never award them a second time.
+        // achievements. Never award them twice.
 
         for (AchievementType type :
                 STATISTICS_MAPPINGS.keySet()) {
@@ -353,7 +372,7 @@ public final class AchievementManager {
 
         return new MatchProgressPlan(
 
-                match.matchId(),
+                current.matchId(),
 
                 playerId,
 

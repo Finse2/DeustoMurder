@@ -8,6 +8,8 @@ import Networking.packets.*;
 import Networking.match.NetworkMatchManager;
 import Networking.match.NetworkMatchResult;
 import Networking.match.NetworkAchievementTracker;
+import Networking.match.NetworkAchievementResult;
+import achievements.MatchAchievementTracker;
 
 import game.core.Game;
 import game.core.GameSetup;
@@ -42,6 +44,8 @@ public final class GameServer {
 
     private final NetworkMatchManager matchManager = new NetworkMatchManager();
     private NetworkAchievementTracker achievementTracker;
+    private Map<UUID, NetworkAchievementResult>
+            completedAchievementResults = Map.of();
     private Game activeGame;
 
     private final TurnRules turnRules = new TurnRules();
@@ -562,16 +566,31 @@ public final class GameServer {
     }
 
     private void trackAchievement(
+
             Consumer<NetworkAchievementTracker> action
+
     ) {
+
         if (achievementTracker == null) {
+
             return;
         }
 
         try {
+
             action.accept(achievementTracker);
+
         } catch (RuntimeException e) {
-            System.err.println("[ACHIEVEMENTS] " + e.getMessage());
+
+            System.err.println(
+
+                    "[ACHIEVEMENTS] Tracking invalidated: "
+                            + e.getMessage()
+            );
+
+            // Prevent awarding a partially tracked match.
+
+            achievementTracker = null;
         }
     }
 
@@ -1899,7 +1918,10 @@ public final class GameServer {
         }
 
         activeGame = newGame;
+
         achievementTracker = null;
+
+        completedAchievementResults = Map.of();
 
         try {
             achievementTracker = NetworkAchievementTracker.start(
@@ -1965,9 +1987,30 @@ public final class GameServer {
             }
         }
 
-        trackAchievement(tracker ->
-                tracker.completeMatch(winner == null ? null : winnerID)
-        );
+        MatchAchievementTracker.MatchSnapshot
+                achievementSnapshot = null;
+
+        if (achievementTracker != null) {
+
+            try {
+
+                achievementSnapshot =
+                        achievementTracker.completeMatch(
+
+                                winner == null
+                                        ? null
+                                        : winnerID
+                        );
+
+            } catch (RuntimeException e) {
+
+                System.err.println(
+
+                        "[ACHIEVEMENTS] Completion failed: "
+                                + e.getMessage()
+                );
+            }
+        }
 
         NetworkMatchResult result;
 
@@ -1999,7 +2042,67 @@ public final class GameServer {
 
         prepareLobbyReturn(result.matchId());
 
-        broadcast(new GameOverPacket(result));
+// GENERATE PLAYER-SPECIFIC ACHIEVEMENT RESULTS
+
+        if (achievementSnapshot != null) {
+
+            try {
+
+                Map<UUID, NetworkAchievementResult> evidence =
+                        new HashMap<>();
+
+                for (var participant : result.players()) {
+
+                    NetworkAchievementResult award =
+                            NetworkAchievementResult.from(
+
+                                    achievementSnapshot,
+
+                                    participant.profileId()
+                            );
+
+                    award.validateAgainst(result);
+
+                    evidence.put(
+
+                            participant.profileId(),
+
+                            award
+                    );
+                }
+
+                completedAchievementResults =
+                        Map.copyOf(evidence);
+
+            } catch (RuntimeException e) {
+
+                completedAchievementResults = Map.of();
+
+                System.err.println(
+
+                        "[ACHIEVEMENTS] Evidence rejected: "
+                                + e.getMessage()
+                );
+            }
+        }
+
+// SEND THE RESULT INDIVIDUALLY
+
+        for (ServersClientHandler client : clients.values()) {
+
+            if (client.hasJoined()) {
+
+                client.sendPacket(
+
+                        completedPacketFor(
+
+                                result,
+
+                                client.getPlayerID()
+                        )
+                );
+            }
+        }
 
         closeActiveGame();
 
@@ -2036,7 +2139,15 @@ public final class GameServer {
                 && completed.get().matchId().equals(request.getMatchId())
                 && matchManager.containsPlayer(handler.getPlayerID())) {
 
-            handler.sendPacket(new GameOverPacket(completed.get()));
+            handler.sendPacket(
+
+                    completedPacketFor(
+
+                            completed.get(),
+
+                            handler.getPlayerID()
+                    )
+            );
             return;
         }
 
@@ -2089,6 +2200,42 @@ public final class GameServer {
                         matchManager.getMatchId(),
                         matchManager.getPlayerCount()
                 )
+        );
+    }
+
+    private GameOverPacket completedPacketFor(
+
+            NetworkMatchResult result,
+
+            int sessionId
+
+    ) {
+
+        NetworkAchievementResult evidence =
+
+                result.getPlayer(sessionId)
+
+                        .map(player ->
+
+                                completedAchievementResults.get(
+                                        player.profileId()
+                                )
+                        )
+
+                        .filter(award ->
+
+                                award.matchId().equals(
+                                        result.matchId()
+                                )
+                        )
+
+                        .orElse(null);
+
+        return new GameOverPacket(
+
+                result,
+
+                evidence
         );
     }
 
