@@ -70,9 +70,14 @@ public final class AdminCommandManager {
             return AdminCommandResult.success("");
         }
 
-        AdminCommand command = AdminCommand.parse(input)
+        String[] parts = input.strip().split("\\s+");
 
+        AdminCommand command = AdminCommand.parse(parts[0])
                 .orElse(null);
+
+        String[] arguments = Arrays.copyOfRange(
+                parts, 1, parts.length
+        );
 
         if (command == null) {
 
@@ -85,6 +90,16 @@ public final class AdminCommandManager {
                     Type HELP to list available commands.
 
                     """
+            );
+        }
+        boolean achievementCommand =
+                command == AdminCommand.ACHIEVEMENTS
+                        || command == AdminCommand.GRANT_ACHIEVEMENT
+                        || command == AdminCommand.GRANT_ALL_ACHIEVEMENTS;
+
+        if (!achievementCommand && arguments.length > 0) {
+            return AdminCommandResult.failure(
+                    "UNEXPECTED COMMAND ARGUMENTS."
             );
         }
 
@@ -192,6 +207,21 @@ public final class AdminCommandManager {
                                 CLEAR
                         );
 
+                case ACHIEVEMENTS,
+                     GRANT_ACHIEVEMENT,
+                     GRANT_ALL_ACHIEVEMENTS -> {
+
+                    service.authorizeAchievementCommand(
+                            token,
+                            contextId
+                    );
+
+                    yield achievementTarget.get().execute(
+                            command,
+                            arguments
+                    );
+                }
+
                 case LOGOUT -> logout(context);
 
                 case EXIT -> exit(context);
@@ -222,6 +252,16 @@ public final class AdminCommandManager {
 
                     ========================================
                     """
+            );
+        }
+        catch (Exception exception) {
+
+            exception.printStackTrace();
+
+            return AdminCommandResult.failure(
+                    "ACHIEVEMENT OPERATION FAILED.\n"
+                            + "Some changes may already be saved.\n"
+                            + "Inspect the achievement directory and retry."
             );
         }
     }

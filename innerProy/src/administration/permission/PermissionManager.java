@@ -88,7 +88,9 @@ public final class PermissionManager {
 
                     COLLAPSE_MATCH,
 
-                    MANAGE_ARCHITECT_TRIAL
+                    MANAGE_ARCHITECT_TRIAL,
+
+                    GRANT_ACHIEVEMENTS
             )
     );
 

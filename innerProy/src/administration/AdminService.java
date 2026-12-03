@@ -775,6 +775,17 @@ public final class AdminService {
         );
     }
 
+    public synchronized void authorizeAchievementCommand(
+            UUID token,
+            UUID contextId
+    ) {
+        requirePermission(
+                token,
+                contextId,
+                AdminPermission.GRANT_ACHIEVEMENTS
+        );
+    }
+
 
 
 }
