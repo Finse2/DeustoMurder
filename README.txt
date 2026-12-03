@@ -1,29 +1,36 @@
-DEUSTO MURDER — ACHIEVEMENT ARCHIVE, PHASE 4
-Base: main 46a3d664cabbb144a28cef83afb7c89d46dc386a
+DEUSTO MURDER — ROOT TERMINAL ACHIEVEMENT COMMANDS
+Base revision: 710ec51bed4779e82d87355c75498890e37523a7
 
-1. Extract the archive at the repository root. The innerProy directory contains
-   eight new classes in ui/achievements and AchievementInterfaceMock.
+INSTALL
+1. Extract this archive into the repository root (the directory containing innerProy).
 2. From the repository root, run:
-      git apply --check profile-integration.patch
-      git apply profile-integration.patch
-   Alternatively, in innerProy/src/ui/profile/ProfileDialog.java replace the
-   existing createAchievementsPanel() method with:
-      private JPanel createAchievementsPanel() {
-          return new ui.achievements.ProfileAchievementPanel();
-      }
-   The old private createAchievement(String, int) helper is no longer called;
-   it may be removed later along with unused ProfileData legacy helpers.
-3. Run mockClasses.AchievementInterfaceMock with an isolated rqlite database:
-      -Drqlite.http.port=4401 -Drqlite.raft.port=4402 -Drqlite.directory=./rqlite-achievement-test
-4. Launch app.Main, open the investigator profile, and click Open achievement archive.
-   Verify the search, category/status filters, sorting, scroll, refresh, tier icons,
-   classified placeholders, and live progression on a profile with saved matches.
+   git apply --check admin-achievements.patch
+   git apply admin-achievements.patch
+3. Rebuild the project in IntelliJ.
+4. Run mockClasses.AdminCommandMock and mockClasses.AdminPermissionMock.
+5. Run mockClasses.AdminAchievementCommandMock with an isolated rqlite database:
+   -Drqlite.http.port=4401 -Drqlite.raft.port=4402 -Drqlite.directory=./rqlite-admin-achievement-test
 
-No new migration, resource downloads or JDBC changes required. The view uses
-existing catalogue assets; missing icons fall back to a drawn emblem. The archive
-loads data and image thumbnails on a SwingWorker. The UI shows all milestone
-progress and separate collector progress (which excludes the collector itself).
-Locked secrets are masked in the presentation model, not only visually.
+ROOT TERMINAL COMMANDS
+ACHIEVEMENTS
+GRANT_ACHIEVEMENT WIN_GAMES GOLD
+GRANT_ACHIEVEMENT LUCK_OF_THE_GODS
+GRANT_ALL_ACHIEVEMENTS CONFIRM
 
-Scope: collection interface and profile summary; no unlock animations or WinnerScreen
-changes in this batch. The project still needs a real multiplayer and visual UI test.
+The optional tier defaults to the highest tier defined for that family.
+Only ROOT may execute the three new commands. All changes target the currently
+initialized LOCAL persistent profile; no remote profile grant is implemented.
+Collector progression is derived automatically rather than directly granted.
+The current player achievement progress is raised, never lowered. Actual match
+statistics and match history are not fabricated. Bulk grants are sequential
+and can be safely retried if interrupted. Authorization is recorded in the
+existing audit log; command details are logged through java.util.logging.
+Use a disposable test profile/database if you do not want permanent unlocks.
+Refresh or reopen the Achievement Archive after granting. No unlock animation
+is implemented in this change.
+
+VALIDATION
+Patch structure was checked against exact source-anchor fixtures, and the new
+command implementation passed nine smoke assertions against in-memory API
+compatible test doubles. Full repository compilation and actual JDBC tests
+remain to be run in the user's environment.

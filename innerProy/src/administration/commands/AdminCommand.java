@@ -60,6 +60,21 @@ public enum AdminCommand {
             VIEW_SERVER_STATUS
     ),
 
+    ACHIEVEMENTS(
+            "List all achievements",
+            GRANT_ACHIEVEMENTS
+    ),
+
+    GRANT_ACHIEVEMENT(
+            "Grant a local achievement: <CODE> [TIER]",
+            GRANT_ACHIEVEMENTS
+    ),
+
+    GRANT_ALL_ACHIEVEMENTS(
+            "Master all local achievements: CONFIRM",
+            GRANT_ACHIEVEMENTS
+    ),
+
     EXIT(
             "Terminate the administrative terminal",
             ACCESS_ADMIN_TERMINAL

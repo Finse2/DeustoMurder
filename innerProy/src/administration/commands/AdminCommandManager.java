@@ -4,6 +4,7 @@ package administration.commands;
 import administration.AdminService;
 
 import administration.permission.AdminPermission;
+import java.util.function.Supplier;
 
 import java.util.Arrays;
 import java.util.List;
@@ -19,14 +20,22 @@ public final class AdminCommandManager {
 
     private final AdminService service;
 
+    private final Supplier<AdminAchievementCommands> achievementTarget;
+
     // =====================================================
     // CONSTRUCTOR
     // =====================================================
 
     public AdminCommandManager(AdminService service) {
+        this(service, AdminAchievementCommands::forLocalProfile);
+    }
 
-        this.service =
-                Objects.requireNonNull(service);
+    public AdminCommandManager(
+            AdminService service,
+            Supplier<AdminAchievementCommands> achievementTarget
+    ) {
+        this.service = Objects.requireNonNull(service);
+        this.achievementTarget = Objects.requireNonNull(achievementTarget);
     }
 
     // =====================================================

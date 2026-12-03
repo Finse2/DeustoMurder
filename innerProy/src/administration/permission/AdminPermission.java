@@ -35,5 +35,6 @@ public enum AdminPermission {
 
     // SPECIAL GAME MODE
 
-    MANAGE_ARCHITECT_TRIAL
+    MANAGE_ARCHITECT_TRIAL,
+    GRANT_ACHIEVEMENTS
 }
