@@ -21,6 +21,7 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 import Networking.match.PlayableMatchController;
 import game.core.Game;
 import Networking.Client;
+import Networking.common.GameActionType;
 import Networking.packets.GameStartPacket;
 import Networking.packets.LobbyStatePacket;
 import Networking.packets.LobbyReturnPacket;
@@ -1728,6 +1729,12 @@ public class MainScreen extends JFrame {
             public void onGameAction(GameActionPacket packet) {
 
                 SwingUtilities.invokeLater(() -> {
+                    if (roster != hostRoster && roster != joinedRoster) return;
+                    if (packet.getActionType() == GameActionType.PLAYER_KICKED_AFK
+                            && packet.getPlayerID() == localID) {
+                        handleAfkKick(roster, packet.getX());
+                        return;
+                    }
                     if (pendingStartRoster == roster && pendingStartPacket != null) {
                         entranceActions.add(packet);
                     } else {
@@ -1952,8 +1959,39 @@ public class MainScreen extends JFrame {
         }
     }
 
+    private void handleAfkKick(LobbyRoster roster, int missedTurns) {
+        boolean preserveServer = roster == hostRoster && hostedLobby != null;
+
+        // Detach window references before disposal so their windowClosed listeners
+        // cannot trigger the normal host/server shutdown path.
+        InGameScreen game = visibleGame;
+        LobbyScreen lobby = visibleLobby;
+        visibleGame = null;
+        visibleLobby = null;
+        roster.setOnChanged(null);
+
+        releaseSession(preserveServer, () -> {
+            resetTransition();
+            MainScreen.this.setVisible(true);
+            String message = "You were kicked for AFK after " + missedTurns
+                    + " consecutive inactive turns.";
+            if (preserveServer) {
+                message += " Your server remains running for the other players. "
+                        + "Keep this application open until they finish and disconnect.";
+            }
+            showNoirMessage(MainScreen.this, null, message, CustomOptionPane.WARNING);
+        });
+
+        if (game != null) game.dispose();
+        if (lobby != null) lobby.dispose();
+    }
+
     /** Socket shutdown may wait for a writer. Keep it off the Swing event thread. */
     private void releaseSession(Runnable whenClosed) {
+        releaseSession(false, whenClosed);
+    }
+
+    private void releaseSession(boolean preserveServer, Runnable whenClosed) {
         completedMatchId = null;
         pendingGameOver = null;
         if (activeMatchLoading != null) {
@@ -1980,11 +2018,11 @@ public class MainScreen extends JFrame {
         Client host = hostClient;
         Client guest = joinedClient;
 
-        LobbyControl server = hostedLobby;
+        LobbyControl server = preserveServer ? null : hostedLobby;
 
         hostClient = null;
         joinedClient = null;
-        hostedLobby = null;
+        if (!preserveServer) hostedLobby = null;
         hostRoster = null;
         joinedRoster = null;
         hostingServer = true;

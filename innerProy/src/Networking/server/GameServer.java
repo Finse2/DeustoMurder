@@ -53,7 +53,11 @@ public final class GameServer {
 
     private int remainingMoves;
 
-    private static final int TURN_DURATION_SECONDS = 60;
+    private static final int TURN_DURATION_SECONDS = 10;
+    private static final int MAX_CONSECUTIVE_AFK_TURNS = 3;
+    private final AfkTracker afkTracker = new AfkTracker(MAX_CONSECUTIVE_AFK_TURNS);
+    // The local host client was kicked, but the server must finish serving the guests.
+    private boolean hostDetachedByAfk;
 
     private final ScheduledExecutorService turnTimerExecutor =
             Executors.newSingleThreadScheduledExecutor(task -> {
@@ -234,7 +238,7 @@ public final class GameServer {
             return;
         }
 
-        if (matchManager.isInProgress()
+        if (hostDetachedByAfk || matchManager.isInProgress()
                 || isWaitingForLobbyReturns()) {
 
             sendSystemMessage(
@@ -498,6 +502,7 @@ public final class GameServer {
     ) {
         if (!(packet instanceof GameActionPacket action)
                 || !handler.hasJoined()
+                || clients.get(handler.getPlayerID()) != handler
                 || activeGame == null
                 || activeGame.isGameOver()
                 || !matchManager.isInProgress()
@@ -619,6 +624,7 @@ public final class GameServer {
             return;
         }
 
+        afkTracker.recordActivity(current.getPlayerID());
         remainingMoves = total;
 
         trackAchievement(tracker ->
@@ -691,6 +697,7 @@ public final class GameServer {
             return;
         }
 
+        afkTracker.recordActivity(current.getPlayerID());
         current.getPiece().setPosition(x, y);
         remainingMoves = 0;
 
@@ -765,6 +772,7 @@ public final class GameServer {
             return;
         }
 
+        afkTracker.recordActivity(current.getPlayerID());
         current.getPiece().setPosition(destination.x, destination.y);
         remainingMoves = 0;
 
@@ -915,6 +923,7 @@ public final class GameServer {
         String weaponName = theory.weapon().getName();
         String roomName = theory.room().getName();
 
+        afkTracker.recordActivity(playerID);
         matchManager.recordSuggestion(playerID);
 
         trackAchievement(tracker ->
@@ -1091,6 +1100,7 @@ public final class GameServer {
                 theory.weapon()
         );
 
+        afkTracker.recordActivity(playerID);
         matchManager.recordAccusation(playerID, correct);
 
         if (correct) {
@@ -1155,6 +1165,7 @@ public final class GameServer {
             return;
         }
 
+        afkTracker.recordActivity(current.getPlayerID());
         advanceTurn(false);
     }
 
@@ -1179,6 +1190,26 @@ public final class GameServer {
         stopTurnTimer();
 
         int previousPlayerID = current.getPlayerID();
+
+        // The disconnect path owns elimination and advancing the turn. Return
+        // immediately after a kick to avoid advancing twice.
+        if (timeExpired && !current.isEliminated()) {
+            int missedTurns = afkTracker.finishTimedOutTurn(previousPlayerID);
+            if (missedTurns >= MAX_CONSECUTIVE_AFK_TURNS) {
+                ServersClientHandler inactive = clients.get(previousPlayerID);
+                if (inactive != null) {
+                    kickForAfk(inactive, missedTurns);
+                    return;
+                }
+            } else if (missedTurns > 0) {
+                ServersClientHandler inactive = clients.get(previousPlayerID);
+                if (inactive != null) {
+                    sendSystemMessage(inactive, "AFK warning: " + missedTurns
+                            + "/" + MAX_CONSECUTIVE_AFK_TURNS
+                            + " consecutive inactive turns. Take an action on your next turn.");
+                }
+            }
+        }
 
         if (timeExpired
                 && turnRules.shouldEliminateOnTimeout()
@@ -1214,6 +1245,7 @@ public final class GameServer {
 
         remainingMoves = 0;
 
+        afkTracker.beginTurn(next.getPlayerID());
         turnRules.beginTurn(movementValidator.getRoomName(next));
 
         trackAchievement(tracker ->
@@ -1512,6 +1544,23 @@ public final class GameServer {
         returnedLobbyPlayers.clear();
     }
 
+    private synchronized void kickForAfk(ServersClientHandler handler, int missedTurns) {
+        if (clients.get(handler.getPlayerID()) != handler) {
+            return;
+        }
+
+        if (isHost(handler)) {
+            hostDetachedByAfk = true;
+        }
+
+        broadcastSystemMessage(handler.getUserName() + " has been kicked for AFK ("
+                + missedTurns + " consecutive inactive turns).");
+        handler.sendPacket(new GameActionPacket(
+                GameActionType.PLAYER_KICKED_AFK,
+                handler.getPlayerID(), missedTurns, MAX_CONSECUTIVE_AFK_TURNS));
+        handler.disconnect();
+    }
+
     synchronized void removeClient(ServersClientHandler handler) {
         boolean removed = clients.remove(handler.getPlayerID(), handler);
 
@@ -1520,12 +1569,13 @@ public final class GameServer {
         }
 
         returnedLobbyPlayers.remove(handler.getPlayerID());
+        afkTracker.removePlayer(handler.getPlayerID());
 
         if (!running || !handler.hasJoined()) {
             return;
         }
 
-        if (isHost(handler)) {
+        if (isHost(handler) && !hostDetachedByAfk) {
             stop();
             return;
         }
@@ -1560,6 +1610,11 @@ public final class GameServer {
         broadcastSystemMessage(
                 handler.getUserName() + " has left the investigation."
         );
+
+        // Once the last guest leaves, there is no local host to own this lobby.
+        if (hostDetachedByAfk && getRegisteredPlayerCount() == 0) {
+            stop();
+        }
     }
 
     private int availableSlot() {
@@ -1918,6 +1973,7 @@ public final class GameServer {
         }
 
         activeGame = newGame;
+        afkTracker.reset();
 
         achievementTracker = null;
 
@@ -1939,6 +1995,7 @@ public final class GameServer {
 
         remainingMoves = 0;
 
+        afkTracker.beginTurn(firstPlayer.getPlayerID());
         turnRules.beginTurn(movementValidator.getRoomName(firstPlayer));
 
         trackAchievement(tracker ->
