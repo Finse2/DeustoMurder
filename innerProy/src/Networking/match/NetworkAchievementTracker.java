@@ -17,75 +17,66 @@ import static achievements.AchievementEvent.*;
 
 public final class NetworkAchievementTracker {
 
-    // ==============================
-    // ATTRIBUTES
-    // ==============================
-
     private final UUID matchId;
 
     private final MatchAchievementTracker tracker =
             new MatchAchievementTracker();
 
     private final Map<Integer, UUID> profiles;
-
     private final List<Integer> turnOrder;
-
     private final Set<String> availableRooms;
 
+    private final Game authoritativeGame;
+
     private long sequence;
-
     private int currentRound;
-
     private int previousTurnIndex = -1;
 
-    // ==============================
-    // CONSTRUCTOR
-    // ==============================
-
     public NetworkAchievementTracker(
-
             UUID matchId,
-
             MatchStarted initial,
-
             Map<Integer, UUID> profiles,
-
             List<Integer> turnOrder
-
     ) {
+        this(
+                matchId,
+                initial,
+                profiles,
+                turnOrder,
+                null
+        );
+    }
 
+    private NetworkAchievementTracker(
+            UUID matchId,
+            MatchStarted initial,
+            Map<Integer, UUID> profiles,
+            List<Integer> turnOrder,
+            Game authoritativeGame
+    ) {
         this.matchId = Objects.requireNonNull(matchId);
-
         this.profiles = Map.copyOf(profiles);
-
         this.turnOrder = List.copyOf(turnOrder);
-
-        this.availableRooms =
-                Set.copyOf(initial.availableRooms());
+        this.availableRooms = Set.copyOf(initial.availableRooms());
+        this.authoritativeGame = authoritativeGame;
 
         Set<UUID> expectedProfiles = new HashSet<>();
 
         for (PlayerStart player : initial.players()) {
-
             expectedProfiles.add(player.playerId());
         }
 
         if (profiles.size() != expectedProfiles.size()
-
                 || !expectedProfiles.equals(
                 new HashSet<>(profiles.values())
         )) {
-
             throw new IllegalArgumentException(
                     "Invalid session/profile mapping."
             );
         }
 
         if (turnOrder.size() != profiles.size()
-
-                || !new HashSet<>(turnOrder)
-                .equals(profiles.keySet())) {
-
+                || !new HashSet<>(turnOrder).equals(profiles.keySet())) {
             throw new IllegalArgumentException(
                     "Invalid player turn order."
             );
@@ -94,58 +85,44 @@ public final class NetworkAchievementTracker {
         emit(initial);
     }
 
-    // ==============================
-    // CREATE FROM NETWORK MATCH
-    // ==============================
-
     public static NetworkAchievementTracker start(
-
             NetworkMatchManager matchManager,
-
             Game game,
-
             int maximumPlayers
-
     ) {
-
         Objects.requireNonNull(matchManager);
         Objects.requireNonNull(game);
 
         if (!matchManager.isInProgress()) {
-
             throw new IllegalStateException(
                     "Network match has not started."
             );
         }
 
-        Map<Integer, UUID> profiles =
-                new LinkedHashMap<>();
+        if (!game.isInitialized() || game.isGameOver()) {
+            throw new IllegalStateException(
+                    "The authoritative game is not running."
+            );
+        }
 
-        Map<Integer, Player> gamePlayers =
-                new HashMap<>();
-
-        List<PlayerStart> players =
-                new ArrayList<>();
+        Map<Integer, UUID> profiles = new LinkedHashMap<>();
+        Map<Integer, Player> gamePlayers = new HashMap<>();
+        List<PlayerStart> players = new ArrayList<>();
 
         for (Player player : game.getPlayers()) {
-
             gamePlayers.put(
                     player.getPlayerID(),
                     player
             );
         }
 
-        // CONVERT NETWORK PARTICIPANTS
-
-        for (var participant :
-                matchManager.getParticipants()) {
+        for (var participant : matchManager.getParticipants()) {
 
             Player player = gamePlayers.get(
                     participant.sessionId()
             );
 
             if (player == null) {
-
                 throw new IllegalStateException(
                         "Missing game participant: "
                                 + participant.sessionId()
@@ -153,307 +130,209 @@ public final class NetworkAchievementTracker {
             }
 
             profiles.put(
-
                     participant.sessionId(),
-
                     participant.profileId()
             );
 
-            Set<CardKey> startingHand =
-                    new HashSet<>();
+            Set<CardKey> startingHand = new HashSet<>();
 
             for (Card card : player.getCards()) {
-
                 startingHand.add(toCardKey(card));
             }
 
             players.add(
-
                     new PlayerStart(
-
                             participant.profileId(),
-
                             participant.characterName(),
-
                             startingHand
                     )
             );
         }
 
-        // AVAILABLE ROOMS
-
         Set<String> rooms = new HashSet<>();
 
         for (Room room : game.getRooms()) {
-
             rooms.add(room.getName());
         }
-
-        // AUTHORITATIVE SOLUTION
 
         Combination solution = toCombination(
                 game.getSolutionCards()
         );
 
-        // ACTUAL GAME TURN ORDER
-
-        List<Integer> turnOrder =
-                game.getRoundManager()
-                        .getPlayers()
-                        .stream()
-                        .map(Player::getPlayerID)
-                        .toList();
+        List<Integer> turnOrder = game.getRoundManager()
+                .getPlayers()
+                .stream()
+                .map(Player::getPlayerID)
+                .toList();
 
         MatchStarted initial = new MatchStarted(
-
                 matchManager.getHostId(),
-
                 players,
-
                 solution,
-
                 rooms,
-
                 maximumPlayers
         );
 
         return new NetworkAchievementTracker(
-
                 matchManager.getMatchId(),
-
                 initial,
-
                 profiles,
-
-                turnOrder
+                turnOrder,
+                game
         );
     }
 
-    // ==============================
-    // TURN TRACKING
-    // ==============================
-
-    public synchronized void recordTurn(
-            int sessionId
-    ) {
-
+    public synchronized void recordTurn(int sessionId) {
         UUID playerId = requireProfile(sessionId);
 
         int turnIndex = turnOrder.indexOf(sessionId);
 
+        if (turnIndex < 0) {
+            throw new IllegalArgumentException(
+                    "Player is not part of the turn order."
+            );
+        }
+
         int nextRound = currentRound;
 
         if (previousTurnIndex == -1) {
-
             nextRound = 1;
-
         } else if (turnIndex <= previousTurnIndex) {
-
             nextRound++;
         }
 
-        emit(new TurnStarted(
-
-                playerId,
-
-                nextRound
-        ));
+        emit(
+                new TurnStarted(
+                        playerId,
+                        nextRound
+                )
+        );
 
         currentRound = nextRound;
-
         previousTurnIndex = turnIndex;
     }
 
-    // ==============================
-    // DICE TRACKING
-    // ==============================
-
     public synchronized void recordDiceRoll(
-
             int sessionId,
-
             int firstDie,
-
             int secondDie
-
     ) {
-
-        emit(new DiceRolled(
-
-                requireProfile(sessionId),
-
-                firstDie,
-
-                secondDie
-        ));
+        emit(
+                new DiceRolled(
+                        requireProfile(sessionId),
+                        firstDie,
+                        secondDie
+                )
+        );
     }
 
-    // ==============================
-    // MOVEMENT TRACKING
-    // ==============================
-
     public synchronized void recordMovement(
-
             int sessionId,
-
             long tilesMoved,
-
             String previousRoom,
-
             String destinationRoom
-
     ) {
+        UUID playerId = requireProfile(sessionId);
 
-        UUID playerId =
-                requireProfile(sessionId);
+        if (tilesMoved < 0) {
+            throw new IllegalArgumentException(
+                    "Movement distance cannot be negative."
+            );
+        }
 
         if (destinationRoom != null
-
-                && !availableRooms.contains(
-                destinationRoom
-        )) {
-
+                && !availableRooms.contains(destinationRoom)) {
             throw new IllegalArgumentException(
                     "Unknown destination room."
             );
         }
 
-        emit(new PlayerMoved(
-
-                playerId,
-
-                tilesMoved
-        ));
-
-        // Only record genuine room entries.
+        emit(
+                new PlayerMoved(
+                        playerId,
+                        tilesMoved
+                )
+        );
 
         if (destinationRoom != null
+                && !Objects.equals(previousRoom, destinationRoom)) {
 
-                && !Objects.equals(
-
-                previousRoom,
-
-                destinationRoom
-        )) {
-
-            emit(new RoomEntered(
-
-                    playerId,
-
-                    destinationRoom
-            ));
+            emit(
+                    new RoomEntered(
+                            playerId,
+                            destinationRoom
+                    )
+            );
         }
     }
 
-    // ==============================
-    // SUGGESTION TRACKING
-    // ==============================
-
     public synchronized void recordSuggestion(
-
             int sessionId,
-
             String actor,
-
             String weapon,
-
             String room
-
     ) {
-
-        emit(new SuggestionMade(
-
-                requireProfile(sessionId),
-
-                new Combination(
-                        actor,
-                        weapon,
-                        room
+        emit(
+                new SuggestionMade(
+                        requireProfile(sessionId),
+                        new Combination(
+                                actor,
+                                weapon,
+                                room
+                        )
                 )
-        ));
+        );
     }
-
-    // ==============================
-    // CARD REVELATION TRACKING
-    // ==============================
 
     public synchronized void recordCardRevealed(
-
             int senderSessionId,
-
             int receiverSessionId,
-
             Card card
-
     ) {
+        if (senderSessionId == receiverSessionId) {
+            throw new IllegalArgumentException(
+                    "A player cannot reveal a card to themselves."
+            );
+        }
 
-        emit(new CardRevealed(
-
-                requireProfile(senderSessionId),
-
-                requireProfile(receiverSessionId),
-
-                toCardKey(card)
-        ));
+        emit(
+                new CardRevealed(
+                        requireProfile(senderSessionId),
+                        requireProfile(receiverSessionId),
+                        toCardKey(card)
+                )
+        );
     }
-
-    // ==============================
-    // ACCUSATION TRACKING
-    // ==============================
 
     public synchronized void recordAccusation(
-
             int sessionId,
-
             String actor,
-
             String weapon,
-
             String room
-
     ) {
-
-        emit(new AccusationMade(
-
-                requireProfile(sessionId),
-
-                new Combination(
-                        actor,
-                        weapon,
-                        room
+        emit(
+                new AccusationMade(
+                        requireProfile(sessionId),
+                        new Combination(
+                                actor,
+                                weapon,
+                                room
+                        )
                 )
-        ));
+        );
     }
 
-    // ==============================
-    // COMPLETE VERIFIED MATCH
-    // ==============================
-
-    public synchronized
-    MatchAchievementTracker.MatchSnapshot completeMatch(
-
+    public synchronized MatchAchievementTracker.MatchSnapshot completeMatch(
             Integer winnerSessionId
-
     ) {
-
         UUID winnerId = winnerSessionId == null
-
                 ? null
-
                 : requireProfile(winnerSessionId);
 
         if (tracker.isCompleted()) {
+            var completed = tracker.requireCompletedSnapshot();
 
-            var completed =
-                    tracker.requireCompletedSnapshot();
-
-            if (!Objects.equals(
-
-                    completed.winnerId(),
-
-                    winnerId
-            )) {
-
+            if (!Objects.equals(completed.winnerId(), winnerId)) {
                 throw new IllegalStateException(
                         "Conflicting match winner."
                 );
@@ -462,93 +341,134 @@ public final class NetworkAchievementTracker {
             return completed;
         }
 
-        if (winnerId != null) {
+        if (tracker.getState()
+                != MatchAchievementTracker.State.IN_PROGRESS) {
+            throw new IllegalStateException(
+                    "There is no active achievement match."
+            );
+        }
 
+        validateAuthoritativeResult(winnerSessionId);
+
+        if (winnerId != null) {
             var winner = tracker
                     .getPlayerSnapshot(winnerId)
                     .orElseThrow();
 
             if (winner.correctAccusations() == 0) {
-
                 throw new IllegalStateException(
                         "Winner has no verified correct accusation."
                 );
             }
-
         } else {
-
-            for (UUID playerId : profiles.values()) {
-
-                var player = tracker
-                        .getPlayerSnapshot(playerId)
-                        .orElseThrow();
-
-                if (player.incorrectAccusations() == 0) {
-
-                    throw new IllegalStateException(
-                            "Unsolved match has "
-                                    + "remaining participants."
-                    );
-                }
-            }
+            validateMatchWithoutWinner();
         }
 
-        emit(new MatchCompleted(
-
-                winnerId,
-
-                currentRound
-        ));
+        emit(
+                new MatchCompleted(
+                        winnerId,
+                        currentRound
+                )
+        );
 
         return tracker.requireCompletedSnapshot();
     }
 
-    // ==============================
-    // CANCEL MATCH
-    // ==============================
-
-    public synchronized void cancelMatch(
-            String reason
+    private void validateAuthoritativeResult(
+            Integer winnerSessionId
     ) {
+        if (authoritativeGame == null) {
+            return;
+        }
 
-        if (tracker.getState()
-                == MatchAchievementTracker.State.IN_PROGRESS) {
+        if (!authoritativeGame.isGameOver()) {
+            throw new IllegalStateException(
+                    "The authoritative game has not finished."
+            );
+        }
 
-            emit(new MatchCancelled(reason));
+        Player winner = authoritativeGame.getWinner();
+
+        Integer actualWinnerSessionId = winner == null
+                ? null
+                : winner.getPlayerID();
+
+        if (!Objects.equals(
+                actualWinnerSessionId,
+                winnerSessionId
+        )) {
+            throw new IllegalStateException(
+                    "Winner does not match the authoritative game."
+            );
+        }
+
+        if (winner != null && winner.isEliminated()) {
+            throw new IllegalStateException(
+                    "An eliminated player cannot win the match."
+            );
         }
     }
 
-    // ==============================
-    // EVENT GENERATION
-    // ==============================
+    private void validateMatchWithoutWinner() {
+        if (authoritativeGame != null) {
+
+            if (authoritativeGame.getActivePlayerCount() != 0) {
+                throw new IllegalStateException(
+                        "Unsolved match has remaining active participants."
+                );
+            }
+
+            return;
+        }
+
+        // Compatibility with standalone achievement tests.
+
+        for (UUID playerId : profiles.values()) {
+            var player = tracker
+                    .getPlayerSnapshot(playerId)
+                    .orElseThrow();
+
+            if (player.incorrectAccusations() == 0) {
+                throw new IllegalStateException(
+                        "Unsolved match has remaining participants."
+                );
+            }
+        }
+    }
+
+    public synchronized void cancelMatch(String reason) {
+        if (tracker.getState()
+                == MatchAchievementTracker.State.IN_PROGRESS) {
+
+            String cancellationReason =
+                    reason == null || reason.isBlank()
+                            ? "Match cancelled."
+                            : reason;
+
+            emit(
+                    new MatchCancelled(
+                            cancellationReason
+                    )
+            );
+        }
+    }
 
     private void emit(Payload payload) {
-
-        AchievementEvent event =
-                new AchievementEvent(
-
-                        matchId,
-
-                        sequence + 1,
-
-                        payload
-                );
+        AchievementEvent event = new AchievementEvent(
+                matchId,
+                sequence + 1,
+                payload
+        );
 
         tracker.accept(event);
 
         sequence++;
     }
 
-    // ==============================
-    // PROFILE RESOLUTION
-    // ==============================
-
     private UUID requireProfile(int sessionId) {
-
         UUID profile = profiles.get(sessionId);
 
         if (profile == null) {
-
             throw new IllegalArgumentException(
                     "Unknown session: " + sessionId
             );
@@ -557,79 +477,91 @@ public final class NetworkAchievementTracker {
         return profile;
     }
 
-    // ==============================
-    // CONVERT MODEL CARD
-    // ==============================
-
     private static CardKey toCardKey(Card card) {
-
         Objects.requireNonNull(card);
 
         return switch (card) {
+            case Actor actor ->
+                    new CardKey(
+                            CardType.ACTOR,
+                            actor.getName()
+                    );
 
-            case Actor actor -> new CardKey(
+            case Weapon weapon ->
+                    new CardKey(
+                            CardType.WEAPON,
+                            weapon.getName()
+                    );
 
-                    CardType.ACTOR,
-
-                    actor.getName()
-            );
-
-            case Weapon weapon -> new CardKey(
-
-                    CardType.WEAPON,
-
-                    weapon.getName()
-            );
-
-            case Room room -> new CardKey(
-
-                    CardType.ROOM,
-
-                    room.getName()
-            );
+            case Room room ->
+                    new CardKey(
+                            CardType.ROOM,
+                            room.getName()
+                    );
         };
     }
 
-    // ==============================
-    // CONVERT GAME SOLUTION
-    // ==============================
+    private static Combination toCombination(List<Card> cards) {
+        Objects.requireNonNull(cards);
 
-    private static Combination toCombination(
-            List<Card> cards
-    ) {
+        if (cards.size() != 3) {
+            throw new IllegalArgumentException(
+                    "The solution must contain exactly three cards."
+            );
+        }
 
         String actor = null;
         String weapon = null;
         String room = null;
 
         for (Card card : cards) {
+            Objects.requireNonNull(card);
 
             switch (card) {
+                case Actor value -> {
+                    if (actor != null) {
+                        throw new IllegalArgumentException(
+                                "Duplicate actor in solution."
+                        );
+                    }
 
-                case Actor value ->
-                        actor = value.getName();
+                    actor = value.getName();
+                }
 
-                case Weapon value ->
-                        weapon = value.getName();
+                case Weapon value -> {
+                    if (weapon != null) {
+                        throw new IllegalArgumentException(
+                                "Duplicate weapon in solution."
+                        );
+                    }
 
-                case Room value ->
-                        room = value.getName();
+                    weapon = value.getName();
+                }
+
+                case Room value -> {
+                    if (room != null) {
+                        throw new IllegalArgumentException(
+                                "Duplicate room in solution."
+                        );
+                    }
+
+                    room = value.getName();
+                }
             }
         }
 
+        if (actor == null || weapon == null || room == null) {
+            throw new IllegalArgumentException(
+                    "Incomplete solution."
+            );
+        }
+
         return new Combination(
-
                 actor,
-
                 weapon,
-
                 room
         );
     }
-
-    // ==============================
-    // GETTERS
-    // ==============================
 
     public UUID getMatchId() {
         return matchId;
@@ -643,24 +575,20 @@ public final class NetworkAchievementTracker {
         return sequence;
     }
 
-    public synchronized MatchAchievementTracker.State
-    getState() {
-
+    public synchronized MatchAchievementTracker.State getState() {
         return tracker.getState();
     }
 
-    public synchronized Optional<
-            MatchAchievementTracker.PlayerSnapshot
-            > getPlayerSnapshot(int sessionId) {
+    public synchronized Optional<MatchAchievementTracker.PlayerSnapshot>
+    getPlayerSnapshot(int sessionId) {
 
         return tracker.getPlayerSnapshot(
                 requireProfile(sessionId)
         );
     }
 
-    public synchronized Optional<
-            MatchAchievementTracker.MatchSnapshot
-            > getCompletedSnapshot() {
+    public synchronized Optional<MatchAchievementTracker.MatchSnapshot>
+    getCompletedSnapshot() {
 
         return tracker.getCompletedSnapshot();
     }

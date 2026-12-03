@@ -36,6 +36,10 @@ import java.util.random.RandomGenerator;
 
 public final class GameServer {
 
+    private UUID completedLobbyMatchId;
+
+    private final Set<Integer> returnedLobbyPlayers = new HashSet<>();
+
     private final NetworkMatchManager matchManager = new NetworkMatchManager();
     private NetworkAchievementTracker achievementTracker;
     private Game activeGame;
@@ -207,6 +211,8 @@ public final class GameServer {
 
             case LOBBY_PORTRAIT -> updatePortrait(packet, handler);
 
+            case LOBBY_RETURN -> handleLobbyReturn(packet, handler);
+
             case JOIN_ACCEPTED, PLAYER_JOINED, LOBBY_STATE ->
                     System.err.println(
                             "Ignoring server-only packet from player "
@@ -224,9 +230,16 @@ public final class GameServer {
             return;
         }
 
-        if (matchManager.isInProgress()) {
-            sendSystemMessage(handler, "An investigation is already in progress.");
+        if (matchManager.isInProgress()
+                || isWaitingForLobbyReturns()) {
+
+            sendSystemMessage(
+                    handler,
+                    "An investigation is in progress or awaiting lobby returns."
+            );
+
             handler.disconnect();
+
             return;
         }
 
@@ -1377,11 +1390,119 @@ public final class GameServer {
         clientExecutor.shutdownNow();
         turnTimerExecutor.shutdownNow();
     }
+    private synchronized void prepareLobbyReturn(UUID matchId) {
+        completedLobbyMatchId = matchId;
+        returnedLobbyPlayers.clear();
+    }
+
+    private int expectedLobbyPlayers() {
+        return (int) clients.values().stream()
+                .filter(ServersClientHandler::hasJoined)
+                .filter(client -> matchManager.containsPlayer(
+                        client.getPlayerID()
+                ))
+                .count();
+    }
+
+    private int countReturnedLobbyPlayers() {
+        return (int) clients.values().stream()
+                .filter(ServersClientHandler::hasJoined)
+                .filter(client -> matchManager.containsPlayer(
+                        client.getPlayerID()
+                ))
+                .filter(client -> returnedLobbyPlayers.contains(
+                        client.getPlayerID()
+                ))
+                .count();
+    }
+
+    private synchronized boolean isWaitingForLobbyReturns() {
+        return completedLobbyMatchId != null
+                && countReturnedLobbyPlayers() < expectedLobbyPlayers();
+    }
+
+    private synchronized void handleLobbyReturn(
+            Packet packet,
+            ServersClientHandler handler
+    ) {
+        if (!(packet instanceof LobbyReturnPacket request)
+                || !request.isRequest()) {
+            return;
+        }
+
+        UUID requestedMatchId = request.getMatchId();
+
+        if (clients.get(handler.getPlayerID()) != handler
+                || !handler.hasJoined()) {
+            return;
+        }
+
+        if (completedLobbyMatchId == null
+                || !completedLobbyMatchId.equals(requestedMatchId)
+                || matchManager.getState()
+                != NetworkMatchManager.State.COMPLETED
+                || !matchManager.containsPlayer(handler.getPlayerID())) {
+
+            handler.sendPacket(
+                    LobbyReturnPacket.rejected(
+                            requestedMatchId,
+                            "There is no completed match to return from."
+                    )
+            );
+
+            return;
+        }
+
+        returnedLobbyPlayers.add(handler.getPlayerID());
+
+        int returned = countReturnedLobbyPlayers();
+        int expected = expectedLobbyPlayers();
+
+        handler.sendPacket(
+                LobbyReturnPacket.confirmed(
+                        completedLobbyMatchId,
+                        returned,
+                        expected
+                )
+        );
+
+        broadcastLobbyState();
+        broadcastLobbyReturnStatus();
+    }
+
+    private synchronized void broadcastLobbyReturnStatus() {
+        if (completedLobbyMatchId == null) {
+            return;
+        }
+
+        LobbyReturnPacket status = LobbyReturnPacket.status(
+                completedLobbyMatchId,
+                countReturnedLobbyPlayers(),
+                expectedLobbyPlayers()
+        );
+
+        for (ServersClientHandler client : clients.values()) {
+            if (client.hasJoined()) {
+                client.sendPacket(status);
+            }
+        }
+    }
+
+    private synchronized void resetLobbyReturnState() {
+        completedLobbyMatchId = null;
+        returnedLobbyPlayers.clear();
+    }
 
     synchronized void removeClient(ServersClientHandler handler) {
         boolean removed = clients.remove(handler.getPlayerID(), handler);
 
-        if (!removed || !running || !handler.hasJoined()) {
+        if (!removed) {
+            return;
+        }
+
+        returnedLobbyPlayers.remove(handler.getPlayerID());
+
+        if (!running || !handler.hasJoined()) {
             return;
         }
 
@@ -1415,6 +1536,7 @@ public final class GameServer {
         }
 
         broadcastLobbyState();
+        broadcastLobbyReturnStatus();
 
         broadcastSystemMessage(
                 handler.getUserName() + " has left the investigation."
@@ -1697,6 +1819,15 @@ public final class GameServer {
             return;
         }
 
+        if (isWaitingForLobbyReturns()) {
+            sendSystemMessage(
+                    handler,
+                    "Wait until all detectives have returned to the lobby."
+            );
+
+            return;
+        }
+
         if (matchManager.isInProgress()) {
             sendSystemMessage(handler, "A match is already in progress.");
             return;
@@ -1760,6 +1891,8 @@ public final class GameServer {
             sendSystemMessage(handler, e.getMessage());
             return;
         }
+
+        resetLobbyReturnState();
 
         if (activeGame != null) {
             activeGame.closeGame();
@@ -1864,7 +1997,13 @@ public final class GameServer {
             );
         }
 
+        prepareLobbyReturn(result.matchId());
+
         broadcast(new GameOverPacket(result));
+
+        closeActiveGame();
+
+        broadcastLobbyReturnStatus();
 
         if (winner == null) {
             broadcastSystemMessage(
@@ -1879,8 +2018,6 @@ public final class GameServer {
         System.out.println("Match completed: " + result.matchId());
         System.out.println("Winner: " + result.getWinnerName());
         System.out.println("Duration: " + result.durationMillis() + " ms");
-
-        closeActiveGame();
     }
 
     private synchronized void handleGameOver(
