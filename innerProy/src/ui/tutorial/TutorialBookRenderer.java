@@ -14,17 +14,39 @@ public final class TutorialBookRenderer {
     private static final Font TITLE = NoirTheme.TITLE_FONT.getFamily().equals(Font.DIALOG)
             ? new Font(Font.SERIF, Font.BOLD, 18) : NoirTheme.TITLE_FONT;
     private static final Font BODY = NoirTheme.BODY_FONT, MONO = NoirTheme.SUBTITLE_FONT;
-    private final BufferedImage cover, spread;
+    public static final int PAGE_COUNT = 3;
+    private final BufferedImage cover;
+    private final BufferedImage[] spreads = new BufferedImage[PAGE_COUNT];
+    private final BufferedImage[][] pages = new BufferedImage[PAGE_COUNT][2];
+    private final PageCurlRenderer curl = new PageCurlRenderer();
 
     public TutorialBookRenderer() {
         BufferedImage paper = texture(590, 685, new Color(222, 203, 165), 11, 72);
         BufferedImage leather = texture(1240, 750, LEATHER, 9, 19);
-        cover = render(false, paper, leather);
-        spread = render(true, paper, leather);
+        cover = render(false, paper, leather, 0);
+        for (int i=0;i<PAGE_COUNT;i++) {
+            spreads[i] = render(true, paper, leather, i);
+            for(int side=0;side<2;side++) pages[i][side]=spreads[i].getSubimage(120+side*600,115,600,675);
+        }
     }
 
     public void paint(Graphics2D g, boolean opened) {
-        g.drawImage(opened ? spread : cover, 0, 0, null);
+        paint(g,opened,0);
+    }
+
+    public void paint(Graphics2D g, boolean opened, int page) {
+        g.drawImage(opened ? spreads[page] : cover, 0, 0, null);
+    }
+
+    public void paintTurn(Graphics2D g,int from,int to,double progress) {
+        if(from<0 || to<0 || from>=PAGE_COUNT || to>=PAGE_COUNT || Math.abs(from-to)!=1) throw new IllegalArgumentException("Adjacent pages required");
+        if(progress<=0){paint(g,true,from);return;}
+        if(progress>=1){paint(g,true,to);return;}
+        boolean forward=to>from;
+        g.drawImage(spreads[from],0,0,null);
+        int side=forward?1:0;
+        g.drawImage(pages[to][side],120+side*600,115,null);
+        curl.paint(g,pages[from][side],pages[to][1-side],forward,progress);
     }
 
     private static BufferedImage texture(int w, int h, Color base, int noise, long seed) {
@@ -54,7 +76,7 @@ public final class TutorialBookRenderer {
         return g;
     }
 
-    private static BufferedImage render(boolean opened, BufferedImage paper, BufferedImage leather) {
+    private static BufferedImage render(boolean opened, BufferedImage paper, BufferedImage leather, int chapter) {
         BufferedImage image = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = graphics(image);
         try {
@@ -64,7 +86,7 @@ public final class TutorialBookRenderer {
             text(g, "D E U S T O M U R D E R   /   C O N F I D E N T I A L", MONO.deriveFont(12f), GOLD, 52, 48);
             line(g, 52, 62, 1388, 62, new Color(112, 81, 61, 110));
             text(g, opened ? "FIELD MANUAL  /  EDITION 01" : "PERSONNEL TRAINING  /  ARCHIVE 001", MONO.deriveFont(11f), GOLD, 52, 858);
-            if (opened) drawSpread(g, paper, leather); else drawCover(g, leather);
+            if (opened) drawSpread(g, paper, leather, chapter); else drawCover(g, leather);
         } finally { g.dispose(); }
         return image;
     }
@@ -112,7 +134,7 @@ public final class TutorialBookRenderer {
         center(g,"UNIVERSITY OF DEUSTO", BODY.deriveFont(11f), NoirTheme.SECONDARY_TEXT,x+305,y+627);
     }
 
-    private static void drawSpread(Graphics2D g, BufferedImage paper, BufferedImage leather) {
+    private static void drawSpread(Graphics2D g, BufferedImage paper, BufferedImage leather, int chapter) {
         int x=100,y=100,w=1240,h=710;
         shadow(g,x,y,w,h);
         Shape board=new RoundRectangle2D.Double(x,y,w,h,22,22);
@@ -127,12 +149,12 @@ public final class TutorialBookRenderer {
         g.setPaint(new LinearGradientPaint(686,0,754,0,new float[]{0,.36f,.5f,.64f,1},
                 new Color[]{new Color(0,0,0,0),new Color(47,30,17,60),new Color(22,12,9,175),new Color(58,38,19,70),new Color(0,0,0,0)}));
         g.fillRect(686,116,68,674);
-        drawLeft(g); drawRight(g);
-        Path2D ribbon=new Path2D.Double(); ribbon.moveTo(1194,102); ribbon.lineTo(1230,102); ribbon.lineTo(1230,206); ribbon.lineTo(1212,192); ribbon.lineTo(1194,206); ribbon.closePath();
+        if(chapter==0){drawLeft(g);drawRight(g);}else drawPreview(g,chapter);
+        Path2D ribbon=new Path2D.Double(); ribbon.moveTo(1194,102); ribbon.lineTo(1230,102); ribbon.lineTo(1230,114); ribbon.lineTo(1212,110); ribbon.lineTo(1194,114); ribbon.closePath();
         g.setColor(new Color(55,23,29,100)); g.translate(3,4); g.fill(ribbon); g.translate(-3,-4);
         g.setPaint(new GradientPaint(1194,0,NoirTheme.DARK_CRIMSON,1230,0,NoirTheme.CRIMSON.darker())); g.fill(ribbon);
         g.setColor(GOLD.darker()); g.draw(ribbon);
-        emblem(g,1212,140,11,GOLD);
+
     }
 
     private static void page(Graphics2D g,BufferedImage paper,int x,int y,int w,int h,boolean left) {
@@ -190,6 +212,30 @@ public final class TutorialBookRenderer {
         paragraph(g,"Identify the three categories before entering your first investigation.",x,686,475,22);
         text(g,"TRAINING MANUAL",MONO.deriveFont(10f),FADED,x,751);
         text(g,"02",MONO.deriveFont(13f),FADED,x+452,751);
+    }
+
+    private static void drawPreview(Graphics2D g,int chapter) {
+        String title=chapter==1?"The Evidence":"Know Your Surroundings";
+        String roman=chapter==1?"II":"III";
+        text(g,"CASE FILE  /  CHAPTER "+roman,MONO.deriveFont(13f),FADED,174,170);
+        text(g,title,TITLE.deriveFont(chapter==1?46f:31f),INK,174,227);
+        ornament(g,416,249,FADED,238);
+        paragraph(g,chapter==1?"Your hand contains evidence that cannot be part of the hidden solution. Cards are dealt once, at the beginning of the investigation.":"Study the rooms and corridors before planning a move. The board connects locations through entrances and secret passages.",174,289,475,23);
+        text(g,"FIELD NOTES",MONO.deriveFont(13f),FADED,174,410);
+        for(int i=0;i<5;i++)line(g,174,450+i*38,649,450+i*38,new Color(130,99,64,100));
+        text(g,String.format("%02d",chapter*2+1),MONO.deriveFont(13f),FADED,174,751);
+        text(g,"INVESTIGATION DOSSIER  /  00"+(chapter+1),MONO.deriveFont(13f),FADED,776,170);
+        text(g,chapter==1?"Examine the evidence":"Study the surroundings",TITLE.deriveFont(30f),INK,776,222);
+        paragraph(g,"Reading preview — interactive exercises arrive in the learning phase.",776,261,477,22);
+        if(chapter==1){
+            for(int i=0;i<3;i++){int x=790+i*157;g.setColor(new Color[]{NoirTheme.SUSPECT_CARD,NoirTheme.WEAPON_CARD,NoirTheme.LOCATION_CARD}[i]);g.fillRoundRect(x,350,137,205,10,10);frame(g,x+8,358,121,189,GOLD);symbol(g,i,x+68,438,GOLD);center(g,new String[]{"SUSPECT","WEAPON","ROOM"}[i],MONO.deriveFont(12f),IVORY,x+68,530);}
+        }else{
+            g.setColor(new Color(190,166,125));g.fillRoundRect(790,330,450,280,8,8);
+            for(int i=0;i<3;i++)for(int j=0;j<3;j++){int x=807+i*143,y=346+j*86;g.setColor(new Color(91,67,48));g.fillRoundRect(x,y,120,67,4,4);frame(g,x+4,y+4,112,59,GOLD);}
+            center(g,"SCHEMATIC / NOT THE GAME BOARD",MONO.deriveFont(10f),FADED,1015,632);
+        }
+        text(g,"TRAINING MANUAL",MONO.deriveFont(10f),FADED,776,751);
+        text(g,String.format("%02d",chapter*2+2),MONO.deriveFont(13f),FADED,1228,751);
     }
 
     private static void paragraph(Graphics2D g,String value,int x,int y,int width,int leading) {
