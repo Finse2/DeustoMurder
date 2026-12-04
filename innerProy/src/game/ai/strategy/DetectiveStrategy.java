@@ -6,6 +6,7 @@ import game.ai.knowledge.BotKnowledge.KnowledgeConflictException;
 import game.ai.deduction.DeductionEngine.DeductionResult;
 import game.ai.deduction.ProbabilityEngine.Report;
 import game.ai.model.*;
+import game.ai.pathfinding.PathPlanner;
 import java.util.*;
 import java.util.random.RandomGenerator;
 
@@ -13,16 +14,27 @@ public final class DetectiveStrategy implements BotStrategy {
     @Override public Optional<BotDecision> decide(BotSnapshot s, BotKnowledge.View k, RandomGenerator r) {
         if (!s.activeTurn()) return Optional.empty();
         if (s.mustAccuse()) return result(s, BotAction.accuse(StrategySupport.accusation(k, r)), "Mandatory accusation; use best known candidates");
+        if (s.refutationOrder().map(List::isEmpty).orElse(false)) return navigate(s, k, r, true);
         if (s.canSuggest()) {
             var theory = StrategySupport.suggestion(s, k, r, true);
             if (theory.isPresent()) return result(s, BotAction.suggest(theory.get()), "Prefer untested unknown cards");
         }
-        if (s.passageDestination() != null && (!s.canRoll() || (k.certainTheory().isEmpty() && k.visits(s.passageDestination()) == 0)))
-            return result(s, BotAction.passage(), "Explore a new room via secret passage");
+        return navigate(s, k, r, k.certainTheory().isPresent());
+    }
+    private Optional<BotDecision> navigate(BotSnapshot s, BotKnowledge.View k, RandomGenerator r, boolean ready) {
+        if (PathPlanner.preferPassage(s, k, ready))
+            return result(s, BotAction.passage(), "Use available passage to improve investigation route");
         if (s.canRoll()) return result(s, BotAction.roll(), "Roll to explore the board");
+        var planned = PathPlanner.choose(s, k, ready, r);
+        if (planned.isPresent()) {
+            var plan = planned.get();
+            return result(s, BotAction.move(plan.move()), "Route to " + plan.target() + "; estimated remaining distance " + plan.remainingDistance());
+        }
         List<MoveOption> best = new ArrayList<>();
         int bestScore = Integer.MIN_VALUE;
-        for (MoveOption m : StrategySupport.safeMoves(s, k)) {
+        for (MoveOption m : ready && s.moves().stream().anyMatch(MoveOption::accusationRoom)
+                ? s.moves().stream().filter(MoveOption::accusationRoom).toList()
+                : StrategySupport.safeMoves(s, k)) {
             int score = m.accusationRoom() ? 10000 : m.roomName() == null ? m.distance() : 100 - 8 * Math.min(10, k.visits(m.roomName())) - m.distance();
             if (score > bestScore) { best.clear(); bestScore = score; }
             if (score == bestScore) best.add(m);
@@ -50,7 +62,8 @@ public final class DetectiveStrategy implements BotStrategy {
         Set<CardRef> excluded = new LinkedHashSet<>(knowledge.excluded());
         Set<CardRef> possible = result.possibleSolutionCards();
         for (CardRef card : knowledge.catalogue().all()) if (!possible.contains(card)) excluded.add(card);
-        BotKnowledge.View refined = new BotKnowledge.View(knowledge.catalogue(), excluded, knowledge.attempted(), knowledge.visits());
+        BotKnowledge.View refined = knowledge.withExcluded(excluded);
+        if (state.refutationOrder().map(List::isEmpty).orElse(false)) return navigate(state, refined, random, true);
         if (state.canSuggest()) {
             Optional<CardRef> room = knowledge.catalogue().room(state.currentRoom());
             if (room.isPresent()) {
@@ -59,8 +72,8 @@ public final class DetectiveStrategy implements BotStrategy {
                 for (CardRef actor : knowledge.catalogue().cards(CardKind.ACTOR)) {
                     for (CardRef weapon : knowledge.catalogue().cards(CardKind.WEAPON)) {
                         Theory theory = new Theory(actor, weapon, room.get());
-                        int score = (possible.contains(actor) ? 4 : 0) + (possible.contains(weapon) ? 4 : 0)
-                                - (knowledge.attempted().contains(theory) ? 12 : 0);
+                        int score = probeValue(refined, actor) + probeValue(refined, weapon)
+                                - 12 * Math.min(3, knowledge.attempts(theory));
                         if (score > max) { best.clear(); max = score; }
                         if (score == max) best.add(theory);
                     }
@@ -69,7 +82,26 @@ public final class DetectiveStrategy implements BotStrategy {
                         "Investigate globally possible cards and avoid repeated theories"));
             }
         }
-        return decide(state, refined, random);
+        return navigate(state, refined, random, result.certainTheory().isPresent() || refined.certainTheory().isPresent());
+    }
+
+    private static int probeValue(BotKnowledge.View knowledge, CardRef card) {
+        if (!knowledge.excluded().contains(card)) return 4;
+        // A known own/public card cannot mask another category by triggering a rival refutation.
+        return knowledge.safeControl(card) && knowledge.candidates(card.kind()).size() == 1 ? 4 : 0;
+    }
+
+    /** Rank informative questions, accounting for repeat attempts and the authoritative eligible order. */
+    private static double investigationScore(BotSnapshot state, BotKnowledge.View knowledge, Report report, Theory theory) {
+        double gain;
+        double novelty = 0;
+        if (state.refutationOrder().isPresent()) {
+            var value = report.evaluate(theory, state.refutationOrder().get(), knowledge.excluded());
+            gain = value.informationGain();
+            novelty = value.newCardProbability();
+        } else gain = report.informationGain(theory);
+        return gain + .35 * novelty + .05 * (report.probability(theory.actor()) + report.probability(theory.weapon()))
+                - .20 * Math.min(5, knowledge.attempts(theory));
     }
 
     public static final double MAX_ESTIMATED_ACCUSATION_RISK = 0.10;
@@ -91,6 +123,7 @@ public final class DetectiveStrategy implements BotStrategy {
         double risk = 1 - report.probability(best);
         if (state.mustAccuse()) return result(state, BotAction.accuse(best),
                 String.format(Locale.ROOT, "Mandatory accusation; estimated risk %.1f%%", 100 * risk));
+        if (state.refutationOrder().map(List::isEmpty).orElse(false)) return navigate(state, knowledge, random, true);
         if (state.canSuggest()) {
             var room = knowledge.catalogue().room(state.currentRoom());
             if (room.isPresent()) {
@@ -99,21 +132,19 @@ public final class DetectiveStrategy implements BotStrategy {
                 for (CardRef actor : knowledge.catalogue().cards(CardKind.ACTOR)) {
                     for (CardRef weapon : knowledge.catalogue().cards(CardKind.WEAPON)) {
                         Theory theory = new Theory(actor, weapon, room.get());
-                        double score = report.informationGain(theory) + .05 * (report.probability(actor) + report.probability(weapon))
-                                - (knowledge.attempted().contains(theory) ? .20 : 0);
+                        double score = investigationScore(state, knowledge, report, theory);
                         if (score > bestScore + 1e-10) { choices.clear(); bestScore = score; }
                         if (Math.abs(score - bestScore) <= 1e-10) choices.add(theory);
                     }
                 }
                 Theory suggestion = StrategySupport.pick(choices, random);
                 return result(state, BotAction.suggest(suggestion), String.format(Locale.ROOT,
-                        "Estimated binary-refutation information gain %.3f bits", report.informationGain(suggestion)));
+                        "Estimated investigation score %.3f (%s)", investigationScore(state, knowledge, report, suggestion),
+                        state.refutationOrder().isPresent() ? "ordered refutations" : "binary refutation fallback"));
             }
         }
         if (risk <= MAX_ESTIMATED_ACCUSATION_RISK) {
-            var options = state.moves().stream().filter(MoveOption::accusationRoom).toList();
-            if (!options.isEmpty()) return result(state, BotAction.move(StrategySupport.pick(options, random)),
-                    String.format(Locale.ROOT, "Accept estimated accusation risk %.1f%%", 100 * risk));
+            return navigate(state, knowledge, random, true);
         }
         return decide(state, knowledge, random, deduction);
     }

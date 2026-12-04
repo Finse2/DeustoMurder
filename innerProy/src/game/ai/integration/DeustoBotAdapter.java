@@ -4,6 +4,10 @@ import Networking.common.GameActionType;
 import Networking.packets.GameActionPacket;
 import game.ai.core.*;
 import game.ai.model.*;
+import game.ai.pathfinding.PathPlanner;
+import game.ai.pathfinding.PathPlanner.Cell;
+import game.ai.pathfinding.PathPlanner.RoomGeometry;
+import model.board.BoardFactory;
 import game.core.GameSetup;
 import game.turns.ServerMovementValidator;
 import game.turns.TurnRules;
@@ -40,6 +44,24 @@ public final class DeustoBotAdapter {
                 own.getCards().stream().map(DeustoBotAdapter::card).toList(),
                 publicClues.stream().map(DeustoBotAdapter::card).toList(), seed, handSizes);
     }
+    private static Cell cell(Point point) { return new Cell(point.x, point.y); }
+    private static final class Geometry {
+        private static final PathPlanner PLANNER = build();
+        private static PathPlanner build() {
+            List<RoomGeometry> rooms = new ArrayList<>();
+            for (var room : BoardFactory.createRawRooms()) {
+                Set<Cell> walls = new HashSet<>(), entrances = new HashSet<>(), positions = new HashSet<>();
+                int[] area = room.area();
+                for (int x = area[0]; x < area[0] + area[2]; x++)
+                    for (int y = area[1]; y < area[1] + area[3]; y++)
+                        if (!room.ignoredPoints().contains(new Point(x, y))) walls.add(new Cell(x, y));
+                for (Point[] entrance : room.entrance()) for (Point point : entrance) entrances.add(cell(point));
+                for (Point point : room.playerPositions()) positions.add(cell(point));
+                rooms.add(new RoomGeometry(room.name(), walls, entrances, positions, GameSetup.isAccusationRoom(room.name())));
+            }
+            return new PathPlanner(23, 22, rooms);
+        }
+    }
     public static BotSnapshot snapshot(UUID matchId, long revision, Player own, Player current,
                                        List<Player> players, TurnRules rules, ServerMovementValidator validator,
                                        int remainingMoves) {
@@ -59,10 +81,12 @@ public final class DeustoBotAdapter {
                 moves.add(new MoveOption(x, y, distance, destination, GameSetup.isAccusationRoom(destination)));
             }
         }
-        String passage = rules.canUseSecretPassage() && validator.getSecretPassageDestination(own, players) != null
-                ? rules.getSecretPassageDestination() : null;
+        Point passagePoint = rules.canUseSecretPassage() ? validator.getSecretPassageDestination(own, players) : null;
+        String passage = passagePoint == null ? null : rules.getSecretPassageDestination();
+        var routes = Geometry.PLANNER.routes(new Cell(own.getPiece().getX(), own.getPiece().getY()), moves,
+                passagePoint == null ? null : cell(passagePoint));
         return new BotSnapshot(matchId, own.getPlayerID(), revision, true, room, remainingMoves,
-                rules.canRollDice(), rules.canMakeSuggestion(), rules.requiresAccusation(), rules.canEndTurn(), passage, moves);
+                rules.canRollDice(), rules.canMakeSuggestion(), rules.requiresAccusation(), rules.canEndTurn(), passage, moves, routes);
     }
     /** Conversion only: the existing server still authenticates and validates all requests. */
     public static GameActionPacket toPacket(BotDecision decision) {

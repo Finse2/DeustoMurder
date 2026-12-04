@@ -1,0 +1,424 @@
+package game.offline;
+
+import game.accusations.AccusationValidator;
+import game.ai.core.*;
+import game.ai.integration.DeustoBotAdapter;
+import game.ai.knowledge.BotKnowledge.RefutationObservation;
+import game.ai.model.*;
+import game.cards.DeckManager;
+import game.core.GameConfig;
+import game.core.GameSetup;
+import game.dice.Dice;
+import game.dice.GameRandomizer;
+import game.turns.RoundManager;
+import game.turns.ServerMovementValidator;
+import game.turns.TurnRules;
+import model.*;
+import java.awt.Point;
+import java.io.*;
+import java.nio.file.*;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.*;
+
+/** Local authority. Invoke from a worker, not the Swing event dispatch thread. */
+public final class LocalMatchEngine implements AutoCloseable {
+    public enum Status { PLAYING, WON, NO_WINNER, CLOSED }
+    public enum EventType { STARTED, DICE, MOVED, PASSAGE, SUGGESTED, ACCUSED, TURN_ENDED, TIMEOUT, CLOSED }
+    public record Participant(String name, String actor, BotDifficulty difficulty) {
+        public Participant {
+            name = Objects.requireNonNull(name).strip();
+            actor = Objects.requireNonNull(actor).strip();
+            if (name.isEmpty() || actor.isEmpty()) throw new IllegalArgumentException("Empty participant");
+        }
+        public boolean human() { return difficulty == null; }
+    }
+    public record PublicPlayer(int id, String name, String actor, BotDifficulty difficulty,
+                               int x, int y, String room, boolean eliminated, int handSize) {}
+    /** Only the local human's private reveal can appear here. */
+    public record Event(long revision, EventType type, int playerId, Integer firstDie, Integer secondDie,
+                        Theory theory, List<Integer> passedPlayers, Integer refuterId,
+                        CardRef privateReveal, Boolean correctAccusation) {
+        public Event { passedPlayers = List.copyOf(passedPlayers); }
+    }
+    public record PublicEvent(Event event, int x, int y, String room, boolean eliminated) {}
+    public record SavedPresentation(int secondsRemaining, String notes) {
+        public SavedPresentation {
+            if (secondsRemaining < 0 || secondsRemaining > 60 || notes == null || notes.length() > 16000)
+                throw new IllegalArgumentException("Invalid presentation metadata");
+        }
+    }
+    public record View(UUID matchId, long revision, long turn, Status status, Integer currentPlayerId,
+                       int humanId, List<PublicPlayer> players, List<CardRef> ownCards, List<CardRef> publicClues,
+                       Optional<BotSnapshot> humanActions, OptionalInt winnerId, Optional<Theory> finalSolution,
+                       Event lastEvent, List<PublicEvent> history) {
+        public View {
+            players = List.copyOf(players); ownCards = List.copyOf(ownCards); publicClues = List.copyOf(publicClues); history = List.copyOf(history);
+        }
+        public boolean humanTurn() { return status == Status.PLAYING && Objects.equals(currentPlayerId, humanId); }
+    }
+    public record Result(boolean accepted, String message, View view) {}
+
+    private static final int[][] START_POSITIONS = {{0,5},{22,5},{22,15},{0,16}};
+    private record Command(int player, BotAction action) {} // null action is a timeout
+    private static final int SAVE_MAGIC = 0x444D4F46, SAVE_VERSION = 1, MAX_COMMANDS = 10000;
+    private final long seed;
+    private final List<Command> journal = new ArrayList<>();
+    private final List<PublicEvent> publicHistory = new ArrayList<>();
+    private SavedPresentation restoredPresentation = new SavedPresentation(60, "");
+    private final UUID matchId = UUID.randomUUID();
+    private final List<Participant> participants;
+    private final List<Player> players;
+    private final Map<Integer, ArtificialDetective> bots = new HashMap<>();
+    private final BotController controller = new BotController(matchId);
+    private final ServerMovementValidator movement = new ServerMovementValidator();
+    private final TurnRules rules = new TurnRules();
+    private final AccusationValidator accusation = new AccusationValidator();
+    private final RoundManager rounds;
+    private final Dice dice;
+    private final CardCatalogue catalogue;
+    private final Map<CardRef, Card> cards = new LinkedHashMap<>();
+    private final List<Card> solution;
+    private final Theory solutionTheory;
+    private final List<CardRef> clues;
+    private final List<CardRef> humanCards;
+    private final int humanId;
+    private Status status = Status.PLAYING;
+    private Integer winner;
+    private long revision;
+    private long turn = 1;
+    private int remainingMoves;
+    private Event lastEvent;
+    private BotSnapshot cachedSnapshot;
+
+    public LocalMatchEngine(List<Participant> participants) { this(participants, new Random().nextLong()); }
+    public LocalMatchEngine(List<Participant> participants, long seed) {
+        this.seed = seed;
+        this.participants = List.copyOf(participants);
+        int count = this.participants.size();
+        if (count < GameConfig.MIN_PLAYERS || count > START_POSITIONS.length ||
+                this.participants.stream().filter(Participant::human).count() != 1)
+            throw new IllegalArgumentException("Require one human and one to three bots");
+        List<Actor> actors = GameSetup.createActors();
+        List<Weapon> weapons = GameSetup.createWeapons();
+        List<Room> rooms = GameSetup.createRoomCards();
+        List<Card> all = new ArrayList<>();
+        all.addAll(actors); all.addAll(weapons); all.addAll(rooms);
+        for (Card card : all) cards.put(DeustoBotAdapter.card(card), card);
+        catalogue = new CardCatalogue(all.stream().map(DeustoBotAdapter::card).toList());
+        if (count * GameConfig.CARDS_PER_PLAYER > all.size() - 3) throw new IllegalArgumentException("Insufficient cards");
+        List<Player> roster = new ArrayList<>();
+        Set<String> selected = new HashSet<>();
+        int human = -1;
+        for (int i = 0; i < count; i++) {
+            Participant spec = this.participants.get(i);
+            Actor actor = actors.stream().filter(a -> a.getName().equals(spec.actor())).findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("Unknown actor: " + spec.actor()));
+            if (!selected.add(actor.getName())) throw new IllegalArgumentException("Repeated actor");
+            Player player = new Player(actor, new ArrayList<>(), i, spec.name());
+            player.setPlayerID(i); // Player constructor currently ignores the supplied ID.
+            player.getPiece().setPosition(START_POSITIONS[i][0], START_POSITIONS[i][1]);
+            roster.add(player);
+            if (spec.human()) human = i;
+        }
+        players = List.copyOf(roster);
+        humanId = human;
+        GameRandomizer randomizer = new GameRandomizer(seed);
+        solution = List.of(randomizer.selectRandom(rooms), randomizer.selectRandom(actors), randomizer.selectRandom(weapons));
+        solutionTheory = new Theory(DeustoBotAdapter.card(solution.get(1)), DeustoBotAdapter.card(solution.get(2)), DeustoBotAdapter.card(solution.get(0)));
+        if (!accusation.isValidSolution(solution)) throw new IllegalStateException("Invalid solution");
+        all.removeAll(solution);
+        // DeckManager owns dealing; use a seeded shuffle before handing it the deck for repeatable tests.
+        Collections.shuffle(all, new Random(seed ^ 0x9E3779B97F4A7C15L));
+        DeckManager deck = new DeckManager(all);
+        deck.dealCards(players);
+        List<Card> publicCards = deck.getRemainingCards();
+        clues = refs(publicCards);
+        humanCards = refs(players.get(humanId).getCards());
+        Map<Integer, Integer> sizes = new LinkedHashMap<>();
+        players.forEach(p -> sizes.put(p.getPlayerID(), p.getCards().size()));
+        Random botSeeds = new Random(seed ^ 0xD1B54A32D192ED03L);
+        for (Player p : players) if (p.getPlayerID() != humanId) {
+            ArtificialDetective bot = new ArtificialDetective(matchId, p.getPlayerID(),
+                    this.participants.get(p.getPlayerID()).difficulty(), catalogue, refs(p.getCards()), clues,
+                    botSeeds.nextLong(), sizes);
+            bots.put(p.getPlayerID(), bot); controller.register(bot);
+        }
+        dice = new Dice(randomizer);
+        rounds = new RoundManager(players);
+        rounds.startTurns();
+        rules.beginTurn(movement.getRoomName(rounds.getCurrentPlayer()));
+        lastEvent = event(EventType.STARTED, -1, null, null, null, List.of(), null, null, null);
+        recordPublicEvent();
+    }
+    private static List<CardRef> refs(Collection<Card> cards) { return cards.stream().map(DeustoBotAdapter::card).toList(); }
+    public synchronized View view() {
+        Player current = status == Status.PLAYING ? rounds.getCurrentPlayer() : null;
+        List<PublicPlayer> publicPlayers = players.stream().map(p -> {
+            int id = p.getPlayerID(); Participant spec = participants.get(id);
+            return new PublicPlayer(id, p.getName(), spec.actor(), spec.difficulty(), p.getPiece().getX(),
+                    p.getPiece().getY(), movement.getRoomName(p), p.isEliminated(), p.getCards().size());
+        }).toList();
+        return new View(matchId, revision, turn, status, current == null ? null : current.getPlayerID(), humanId,
+                publicPlayers, humanCards, clues, current != null && current.getPlayerID() == humanId
+                ? Optional.of(snapshot()) : Optional.empty(), winner == null ? OptionalInt.empty() : OptionalInt.of(winner),
+                status == Status.WON || status == Status.NO_WINNER ? Optional.of(solutionTheory) : Optional.empty(), lastEvent, publicHistory);
+    }
+    private BotSnapshot snapshot() {
+        if (cachedSnapshot == null) {
+            Player p = rounds.getCurrentPlayer();
+            cachedSnapshot = DeustoBotAdapter.snapshot(matchId, revision, p, p, players, rules, movement, remainingMoves)
+                    .withRefutationOrder(eligible(p).stream().map(Player::getPlayerID).toList());
+        }
+        return cachedSnapshot;
+    }
+    private List<Player> eligible(Player investigator) {
+        List<Player> eligible = new ArrayList<>();
+        int index = players.indexOf(investigator);
+        for (int offset = 1; offset < players.size(); offset++) {
+            Player p = players.get((index + offset) % players.size());
+            if (!p.isEliminated()) eligible.add(p);
+        }
+        return eligible;
+    }
+    public synchronized Result submitHuman(long expectedRevision, BotAction action) {
+        if (status != Status.PLAYING || revision != expectedRevision) return reject("Match ended or stale revision");
+        if (rounds.getCurrentPlayer().getPlayerID() != humanId) return reject("Not the human turn");
+        return apply(action);
+    }
+    /** Performs exactly one AI action. Schedule another step only if a bot is still active. */
+    public synchronized Result stepBot(long expectedRevision) {
+        if (status != Status.PLAYING || revision != expectedRevision) return reject("Match ended or stale revision");
+        Player p = rounds.getCurrentPlayer();
+        if (!bots.containsKey(p.getPlayerID())) return reject("Waiting for human");
+        if (Thread.currentThread().isInterrupted()) return reject("Bot step interrupted");
+        BotSnapshot current = snapshot();
+        var decision = bots.get(p.getPlayerID()).decideDeterministic(current);
+        if (Thread.currentThread().isInterrupted()) return reject("Bot step interrupted");
+        if (decision.isEmpty() || !decision.get().matches(current, catalogue)) return reject("No legal bot decision");
+        return apply(decision.get().action());
+    }
+    /** External timer calls this with its turn token. No AFK tracking or wall-clock timer here. */
+    public synchronized Result expireTurn(long expectedTurn) {
+        if (status != Status.PLAYING || turn != expectedTurn) return reject("Stale or ended turn");
+        Player p = rounds.getCurrentPlayer();
+        if (rules.shouldEliminateOnTimeout()) p.eliminate();
+        advanceTurn();
+        Result result = accept(EventType.TIMEOUT, p.getPlayerID(), null, null, null, List.of(), null, null, null);
+        journal.add(new Command(p.getPlayerID(), null));
+        return result;
+    }
+    private Result apply(BotAction action) {
+        int id = rounds.getCurrentPlayer().getPlayerID();
+        Result result = applyInternal(action);
+        if (result.accepted()) journal.add(new Command(id, action));
+        return result;
+    }
+    private Result applyInternal(BotAction action) {
+        if (!snapshot().allows(action, catalogue)) return reject("Illegal action for current turn");
+        Player p = rounds.getCurrentPlayer();
+        int id = p.getPlayerID();
+        switch (action.type()) {
+            case ROLL_DICE -> {
+                if (!rules.registerDiceRoll()) return reject("Dice already rolled");
+                remainingMoves = dice.roll();
+                return accept(EventType.DICE, id, dice.getFirstDie(), dice.getSecondDie(), null, List.of(), null, null, null);
+            }
+            case MOVE -> {
+                MoveOption move = action.move();
+                int distance = movement.shortestDistance(p, players, move.x(), move.y(), remainingMoves);
+                if (distance <= 0) return reject("Invalid destination");
+                String previous = movement.getRoomName(p);
+                var raw = movement.getRoomAt(new Point(move.x(), move.y()));
+                String room = raw == null ? null : raw.name();
+                if (!rules.registerMovement(room, previous != null)) return reject("Movement unavailable");
+                p.getPiece().setPosition(move.x(), move.y()); remainingMoves = 0;
+                observeEntry(id, room);
+                return accept(EventType.MOVED, id, null, null, null, List.of(), null, null, null);
+            }
+            case USE_SECRET_PASSAGE -> {
+                Point destination = movement.getSecretPassageDestination(p, players);
+                String room = rules.getSecretPassageDestination();
+                if (destination == null || !rules.registerSecretPassage(room)) return reject("Passage unavailable");
+                p.getPiece().setPosition(destination.x, destination.y); remainingMoves = 0;
+                observeEntry(id, room);
+                return accept(EventType.PASSAGE, id, null, null, null, List.of(), null, null, null);
+            }
+            case SUGGEST -> {
+                Theory theory = action.theory();
+                if (!rules.registerSuggestion(theory.room().name())) return reject("Suggestion unavailable");
+                List<Integer> passed = new ArrayList<>();
+                Integer refuter = null; CardRef revealed = null;
+                for (Player opponent : eligible(p)) {
+                    var match = refs(opponent.getCards()).stream().filter(theory.cards()::contains).findFirst();
+                    if (match.isPresent()) { refuter = opponent.getPlayerID(); revealed = match.get(); break; }
+                    passed.add(opponent.getPlayerID());
+                }
+                controller.publishEvidence(matchId, new RefutationObservation(revision + 1, id, theory, passed, refuter, revealed));
+                return accept(EventType.SUGGESTED, id, null, null, theory, passed, refuter, id == humanId ? revealed : null, null);
+            }
+            case ACCUSE -> {
+                Theory theory = action.theory();
+                boolean correct = accusation.isCorrectAccusation(cards.get(theory.room()), cards.get(theory.actor()), cards.get(theory.weapon()), solution);
+                if (correct) { winner = id; finish(Status.WON); }
+                else { p.eliminate(); advanceTurn(); }
+                return accept(EventType.ACCUSED, id, null, null, theory, List.of(), null, null, correct);
+            }
+            case END_TURN -> {
+                advanceTurn();
+                return accept(EventType.TURN_ENDED, id, null, null, null, List.of(), null, null, null);
+            }
+        }
+        throw new IllegalStateException("Unknown action");
+    }
+    private void observeEntry(int id, String room) {
+        ArtificialDetective bot = bots.get(id);
+        if (bot != null && rules.hasEnteredRoom() && room != null) bot.observeRoomEntry(room);
+    }
+    private void advanceTurn() {
+        remainingMoves = 0;
+        rounds.nextTurn();
+        if (rounds.getCurrentPlayer() == null) { finish(Status.NO_WINNER); return; }
+        turn++;
+        rules.beginTurn(movement.getRoomName(rounds.getCurrentPlayer()));
+    }
+    private void finish(Status terminal) { status = terminal; rounds.stopTurns(); controller.close(); bots.clear(); }
+    private Event event(EventType type, int id, Integer first, Integer second, Theory theory, List<Integer> passed,
+                        Integer refuter, CardRef reveal, Boolean correct) {
+        return new Event(revision, type, id, first, second, theory, passed, refuter, reveal, correct);
+    }
+    private Result accept(EventType type, int id, Integer first, Integer second, Theory theory, List<Integer> passed,
+                          Integer refuter, CardRef reveal, Boolean correct) {
+        revision++; cachedSnapshot = null;
+        lastEvent = event(type, id, first, second, theory, passed, refuter, reveal, correct);
+        recordPublicEvent();
+        return new Result(true, "OK", view());
+    }
+    private void recordPublicEvent() {
+        Player p = lastEvent.playerId() < 0 ? null : players.get(lastEvent.playerId());
+        publicHistory.add(new PublicEvent(lastEvent, p == null ? -1 : p.getPiece().getX(), p == null ? -1 : p.getPiece().getY(),
+                p == null ? null : movement.getRoomName(p), p != null && p.isEliminated()));
+    }
+    public synchronized SavedPresentation restoredPresentation() { return restoredPresentation; }
+    private Result reject(String message) { return new Result(false, message, view()); }
+    /** Versioned local save; no Java object deserialization. The seed contains the hidden deal. */
+    public synchronized void save(Path target) throws IOException { save(target, new SavedPresentation(60, "")); }
+    public synchronized void save(Path target, SavedPresentation presentation) throws IOException {
+        Objects.requireNonNull(presentation);
+        if (status != Status.PLAYING) throw new IOException("Only ongoing matches can be saved");
+        if (journal.size() > MAX_COMMANDS) throw new IOException("Save exceeds journal limit");
+        target = target.toAbsolutePath();
+        Files.createDirectories(target.getParent());
+        Path temp = Files.createTempFile(target.getParent(), "dm-save-", ".tmp");
+        try {
+            try (var out = new DataOutputStream(new BufferedOutputStream(Files.newOutputStream(temp)))) {
+                out.writeInt(SAVE_MAGIC); out.writeInt(SAVE_VERSION); out.writeLong(seed);
+                out.writeInt(participants.size());
+                for (Participant p : participants) {
+                    out.writeUTF(p.name()); out.writeUTF(p.actor()); out.writeUTF(p.human() ? "HUMAN" : p.difficulty().name());
+                }
+                out.writeInt(journal.size());
+                for (Command command : journal) writeCommand(out, command);
+                out.writeUTF(fingerprint());
+                out.writeInt(presentation.secondsRemaining()); out.writeUTF(presentation.notes());
+            }
+            try { Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING); }
+            catch (AtomicMoveNotSupportedException ex) { Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING); }
+        } finally { Files.deleteIfExists(temp); }
+    }
+    public static LocalMatchEngine load(Path path) throws IOException {
+        if (Files.size(path) > 4_000_000) throw new IOException("Save exceeds size limit");
+        LocalMatchEngine match = null;
+        try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(path)))) {
+            if (in.readInt() != SAVE_MAGIC || in.readInt() != SAVE_VERSION) throw new IOException("Unsupported save format");
+            long seed = in.readLong(); int count = in.readInt();
+            if (count < 2 || count > 4) throw new IOException("Invalid roster size");
+            List<Participant> roster = new ArrayList<>();
+            for (int i = 0; i < count; i++) {
+                String name = in.readUTF(), actor = in.readUTF(), difficulty = in.readUTF();
+                roster.add(new Participant(name, actor, "HUMAN".equals(difficulty) ? null : BotDifficulty.valueOf(difficulty)));
+            }
+            int steps = in.readInt();
+            if (steps < 0 || steps > MAX_COMMANDS) throw new IOException("Invalid journal length");
+            match = new LocalMatchEngine(roster, seed);
+            for (int i = 0; i < steps; i++) {
+                if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException("Load interrupted");
+                Command command = readCommand(in);
+                if (match.status != Status.PLAYING || match.rounds.getCurrentPlayer().getPlayerID() != command.player())
+                    throw new IOException("Invalid replay turn at action " + i);
+                Result result = command.action() == null ? match.expireTurn(match.turn) : match.apply(command.action());
+                if (!result.accepted()) throw new IOException("Invalid replay action " + i + ": " + result.message());
+            }
+            if (match.status != Status.PLAYING || !match.fingerprint().equals(in.readUTF()))
+                throw new IOException("Save is corrupt or incompatible with current rules");
+            match.restoredPresentation = new SavedPresentation(in.readInt(), in.readUTF());
+            if (in.read() != -1) throw new IOException("Unexpected trailing save data");
+            return match;
+        } catch (IOException | RuntimeException ex) {
+            if (match != null) match.close();
+            if (ex instanceof IOException io) throw io;
+            throw new IOException("Invalid offline save", ex);
+        }
+    }
+    private static void writeCommand(DataOutputStream out, Command command) throws IOException {
+        out.writeInt(command.player()); BotAction action = command.action();
+        out.writeUTF(action == null ? "TIMEOUT" : action.type().name());
+        if (action == null) return;
+        if (action.move() != null) {
+            MoveOption m = action.move(); out.writeInt(m.x()); out.writeInt(m.y()); out.writeInt(m.distance());
+            out.writeBoolean(m.roomName() != null); if (m.roomName() != null) out.writeUTF(m.roomName()); out.writeBoolean(m.accusationRoom());
+        }
+        if (action.theory() != null) for (CardRef c : action.theory().cards()) out.writeUTF(c.name());
+    }
+    private static Command readCommand(DataInputStream in) throws IOException {
+        int player = in.readInt(); String type = in.readUTF();
+        if ("TIMEOUT".equals(type)) return new Command(player, null);
+        BotAction action = switch (BotAction.Type.valueOf(type)) {
+            case ROLL_DICE -> BotAction.roll(); case END_TURN -> BotAction.end(); case USE_SECRET_PASSAGE -> BotAction.passage();
+            case MOVE -> BotAction.move(new MoveOption(in.readInt(), in.readInt(), in.readInt(), in.readBoolean() ? in.readUTF() : null, in.readBoolean()));
+            case SUGGEST, ACCUSE -> {
+                Theory t = new Theory(new CardRef(CardKind.ACTOR, in.readUTF()), new CardRef(CardKind.WEAPON, in.readUTF()), new CardRef(CardKind.ROOM, in.readUTF()));
+                yield type.equals("SUGGEST") ? BotAction.suggest(t) : BotAction.accuse(t);
+            }
+        };
+        return new Command(player, action);
+    }
+    private String fingerprint() {
+        View v = view();
+        String data = v.revision()+"|"+v.turn()+"|"+v.status()+"|"+v.currentPlayerId()+"|"+v.players()+"|"+v.ownCards()+"|"+v.publicClues()+"|"+v.lastEvent()+"|"+remainingMoves+"|"+rules.hasRolledDice()+"|"+rules.hasCompletedMovement()+"|"+rules.hasMadeSuggestion()+"|"+rules.hasUsedSecretPassage()+"|"+publicHistory;
+        try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data.getBytes(StandardCharsets.UTF_8))); }
+        catch (NoSuchAlgorithmException ex) { throw new IllegalStateException(ex); }
+    }
+    public record Simulation(Status status, Integer winnerId, long turns, int actions, int suggestions, int accusations, int refutations) {}
+    /** Laboratory-only session: the human seat is controlled by a bot with exactly its own private evidence. */
+    public static Simulation simulate(List<Participant> roster, BotDifficulty humanDifficulty, long seed, int actionLimit) {
+        if (actionLimit < 1 || actionLimit > 10000) throw new IllegalArgumentException("Invalid action limit");
+        try (LocalMatchEngine match = new LocalMatchEngine(roster, seed)) {
+            Map<Integer,Integer> sizes = new LinkedHashMap<>();
+            match.players.forEach(p -> sizes.put(p.getPlayerID(), p.getCards().size()));
+            var surrogate = new ArtificialDetective(match.matchId, match.humanId, Objects.requireNonNull(humanDifficulty), match.catalogue,
+                    match.humanCards, match.clues, seed ^ 0xCA5E1234L, sizes);
+            match.bots.put(match.humanId, surrogate); match.controller.register(surrogate);
+            int actions = 0, suggestions = 0, accusations = 0, refutations = 0;
+            while (match.status == Status.PLAYING && actions < actionLimit && !Thread.currentThread().isInterrupted()) {
+                Result result = match.stepBot(match.revision);
+                if (!result.accepted()) {
+                    if (Thread.currentThread().isInterrupted()) break;
+                    throw new IllegalStateException("Lab bot rejected: " + result.message());
+                }
+                actions++; Event event = result.view().lastEvent();
+                if (event.type() == EventType.SUGGESTED) { suggestions++; if (event.refuterId() != null) refutations++; }
+                if (event.type() == EventType.ACCUSED) accusations++;
+            }
+            return new Simulation(match.status, match.winner, match.turn, actions, suggestions, accusations, refutations);
+        }
+    }
+    @Override public synchronized void close() {
+        if (status == Status.CLOSED) return;
+        finish(Status.CLOSED); winner = null; remainingMoves = 0;
+        revision++; cachedSnapshot = null;
+        lastEvent = event(EventType.CLOSED, -1, null, null, null, List.of(), null, null, null);
+        recordPublicEvent();
+    }
+}

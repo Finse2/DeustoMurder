@@ -19,6 +19,8 @@ public final class BotKnowledge {
     private ProbabilityEngine.Report lastProbability;
     private long lastProbabilitySeed;
     private final Set<CardRef> excluded = new LinkedHashSet<>();
+    private final Set<CardRef> safeControls = new LinkedHashSet<>();
+    private final Map<Theory,Integer> resolvedAttempts = new LinkedHashMap<>();
     private final Set<Theory> attempted = new LinkedHashSet<>();
     private final Map<String, Integer> visits = new HashMap<>();
 
@@ -26,6 +28,8 @@ public final class BotKnowledge {
         this.catalogue = Objects.requireNonNull(catalogue);
         Objects.requireNonNull(ownCards).forEach(this::observeCard);
         Objects.requireNonNull(publicClues).forEach(this::observeCard);
+        safeControls.addAll(ownCards);
+        safeControls.addAll(publicClues);
     }
     public BotKnowledge(CardCatalogue catalogue, Collection<CardRef> ownCards, Collection<CardRef> publicClues,
                         int observerId, Map<Integer, Integer> handSizes) {
@@ -66,7 +70,10 @@ public final class BotKnowledge {
     public synchronized boolean observeRefutation(RefutationObservation observation) {
         if (ownership == null) throw new IllegalStateException("Ownership roster not configured");
         boolean added = ownership.observe(observation);
-        if (added && observation.investigatorId() == observerId) attempted.add(observation.theory());
+        if (added && observation.investigatorId() == observerId) {
+            attempted.add(observation.theory());
+            resolvedAttempts.merge(observation.theory(), 1, Integer::sum);
+        }
         return added;
     }
     public synchronized void observeCard(CardRef card) {
@@ -84,17 +91,25 @@ public final class BotKnowledge {
     public synchronized View view() {
         Set<CardRef> combined = new LinkedHashSet<>(excluded);
         if (ownership != null) combined.addAll(ownership.snapshot().excludedFromSolution());
-        return new View(catalogue, combined, attempted, visits);
+        return new View(catalogue, combined, attempted, visits, safeControls, resolvedAttempts);
     }
 
     public record View(CardCatalogue catalogue, Set<CardRef> excluded, Set<Theory> attempted,
-                       Map<String, Integer> visits) {
+                       Map<String, Integer> visits, Set<CardRef> safeControls, Map<Theory,Integer> resolvedAttempts) {
+        public View(CardCatalogue catalogue, Set<CardRef> excluded, Set<Theory> attempted, Map<String,Integer> visits) {
+            this(catalogue, excluded, attempted, visits, Set.of(), Map.of());
+        }
         public View {
             Objects.requireNonNull(catalogue);
             excluded = Set.copyOf(excluded);
             attempted = Set.copyOf(attempted);
             visits = Map.copyOf(visits);
+            safeControls = Set.copyOf(safeControls);
+            resolvedAttempts = Map.copyOf(resolvedAttempts);
         }
+        public int attempts(Theory theory) { return Math.max(attempted.contains(theory) ? 1 : 0, resolvedAttempts.getOrDefault(theory, 0)); }
+        public boolean safeControl(CardRef card) { return safeControls.contains(card); }
+        public View withExcluded(Set<CardRef> cards) { return new View(catalogue, cards, attempted, visits, safeControls, resolvedAttempts); }
         public List<CardRef> candidates(CardKind kind) {
             return catalogue.cards(kind).stream().filter(c -> !excluded.contains(c)).toList();
         }

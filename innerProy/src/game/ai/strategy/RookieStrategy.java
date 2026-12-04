@@ -4,12 +4,14 @@ import game.ai.core.BotDecision;
 import game.ai.knowledge.BotKnowledge;
 import game.ai.model.*;
 import java.util.Optional;
+import java.util.List;
 import java.util.random.RandomGenerator;
 
 public final class RookieStrategy implements BotStrategy {
     @Override public Optional<BotDecision> decide(BotSnapshot s, BotKnowledge.View k, RandomGenerator r) {
         if (!s.activeTurn()) return Optional.empty();
         if (s.mustAccuse()) return result(s, BotAction.accuse(StrategySupport.accusation(k, r)), "Mandatory accusation");
+        if (s.refutationOrder().map(List::isEmpty).orElse(false)) return new DetectiveStrategy().decide(s, k, r);
         if (s.canSuggest()) {
             var theory = StrategySupport.suggestion(s, k, r, false);
             if (theory.isPresent()) return result(s, BotAction.suggest(theory.get()), "Random legal suggestion");

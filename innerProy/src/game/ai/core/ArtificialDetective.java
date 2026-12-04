@@ -16,6 +16,7 @@ public final class ArtificialDetective {
     private final BotKnowledge knowledge;
     private final BotStrategy strategy;
     private final Random random;
+    private final long decisionSeed;
     private final long probabilitySeed;
 
     public ArtificialDetective(UUID matchId, int playerId, BotDifficulty difficulty,
@@ -33,6 +34,7 @@ public final class ArtificialDetective {
                 : new BotKnowledge(catalogue, ownCards, publicClues, playerId, handSizes);
         strategy = switch (difficulty) { case ROOKIE -> new RookieStrategy(); case DETECTIVE, INSPECTOR, MASTERMIND -> new DetectiveStrategy(); };
         random = new Random(seed);
+        decisionSeed = seed;
         probabilitySeed = seed ^ 0x9E3779B97F4A7C15L;
     }
     public UUID matchId() { return matchId; }
@@ -47,6 +49,13 @@ public final class ArtificialDetective {
     public synchronized void observeAcceptedSuggestion(Theory theory) { knowledge.observeAcceptedSuggestion(theory); }
     public synchronized void observeRoomEntry(String room) { knowledge.observeRoomEntry(room); }
     public synchronized Optional<BotDecision> decide(BotSnapshot snapshot) {
+        return decideWith(snapshot, random);
+    }
+    /** Offline decisions depend on the revision, allowing deterministic journal replay. */
+    public synchronized Optional<BotDecision> decideDeterministic(BotSnapshot snapshot) {
+        return decideWith(snapshot, new Random(decisionSeed ^ (snapshot.revision() * 0x9E3779B97F4A7C15L)));
+    }
+    private Optional<BotDecision> decideWith(BotSnapshot snapshot, Random random) {
         if (!matchId.equals(snapshot.matchId()) || playerId != snapshot.playerId()) throw new IllegalArgumentException("Wrong bot session");
         BotKnowledge.View view = knowledge.view();
         Optional<BotDecision> result;
