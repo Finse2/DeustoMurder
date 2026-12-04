@@ -180,8 +180,6 @@ public final class InGameScreen extends JFrame {
         );
 
         installFullscreenManager();
-
-        installFullscreenManager();
         installResponsiveLayout();
         installBrightnessOverlay();
         applyGameplaySettings();
