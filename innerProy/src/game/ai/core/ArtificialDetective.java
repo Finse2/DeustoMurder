@@ -1,0 +1,42 @@
+package game.ai.core;
+
+import game.ai.knowledge.BotKnowledge;
+import game.ai.model.*;
+import game.ai.strategy.*;
+import java.util.*;
+
+public final class ArtificialDetective {
+    private final UUID matchId;
+    private final int playerId;
+    private final BotDifficulty difficulty;
+    private final BotKnowledge knowledge;
+    private final BotStrategy strategy;
+    private final Random random;
+
+    public ArtificialDetective(UUID matchId, int playerId, BotDifficulty difficulty,
+                               CardCatalogue catalogue, Collection<CardRef> ownCards,
+                               Collection<CardRef> publicClues, long seed) {
+        this.matchId = Objects.requireNonNull(matchId);
+        this.playerId = playerId;
+        this.difficulty = Objects.requireNonNull(difficulty);
+        knowledge = new BotKnowledge(catalogue, ownCards, publicClues);
+        strategy = switch (difficulty) { case ROOKIE -> new RookieStrategy(); case DETECTIVE -> new DetectiveStrategy(); };
+        random = new Random(seed);
+    }
+    public UUID matchId() { return matchId; }
+    public int playerId() { return playerId; }
+    public BotDifficulty difficulty() { return difficulty; }
+    public BotKnowledge.View knowledge() { return knowledge.view(); }
+    public synchronized void observeRevealedCard(CardRef card) { knowledge.observeCard(card); }
+    public synchronized void observeAcceptedSuggestion(Theory theory) { knowledge.observeAcceptedSuggestion(theory); }
+    public synchronized void observeRoomEntry(String room) { knowledge.observeRoomEntry(room); }
+    public synchronized Optional<BotDecision> decide(BotSnapshot snapshot) {
+        if (!matchId.equals(snapshot.matchId()) || playerId != snapshot.playerId()) throw new IllegalArgumentException("Wrong bot session");
+        var result = strategy.decide(snapshot, knowledge.view(), random);
+        result.ifPresent(d -> {
+            if (!matchId.equals(d.matchId()) || d.playerId() != playerId || d.revision() != snapshot.revision() || !snapshot.allows(d.action(), knowledge.view().catalogue()))
+                throw new IllegalStateException("Strategy returned an illegal decision");
+        });
+        return result;
+    }
+}
