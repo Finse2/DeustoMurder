@@ -57,6 +57,7 @@ public final class OfflineMatchScreen {
     private static final Path DEFAULT_SAVE = Path.of(System.getProperty("user.home"), ".deustoCluedo", "offline", "investigation.dmoff");
     private final JFrame parentMenu;
     private final LocalMatchEngine engine;
+    private final String statisticsProfile;
     private final Map<Integer, Player> displayPlayers = new LinkedHashMap<>();
     private final GameHistory history = new GameHistory();
     private final JTextArea notes = area(7);
@@ -150,6 +151,7 @@ public final class OfflineMatchScreen {
     private OfflineMatchScreen(JFrame owner, LocalMatchEngine engine, View initial, SavedPresentation presentation) {
         this.parentMenu = owner;
         this.engine = engine;
+        this.statisticsProfile = ui.profile.ProfileStatistics.currentKey();
         this.state = initial;
         List<Actor> actors = GameSetup.createActors();
         Map<String, Actor> byName = new HashMap<>();
@@ -289,7 +291,21 @@ public final class OfflineMatchScreen {
         if(busy || closed || failed) return;
         busy=true; board.clearPreviewPath(); updateActions();
         SwingWorker<Result,Void> task=new SwingWorker<>() {
-            @Override protected Result doInBackground() throws Exception { return operation.call(); }
+            private Exception statisticsError;
+            @Override protected Result doInBackground() throws Exception {
+                Result result = operation.call();
+                View view = result.view();
+                if (result.accepted() && (view.status() == Status.WON || view.status() == Status.NO_WINNER)) {
+                    try {
+                        ui.profile.ProfileStatistics.Outcome outcome = view.status() == Status.NO_WINNER
+                                ? ui.profile.ProfileStatistics.Outcome.DRAW
+                                : view.winnerId().orElseThrow() == view.humanId()
+                                ? ui.profile.ProfileStatistics.Outcome.WIN : ui.profile.ProfileStatistics.Outcome.LOSS;
+                        ui.profile.ProfileStatistics.recordOffline(statisticsProfile, engine.statisticsId(), outcome);
+                    } catch (Exception ex) { statisticsError = ex; }
+                }
+                return result;
+            }
             @Override protected void done() {
                 if(closed) return; worker=null;
                 try {
@@ -298,6 +314,11 @@ public final class OfflineMatchScreen {
                         busy=false; state=r.view(); updateActions();
                         screen.showNotification(NoirToastManager.Type.WARNING,"ACTION REJECTED",r.message());
                         nextBotAt=System.nanoTime()+1_000_000_000L; return;
+                    }
+                    if (statisticsError != null) {
+                        screen.showNotification(NoirToastManager.Type.ERROR, "STATISTICS NOT SAVED",
+                                "The local result could not be archived.");
+                        statisticsError.printStackTrace();
                     }
                     View previous=state, next=r.view(); Event event=next.lastEvent();
                     if(event.type()==EventType.DICE) animateDice(event,() -> present(previous,next));

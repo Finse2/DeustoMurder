@@ -1,0 +1,99 @@
+package ui.profile;
+
+import app.ApplicationContext;
+import game.statistics.StatisticsSnapshot;
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.channels.FileChannel;
+import java.nio.file.*;
+import java.util.Objects;
+import java.util.UUID;
+
+/** Real online profile plus a separate, idempotent local case ledger. */
+public final class ProfileStatistics {
+    public enum Outcome { WIN, LOSS, DRAW }
+    public record Counts(int played, int wins, int losses) {}
+    private static final Path HOME = Path.of(System.getProperty("user.home"), ".deustoCluedo");
+    private ProfileStatistics() {}
+
+    public static String currentKey() {
+        ApplicationContext context = ApplicationContext.getInstance();
+        return context.isInitialized() ? context.getLocalPlayerId().toString() : "standalone";
+    }
+
+    private static Path directory(String key) {
+        Objects.requireNonNull(key);
+        if (!key.equals("standalone")) key = UUID.fromString(key).toString();
+        return HOME.resolve("offline-results-v1").resolve(key);
+    }
+
+    public static void recordOffline(String profile, UUID matchId, Outcome outcome) throws IOException {
+        record(directory(profile), matchId, outcome);
+    }
+
+    static synchronized void record(Path dir, UUID matchId, Outcome outcome) throws IOException {
+        Objects.requireNonNull(matchId);
+        Objects.requireNonNull(outcome);
+        Files.createDirectories(dir);
+        Path target = dir.resolve(matchId + ".result");
+        try (FileChannel channel = FileChannel.open(dir.resolve(".lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+             var lock = channel.lock()) {
+            if (Files.exists(target)) return; // first completed result wins, including save replay
+            Path temp = Files.createTempFile(dir, "result-", ".tmp");
+            try {
+                Files.writeString(temp, outcome.name());
+                try (FileChannel file = FileChannel.open(temp, StandardOpenOption.WRITE)) { file.force(true); }
+                try { Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE); }
+                catch (AtomicMoveNotSupportedException ex) { Files.move(temp, target); }
+            } finally { Files.deleteIfExists(temp); }
+        }
+    }
+
+    static Counts read(Path dir) throws IOException {
+        if (!Files.isDirectory(dir)) return new Counts(0, 0, 0);
+        int played = 0, wins = 0, losses = 0;
+        try (DirectoryStream<Path> files = Files.newDirectoryStream(dir, "*.result")) {
+            for (Path file : files) {
+                if (!Files.isRegularFile(file)) continue;
+                Outcome outcome;
+                try { outcome = Outcome.valueOf(Files.readString(file).strip()); }
+                catch (IllegalArgumentException ex) { throw new IOException("Invalid local result: " + file.getFileName(), ex); }
+                played = Math.incrementExact(played);
+                if (outcome == Outcome.WIN) wins = Math.incrementExact(wins);
+                if (outcome == Outcome.LOSS) losses = Math.incrementExact(losses);
+            }
+        }
+        return new Counts(played, wins, losses);
+    }
+
+    /** Call on a worker; never replace unavailable database counts with invented zeroes. */
+    public static ProfileData load(String fallbackName) throws Exception {
+        ApplicationContext context = ApplicationContext.getInstance();
+        if (!context.isInitialized()) {
+            Counts local = read(directory("standalone"));
+            return new ProfileData(fallbackName, local.played(), local.wins(), local.losses(), 0);
+        }
+        UUID id = context.getLocalPlayerId();
+        Counts local = read(directory(id.toString()));
+        StatisticsSnapshot online = context.getStatisticsService().getStatistics(id);
+        String name = context.getProfileService().getDisplayName();
+        return new ProfileData(name,
+                Math.toIntExact(Math.addExact(online.gamesPlayed(), local.played())),
+                Math.toIntExact(Math.addExact(online.wins(), local.wins())),
+                Math.toIntExact(Math.addExact(online.losses(), local.losses())),
+                Math.toIntExact(online.totalPoints()));
+    }
+
+    public static BufferedImage loadPortrait() {
+        for (Path path : new Path[]{HOME.resolve("profile.png"), Path.of("innerProy", "ressources", "DefaultProfile.jpg"), Path.of("ressources", "DefaultProfile.jpg")}) {
+            try {
+                if (Files.isRegularFile(path)) {
+                    BufferedImage image = ImageIO.read(path.toFile());
+                    if (image != null) return image;
+                }
+            } catch (IOException ignored) { }
+        }
+        return null;
+    }
+}

@@ -1481,12 +1481,7 @@ public class MainScreen extends JFrame {
         profileButton.setEnabled(false);
         new SwingWorker<ProfileData, Void>() {
             @Override protected ProfileData doInBackground() throws Exception {
-                ApplicationContext context = ApplicationContext.getInstance();
-                StatisticsSnapshot stats = context.getStatisticsService().getStatistics(context.getLocalPlayerId());
-                String name = context.getProfileService().getDisplayName();
-                return new ProfileData(name, Math.toIntExact(stats.gamesPlayed()),
-                        Math.toIntExact(stats.wins()), Math.toIntExact(stats.losses()),
-                        Math.toIntExact(stats.totalPoints()));
+                return ui.profile.ProfileStatistics.load("Investigator");
             }
             @Override protected void done() {
                 loadingProfile = false;
@@ -2428,6 +2423,7 @@ public class MainScreen extends JFrame {
 
         setGameActionHandler(matchController::handleGameAction);
         matchController.initializeMatch(packet);
+        screen.bindNetworkConnection(client);
 
         return screen;
     }

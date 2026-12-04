@@ -52,6 +52,8 @@ import ui.match.cardDisplayer.PlayersHandsRendererHeader;
 public final class InGameScreen extends JFrame {
 
     private Runnable offlineExit;
+    private boolean loadingProfile;
+    private Timer networkPingTimer;
     private JPanel rootPanel;
     private JPanel gameRowPanel;
     private JPanel playersColumnPanel;
@@ -195,7 +197,7 @@ public final class InGameScreen extends JFrame {
                     musicManager.playInvestigationMusic();
                 }
                 if (offlineExit == null) SwingUtilities.invokeLater(() ->
-                        historyChatPanel.setDividerLocation(0.45));
+                        historyChatPanel.setDividerLocation(0.30));
             }
         });
 
@@ -557,7 +559,7 @@ public final class InGameScreen extends JFrame {
                 new Dimension(0, 380)
         );
 
-        historyChatPanel.setResizeWeight(0.45);
+        historyChatPanel.setResizeWeight(0.30);
 
         // BOTTOM: the player's cards on the left and game actions on the right.
         footerPanel = new JPanel(new BorderLayout(GAP, 0));
@@ -646,7 +648,7 @@ public final class InGameScreen extends JFrame {
         int right = Math.max(290, Math.min(405, width * 23 / 100));
         int handHeight = height >= 780 ? 270 : Math.max(190, height * 30 / 100);
         int logoHeight = height < 750 ? 85 : 125;
-        int controlsHeight = height < 750 ? 62 : 72;
+        int controlsHeight = offlineExit != null ? 118 : height < 750 ? 62 : 72;
 
         playersColumnPanel.setPreferredSize(new Dimension(left, 0));
         logoPanel.setPreferredSize(new Dimension(left, logoHeight));
@@ -996,9 +998,10 @@ public final class InGameScreen extends JFrame {
         if (oldHudParent != null) oldHudParent.remove(turnHUD);
         JPanel localHeader = new JPanel(new BorderLayout(0, GAP));
         localHeader.setOpaque(false);
-        controlsPanel.remove(0);
+        controlsPanel.setLayout(new GridLayout(2, 2, 6, 6));
+        controlsPanel.setPreferredSize(new Dimension(RIGHT_COLUMN_WIDTH, 118));
         JButton saveButton = InvestigationSkin.command("SAVE", "Archive case", "clues", null, save);
-        controlsPanel.add(saveButton, 0);
+        controlsPanel.add(saveButton, 1);
         localHeader.add(controlsPanel, BorderLayout.NORTH);
         localHeader.add(turnHUD, BorderLayout.CENTER);
         rightColumnPanel.add(localHeader, BorderLayout.NORTH);
@@ -1844,6 +1847,29 @@ public final class InGameScreen extends JFrame {
 
     // NETWORK CONNECTION
 
+    /** Bind only online sessions; the panel never invents latency measurements. */
+    public void bindNetworkConnection(Networking.Client client) {
+        Objects.requireNonNull(client);
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(() -> bindNetworkConnection(client));
+            return;
+        }
+        if (offlineExit != null) return;
+        if (networkPingTimer != null) networkPingTimer.stop();
+        Runnable refresh = () -> {
+            if (!client.isConnected()) showDisconnected();
+            else {
+                long ping = client.getPingMillis();
+                if (ping >= 0) {
+                    if (!connectionPanel.isConnected() || connectionPanel.getPing() != ping) updatePing(ping);
+                } else connectionPanel.setAwaitingPing(client.supportsPing());
+            }
+        };
+        refresh.run();
+        networkPingTimer = new Timer(500, e -> refresh.run());
+        networkPingTimer.start();
+    }
+
     public void updatePing(long ping) {
 
         connectionPanel.setPing(ping);
@@ -2139,47 +2165,37 @@ public final class InGameScreen extends JFrame {
             }
         }
         responsiveTimer.stop();
+        if (networkPingTimer != null) { networkPingTimer.stop(); networkPingTimer = null; }
         stopPlayerFocus();
         clearNotifications();
         super.dispose();
     }
 
     public void openProfileStats() {
-
-        String playerName = getChat().getLocalPlayer();
-
-        BufferedImage portrait = null;
-
-        try {
-
-            portrait = ImageIO.read(
-                    Path.of(
-                            "innerProy/ressources/DefaultProfile.jpg"
-                    ).toFile()
-            );
-
-        } catch (IOException exception) {
-
-            System.err.println(
-                    "Could not load profile picture."
-            );
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(this::openProfileStats);
+            return;
         }
-
-        ProfileData data = new ProfileData(
-                playerName,
-                0,  // Games played
-                0,  // Games won
-                0,  // Games lost
-                0   // Total points
-        );
-
-        ProfileDialog dialog = new ProfileDialog(
-                this,
-                data,
-                portrait
-        );
-
-        dialog.setVisible(true);
+        if (loadingProfile) return;
+        loadingProfile = true;
+        String fallback = getChat().getLocalPlayer();
+        new SwingWorker<ProfileData, Void>() {
+            @Override protected ProfileData doInBackground() throws Exception {
+                return ui.profile.ProfileStatistics.load(fallback);
+            }
+            @Override protected void done() {
+                loadingProfile = false;
+                if (!isDisplayable()) return;
+                try {
+                    ProfileDialog dialog = new ProfileDialog(InGameScreen.this, get(),
+                            ui.profile.ProfileStatistics.loadPortrait());
+                    dialog.setVisible(true);
+                } catch (Exception ex) {
+                    showNotification(NoirToastManager.Type.ERROR, "PROFILE UNAVAILABLE",
+                            "Could not load your investigation statistics.");
+                }
+            }
+        }.execute();
     }
 
     private void exitGame() {

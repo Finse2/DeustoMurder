@@ -29,6 +29,14 @@ public final class NoirMenuSelector extends JPanel {
     private final MenuButton[] buttons;
     private final MenuAnimationClock.Subscription animation = MenuAnimationClock.subscribe(this::tick);
     private int selected;
+    private boolean markerVisible = true;
+    private final java.beans.PropertyChangeListener focusOwnerChanged = event -> {
+        Component owner = KeyboardFocusManager.getCurrentKeyboardFocusManager().getPermanentFocusOwner();
+        if (owner != null && !SwingUtilities.isDescendingFrom(owner, this)) hideMarker();
+    };
+    private final java.beans.PropertyChangeListener activeWindowChanged = event -> {
+        if (event.getNewValue() != SwingUtilities.getWindowAncestor(this)) hideMarker();
+    };
     private double position, origin;
     private long started;
     private boolean motion = true, muted;
@@ -86,8 +94,22 @@ public final class NoirMenuSelector extends JPanel {
         }
     }
 
+    private void hideMarker() {
+        if (!markerVisible) return;
+        markerVisible = false;
+        animation.stop();
+        position = selected;
+        repaint();
+    }
+
     private void select(int index, boolean sound) {
-        if (index == selected || !buttons[index].isEnabled()) return;
+        if (!buttons[index].isEnabled()) return;
+        if (!markerVisible) {
+            markerVisible = true;
+            position = selected;
+            repaint();
+        }
+        if (index == selected) return;
         selected = index;
         origin = position;
         started = System.nanoTime();
@@ -149,7 +171,7 @@ public final class NoirMenuSelector extends JPanel {
 
     @Override protected void paintComponent(Graphics graphics) {
         super.paintComponent(graphics);
-        if (getWidth() < 30 || getHeight() < 30 || buttons == null) return;
+        if (!markerVisible || getWidth() < 30 || getHeight() < 30 || buttons == null) return;
         Graphics2D g = (Graphics2D) graphics.create();
         try {
             int w = getWidth(), row = buttons[0].getHeight();
@@ -254,11 +276,32 @@ public final class NoirMenuSelector extends JPanel {
             setRolloverEnabled(true);
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             getAccessibleContext().setAccessibleDescription(detail);
+            addMouseListener(new MouseAdapter() {
+                @Override public void mouseEntered(MouseEvent e) {
+                    Window window = SwingUtilities.getWindowAncestor(NoirMenuSelector.this);
+                    if (window != null && window.isActive()) select(index, true);
+                }
+                @Override public void mouseExited(MouseEvent e) {
+                    SwingUtilities.invokeLater(() -> {
+                        if (!NoirMenuSelector.this.isShowing()) { hideMarker(); return; }
+                        try { if (NoirMenuSelector.this.getMousePosition(true) == null) hideMarker(); }
+                        catch (HeadlessException ignored) { hideMarker(); }
+                    });
+                }
+            });
             addMouseMotionListener(new MouseMotionAdapter() {
-                @Override public void mouseMoved(MouseEvent e) { select(index, true); }
+                @Override public void mouseMoved(MouseEvent e) {
+                    Window window = SwingUtilities.getWindowAncestor(NoirMenuSelector.this);
+                    if (window != null && window.isActive()) select(index, true);
+                }
             });
             addFocusListener(new FocusAdapter() {
-                @Override public void focusGained(FocusEvent e) { repaint(); }
+                @Override public void focusGained(FocusEvent e) {
+                    switch (e.getCause()) {
+                        case TRAVERSAL_FORWARD, TRAVERSAL_BACKWARD, TRAVERSAL_UP, TRAVERSAL_DOWN -> select(index, false);
+                        default -> repaint();
+                    }
+                }
                 @Override public void focusLost(FocusEvent e) { repaint(); }
             });
             addActionListener(e -> {
@@ -286,16 +329,11 @@ public final class NoirMenuSelector extends JPanel {
             try {
                 quality(g);
                 int w = getWidth(), h = getHeight();
-                boolean active = selected == index;
+                boolean active = markerVisible && selected == index;
                 Color text = !isEnabled() ? new Color(104, 93, 88) : active ? IVORY : index == buttons.length - 1 ? ROSE : new Color(218, 204, 186);
                 if (getModel().isPressed()) {
                     g.setColor(new Color(235, 185, 126, 28));
                     g.fill(marker(1, 1, w - 3, h - 3));
-                }
-                if (hasFocus()) {
-                    g.setColor(new Color(231, 197, 149, 170));
-                    g.setStroke(new BasicStroke(1f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10, new float[]{2, 4}, 0));
-                    g.drawRoundRect(7, 5, w - 15, h - 11, 5, 5);
                 }
                 int cy = h / 2;
                 g.setStroke(new BasicStroke(1.25f));
@@ -321,6 +359,9 @@ public final class NoirMenuSelector extends JPanel {
 
     @Override public void addNotify() {
         super.addNotify();
+        KeyboardFocusManager manager = KeyboardFocusManager.getCurrentKeyboardFocusManager();
+        manager.addPropertyChangeListener("permanentFocusOwner", focusOwnerChanged);
+        manager.addPropertyChangeListener("activeWindow", activeWindowChanged);
         final int generation = ++audioGeneration;
         new SwingWorker<Clip[], Void>() {
             @Override protected Clip[] doInBackground() {
@@ -341,6 +382,9 @@ public final class NoirMenuSelector extends JPanel {
     }
 
     @Override public void removeNotify() {
+        KeyboardFocusManager manager = KeyboardFocusManager.getCurrentKeyboardFocusManager();
+        manager.removePropertyChangeListener("permanentFocusOwner", focusOwnerChanged);
+        manager.removePropertyChangeListener("activeWindow", activeWindowChanged);
         ++audioGeneration;
         animation.stop();
         close(hoverClip); close(confirmClip);

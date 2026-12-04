@@ -15,5 +15,6 @@ public enum PacketType {
     LOBBY_STATE,
     LOBBY_PORTRAIT,
     GAME_ACTION,
-    LOBBY_RETURN
+    LOBBY_RETURN,
+    PING
 }

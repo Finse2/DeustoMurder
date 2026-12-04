@@ -92,6 +92,12 @@ public final class LocalMatchEngine implements AutoCloseable {
     private Event lastEvent;
     private BotSnapshot cachedSnapshot;
 
+    /** Stable across reloading a saved case; not used by the game protocol. */
+    public UUID statisticsId() {
+        return UUID.nameUUIDFromBytes(("deusto-offline-v1:" + seed + ":" + participants)
+                .getBytes(StandardCharsets.UTF_8));
+    }
+
     public LocalMatchEngine(List<Participant> participants) { this(participants, new Random().nextLong()); }
     public LocalMatchEngine(List<Participant> participants, long seed) {
         this.seed = seed;
