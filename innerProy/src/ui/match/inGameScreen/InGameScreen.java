@@ -174,6 +174,13 @@ public final class InGameScreen extends JFrame {
 
         windowResizer = new NoirWindowResizer(this);
 
+        getRootPane().putClientProperty(
+                NoirFullscreenManager.BORDERLESS_PROPERTY,
+                Boolean.TRUE
+        );
+
+        installFullscreenManager();
+
         installFullscreenManager();
         installResponsiveLayout();
         installBrightnessOverlay();
