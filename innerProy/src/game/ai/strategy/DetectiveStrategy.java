@@ -6,6 +6,7 @@ import game.ai.knowledge.BotKnowledge.KnowledgeConflictException;
 import game.ai.deduction.DeductionEngine.DeductionResult;
 import game.ai.deduction.ProbabilityEngine.Report;
 import game.ai.model.*;
+import game.ai.pathfinding.PathPlanner;
 import java.util.*;
 import java.util.random.RandomGenerator;
 
@@ -17,12 +18,22 @@ public final class DetectiveStrategy implements BotStrategy {
             var theory = StrategySupport.suggestion(s, k, r, true);
             if (theory.isPresent()) return result(s, BotAction.suggest(theory.get()), "Prefer untested unknown cards");
         }
-        if (s.passageDestination() != null && (!s.canRoll() || (k.certainTheory().isEmpty() && k.visits(s.passageDestination()) == 0)))
-            return result(s, BotAction.passage(), "Explore a new room via secret passage");
+        return navigate(s, k, r, k.certainTheory().isPresent());
+    }
+    private Optional<BotDecision> navigate(BotSnapshot s, BotKnowledge.View k, RandomGenerator r, boolean ready) {
+        if (PathPlanner.preferPassage(s, k, ready))
+            return result(s, BotAction.passage(), "Use available passage to improve investigation route");
         if (s.canRoll()) return result(s, BotAction.roll(), "Roll to explore the board");
+        var planned = PathPlanner.choose(s, k, ready, r);
+        if (planned.isPresent()) {
+            var plan = planned.get();
+            return result(s, BotAction.move(plan.move()), "Route to " + plan.target() + "; estimated remaining distance " + plan.remainingDistance());
+        }
         List<MoveOption> best = new ArrayList<>();
         int bestScore = Integer.MIN_VALUE;
-        for (MoveOption m : StrategySupport.safeMoves(s, k)) {
+        for (MoveOption m : ready && s.moves().stream().anyMatch(MoveOption::accusationRoom)
+                ? s.moves().stream().filter(MoveOption::accusationRoom).toList()
+                : StrategySupport.safeMoves(s, k)) {
             int score = m.accusationRoom() ? 10000 : m.roomName() == null ? m.distance() : 100 - 8 * Math.min(10, k.visits(m.roomName())) - m.distance();
             if (score > bestScore) { best.clear(); bestScore = score; }
             if (score == bestScore) best.add(m);
@@ -69,7 +80,7 @@ public final class DetectiveStrategy implements BotStrategy {
                         "Investigate globally possible cards and avoid repeated theories"));
             }
         }
-        return decide(state, refined, random);
+        return navigate(state, refined, random, result.certainTheory().isPresent() || refined.certainTheory().isPresent());
     }
 
     public static final double MAX_ESTIMATED_ACCUSATION_RISK = 0.10;
@@ -111,9 +122,7 @@ public final class DetectiveStrategy implements BotStrategy {
             }
         }
         if (risk <= MAX_ESTIMATED_ACCUSATION_RISK) {
-            var options = state.moves().stream().filter(MoveOption::accusationRoom).toList();
-            if (!options.isEmpty()) return result(state, BotAction.move(StrategySupport.pick(options, random)),
-                    String.format(Locale.ROOT, "Accept estimated accusation risk %.1f%%", 100 * risk));
+            return navigate(state, knowledge, random, true);
         }
         return decide(state, knowledge, random, deduction);
     }
