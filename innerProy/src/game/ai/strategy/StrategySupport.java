@@ -34,7 +34,7 @@ final class StrategySupport {
             for (CardRef weapon : knowledge.catalogue().cards(CardKind.WEAPON)) {
                 Theory theory = new Theory(actor, weapon, room.get());
                 int score = (knowledge.excluded().contains(actor) ? 0 : 3) + (knowledge.excluded().contains(weapon) ? 0 : 3)
-                        - (knowledge.attempted().contains(theory) ? 8 : 0);
+                        - 8 * Math.min(3, knowledge.attempts(theory));
                 if (score > bestScore) { best.clear(); bestScore = score; }
                 if (score == bestScore) best.add(theory);
             }
