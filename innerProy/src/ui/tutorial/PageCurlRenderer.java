@@ -3,118 +3,80 @@ package ui.tutorial;
 import java.awt.*;
 import java.awt.geom.*;
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
+import java.util.Arrays;
+import java.util.IdentityHashMap;
+import java.util.Map;
 
-/** A cylindrical paper mesh: each strip retains its own front/back texture. */
+/** Cylindrical paper mesh with cached pixels and a reusable raster layer; drawing is EDT confined. */
 public final class PageCurlRenderer {
-    private static final int STRIPS=48, W=600, H=675, SPINE=720, TOP=115;
-    // Cada posición de la malla tiene coordenada horizontal, profundidad,
-    // altura y desplazamiento vertical.
-    // Se almacenan los límites de las franjas, por lo que los arrays
-    // tienen un elemento más que el número de franjas.
-    // Se reutilizan también la transformación afín y el rectángulo de
-    // recorte.
-    // La geometría de cada borde de tira se almacena en vectores reutilizables.
-    // De esta manera no es necesario crear estos buffers en cada fotograma de la animación.
-    private final double[] x=new double[STRIPS+1], z=new double[STRIPS+1], y=new double[STRIPS+1], height=new double[STRIPS+1];
+    private static final int STRIPS=48,W=600,H=675,SPINE=720,TOP=115;
+    private final double[] x=new double[STRIPS+1],z=new double[STRIPS+1],y=new double[STRIPS+1],height=new double[STRIPS+1];
     private final int[] order=new int[STRIPS];
-    private final AffineTransform transform=new AffineTransform();
-    private final Rectangle2D.Double strip=new Rectangle2D.Double();
-
-    public void paint(Graphics2D target,BufferedImage front,BufferedImage back,boolean forward,double progress) {
+    private final int[] bounds=new int[STRIPS+1];
+    private static final int FRAME_W=1440,FRAME_H=900;
+    private final Map<BufferedImage,int[]> pixels=new IdentityHashMap<>();
+    private final BufferedImage frame=new BufferedImage(FRAME_W,FRAME_H,BufferedImage.TYPE_INT_ARGB);
+    private final int[] raster=((DataBufferInt)frame.getRaster().getDataBuffer()).getData();
+    public PageCurlRenderer(){for(int i=0;i<=STRIPS;i++)bounds[i]=(int)Math.round(i*W/(double)STRIPS);}
+    private int[] texture(BufferedImage image){
+        int[] cached=pixels.get(image);if(cached!=null)return cached;
+        if(pixels.size()>=24)pixels.clear();
+        int[] data=image.getRGB(0,0,W,H,null,0,W);pixels.put(image,data);return data;
+    }
+    public void paint(Graphics2D target,BufferedImage front,BufferedImage back,boolean forward,double progress){
         if(!Double.isFinite(progress))throw new IllegalArgumentException("Invalid progress");
         if(front.getWidth()!=W||back.getWidth()!=W||front.getHeight()!=H||back.getHeight()!=H)throw new IllegalArgumentException("Invalid page dimensions");
         double t=Math.max(0,Math.min(1,progress));
-        // paint comprueba que el progreso sea finito y que ambas texturas
-        // tengan las dimensiones esperadas.
-        // Se restringe el valor a un intervalo entre cero y uno.
-        // En los extremos se dibuja directamente la textura que corresponde al
-        // sentido de la animación.
-        // En los extremos de la transición la hoja está completamente plana.
-        // Se dibuja directamente la textura que corresponde al lado del libro, sin generar la malla.
         if(t==0||t==1){BufferedImage page=t==0?front:back;boolean right=(t==0)==forward;target.drawImage(page,right?SPINE:SPINE-W,TOP,null);return;}
-        // theta describe el giro de la hoja desde cero hasta pi radianes.
-        // La amplitud de la curvatura depende del seno del giro y es nula en
-        // sus extremos. dir distingue un paso de página hacia delante de uno
-        // hacia atrás.
-        // El ángulo recorre media vuelta y la curvatura aumenta en la zona intermedia de la animación.
-        // El signo de dir permite reutilizar la geometría para avanzar o retroceder páginas.
-        double theta=Math.PI*t, curl=1.38*Math.sin(theta), dir=forward?1:-1;
-        double start=theta-curl*.5;
+        double theta=Math.PI*t,curl=1.38*Math.sin(theta),dir=forward?1:-1,start=theta-curl*.5;
+        double sinStart=Math.sin(start),cosStart=Math.cos(start);
         for(int i=0;i<=STRIPS;i++){
-            double u=i/(double)STRIPS,a=start+curl*u;
-            // Las expresiones trigonométricas proyectan cada posición de la
-            // superficie curvada.
-            // Cerca de curvatura cero se usa una expresión alternativa que evita
-            // dividir por un valor muy pequeño.
-            // La profundidad modifica también la altura proyectada y el
-            // desplazamiento vertical.
-            // La posición horizontal y la profundidad se calculan sobre un arco cilíndrico.
-            // Cuando la curvatura se aproxima a cero, se usa la proyección plana para evitar divisiones inestables.
-            double px=Math.abs(curl)<1e-8?W*u*Math.cos(theta):W*(Math.sin(a)-Math.sin(start))/curl;
-            double depth=Math.abs(curl)<1e-8?W*u*Math.sin(theta):W*(Math.cos(start)-Math.cos(a))/curl;
-            x[i]=SPINE+dir*px;z[i]=depth;
-            y[i]=TOP-depth*.072;height[i]=H+depth*.144;
+            double u=bounds[i]/(double)W,a=start+curl*u;
+            double px=Math.abs(curl)<1e-8?W*u*Math.cos(theta):W*(Math.sin(a)-sinStart)/curl;
+            double depth=Math.abs(curl)<1e-8?W*u*Math.sin(theta):W*(cosStart-Math.cos(a))/curl;
+            x[i]=SPINE+dir*px;z[i]=depth;y[i]=TOP-depth*.072;height[i]=H+depth*.144;
             if(i<STRIPS)order[i]=i;
         }
-        // El orden de pintura se calcula mediante inserción sobre la
-        // profundidad media de las franjas.
-        // Esto permite dibujar primero las de menor profundidad.
-        // El contexto gráfico principal se copia antes de ajustar las opciones
-        // de interpolación y antialiasing.
-        // Se ordenan las tiras por su profundidad media antes de pintar la hoja.
-        // La superposición reproduce qué fragmentos quedan delante cuando el papel se dobla.
         for(int i=1;i<STRIPS;i++){int k=order[i],j=i-1;while(j>=0&&depth(order[j])>depth(k)){order[j+1]=order[j];j--;}order[j+1]=k;}
+        int[] frontPixels=texture(front),backPixels=texture(back);
+        Arrays.fill(raster,0);
+        // Rasterize the same 48-strip mesh directly into a reusable transparent layer.
+        // No per-strip transformed graphics, antialiased clipping or temporary images.
+        for(int k:order){
+            double dx=x[k+1]-x[k];if(Math.abs(dx)<.08)continue;
+            boolean face=dx*dir>0,sourceForward=face?forward:!forward;
+            int[] source=face?frontPixels:backPixels;
+            double sy=(height[k]+height[k+1])/(2*H),angle=start+curl*(bounds[k]+bounds[k+1])/(2.0*W);
+            int shade=(int)(105*(1-Math.abs(Math.cos(angle)))),light=(int)(34*Math.max(0,Math.sin(angle))*Math.abs(Math.cos(angle)));
+            double dark=(255-shade)/255.0,bright=(255-light)/255.0;
+            int factor=(int)Math.round(256*dark*bright);
+            int red=(int)Math.round(256*(55*(1-dark)*bright+255*(1-bright)));
+            int green=(int)Math.round(256*(33*(1-dark)*bright+235*(1-bright)));
+            int blue=(int)Math.round(256*(19*(1-dark)*bright+184*(1-bright)));
+            int left=Math.max(0,(int)Math.ceil(Math.min(x[k],x[k+1])-.5)),right=Math.min(FRAME_W,(int)Math.ceil(Math.max(x[k],x[k+1])-.5));
+            double span=bounds[k+1]-bounds[k];
+            int step=(int)Math.round(65536/sy);
+            for(int col=left;col<right;col++){
+                double u=(col+.5-x[k])/dx;
+                double sourceX=bounds[k]+u*span;if(!sourceForward)sourceX=W-sourceX;
+                int sx=Math.max(0,Math.min(W-1,(int)sourceX));
+                double top=y[k]+(y[k+1]-y[k])*u;
+                int first=Math.max(0,(int)Math.ceil(top-.5)),last=Math.min(FRAME_H,(int)Math.ceil(top+H*sy-.5));
+                int v=(int)((first+.5-top)/sy*65536);
+                for(int row=first,index=first*FRAME_W+col;row<last;row++,index+=FRAME_W,v+=step){
+                    int srcY=Math.min(H-1,Math.max(0,v>>>16));
+                    int rgb=source[srcY*W+sx];
+                    int r=(((rgb>>>16)&255)*factor+red)>>>8,gr=(((rgb>>>8)&255)*factor+green)>>>8,b=( (rgb&255)*factor+blue)>>>8;
+                    raster[index]=0xff000000|(Math.min(r,255)<<16)|(Math.min(gr,255)<<8)|Math.min(b,255);
+                }
+            }
+        }
         Graphics2D g=(Graphics2D)target.create();
         try{
-            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
-            Graphics2D shadow=(Graphics2D)g.create();
-            try{shadow.clipRect(120,115,1200,675);float opacity=(float)(.28*Math.sin(theta));int min=(int)Math.floor(Math.min(SPINE,x[STRIPS])-30),max=(int)Math.ceil(Math.max(SPINE,x[STRIPS])+30);if(max>min){shadow.setPaint(new LinearGradientPaint(min,0,max,0,new float[]{0,.5f,1},new Color[]{new Color(35,21,14,0),new Color(35,21,14,(int)(opacity*255)),new Color(35,21,14,0)}));shadow.fillRect(min,TOP,max-min,H);}}finally{shadow.dispose();}
-            for(int k:order){
-                double dx=x[k+1]-x[k];if(Math.abs(dx)<.08)continue;
-                boolean face=dx*dir>0;
-                BufferedImage image=face?front:back;
-                // The reverse uses the opposite source orientation so text is never mirrored.
-                boolean sourceForward=face?forward:!forward;
-                double a=k*W/(double)STRIPS,b=(k+1)*W/(double)STRIPS;
-                double src0=sourceForward?a:W-a,src1=sourceForward?b:W-b;
-                double sx=dx/(src1-src0), shear=(y[k+1]-y[k])/(src1-src0), sy=(height[k]+height[k+1])/(2*H);
-                // El signo del desplazamiento horizontal permite determinar qué cara
-                // se está observando.
-                // La transformación adapta la textura a la posición, inclinación y
-                // altura de la franja.
-                // Un ancho proyectado demasiado pequeño se omite para evitar geometría
-                // degenerada.
-                // La transformación afín aproxima la proyección de cada tira mediante escala y cizallamiento.
-                // La traslación alinea su coordenada de origen con el borde calculado de la malla.
-                transform.setTransform(sx,shear,0,sy,x[k]-sx*src0,y[k]-shear*src0);
-                Graphics2D leaf=(Graphics2D)g.create();
-                try{
-                    leaf.transform(transform);
-                    // La textura se recorta a un intervalo ligeramente ampliado para
-                    // cubrir las uniones entre franjas.
-                    // Un segundo recorte reduce el sombreado a la zona estrictamente
-                    // perteneciente a esa franja.
-                    // Cada contexto de dibujo temporal se libera mediante dispose.
-                    // Se amplía ligeramente el recorte de la textura para reducir las juntas visibles entre tiras.
-                    // El sombreado posterior se limita al ancho geométrico exacto del fragmento.
-                    double left=Math.max(0,Math.min(src0,src1)-.6),right=Math.min(W,Math.max(src0,src1)+.6);
-                    strip.setRect(left,0,right-left,H);leaf.clip(strip);leaf.drawImage(image,0,0,null);
-                    strip.setRect(Math.min(src0,src1),0,Math.abs(src1-src0),H);leaf.clip(strip);
-                    double angle=start+curl*(k+.5)/STRIPS;
-                    // El sombreado depende del ángulo local de la hoja y se combina con un
-                    // reflejo cálido.
-                    // La sombra general se limita a la zona del libro.
-                    // Al final se dibuja una sombra del lomo y se libera la copia del
-                    // contexto gráfico.
-                    // La intensidad de sombra depende de la orientación local de la hoja.
-                    // Las tiras próximas a verse de canto reciben un oscurecimiento más intenso.
-                    int shade=(int)(105*(1-Math.abs(Math.cos(angle))));
-                    leaf.setColor(new Color(55,33,19,shade));leaf.fill(strip);
-                    int light=(int)(34*Math.max(0,Math.sin(angle))*Math.abs(Math.cos(angle)));
-                    leaf.setColor(new Color(255,235,184,light));leaf.fill(strip);
-                }finally{leaf.dispose();}
-            }
+            int min=Math.max(120,(int)Math.floor(Math.min(SPINE,x[STRIPS])-30)),max=Math.min(1320,(int)Math.ceil(Math.max(SPINE,x[STRIPS])+30));
+            if(max>min){g.setPaint(new LinearGradientPaint(min,0,max,0,new float[]{0,.5f,1},new Color[]{new Color(35,21,14,0),new Color(35,21,14,(int)(71*Math.sin(theta))),new Color(35,21,14,0)}));g.fillRect(min,TOP,max-min,H);}
+            g.drawImage(frame,0,0,null);
             g.setPaint(new GradientPaint(SPINE-12,0,new Color(29,15,10,0),SPINE,0,new Color(29,15,10,95),true));g.fillRect(SPINE-12,TOP,24,H);
         }finally{g.dispose();}
     }

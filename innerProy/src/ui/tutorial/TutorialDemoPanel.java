@@ -4,7 +4,6 @@ import model.board.BoardFactory;
 import model.board.RawRoom;
 import ui.SoundEffect;
 import ui.match.inGameScreen.DiceRollPanel;
-import ui.noir.MenuAnimationClock;
 import ui.settings.SettingsManager;
 import javax.swing.*;
 import java.awt.*;
@@ -24,7 +23,7 @@ public final class TutorialDemoPanel extends JPanel {
     private static final int[][] PATH={{7,5},{7,4},{7,3},{7,2},{3,2}};
     private final TutorialBookRenderer renderer;
     private final boolean motion,sound;
-    private final MenuAnimationClock.Subscription clock=MenuAnimationClock.subscribe(this::tick);
+    private final Timer clock=TutorialBookPanel.animationTimer(this::tick);
     private int chapter=-1,selected=-1,mask,hover=-1,keyboard;
     private double progress;
     private long started;
@@ -33,9 +32,9 @@ public final class TutorialDemoPanel extends JPanel {
 
     TutorialDemoPanel(TutorialBookRenderer renderer,boolean motion,boolean sound) {
         this.renderer=renderer;this.motion=motion;this.sound=sound;
-        setLayout(null);setOpaque(false);setFocusable(true);
+        setLayout(null);setOpaque(true);setBackground(NIGHT);setFocusable(true);
         MouseAdapter mouse=new MouseAdapter(){
-            @Override public void mouseMoved(MouseEvent e){hover=hit(logical(e));setCursor(Cursor.getPredefinedCursor(hover>=0?Cursor.HAND_CURSOR:Cursor.DEFAULT_CURSOR));repaint();}
+            @Override public void mouseMoved(MouseEvent e){int next=hit(logical(e));if(next!=hover){hover=next;setCursor(Cursor.getPredefinedCursor(hover>=0?Cursor.HAND_CURSOR:Cursor.DEFAULT_CURSOR));repaint();}}
             @Override public void mouseExited(MouseEvent e){hover=-1;repaint();}
             @Override public void mousePressed(MouseEvent e){if(SwingUtilities.isLeftMouseButton(e)){int target=hit(logical(e));if(target>=0){requestFocusInWindow();keyboard=target;activate(target);}}}
         };addMouseListener(mouse);addMouseMotionListener(mouse);
@@ -109,13 +108,13 @@ public final class TutorialDemoPanel extends JPanel {
     }
     private static BufferedImage plateTexture(){
         BufferedImage image=new BufferedImage(W,H,BufferedImage.TYPE_INT_RGB);
-        java.util.Random random=new java.util.Random(513);
+        java.util.Random random=new java.util.Random(513);int[] pixels=new int[W*H];
         for(int y=0;y<H;y++)for(int x=0;x<W;x++){
             double d=Math.hypot((x-W*.43)/W,(y-H*.36)/H);
             int v=(int)(18*Math.max(0,1-d*1.6))+random.nextInt(7)-3;
-            image.setRGB(x,y,((28+v)<<16)|((20+v)<<8)|(18+v));
+            pixels[y*W+x]=((28+v)<<16)|((20+v)<<8)|(18+v);
         }
-        return image;
+        image.setRGB(0,0,W,H,pixels,0,W);return image;
     }
     private static void waxSeal(Graphics2D g,int x,int y,double r,Color color,String label,boolean hot){
         Path2D edge=new Path2D.Double();for(int i=0;i<=96;i++){double a=i*Math.PI/48,rr=r*(1+.045*Math.sin(a*13)+.022*Math.cos(a*7));double xx=x+rr*Math.cos(a),yy=y+rr*Math.sin(a);if(i==0)edge.moveTo(xx,yy);else edge.lineTo(xx,yy);}edge.closePath();

@@ -40,11 +40,23 @@ final class TutorialTheme {
         Random random=new Random(seed); int[] pixels=new int[w*h];
         double[] sx=new double[12],sy=new double[12],sr=new double[12];
         for(int i=0;i<sx.length;i++){sx[i]=random.nextDouble()*w;sy[i]=random.nextDouble()*h;sr[i]=35+random.nextDouble()*110;}
+        // Gaussian stains are separable: compute exponential terms once per axis.
+        double[][] gx=new double[sx.length][w], gy=new double[sy.length][h];
+        for(int i=0;i<sx.length;i++){
+            double radius2=sr[i]*sr[i];
+            for(int x=0;x<w;x++){double dx=x-sx[i];gx[i][x]=7*Math.exp(-dx*dx/radius2);}
+            for(int y=0;y<h;y++){double dy=y-sy[i];gy[i][y]=Math.exp(-dy*dy/radius2);}
+        }
+        double[] sinY=new double[h],cosX=new double[w],sinSum=new double[w+h],edgeFade=new double[Math.max(w,h)];
+        for(int y=0;y<h;y++)sinY[y]=3*Math.sin(y*.09);
+        for(int x=0;x<w;x++)cosX[x]=4*Math.cos(x*.054);
+        for(int i=0;i<sinSum.length;i++)sinSum[i]=2*Math.sin(i*.19);
+        for(int i=0;i<edgeFade.length;i++)edgeFade[i]=18*Math.exp(-i/60.0);
         for(int y=0;y<h;y++)for(int x=0;x<w;x++) {
             double edge=Math.min(Math.min(x,w-1-x),Math.min(y,h-1-y));
-            double irregular=3*Math.sin(y*.09)+4*Math.cos(x*.054)+2*Math.sin((x+y)*.19);
-            double burn=78*Math.exp(-Math.max(0,edge+irregular)/13.0)+18*Math.exp(-edge/60.0);
-            double stain=0;for(int i=0;i<sx.length;i++){double dx=x-sx[i],dy=y-sy[i];stain+=7*Math.exp(-(dx*dx+dy*dy)/(sr[i]*sr[i]));}
+            double irregular=sinY[y]+cosX[x]+sinSum[x+y];
+            double burn=78*Math.exp(-Math.max(0,edge+irregular)/13.0)+edgeFade[(int)edge];
+            double stain=0;for(int i=0;i<sx.length;i++)stain+=gx[i][x]*gy[i][y];
             double grain=random.nextInt(13)-6+3*Math.sin(x*.044+y*.031)+2*Math.cos(y*.14);
             int r=clamp((int)(222+grain-burn-stain)),gr=clamp((int)(199+grain-burn*1.08-stain)),b=clamp((int)(157+grain-burn*1.12-stain));
             pixels[y*w+x]=r<<16|gr<<8|b;

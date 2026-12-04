@@ -10,6 +10,9 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.nio.file.*;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.ImageReadParam;
+import javax.imageio.stream.MemoryCacheImageInputStream;
 import java.io.InputStream;
 import java.io.IOException;
 
@@ -36,8 +39,11 @@ public final class TutorialBookRenderer {
         BufferedImage paper = TutorialTheme.parchment(600, 675, 72);
         BufferedImage leather = texture(1240, 750, LEATHER, 9, 19);
         cover = render(false, paper, leather, 0);
+        BufferedImage base = render(true, paper, leather, -1);
         for (int i=0;i<PAGE_COUNT;i++) {
-            spreads[i] = render(true, paper, leather, i);
+            spreads[i] = new BufferedImage(WIDTH,HEIGHT,BufferedImage.TYPE_INT_RGB);
+            Graphics2D g=graphics(spreads[i]);
+            try{g.drawImage(base,0,0,null);drawChapter(g,i);}finally{g.dispose();}
             for(int side=0;side<2;side++) pages[i][side]=spreads[i].getSubimage(120+side*600,115,600,675);
         }
     }
@@ -46,10 +52,24 @@ public final class TutorialBookRenderer {
         String[] names={"CRAI","Baños","Cafeteria","Laboratorios","Sala de Acusación","DeustoTech","Aula E208","Maquinas","Polideportivo","Decanato"};
         int[] numbers={1,10,9,7,3,6,5,8,3,2};
         for(int i=0;i<names.length;i++)cacheArt(names[i],"RomsLook/Imagen"+numbers[i]+".png");
-        for(String name:new String[]{"Garaizar","Luka","David","Andrada","Antal","Bringas"})cacheArt(name,"cardAspects/ActorCard/"+name.toUpperCase(Locale.ROOT)+".png");
-        for(String name:new String[]{"Machete","Tiza","Teclado","Cable","Silla","Destornillador"})cacheArt(name,"cardAspects/ActorWeapon/"+name.toUpperCase(Locale.ROOT)+".png");
+        for(String name:new String[]{"David"})cacheArt(name,"cardAspects/ActorCard/"+name.toUpperCase(Locale.ROOT)+".png");
+        for(String name:new String[]{"Teclado"})cacheArt(name,"cardAspects/ActorWeapon/"+name.toUpperCase(Locale.ROOT)+".png");
     }
-    private void cacheArt(String name,String path){try{BufferedImage image=null;try(InputStream in=TutorialBookRenderer.class.getResourceAsStream("/"+path)){if(in!=null)image=ImageIO.read(in);}if(image==null){for(Path dir=Path.of("").toAbsolutePath();dir!=null&&image==null;dir=dir.getParent()){for(Path candidate:new Path[]{dir.resolve("ressources").resolve(path),dir.resolve("innerProy/ressources").resolve(path)})if(Files.isRegularFile(candidate)){image=ImageIO.read(candidate.toFile());if(image!=null)break;}}}if(image!=null){double scale=Math.min(1,360.0/Math.max(image.getWidth(),image.getHeight()));BufferedImage small=new BufferedImage(Math.max(1,(int)(image.getWidth()*scale)),Math.max(1,(int)(image.getHeight()*scale)),BufferedImage.TYPE_INT_ARGB);Graphics2D g=graphics(small);g.drawImage(image,0,0,small.getWidth(),small.getHeight(),null);g.dispose();art.put(normalize(name),small);}}catch(IOException|RuntimeException ignored){}}
+    private void cacheArt(String name,String path){try{BufferedImage image=null;try(InputStream in=TutorialBookRenderer.class.getResourceAsStream("/"+path)){if(in!=null)image=readIllustration(in);}if(image==null){for(Path dir=Path.of("").toAbsolutePath();dir!=null&&image==null;dir=dir.getParent()){for(Path candidate:new Path[]{dir.resolve("ressources").resolve(path),dir.resolve("innerProy/ressources").resolve(path)})if(Files.isRegularFile(candidate)){try(InputStream in=Files.newInputStream(candidate)){image=readIllustration(in);}if(image!=null)break;}}}if(image!=null){double scale=Math.min(1,360.0/Math.max(image.getWidth(),image.getHeight()));BufferedImage small=new BufferedImage(Math.max(1,(int)(image.getWidth()*scale)),Math.max(1,(int)(image.getHeight()*scale)),BufferedImage.TYPE_INT_ARGB);Graphics2D g=graphics(small);g.drawImage(image,0,0,small.getWidth(),small.getHeight(),null);g.dispose();art.put(normalize(name),small);}}catch(IOException|RuntimeException ignored){}}
+    private static BufferedImage readIllustration(InputStream stream) throws IOException {
+        try(var input=new MemoryCacheImageInputStream(stream)){
+            var readers=ImageIO.getImageReaders(input);
+            if(!readers.hasNext())return null;
+            ImageReader reader=readers.next();
+            try{
+                reader.setInput(input,true,true);
+                int sampling=Math.max(1,Math.max(reader.getWidth(0),reader.getHeight(0))/360);
+                ImageReadParam param=reader.getDefaultReadParam();
+                param.setSourceSubsampling(sampling,sampling,0,0);
+                return reader.read(0,param);
+            }finally{reader.dispose();}
+        }
+    }
     private static String normalize(String s){return java.text.Normalizer.normalize(s,java.text.Normalizer.Form.NFD).replaceAll("\\p{M}","").toLowerCase(Locale.ROOT).strip();}
     BufferedImage artwork(String name){return name==null?null:art.get(normalize(name));}
     public void paint(Graphics2D g, boolean opened) {
@@ -75,12 +95,14 @@ public final class TutorialBookRenderer {
         BufferedImage result = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
         int[] pixels = new int[w * h];
         Random random = new Random(seed);
+        int[] edgeShade=new int[Math.max(w,h)];
+        for(int i=0;i<edgeShade.length;i++)edgeShade[i]=(int)(14*Math.exp(-i/25.0));
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
                 double edge = Math.min(Math.min(x, w - 1 - x), Math.min(y, h - 1 - y));
                 int v = random.nextInt(noise * 2 + 1) - noise;
                 v += (int)(3 * Math.sin(x * .041 + y * .025) + 2 * Math.cos(y * .071));
-                v -= (int)(14 * Math.exp(-edge / 25));
+                v -= edgeShade[(int)edge];
                 pixels[y * w + x] = (clamp(base.getRed() + v) << 16)
                         | (clamp(base.getGreen() + v) << 8) | clamp(base.getBlue() + v);
             }
@@ -171,7 +193,7 @@ public final class TutorialBookRenderer {
         g.setPaint(new LinearGradientPaint(686,0,754,0,new float[]{0,.36f,.5f,.64f,1},
                 new Color[]{new Color(0,0,0,0),new Color(47,30,17,60),new Color(22,12,9,175),new Color(58,38,19,70),new Color(0,0,0,0)}));
         g.fillRect(686,116,68,674);
-        drawChapter(g,chapter);
+        if(chapter>=0)drawChapter(g,chapter);
         Path2D ribbon=new Path2D.Double(); ribbon.moveTo(1194,102); ribbon.lineTo(1230,102); ribbon.lineTo(1230,114); ribbon.lineTo(1212,110); ribbon.lineTo(1194,114); ribbon.closePath();
         g.setColor(new Color(55,23,29,100)); g.translate(3,4); g.fill(ribbon); g.translate(-3,-4);
         g.setPaint(new GradientPaint(1194,0,NoirTheme.DARK_CRIMSON,1230,0,NoirTheme.CRIMSON.darker())); g.fill(ribbon);

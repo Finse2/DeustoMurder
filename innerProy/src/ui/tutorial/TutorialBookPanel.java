@@ -1,7 +1,6 @@
 package ui.tutorial;
 
 import ui.noir.NoirTheme;
-import ui.noir.MenuAnimationClock;
 import ui.settings.SettingsManager;
 import ui.SoundEffect;
 import ui.audio.AudioManager;
@@ -15,6 +14,11 @@ import java.awt.image.BufferedImage;
 
 public final class TutorialBookPanel extends JPanel {
     private static final long TURN_NANOS=600_000_000L;
+    private static final int TARGET_FPS=Math.max(30,Math.min(240,Integer.getInteger("deusto.tutorial.renderFps",120)));
+    static Timer animationTimer(Runnable tick){
+        Timer timer=new Timer(Math.max(1,(int)Math.round(1000.0/TARGET_FPS)),e->tick.run());
+        timer.setCoalesce(true);timer.setInitialDelay(0);return timer;
+    }
     private final TutorialBookRenderer renderer;
     private final Runnable onClose;
     private final boolean motion, sound;
@@ -31,7 +35,7 @@ public final class TutorialBookPanel extends JPanel {
     private int page, destination=-1;
     private double progress, initial, target, dragStart;
     private long started, duration;
-    private final MenuAnimationClock.Subscription clock=MenuAnimationClock.subscribe(this::tick);
+    private final Timer clock=animationTimer(this::tick);
     private final JButton toggle=button("OPEN HANDBOOK"), close=button("CLOSE  ×"), previous=button("‹  PREVIOUS"), next=button("NEXT  ›");
     private final JLabel number=new JLabel("",SwingConstants.CENTER);
 
@@ -103,8 +107,10 @@ public final class TutorialBookPanel extends JPanel {
     private void bind(String key,String name,Runnable action){getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(key),name);getActionMap().put(name,new AbstractAction(){@Override public void actionPerformed(ActionEvent e){action.run();}});}
     private double scale(){return Math.min(getWidth()/1440.0,getHeight()/900.0);}
     @Override public void doLayout(){double s=scale();int ox=(int)((getWidth()-1440*s)/2),oy=(int)((getHeight()-900*s)/2);int h=Math.max(24,(int)(34*s));int w=Math.max(112,(int)(198*s));toggle.setBounds(ox+(int)(720*s)-w/2,oy+(int)(815*s),w,h);int cw=Math.max(78,(int)(118*s));close.setBounds(ox+(int)(1388*s)-cw,oy+(int)(27*s),cw,h);previous.setBounds(ox+(int)(120*s),oy+(int)(815*s),w,h);next.setBounds(ox+(int)(1320*s)-w,oy+(int)(815*s),w,h);number.setBounds(ox+(int)(520*s),oy+(int)(855*s),(int)(400*s),h);index.setBounds(ox+(int)(120*s),oy+(int)(815*s),w,h);if(!indexVisible)index.setBounds(ox+(int)(1120*s)-w,oy+(int)(27*s),w,h);demo.setBounds(ox+(int)(770*s),oy+(int)(258*s),(int)(500*s),(int)(420*s));demo.doLayout();for(int i=0;i<chapterButtons.length;i++){int col=i/5,row=i%5;chapterButtons[i].setBounds(ox+(int)((228+col*520)*s),oy+(int)((260+row*88)*s),(int)(464*s),Math.max(28,(int)(57*s)));}}
-    @Override protected void paintComponent(Graphics graphics){long paintStart=diagnostic?System.nanoTime():0;super.paintComponent(graphics);double s=scale();if(s<=0)return;Graphics2D g=(Graphics2D)graphics.create();try{g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BILINEAR);g.translate((getWidth()-1440*s)/2,(getHeight()-900*s)/2);g.scale(s,s);if(cinematic)renderer.paintOpening(g,page,opening,backdrop);else if(isTurning())renderer.paintTurn(g,page,destination,progress);else renderer.paint(g,opened,page);
-        if(indexVisible){g.setColor(new Color(10,7,9,210));g.fillRoundRect(175,142,1090,585,22,22);g.setColor(NoirTheme.GOLD);g.drawRoundRect(175,142,1090,585,22,22);g.setFont(NoirTheme.TITLE_FONT.deriveFont(30f));g.drawString("TABLE OF CONTENTS",228,207);g.setFont(NoirTheme.SUBTITLE_FONT.deriveFont(13f));g.drawString("RESTRICTED ARCHIVE / ALL CHAPTERS AVAILABLE",230,231);}}finally{g.dispose();if(diagnostic)measure(paintStart);}}
-    private void measure(long start){long now=System.nanoTime(),cost=now-start;if(statsStart==0)statsStart=start;frames++;paintNanos+=cost;maxPaint=Math.max(maxPaint,cost);if(now-statsStart>=2_000_000_000L){Runtime r=Runtime.getRuntime();System.out.printf(java.util.Locale.ROOT,"[Handbook] paints/s=%.1f | background avg=%.2f ms | max=%.2f ms | JVM used=%.1f MiB%n",frames*1e9/(now-statsStart),paintNanos/(frames*1e6),maxPaint/1e6,(r.totalMemory()-r.freeMemory())/1048576.0);statsStart=now;paintNanos=maxPaint=0;frames=0;}}
+    @Override protected void paintComponent(Graphics graphics){long paintStart=diagnostic?System.nanoTime():0;double s=scale();if(s<=0)return;
+        int marginX=(int)Math.ceil((getWidth()-1440*s)/2),marginY=(int)Math.ceil((getHeight()-900*s)/2);
+        if(marginX>0||marginY>0){graphics.setColor(getBackground());if(marginX>0){graphics.fillRect(0,0,marginX,getHeight());graphics.fillRect(getWidth()-marginX,0,marginX,getHeight());}if(marginY>0){graphics.fillRect(0,0,getWidth(),marginY);graphics.fillRect(0,getHeight()-marginY,getWidth(),marginY);}}Graphics2D g=(Graphics2D)graphics.create();try{g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BILINEAR);g.translate((getWidth()-1440*s)/2,(getHeight()-900*s)/2);g.scale(s,s);if(cinematic)renderer.paintOpening(g,page,opening,backdrop);else if(isTurning())renderer.paintTurn(g,page,destination,progress);else renderer.paint(g,opened,page);
+            if(indexVisible){g.setColor(new Color(10,7,9,210));g.fillRoundRect(175,142,1090,585,22,22);g.setColor(NoirTheme.GOLD);g.drawRoundRect(175,142,1090,585,22,22);g.setFont(NoirTheme.TITLE_FONT.deriveFont(30f));g.drawString("TABLE OF CONTENTS",228,207);g.setFont(NoirTheme.SUBTITLE_FONT.deriveFont(13f));g.drawString("RESTRICTED ARCHIVE / ALL CHAPTERS AVAILABLE",230,231);}}finally{g.dispose();if(diagnostic)measure(paintStart);}}
+    private void measure(long start){long now=System.nanoTime(),cost=now-start;if(statsStart==0)statsStart=start;frames++;paintNanos+=cost;maxPaint=Math.max(maxPaint,cost);if(now-statsStart>=2_000_000_000L){Runtime r=Runtime.getRuntime();System.out.printf(java.util.Locale.ROOT,"[Handbook] target=%d | paints/s=%.1f | background avg=%.2f ms | max=%.2f ms | JVM used=%.1f MiB%n",TARGET_FPS,frames*1e9/(now-statsStart),paintNanos/(frames*1e6),maxPaint/1e6,(r.totalMemory()-r.freeMemory())/1048576.0);statsStart=now;paintNanos=maxPaint=0;frames=0;}}
     private static JButton button(String label){JButton b=new JButton(label){@Override protected void paintComponent(Graphics graphics){Graphics2D g=(Graphics2D)graphics.create();try{g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);boolean hot=getModel().isRollover()||getModel().isPressed();int w=getWidth(),h=getHeight();Path2D p=new Path2D.Double();p.moveTo(7,1);p.lineTo(w-7,1);p.lineTo(w-1,7);p.lineTo(w-1,h-7);p.lineTo(w-7,h-1);p.lineTo(7,h-1);p.lineTo(1,h-7);p.lineTo(1,7);p.closePath();g.setPaint(new GradientPaint(0,0,hot?NoirTheme.DARK_CRIMSON:NoirTheme.SURFACE,0,h,NoirTheme.BACKGROUND));g.fill(p);g.setColor(hot||hasFocus()?NoirTheme.GOLD:NoirTheme.BORDER);g.draw(p);g.setFont(getFont());g.setColor(NoirTheme.TEXT);FontMetrics fm=g.getFontMetrics();g.drawString(getText(),(w-fm.stringWidth(getText()))/2,(h-fm.getHeight())/2+fm.getAscent());}finally{g.dispose();}}};b.setFont((NoirTheme.TITLE_FONT.getFamily().equals(Font.DIALOG)?new Font(Font.SERIF,Font.BOLD,18):NoirTheme.TITLE_FONT).deriveFont(12f));b.setContentAreaFilled(false);b.setBorderPainted(false);b.setFocusPainted(false);b.setOpaque(false);b.setRolloverEnabled(true);b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));return b;}
 }
