@@ -61,7 +61,7 @@ public final class DetectiveStrategy implements BotStrategy {
         Set<CardRef> excluded = new LinkedHashSet<>(knowledge.excluded());
         Set<CardRef> possible = result.possibleSolutionCards();
         for (CardRef card : knowledge.catalogue().all()) if (!possible.contains(card)) excluded.add(card);
-        BotKnowledge.View refined = new BotKnowledge.View(knowledge.catalogue(), excluded, knowledge.attempted(), knowledge.visits());
+        BotKnowledge.View refined = knowledge.withExcluded(excluded);
         if (state.canSuggest()) {
             Optional<CardRef> room = knowledge.catalogue().room(state.currentRoom());
             if (room.isPresent()) {
@@ -70,8 +70,8 @@ public final class DetectiveStrategy implements BotStrategy {
                 for (CardRef actor : knowledge.catalogue().cards(CardKind.ACTOR)) {
                     for (CardRef weapon : knowledge.catalogue().cards(CardKind.WEAPON)) {
                         Theory theory = new Theory(actor, weapon, room.get());
-                        int score = (possible.contains(actor) ? 4 : 0) + (possible.contains(weapon) ? 4 : 0)
-                                - (knowledge.attempted().contains(theory) ? 12 : 0);
+                        int score = probeValue(refined, actor) + probeValue(refined, weapon)
+                                - 12 * Math.min(3, knowledge.attempts(theory));
                         if (score > max) { best.clear(); max = score; }
                         if (score == max) best.add(theory);
                     }
@@ -81,6 +81,25 @@ public final class DetectiveStrategy implements BotStrategy {
             }
         }
         return navigate(state, refined, random, result.certainTheory().isPresent() || refined.certainTheory().isPresent());
+    }
+
+    private static int probeValue(BotKnowledge.View knowledge, CardRef card) {
+        if (!knowledge.excluded().contains(card)) return 4;
+        // A known own/public card cannot mask another category by triggering a rival refutation.
+        return knowledge.safeControl(card) && knowledge.candidates(card.kind()).size() == 1 ? 4 : 0;
+    }
+
+    /** Rank informative questions, accounting for repeat attempts and the authoritative eligible order. */
+    private static double investigationScore(BotSnapshot state, BotKnowledge.View knowledge, Report report, Theory theory) {
+        double gain;
+        double novelty = 0;
+        if (state.refutationOrder().isPresent()) {
+            var value = report.evaluate(theory, state.refutationOrder().get(), knowledge.excluded());
+            gain = value.informationGain();
+            novelty = value.newCardProbability();
+        } else gain = report.informationGain(theory);
+        return gain + .35 * novelty + .05 * (report.probability(theory.actor()) + report.probability(theory.weapon()))
+                - .20 * Math.min(5, knowledge.attempts(theory));
     }
 
     public static final double MAX_ESTIMATED_ACCUSATION_RISK = 0.10;
@@ -110,15 +129,15 @@ public final class DetectiveStrategy implements BotStrategy {
                 for (CardRef actor : knowledge.catalogue().cards(CardKind.ACTOR)) {
                     for (CardRef weapon : knowledge.catalogue().cards(CardKind.WEAPON)) {
                         Theory theory = new Theory(actor, weapon, room.get());
-                        double score = report.informationGain(theory) + .05 * (report.probability(actor) + report.probability(weapon))
-                                - (knowledge.attempted().contains(theory) ? .20 : 0);
+                        double score = investigationScore(state, knowledge, report, theory);
                         if (score > bestScore + 1e-10) { choices.clear(); bestScore = score; }
                         if (Math.abs(score - bestScore) <= 1e-10) choices.add(theory);
                     }
                 }
                 Theory suggestion = StrategySupport.pick(choices, random);
                 return result(state, BotAction.suggest(suggestion), String.format(Locale.ROOT,
-                        "Estimated binary-refutation information gain %.3f bits", report.informationGain(suggestion)));
+                        "Estimated investigation score %.3f (%s)", investigationScore(state, knowledge, report, suggestion),
+                        state.refutationOrder().isPresent() ? "ordered refutations" : "binary refutation fallback"));
             }
         }
         if (risk <= MAX_ESTIMATED_ACCUSATION_RISK) {

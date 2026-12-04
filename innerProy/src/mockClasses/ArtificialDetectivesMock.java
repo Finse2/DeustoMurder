@@ -37,6 +37,66 @@ public final class ArtificialDetectivesMock {
         DeductionTests.run();
         ProbabilityTests.run();
         verifyPathPlanning();
+        verifyInvestigation();
+    }
+    private static void verifyInvestigation() {
+        int before = checks;
+        var snapshot = state(1, true, R.name(), 0, false, true, false, true, null);
+        var order = new ArrayList<>(List.of(2, 3));
+        var ordered = snapshot.withRefutationOrder(order);
+        order.clear();
+        check(snapshot.refutationOrder().isEmpty(), "Legacy snapshot has unknown order");
+        check(ordered.refutationOrder().orElseThrow().equals(List.of(2, 3)), "Order copied");
+        check(snapshot.withRefutationOrder(List.of()).refutationOrder().orElseThrow().isEmpty(), "Known empty order distinct from unknown");
+        expectFailure(UnsupportedOperationException.class, () -> ordered.refutationOrder().orElseThrow().clear());
+        expectFailure(IllegalArgumentException.class, () -> snapshot.withRefutationOrder(List.of(2, 2)));
+        expectFailure(IllegalArgumentException.class, () -> snapshot.withRefutationOrder(List.of(ID)));
+        Map<CardRef, Set<CardOwner>> owners = new LinkedHashMap<>();
+        for (CardRef c : ANSWER.cards()) owners.put(c, Set.of(CardOwner.SOLUTION));
+        owners.put(A, Set.of(CardOwner.player(2)));
+        owners.put(W, Set.of(CardOwner.player(3)));
+        owners.put(S, Set.of(CardOwner.player(ID)));
+        var report = new ProbabilityEngine(64, 1000).estimate(new OwnershipSnapshot(owners, List.of()), Map.of(ID,1,2,1,3,1), ID, 42);
+        Theory probe = new Theory(A, W, R);
+        var first = report.evaluate(probe, List.of(2,3), Set.of(A));
+        var reverse = report.evaluate(probe, List.of(3,2), Set.of(A));
+        check(Math.abs(first.newCardProbability()) < 1e-9, "Known first refuter masks later novel card");
+        check(Math.abs(reverse.newCardProbability()-1) < 1e-9, "Reversing order reveals novel card");
+        check(Math.abs(first.refutationProbability()-1) < 1e-9, "Refutation probability");
+        check(report.evaluate(probe,List.of(),Set.of()).equals(new ProbabilityEngine.Report.SuggestionValue(0,0,0)), "No eligible opponents");
+        check(Math.abs(report.evaluate(probe,List.of(3),Set.of(A)).newCardProbability()-1)<1e-9, "Excluded player cannot refute");
+        expectFailure(IllegalArgumentException.class, () -> report.evaluate(probe,List.of(99),Set.of()));
+        expectFailure(IllegalArgumentException.class, () -> report.evaluate(probe,List.of(2,2),Set.of()));
+        var bot = new ArtificialDetective(MATCH, ID, BotDifficulty.INSPECTOR, CATALOGUE, List.of(S), List.of(), 3, Map.of(ID,1,2,1,3,1));
+        bot.observeAcceptedSuggestion(probe);
+        check(bot.knowledge().attempts(probe)==1,"Accepted suggestion counts once");
+        var e = new RefutationObservation(1, ID, probe, List.of(), 2, A);
+        check(bot.observeRefutation(e),"First result accepted");
+        check(bot.knowledge().attempts(probe)==1,"Accepted and resolved event not double counted");
+        check(!bot.observeRefutation(e) && bot.knowledge().attempts(probe)==1,"Duplicate event cannot inflate attempts");
+        check(bot.observeRefutation(new RefutationObservation(2, ID, probe, List.of(), 2, A)),"Repeated question resolved");
+        check(bot.knowledge().attempts(probe)==2,"Repeated question counted");
+        check(bot.knowledge().safeControl(S) && !bot.knowledge().safeControl(A),"Only own/public cards are safe controls");
+        check(bot.knowledge().withExcluded(Set.of(A,W)).attempts(probe)==2,"Refined view retains history");
+        expectFailure(UnsupportedOperationException.class, () -> bot.knowledge().resolvedAttempts().clear());
+        for(int seed=0;seed<12;seed++) {
+            var d=DeductionTests.deal(seed,3,3,3,3,2);
+            var mastermind=new ArtificialDetective(MATCH,1,BotDifficulty.MASTERMIND,d.catalogue(),d.hands().get(1),d.clues(),seed,d.sizes());
+            var estimate=mastermind.estimate().orElseThrow();
+            Random random=new Random(seed);
+            for(int j=0;j<20;j++) {
+                Theory t=DeductionTests.randomTheory(d.catalogue(),random);
+                var value=estimate.evaluate(t,List.of(2,3),Set.of());
+                check(value.informationGain()+1e-9>=estimate.informationGain(t),"Ordered identity refines binary outcome");
+                check(value.informationGain()<=Math.min(estimate.entropy(),Math.log(3)/Math.log(2))+1e-9,"Ordered gain bounded by outcome entropy");
+                check(Math.abs(value.newCardProbability()-value.refutationProbability())<1e-9,"All matching cards novel");
+                check(estimate.evaluate(t,List.of(2,3),Set.copyOf(t.cards())).newCardProbability()==0,"Known cards cannot yield novel reveal");
+                check(estimate.evaluate(t,List.of(2),Set.of()).refutationProbability()<=value.refutationProbability()+1e-9,"Ineligible opponent removed");
+            }
+            var turn=new BotSnapshot(MATCH,1,1,true,d.catalogue().cards(CardKind.ROOM).getFirst().name(),0,false,true,false,true,null,List.of()).withRefutationOrder(List.of(3,2));
+            check(mastermind.decide(turn).orElseThrow().matches(turn,d.catalogue()),"Ordered strategy legal");
+        }
+        System.out.printf("[ OK ] Investigation Strategy: %,d checks passed.%n", checks-before);
     }
     private static RoomGeometry geometry(String name, Cell position, Cell entrance, boolean accusation) {
         return new RoomGeometry(name, Set.of(position), Set.of(entrance), Set.of(position), accusation);

@@ -23,6 +23,8 @@ public final class ProbabilityEngine {
         var problem = new DeductionEngine.Problem(snapshot, handSizes);
         int observerBit = problem.bit(CardOwner.player(observerId));
         int opponents = 0;
+        List<Integer> opponentIds = handSizes.keySet().stream().filter(id -> id != observerId).sorted().toList();
+        int[] opponentBits = opponentIds.stream().mapToInt(id -> problem.bit(CardOwner.player(id))).toArray();
         for (int id : handSizes.keySet()) if (id != observerId) opponents |= problem.bit(CardOwner.player(id));
         if (observerBit == 0) throw new IllegalArgumentException("Unknown observer");
         Random random = new Random(seed);
@@ -52,8 +54,10 @@ public final class ProbabilityEngine {
                 if (chosen < 0) {
                     CardRef actor = null, weapon = null, room = null;
                     long opponentCards = 0;
+                    long[] hands = new long[opponentBits.length];
                     for (int i = 0; i < domains.length; i++) {
                         if ((domains[i] & opponents) != 0) opponentCards |= 1L << i;
+                        for (int j = 0; j < opponentBits.length; j++) if (domains[i] == opponentBits[j]) hands[j] |= 1L << i;
                         if (domains[i] != problem.solutionBit) continue;
                         CardRef card = problem.cards.get(i);
                         switch (card.kind()) {
@@ -62,7 +66,7 @@ public final class ProbabilityEngine {
                             case ROOM -> room = card;
                         }
                     }
-                    samples.add(new Sample(new Theory(actor, weapon, room), opponentCards, logWeight));
+                    samples.add(new Sample(new Theory(actor, weapon, room), opponentCards, hands, logWeight));
                     break;
                 }
                 // Inverse proposal probability: product of the number of choices.
@@ -74,15 +78,16 @@ public final class ProbabilityEngine {
                 domains[chosen] = Integer.lowestOneBit(remaining);
             }
         }
-        return new Report(problem.cardIndex, samples, attempts, nodes, cancelled);
+        return new Report(problem.cardIndex, opponentIds, samples, attempts, nodes, cancelled);
     }
 
-    private record Sample(Theory theory, long opponentCards, double logWeight) {}
-    private record WeightedSample(Theory theory, long opponentCards, double weight) {}
+    private record Sample(Theory theory, long opponentCards, long[] hands, double logWeight) {}
+    private record WeightedSample(Theory theory, long opponentCards, long[] hands, double weight) {}
 
     /** Immutable estimate. Zero sampled mass is not proof of impossibility. */
     public static final class Report {
         private final Map<CardRef,Integer> cardIndex;
+        private final List<Integer> opponentIds;
         private final List<WeightedSample> samples;
         private final Map<Theory,Double> probabilities;
         private final Map<CardRef,Double> marginals;
@@ -92,8 +97,9 @@ public final class ProbabilityEngine {
         private final double effectiveSampleSize;
         private final double entropy;
 
-        private Report(Map<CardRef,Integer> index, List<Sample> raw, int attempts, long nodes, boolean cancelled) {
+        private Report(Map<CardRef,Integer> index, List<Integer> opponents, List<Sample> raw, int attempts, long nodes, boolean cancelled) {
             this.cardIndex = Map.copyOf(index);
+            this.opponentIds = List.copyOf(opponents);
             this.attempts = attempts;
             this.visitedNodes = nodes;
             this.cancelled = cancelled;
@@ -105,7 +111,7 @@ public final class ProbabilityEngine {
             double squared = 0;
             for (Sample sample : raw) {
                 double weight = Math.exp(sample.logWeight() - max) / total;
-                weighted.add(new WeightedSample(sample.theory(), sample.opponentCards(), weight));
+                weighted.add(new WeightedSample(sample.theory(), sample.opponentCards(), sample.hands(), weight));
                 theories.merge(sample.theory(), weight, Double::sum);
                 for (CardRef card : sample.theory().cards()) cards.merge(card, weight, Double::sum);
                 squared += weight * weight;
@@ -131,6 +137,45 @@ public final class ProbabilityEngine {
         }
         public OptionalDouble estimatedRisk(Theory theory) {
             return available() ? OptionalDouble.of(1 - probability(theory)) : OptionalDouble.empty();
+        }
+        public record SuggestionValue(double informationGain, double refutationProbability, double newCardProbability) {}
+        /** Model the first eligible refuter. The precise card is unknown; assume uniform selection
+         * among matching cards when estimating the chance of learning a previously unknown card.
+         * The information gain itself uses only the refuter identity (or no refutation). */
+        public SuggestionValue evaluate(Theory suggestion, List<Integer> eligibleOrder, Set<CardRef> knownCards) {
+            List<Integer> order = List.copyOf(eligibleOrder);
+            if (new HashSet<>(order).size() != order.size() || !opponentIds.containsAll(order))
+                throw new IllegalArgumentException("Unknown or duplicate eligible opponent");
+            Objects.requireNonNull(knownCards);
+            long mask = 0, novel = 0;
+            for (CardRef card : suggestion.cards()) {
+                Integer index = cardIndex.get(card);
+                if (index == null) throw new IllegalArgumentException("Unknown suggestion card: " + card);
+                long bit = 1L << index;
+                mask |= bit;
+                if (!knownCards.contains(card)) novel |= bit;
+            }
+            int[] slots = order.stream().mapToInt(opponentIds::indexOf).toArray();
+            List<Map<Theory,Double>> outcomes = new ArrayList<>();
+            for (int i = 0; i <= slots.length; i++) outcomes.add(new HashMap<>());
+            double[] masses = new double[slots.length + 1];
+            double refuted = 0, newCard = 0;
+            for (WeightedSample sample : samples) {
+                int outcome = slots.length;
+                for (int i = 0; i < slots.length; i++) {
+                    long matches = sample.hands()[slots[i]] & mask;
+                    if (matches == 0) continue;
+                    outcome = i;
+                    refuted += sample.weight();
+                    newCard += sample.weight() * Long.bitCount(matches & novel) / Long.bitCount(matches);
+                    break;
+                }
+                masses[outcome] += sample.weight();
+                outcomes.get(outcome).merge(sample.theory(), sample.weight(), Double::sum);
+            }
+            double conditional = 0;
+            for (int i = 0; i < masses.length; i++) conditional += conditionalEntropy(outcomes.get(i), masses[i]);
+            return new SuggestionValue(Math.max(0, Math.min(entropy, entropy - conditional)), clamp(refuted), clamp(newCard));
         }
         /** Mutual information with a hypothetical binary outcome: any other player can refute.
          *  Not a model of actual turn order, eliminated players or the exact card shown. */
