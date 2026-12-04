@@ -5,6 +5,13 @@ import java.awt.*;
 import java.awt.geom.*;
 import java.awt.image.BufferedImage;
 import java.util.Random;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.Locale;
+import java.nio.file.*;
+import javax.imageio.ImageIO;
+import java.io.InputStream;
+import java.io.IOException;
 
 public final class TutorialBookRenderer {
     public static final int WIDTH = 1440, HEIGHT = 900;
@@ -14,13 +21,41 @@ public final class TutorialBookRenderer {
     private static final Font TITLE = NoirTheme.TITLE_FONT.getFamily().equals(Font.DIALOG)
             ? new Font(Font.SERIF, Font.BOLD, 18) : NoirTheme.TITLE_FONT;
     private static final Font BODY = NoirTheme.BODY_FONT, MONO = NoirTheme.SUBTITLE_FONT;
-    public static final int PAGE_COUNT = 3;
+    public static final int PAGE_COUNT = 10;
+    public static final String[] TITLES = {"The Crime", "The Evidence", "Know Your Surroundings", "Your Turn", "Follow the Path", "Secret Passages", "Form a Suspicion", "The Detective's Notes", "The Final Accusation", "Your First Investigation"};
+    private static final String[] ROMAN={"I","II","III","IV","V","VI","VII","VIII","IX","X"};
+    private static final String[] LESSONS={
+            "Find the suspect, weapon and room concealed in the case file.",
+            "Cards are dealt only once at the beginning. Your own cards and public clues cannot be in the solution. Cards shown privately are evidence only for the recipient.",
+            "Explore the corridors and room entrances. The accusation room is reserved for final accusations and is not a possible crime location.",
+            "Roll the dice once, then choose a legal destination within your movement allowance. You can end the turn after rolling or using a secret passage, unless an accusation is required.",
+            "Use the highlighted destinations. Walls and occupied positions may prevent movement. Enter a room through an authorized entrance. A normal move consumes the movement opportunity for that turn.",
+            "CRAI and Decanato are connected, as are Cafeteria and Maquinas. Use a passage before rolling; it replaces the ordinary move and allows a suggestion in the destination room.",
+            "Make one suggestion per turn after entering a valid room. The room must match your current location. If you start inside a room, leave and enter a room again, or use an available passage.",
+            "Record known cards and keep uncertain possibilities open. A refutation shows that a rival has at least one of the proposed cards; only the recipient sees the revealed card.",
+            "Enter the accusation room to make your final accusation that turn. A correct theory wins. A wrong theory or a timeout there eliminates you. Eliminated players keep their cards hidden.",
+            "Review your cards, roll, enter a room, make a suggestion and use the evidence to narrow your theory. Then reach the accusation room and submit a final accusation."
+    };
+    private static final String[][] STEPS={
+            {"Identify the suspect", "Identify the weapon", "Identify the crime room"},
+            {"Inspect your hand", "Review public clues", "Exclude known cards"},
+            {"Locate room entrances", "Identify corridors", "Find the accusation room"},
+            {"Roll the dice", "Choose a legal move", "End your turn"},
+            {"Check your movement budget", "Choose a reachable tile", "Enter a room"},
+            {"CRAI  <->  Decanato", "Cafeteria  <->  Maquinas", "Suggest in the destination"},
+            {"Enter a room this turn", "Select suspect and weapon", "Read the private refutation"},
+            {"Mark known cards", "Track unresolved evidence", "Combine clues carefully"},
+            {"Reach the accusation room", "Select the complete theory", "Accept the verdict"},
+            {"Inspect, roll and move", "Suggest and deduce", "Accuse to solve the case"}
+    };
     private final BufferedImage cover;
+    private final Map<String,BufferedImage> art=new HashMap<>();
     private final BufferedImage[] spreads = new BufferedImage[PAGE_COUNT];
     private final BufferedImage[][] pages = new BufferedImage[PAGE_COUNT][2];
     private final PageCurlRenderer curl = new PageCurlRenderer();
 
     public TutorialBookRenderer() {
+        loadArt();
         BufferedImage paper = texture(590, 685, new Color(222, 203, 165), 11, 72);
         BufferedImage leather = texture(1240, 750, LEATHER, 9, 19);
         cover = render(false, paper, leather, 0);
@@ -30,6 +65,16 @@ public final class TutorialBookRenderer {
         }
     }
 
+    private void loadArt(){
+        String[] names={"CRAI","Baños","Cafeteria","Laboratorios","Sala de Acusación","DeustoTech","Aula E208","Maquinas","Polideportivo","Decanato"};
+        int[] numbers={1,10,9,7,3,6,5,8,3,2};
+        for(int i=0;i<names.length;i++)cacheArt(names[i],"RomsLook/Imagen"+numbers[i]+".png");
+        for(String name:new String[]{"Garaizar","Luka","David","Andrada","Antal","Bringas"})cacheArt(name,"cardAspects/ActorCard/"+name.toUpperCase(Locale.ROOT)+".png");
+        for(String name:new String[]{"Machete","Tiza","Teclado","Cable","Silla","Destornillador"})cacheArt(name,"cardAspects/ActorWeapon/"+name.toUpperCase(Locale.ROOT)+".png");
+    }
+    private void cacheArt(String name,String path){try{BufferedImage image=null;try(InputStream in=TutorialBookRenderer.class.getResourceAsStream("/"+path)){if(in!=null)image=ImageIO.read(in);}if(image==null){for(Path dir=Path.of("").toAbsolutePath();dir!=null&&image==null;dir=dir.getParent()){for(Path candidate:new Path[]{dir.resolve("ressources").resolve(path),dir.resolve("innerProy/ressources").resolve(path)})if(Files.isRegularFile(candidate)){image=ImageIO.read(candidate.toFile());if(image!=null)break;}}}if(image!=null){double scale=Math.min(1,360.0/Math.max(image.getWidth(),image.getHeight()));BufferedImage small=new BufferedImage(Math.max(1,(int)(image.getWidth()*scale)),Math.max(1,(int)(image.getHeight()*scale)),BufferedImage.TYPE_INT_ARGB);Graphics2D g=graphics(small);g.drawImage(image,0,0,small.getWidth(),small.getHeight(),null);g.dispose();art.put(normalize(name),small);}}catch(IOException|RuntimeException ignored){}}
+    private static String normalize(String s){return java.text.Normalizer.normalize(s,java.text.Normalizer.Form.NFD).replaceAll("\\p{M}","").toLowerCase(Locale.ROOT).strip();}
+    BufferedImage artwork(String name){return name==null?null:art.get(normalize(name));}
     public void paint(Graphics2D g, boolean opened) {
         paint(g,opened,0);
     }
@@ -39,7 +84,7 @@ public final class TutorialBookRenderer {
     }
 
     public void paintTurn(Graphics2D g,int from,int to,double progress) {
-        if(from<0 || to<0 || from>=PAGE_COUNT || to>=PAGE_COUNT || Math.abs(from-to)!=1) throw new IllegalArgumentException("Adjacent pages required");
+        if(from<0 || to<0 || from>=PAGE_COUNT || to>=PAGE_COUNT || from==to) throw new IllegalArgumentException("Different valid pages required");
         if(progress<=0){paint(g,true,from);return;}
         if(progress>=1){paint(g,true,to);return;}
         boolean forward=to>from;
@@ -215,28 +260,69 @@ public final class TutorialBookRenderer {
     }
 
     private static void drawPreview(Graphics2D g,int chapter) {
-        String title=chapter==1?"The Evidence":"Know Your Surroundings";
-        String roman=chapter==1?"II":"III";
-        text(g,"CASE FILE  /  CHAPTER "+roman,MONO.deriveFont(13f),FADED,174,170);
-        text(g,title,TITLE.deriveFont(chapter==1?46f:31f),INK,174,227);
+        text(g,"CASE FILE  /  CHAPTER "+ROMAN[chapter],MONO.deriveFont(13f),FADED,174,170);
+        Font heading=TITLE.deriveFont(38f);
+        while(g.getFontMetrics(heading).stringWidth(TITLES[chapter])>475) heading=heading.deriveFont(heading.getSize2D()-1);
+        text(g,TITLES[chapter],heading,INK,174,227);
         ornament(g,416,249,FADED,238);
-        paragraph(g,chapter==1?"Your hand contains evidence that cannot be part of the hidden solution. Cards are dealt once, at the beginning of the investigation.":"Study the rooms and corridors before planning a move. The board connects locations through entrances and secret passages.",174,289,475,23);
-        text(g,"FIELD NOTES",MONO.deriveFont(13f),FADED,174,410);
-        for(int i=0;i<5;i++)line(g,174,450+i*38,649,450+i*38,new Color(130,99,64,100));
+        paragraph(g,LESSONS[chapter],174,289,475,23);
+        int y=460;
+        frame(g,174,y,475,210,FADED);
+        emblem(g,258,y+102,60,FADED);
+        text(g,"FIELD NOTES",MONO.deriveFont(13f),FADED,342,y+43);
+        paragraph(g,chapter==8?"The last active investigator does not win automatically. A correct accusation is still required.":chapter==6?"No refutation is not proof: your own cards or eliminated opponents may account for the theory.":"Observe the evidence. Plan your next action. Never confuse a possibility with proof.",342,y+76,280,22);
         text(g,String.format("%02d",chapter*2+1),MONO.deriveFont(13f),FADED,174,751);
-        text(g,"INVESTIGATION DOSSIER  /  00"+(chapter+1),MONO.deriveFont(13f),FADED,776,170);
-        text(g,chapter==1?"Examine the evidence":"Study the surroundings",TITLE.deriveFont(30f),INK,776,222);
-        paragraph(g,"Reading preview — interactive exercises arrive in the learning phase.",776,261,477,22);
-        if(chapter==1){
-            for(int i=0;i<3;i++){int x=790+i*157;g.setColor(new Color[]{NoirTheme.SUSPECT_CARD,NoirTheme.WEAPON_CARD,NoirTheme.LOCATION_CARD}[i]);g.fillRoundRect(x,350,137,205,10,10);frame(g,x+8,358,121,189,GOLD);symbol(g,i,x+68,438,GOLD);center(g,new String[]{"SUSPECT","WEAPON","ROOM"}[i],MONO.deriveFont(12f),IVORY,x+68,530);}
-        }else{
-            g.setColor(new Color(190,166,125));g.fillRoundRect(790,330,450,280,8,8);
-            for(int i=0;i<3;i++)for(int j=0;j<3;j++){int x=807+i*143,y=346+j*86;g.setColor(new Color(91,67,48));g.fillRoundRect(x,y,120,67,4,4);frame(g,x+4,y+4,112,59,GOLD);}
-            center(g,"SCHEMATIC / NOT THE GAME BOARD",MONO.deriveFont(10f),FADED,1015,632);
+        text(g,"THE DETECTIVE'S HANDBOOK",MONO.deriveFont(10f),FADED,441,751);
+        text(g,"INVESTIGATION DOSSIER  /  "+String.format("%03d",chapter+1),MONO.deriveFont(13f),FADED,776,170);
+        text(g,"Field procedure",TITLE.deriveFont(34f),INK,776,222);
+        paragraph(g,"Review the following procedure before the practical training exercise.",776,261,477,22);
+        for(int i=0;i<3;i++) {
+            int cy=345+i*94;
+            g.setColor(new Color(98,66,42,30));g.fillRoundRect(786,cy+4,455,78,8,8);
+            g.setColor(new Color(196,172,132));g.fillRoundRect(780,cy,455,78,8,8);
+            frame(g,780,cy,455,78,FADED);
+            g.setColor(NoirTheme.DARK_CRIMSON);g.fillOval(794,cy+19,40,40);
+            center(g,"0"+(i+1),MONO.deriveFont(15f),IVORY,814,cy+44);
+            paragraph(g,STEPS[chapter][i],852,cy+32,365,20);
         }
+        text(g,"FIELD TRAINING / READING EDITION",MONO.deriveFont(10f),FADED,780,661);
         text(g,"TRAINING MANUAL",MONO.deriveFont(10f),FADED,776,751);
         text(g,String.format("%02d",chapter*2+2),MONO.deriveFont(13f),FADED,1228,751);
     }
+
+    public void paintOpening(Graphics2D g,int page,double value,BufferedImage backdrop) {
+        double t=Math.max(0,Math.min(1,value));
+        if(t>=1){paint(g,true,page);return;}
+        Graphics2D scene=(Graphics2D)g.create();
+        try {
+            scene.setColor(NoirTheme.BACKGROUND);scene.fillRect(0,0,WIDTH,HEIGHT);
+            if(backdrop!=null){scene.drawImage(backdrop,0,0,WIDTH,HEIGHT,null);scene.setColor(new Color(0,0,0,(int)(75+155*t)));scene.fillRect(0,0,WIDTH,HEIGHT);}
+            double lift=ease(Math.min(1,t/.42)), open=ease(Math.max(0,(t-.42)/.58));
+            double hinge=440+280*open, sc=.63+.37*lift;
+            Graphics2D book=(Graphics2D)scene.create();
+            try {
+                book.translate(720,450+500*(1-lift));book.scale(sc,sc);book.rotate(-.08*(1-lift));book.translate(-720,-450);
+                if(open>0) {
+                    Shape saved=book.getClip();
+                    double left=720-620*open;
+                    book.clip(new Rectangle2D.Double(left,95,1340-left,720));
+                    book.setComposite(AlphaComposite.SrcOver.derive((float)Math.min(1,open*5)));
+                    book.drawImage(spreads[page],0,0,null);book.setClip(saved);book.setComposite(AlphaComposite.SrcOver);
+                }
+                double angle=Math.PI*open, projected=Math.cos(angle), width=560*projected;
+                if(Math.abs(width)>1){
+                    Graphics2D leaf=(Graphics2D)book.create();
+                    try{
+                        leaf.translate(hinge,98-35*Math.sin(angle));leaf.scale(Math.abs(projected),1+.08*Math.sin(angle));
+                        if(projected<0){leaf.translate(-560,0);leaf.drawImage(pages[page][0],0,0,560,704,null);}else leaf.drawImage(cover,0,0,560,704,440,98,1000,802,null);
+                        leaf.setColor(new Color(30,14,10,(int)(105*Math.sin(angle))));leaf.fillRoundRect(0,0,560,704,12,12);
+                    }finally{leaf.dispose();}
+                }
+            }finally{book.dispose();}
+            if(open>.85){scene.setComposite(AlphaComposite.SrcOver.derive((float)ease((open-.85)/.15)));scene.drawImage(spreads[page],0,0,null);}
+        }finally{scene.dispose();}
+    }
+    private static double ease(double x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);}
 
     private static void paragraph(Graphics2D g,String value,int x,int y,int width,int leading) {
         g.setFont(BODY.deriveFont(17f));g.setColor(INK);FontMetrics fm=g.getFontMetrics();String line="";

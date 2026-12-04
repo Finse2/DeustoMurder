@@ -1,6 +1,7 @@
 package ui.noir;
 
 import ui.SoundEffect;
+import ui.tutorial.TutorialLauncherButton;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
@@ -12,11 +13,13 @@ public final class NoirInvestigatorTools extends JPanel {
     private static final Font TITLE = new Font("Georgia", Font.PLAIN, 13), DETAIL = new Font("SansSerif", Font.PLAIN, 10);
     private final Tool settings = new Tool(false);
     private final Tool profile = new Tool(true);
+    private final TutorialLauncherButton handbook = new TutorialLauncherButton();
 
     public NoirInvestigatorTools(BufferedImage portrait) {
         super(new FlowLayout(FlowLayout.RIGHT, 5, 0));
         setOpaque(false);
         profile.setPicture(portrait);
+        add(handbook);
         add(settings);
         add(profile);
     }
@@ -24,6 +27,7 @@ public final class NoirInvestigatorTools extends JPanel {
     public Tool settingsButton() { return settings; }
     public Tool profileButton() { return profile; }
     public void setAnimationsEnabled(boolean enabled) {
+        handbook.setAnimationsEnabled(enabled);
         settings.setAnimationsEnabled(enabled);
         profile.setAnimationsEnabled(enabled);
     }
