@@ -1,6 +1,8 @@
 package game.ai.knowledge;
 
 import game.ai.model.*;
+import game.ai.deduction.DeductionEngine;
+import game.ai.deduction.DeductionEngine.DeductionResult;
 import java.util.*;
 import java.util.function.Consumer;
 
@@ -8,6 +10,9 @@ public final class BotKnowledge {
     private final CardCatalogue catalogue;
     private OwnershipMatrix ownership;
     private Integer observerId;
+    private final DeductionEngine deductionEngine = new DeductionEngine();
+    private OwnershipSnapshot lastAnalyzed;
+    private DeductionResult lastDeduction;
     private final Set<CardRef> excluded = new LinkedHashSet<>();
     private final Set<Theory> attempted = new LinkedHashSet<>();
     private final Map<String, Integer> visits = new HashMap<>();
@@ -25,6 +30,19 @@ public final class BotKnowledge {
     }
     public synchronized Optional<OwnershipSnapshot> ownership() {
         return ownership == null ? Optional.empty() : Optional.of(ownership.snapshot());
+    }
+    public synchronized Optional<DeductionResult> deduce() {
+        if (ownership == null) return Optional.empty();
+        OwnershipSnapshot current = ownership.snapshot();
+        if (!current.equals(lastAnalyzed) || lastDeduction == null) {
+            DeductionResult result = deductionEngine.analyze(current, ownership.handSizes);
+            if (!Thread.currentThread().isInterrupted()) {
+                lastAnalyzed = current;
+                lastDeduction = result;
+            }
+            return Optional.of(result);
+        }
+        return Optional.of(lastDeduction);
     }
     public synchronized boolean observeRefutation(RefutationObservation observation) {
         if (ownership == null) throw new IllegalStateException("Ownership roster not configured");

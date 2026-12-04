@@ -1,3 +1,3 @@
 package game.ai.core;
 
-public enum BotDifficulty { ROOKIE, DETECTIVE }
+public enum BotDifficulty { ROOKIE, DETECTIVE, INSPECTOR }
