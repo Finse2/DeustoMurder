@@ -54,7 +54,7 @@ public final class LocalMatchEngine implements AutoCloseable {
     public record PublicEvent(Event event, int x, int y, String room, boolean eliminated) {}
     public record SavedPresentation(int secondsRemaining, String notes) {
         public SavedPresentation {
-            if (secondsRemaining < 0 || secondsRemaining > 60 || notes == null || notes.length() > 16000)
+            if (secondsRemaining < 0 || secondsRemaining > 150 || notes == null || notes.length() > 16000)
                 throw new IllegalArgumentException("Invalid presentation metadata");
         }
     }
@@ -81,7 +81,7 @@ public final class LocalMatchEngine implements AutoCloseable {
     // El historial público tiene una finalidad distinta: exponer los acontecimientos a la interfaz.
     private final List<Command> journal = new ArrayList<>();
     private final List<PublicEvent> publicHistory = new ArrayList<>();
-    private SavedPresentation restoredPresentation = new SavedPresentation(60, "");
+    private SavedPresentation restoredPresentation = new SavedPresentation(150, "");
     private final UUID matchId = UUID.randomUUID();
     private final List<Participant> participants;
     private final List<Player> players;
@@ -375,7 +375,7 @@ public final class LocalMatchEngine implements AutoCloseable {
     public synchronized SavedPresentation restoredPresentation() { return restoredPresentation; }
     private Result reject(String message) { return new Result(false, message, view()); }
     /** Versioned local save; no Java object deserialization. The seed contains the hidden deal. */
-    public synchronized void save(Path target) throws IOException { save(target, new SavedPresentation(60, "")); }
+    public synchronized void save(Path target) throws IOException { save(target, new SavedPresentation(150, "")); }
     public synchronized void save(Path target, SavedPresentation presentation) throws IOException {
         Objects.requireNonNull(presentation);
         if (status != Status.PLAYING) throw new IOException("Only ongoing matches can be saved");

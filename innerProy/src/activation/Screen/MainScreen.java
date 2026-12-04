@@ -1488,7 +1488,12 @@ public class MainScreen extends JFrame {
                 profileButton.setEnabled(true);
                 if (!isShowing() || isConnectionBusy()) return;
                 try {
-                    ProfileDialog dialog = new ProfileDialog(MainScreen.this, get(), loadProfilePicture());
+                    ProfileDialog dialog = new ProfileDialog(
+                            MainScreen.this,
+                            get(),
+                            loadProfilePicture(),
+                            MainScreen.this::changeProfilePicture
+                    );
                     dialog.setVisible(true);
                 } catch (Exception ex) {
                     ex.printStackTrace();
@@ -1552,42 +1557,61 @@ public class MainScreen extends JFrame {
      * If an error occurs during the process, an error message is displayed.
      */
     private void changeProfilePicture() {
-        NoirFileChooser chooser = new NoirFileChooser(true);
+        changeProfilePicture(this);
+    }
+
+    private BufferedImage changeProfilePicture(Component parent) {
+
+        JFileChooser chooser = new JFileChooser();
+
         chooser.setDialogTitle("Choose Profile Picture");
+
         chooser.setFileFilter(new FileNameExtensionFilter(
-                "Image files (*.png, *.jpg, *.jpeg)", "png", "jpg", "jpeg"
+                "Image files (*.png, *.jpg, *.jpeg)",
+                "png", "jpg", "jpeg"
         ));
+
         chooser.setAcceptAllFileFilterUsed(false);
 
-        if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
-            return;
+        if (chooser.showOpenDialog(parent)
+                != JFileChooser.APPROVE_OPTION) {
+            return null;
         }
 
         try {
-            BufferedImage selected = ImageIO.read(chooser.getSelectedFile());
+            BufferedImage selected =
+                    ImageIO.read(chooser.getSelectedFile());
+
             if (selected == null) {
-                throw new IOException("Unsupported or damaged image file.");
+                throw new IOException(
+                        "Unsupported or damaged image file."
+                );
             }
 
-            // Resize very large pictures before saving, preserving their aspect ratio.
-            BufferedImage picture = resizeIfNecessary(selected, 512);
+            BufferedImage picture =
+                    resizeIfNecessary(selected, 512);
+
             Files.createDirectories(PROFILE_PATH.getParent());
-            if (!ImageIO.write(picture, "png", PROFILE_PATH.toFile())) {
-                throw new IOException("Could not save the profile image as PNG.");
+
+            if (!ImageIO.write(
+                    picture, "png", PROFILE_PATH.toFile()
+            )) {
+                throw new IOException(
+                        "Could not save the profile image as PNG."
+                );
             }
 
+            // Refresh the main menu profile picture.
             profileButton.setPicture(picture);
 
+            // Update the database asynchronously.
             new SwingWorker<Void, Void>() {
 
                 @Override
-                protected Void doInBackground()
-                        throws Exception {
+                protected Void doInBackground() throws Exception {
 
-                    app.ApplicationContext.getInstance()
-
+                    ApplicationContext.getInstance()
                             .getProfileService()
-
                             .updateProfileImage(PROFILE_PATH);
 
                     return null;
@@ -1595,35 +1619,40 @@ public class MainScreen extends JFrame {
 
                 @Override
                 protected void done() {
-
                     try {
-
                         get();
 
-                    } catch (Exception e) {
+                    } catch (Exception ex) {
 
                         showNoirMessage(
-
-                                MainScreen.this,
-
+                                parent.isShowing()
+                                        ? parent
+                                        : MainScreen.this,
                                 null,
-
                                 "Picture saved locally, but JDBC "
                                         + "profile update failed: "
-                                        + e.getMessage(),
-
+                                        + ex.getMessage(),
                                 CustomOptionPane.ERROR
                         );
                     }
                 }
 
             }.execute();
+
+            // Return the picture to ProfileDialog.
+            return picture;
+
         } catch (IOException | IllegalArgumentException ex) {
+
             showNoirMessage(
-                    this, null,
-                    "Could not update profile picture: " + ex.getMessage(),
+                    parent,
+                    null,
+                    "Could not update profile picture: "
+                            + ex.getMessage(),
                     CustomOptionPane.ERROR
             );
+
+            return null;
         }
     }
     /**

@@ -53,7 +53,7 @@ import java.util.concurrent.ExecutionException;
 public final class OfflineMatchScreen {
     private static final Color INK = NoirTheme.BACKGROUND, SURFACE = NoirTheme.SURFACE, GOLD = NoirTheme.GOLD, IVORY = NoirTheme.TEXT, MUTED = NoirTheme.SECONDARY_TEXT;
     private static final Font BODY = NoirTheme.BODY_FONT;
-    private static final int TURN_SECONDS = 60;
+    private static final int TURN_SECONDS = 150;
     private static final Path DEFAULT_SAVE = Path.of(System.getProperty("user.home"), ".deustoCluedo", "offline", "investigation.dmoff");
     private final JFrame parentMenu;
     private final LocalMatchEngine engine;
@@ -459,7 +459,12 @@ public final class OfflineMatchScreen {
         if(target==null || busy || closed) return;
         final Path destination=target;
         SavedPresentation presentation;
-        try { presentation=new SavedPresentation((int)Math.min(60,Math.max(0,Math.ceil((deadline-System.nanoTime())/1_000_000_000.0))),notes.getText()); }
+        try {
+            presentation = new SavedPresentation(
+                    (int) Math.min(TURN_SECONDS, Math.max(0,
+                            Math.ceil((deadline - System.nanoTime()) / 1_000_000_000.0))),
+                    notes.getText());
+        }
         catch(IllegalArgumentException ex) { error(screen,"Notes must not exceed 16,000 characters."); return; }
         busy=true; updateActions(); SwingWorker<Void,Void> task=new SwingWorker<>() {
             @Override protected Void doInBackground() throws Exception { engine.save(destination,presentation); return null; }

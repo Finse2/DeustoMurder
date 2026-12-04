@@ -6,9 +6,14 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.geom.Ellipse2D;
 import java.util.Locale;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.util.function.Function;
+
 public final class ProfileDialog extends NoirDialog {
     private final ProfileData data;
-    private final Image portrait;
+    private Image portrait;
+    private final Function<Component, Image> pictureChanger;
     private static final Font TITLE_FONT =
             new Font("Georgia", Font.BOLD, 24);
     private static final Font SECTION_FONT =
@@ -22,14 +27,26 @@ public final class ProfileDialog extends NoirDialog {
             ProfileData data,
             Image portrait
     ) {
+        this(owner, data, portrait, null);
+    }
+
+    public ProfileDialog(
+            Window owner,
+            ProfileData data,
+            Image portrait,
+            Function<Component, Image> pictureChanger
+    ) {
         super(
                 owner,
                 "INVESTIGATOR PROFILE",
                 "Confidential personnel file",
                 Dialog.ModalityType.APPLICATION_MODAL
         );
+
         this.data = data;
         this.portrait = portrait;
+        this.pictureChanger = pictureChanger;
+
         setBody(createBody());
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setSize(620, 720);
@@ -261,9 +278,33 @@ public final class ProfileDialog extends NoirDialog {
                 }
             }
         };
-        avatar.setPreferredSize(
-                new Dimension(125, 125)
-        );
+        avatar.setPreferredSize(new Dimension(125, 125));
+
+        if (pictureChanger != null) {
+            avatar.setCursor(
+                    Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+            );
+
+            avatar.setToolTipText("Click to change profile picture");
+
+            avatar.addMouseListener(new MouseAdapter() {
+                @Override
+                public void mouseClicked(MouseEvent e) {
+                    if (!SwingUtilities.isLeftMouseButton(e)) {
+                        return;
+                    }
+
+                    Image newPortrait =
+                            pictureChanger.apply(ProfileDialog.this);
+
+                    if (newPortrait != null) {
+                        portrait = newPortrait;
+                        avatar.repaint();
+                    }
+                }
+            });
+        }
+
         return avatar;
     }
 
