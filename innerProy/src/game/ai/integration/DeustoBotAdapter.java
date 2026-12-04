@@ -34,6 +34,12 @@ public final class DeustoBotAdapter {
                 own.getCards().stream().map(DeustoBotAdapter::card).toList(),
                 publicClues.stream().map(DeustoBotAdapter::card).toList(), seed);
     }
+    public static ArtificialDetective create(UUID matchId, Player own, Collection<Card> publicClues,
+                                             BotDifficulty difficulty, long seed, Map<Integer, Integer> handSizes) {
+        return new ArtificialDetective(matchId, own.getPlayerID(), difficulty, catalogue(),
+                own.getCards().stream().map(DeustoBotAdapter::card).toList(),
+                publicClues.stream().map(DeustoBotAdapter::card).toList(), seed, handSizes);
+    }
     public static BotSnapshot snapshot(UUID matchId, long revision, Player own, Player current,
                                        List<Player> players, TurnRules rules, ServerMovementValidator validator,
                                        int remainingMoves) {

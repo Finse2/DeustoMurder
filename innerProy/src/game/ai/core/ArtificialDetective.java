@@ -1,6 +1,8 @@
 package game.ai.core;
 
 import game.ai.knowledge.BotKnowledge;
+import game.ai.knowledge.BotKnowledge.OwnershipSnapshot;
+import game.ai.knowledge.BotKnowledge.RefutationObservation;
 import game.ai.model.*;
 import game.ai.strategy.*;
 import java.util.*;
@@ -16,10 +18,16 @@ public final class ArtificialDetective {
     public ArtificialDetective(UUID matchId, int playerId, BotDifficulty difficulty,
                                CardCatalogue catalogue, Collection<CardRef> ownCards,
                                Collection<CardRef> publicClues, long seed) {
+        this(matchId, playerId, difficulty, catalogue, ownCards, publicClues, seed, null);
+    }
+    public ArtificialDetective(UUID matchId, int playerId, BotDifficulty difficulty,
+                               CardCatalogue catalogue, Collection<CardRef> ownCards,
+                               Collection<CardRef> publicClues, long seed, Map<Integer, Integer> handSizes) {
         this.matchId = Objects.requireNonNull(matchId);
         this.playerId = playerId;
         this.difficulty = Objects.requireNonNull(difficulty);
-        knowledge = new BotKnowledge(catalogue, ownCards, publicClues);
+        knowledge = handSizes == null ? new BotKnowledge(catalogue, ownCards, publicClues)
+                : new BotKnowledge(catalogue, ownCards, publicClues, playerId, handSizes);
         strategy = switch (difficulty) { case ROOKIE -> new RookieStrategy(); case DETECTIVE -> new DetectiveStrategy(); };
         random = new Random(seed);
     }
@@ -27,6 +35,8 @@ public final class ArtificialDetective {
     public int playerId() { return playerId; }
     public BotDifficulty difficulty() { return difficulty; }
     public BotKnowledge.View knowledge() { return knowledge.view(); }
+    public Optional<OwnershipSnapshot> ownership() { return knowledge.ownership(); }
+    public synchronized boolean observeRefutation(RefutationObservation observation) { return knowledge.observeRefutation(observation); }
     public synchronized void observeRevealedCard(CardRef card) { knowledge.observeCard(card); }
     public synchronized void observeAcceptedSuggestion(Theory theory) { knowledge.observeAcceptedSuggestion(theory); }
     public synchronized void observeRoomEntry(String room) { knowledge.observeRoomEntry(room); }

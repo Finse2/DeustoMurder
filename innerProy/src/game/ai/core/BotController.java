@@ -1,6 +1,7 @@
 package game.ai.core;
 
 import game.ai.model.*;
+import game.ai.knowledge.BotKnowledge.RefutationObservation;
 import java.util.*;
 
 public final class BotController {
@@ -28,6 +29,20 @@ public final class BotController {
         var decision = bot.decide(state);
         decision.ifPresent(d -> consumedRevisions.put(state.playerId(), d.revision()));
         return decision;
+    }
+    /** Publish an authoritative suggestion result, redacting private cards for each recipient. */
+    public synchronized Set<Integer> publishEvidence(UUID sourceMatch, RefutationObservation result) {
+        requireOpen();
+        if (!matchId.equals(sourceMatch)) throw new IllegalArgumentException("Wrong match");
+        Objects.requireNonNull(result);
+        Set<Integer> updated = new LinkedHashSet<>();
+        // Legacy bots without a roster still use the Phase 01 API, not ownership evidence.
+        for (ArtificialDetective bot : bots.values()) {
+            if (bot.ownership().isPresent() && bot.observeRefutation(result.forObserver(bot.playerId()))) {
+                updated.add(bot.playerId());
+            }
+        }
+        return Set.copyOf(updated);
     }
     public synchronized void remove(int playerId) { bots.remove(playerId); consumedRevisions.remove(playerId); latestObserved.remove(playerId); }
     public synchronized boolean contains(int playerId) { return bots.containsKey(playerId); }
