@@ -2,6 +2,7 @@ package game.ai.knowledge;
 
 import game.ai.model.*;
 import game.ai.deduction.DeductionEngine;
+import game.ai.deduction.ProbabilityEngine;
 import game.ai.deduction.DeductionEngine.DeductionResult;
 import java.util.*;
 import java.util.function.Consumer;
@@ -13,6 +14,10 @@ public final class BotKnowledge {
     private final DeductionEngine deductionEngine = new DeductionEngine();
     private OwnershipSnapshot lastAnalyzed;
     private DeductionResult lastDeduction;
+    private final ProbabilityEngine probabilityEngine = new ProbabilityEngine();
+    private OwnershipSnapshot lastEstimated;
+    private ProbabilityEngine.Report lastProbability;
+    private long lastProbabilitySeed;
     private final Set<CardRef> excluded = new LinkedHashSet<>();
     private final Set<Theory> attempted = new LinkedHashSet<>();
     private final Map<String, Integer> visits = new HashMap<>();
@@ -43,6 +48,20 @@ public final class BotKnowledge {
             return Optional.of(result);
         }
         return Optional.of(lastDeduction);
+    }
+    public synchronized Optional<ProbabilityEngine.Report> estimate(long seed) {
+        if (ownership == null) return Optional.empty();
+        OwnershipSnapshot current = ownership.snapshot();
+        if (lastProbability == null || !current.equals(lastEstimated) || lastProbabilitySeed != seed) {
+            var report = probabilityEngine.estimate(current, ownership.handSizes, observerId, seed);
+            if (!report.cancelled() && !Thread.currentThread().isInterrupted()) {
+                lastEstimated = current;
+                lastProbabilitySeed = seed;
+                lastProbability = report;
+            }
+            return Optional.of(report);
+        }
+        return Optional.of(lastProbability);
     }
     public synchronized boolean observeRefutation(RefutationObservation observation) {
         if (ownership == null) throw new IllegalStateException("Ownership roster not configured");

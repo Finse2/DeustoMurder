@@ -4,6 +4,7 @@ import game.ai.core.BotDecision;
 import game.ai.knowledge.BotKnowledge;
 import game.ai.knowledge.BotKnowledge.KnowledgeConflictException;
 import game.ai.deduction.DeductionEngine.DeductionResult;
+import game.ai.deduction.ProbabilityEngine.Report;
 import game.ai.model.*;
 import java.util.*;
 import java.util.random.RandomGenerator;
@@ -69,5 +70,51 @@ public final class DetectiveStrategy implements BotStrategy {
             }
         }
         return decide(state, refined, random);
+    }
+
+    public static final double MAX_ESTIMATED_ACCUSATION_RISK = 0.10;
+    public static final double MIN_EFFECTIVE_SAMPLES = 128;
+
+    public Optional<BotDecision> decide(BotSnapshot state, BotKnowledge.View knowledge, RandomGenerator random,
+                                        Optional<DeductionResult> deduction, Optional<Report> probability) {
+        if (!state.activeTurn()) return Optional.empty();
+        if (deduction.isEmpty() || deduction.get().inconsistent() || deduction.get().certainTheory().isPresent()
+                || probability.isEmpty() || probability.get().cancelled()
+                || probability.get().effectiveSampleSize() < MIN_EFFECTIVE_SAMPLES)
+            return decide(state, knowledge, random, deduction);
+        Report report = probability.get();
+        Set<Theory> possible = new HashSet<>(deduction.get().possibleTheories());
+        Optional<Theory> bestTheory = report.probabilities().entrySet().stream()
+                .filter(e -> possible.contains(e.getKey())).max(Map.Entry.comparingByValue()).map(Map.Entry::getKey);
+        if (bestTheory.isEmpty()) return decide(state, knowledge, random, deduction);
+        Theory best = bestTheory.get();
+        double risk = 1 - report.probability(best);
+        if (state.mustAccuse()) return result(state, BotAction.accuse(best),
+                String.format(Locale.ROOT, "Mandatory accusation; estimated risk %.1f%%", 100 * risk));
+        if (state.canSuggest()) {
+            var room = knowledge.catalogue().room(state.currentRoom());
+            if (room.isPresent()) {
+                List<Theory> choices = new ArrayList<>();
+                double bestScore = Double.NEGATIVE_INFINITY;
+                for (CardRef actor : knowledge.catalogue().cards(CardKind.ACTOR)) {
+                    for (CardRef weapon : knowledge.catalogue().cards(CardKind.WEAPON)) {
+                        Theory theory = new Theory(actor, weapon, room.get());
+                        double score = report.informationGain(theory) + .05 * (report.probability(actor) + report.probability(weapon))
+                                - (knowledge.attempted().contains(theory) ? .20 : 0);
+                        if (score > bestScore + 1e-10) { choices.clear(); bestScore = score; }
+                        if (Math.abs(score - bestScore) <= 1e-10) choices.add(theory);
+                    }
+                }
+                Theory suggestion = StrategySupport.pick(choices, random);
+                return result(state, BotAction.suggest(suggestion), String.format(Locale.ROOT,
+                        "Estimated binary-refutation information gain %.3f bits", report.informationGain(suggestion)));
+            }
+        }
+        if (risk <= MAX_ESTIMATED_ACCUSATION_RISK) {
+            var options = state.moves().stream().filter(MoveOption::accusationRoom).toList();
+            if (!options.isEmpty()) return result(state, BotAction.move(StrategySupport.pick(options, random)),
+                    String.format(Locale.ROOT, "Accept estimated accusation risk %.1f%%", 100 * risk));
+        }
+        return decide(state, knowledge, random, deduction);
     }
 }

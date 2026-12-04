@@ -47,7 +47,7 @@ public final class DeductionEngine {
     private record Quota(int[] cards, int bit, int count) {}
     private record Clause(int[] cards, int bit) {}
 
-    private static final class Problem {
+    static final class Problem {
         final List<CardRef> cards;
         final Map<CardRef,Integer> cardIndex = new HashMap<>();
         final Map<CardOwner,Integer> ownerBits = new HashMap<>();
