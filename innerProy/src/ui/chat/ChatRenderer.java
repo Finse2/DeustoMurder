@@ -19,10 +19,12 @@ import ui.noir.NoirComboBox;
 import ui.noir.NoirMessageDialog;
 import ui.noir.NoirAvatarRenderer;
 import java.time.Duration;
+import java.util.function.Predicate;
 
 /** Vista Swing de un Chat. No guarda mensajes ni gestiona sockets. */
 public final class ChatRenderer extends JPanel {
 
+    private Predicate<String> localCommandHandler = message -> false;
     private static final Color BACKGROUND = NoirTheme.CHAT_BACKGROUND;
     private static final Color GOLD = NoirTheme.GOLD;
     private static final Color TEXT = NoirTheme.TEXT;
@@ -1498,15 +1500,37 @@ public final class ChatRenderer extends JPanel {
     }
 
     private void sendMessage(AnimatedSendButton sendButton) {
-        if (input.getText().isBlank()) return;
+
+        String message = input.getText().strip();
+
+        if (message.isBlank()) return;
+
         try {
-            chat.send(input.getText());
+
+            // Intercept local commands before sending.
+            if (localCommandHandler.test(message)) {
+
+                input.setText("");
+                input.requestFocusInWindow();
+
+                return;
+            }
+
+            // Normal chat message.
+            chat.send(message);
+
             sendButton.playSendAnimation();
             input.setText("");
+
         } catch (RuntimeException exception) {
-            NoirMessageDialog.showMessage(this, "MESSAGE NOT SENT",
-                    "No se pudo enviar: " + exception.getMessage(),
-                    NoirMessageDialog.Type.ERROR);
+
+            NoirMessageDialog.showMessage(
+                    this,
+                    "MESSAGE NOT SENT",
+                    "No se pudo enviar: "
+                            + exception.getMessage(),
+                    NoirMessageDialog.Type.ERROR
+            );
         }
     }
 
@@ -2717,6 +2741,12 @@ public final class ChatRenderer extends JPanel {
 
             return this;
         }
+    }
+    public void setLocalCommandHandler(
+            Predicate<String> handler
+    ) {
+        this.localCommandHandler =
+                Objects.requireNonNull(handler);
     }
 
 }

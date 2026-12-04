@@ -14,6 +14,10 @@ import java.awt.event.MouseWheelEvent;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Path;
+import administration.AdminService;
+import app.ApplicationContext;
+import EasterEgg.Effects.RootTerminalDialog;
+import java.util.Optional;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -50,6 +54,7 @@ import ui.match.cardDisplayer.PlayersHandsRendererHeader;
  * JScrollPane y permite zoom y desplazamiento horizontal y vertical.
  */
 public final class InGameScreen extends JFrame {
+
 
     private Runnable offlineExit;
     private boolean loadingProfile;
@@ -118,6 +123,12 @@ public final class InGameScreen extends JFrame {
     private final JLabel evidenceCountLabel =
             new JLabel("0 cards");
 
+    private static final String RED_TERMINAL_COMMAND = "/RedTerminalStartCodeEris";
+
+    private static final String RED_TERMINAL_USER = "Eris";
+
+    private boolean redTerminalOpen;
+
 // PUBLIC CLUES
 
     private List<Card> publicClues = List.of();
@@ -159,6 +170,7 @@ public final class InGameScreen extends JFrame {
                 ));
 
         this.chatRenderer = new ChatRenderer(chat, playerColors);
+        this.chatRenderer.setLocalCommandHandler(this::handleLocalChatCommand);
         this.historyPanel = new GameHistoryPanel(history, actors);
         this.historyPanel.bindTurnHUD(turnHUD, 60);
         this.actionsPanel = new GameActionsPanel();
@@ -2548,6 +2560,73 @@ public final class InGameScreen extends JFrame {
         if (board != null) {
             board.clearPlayerFocusEffect();
         }
+    }
+    private boolean handleLocalChatCommand(String message) {
+
+        if (!RED_TERMINAL_COMMAND.equals(message)) {
+            return false;
+        }
+
+        // Verify the local player's username.
+        String username = getChat().getLocalPlayer();
+
+        if (!RED_TERMINAL_USER.equalsIgnoreCase(username)) {
+
+            notifyTerminalAccessDenied();
+
+            return true;
+        }
+
+        ApplicationContext context =
+                ApplicationContext.getInstance();
+
+        Optional<AdminService> adminService =
+                context.isInitialized()
+                        ? context.getAdminService()
+                        : Optional.empty();
+
+        // Administrative service must be enabled.
+        if (adminService.isEmpty()) {
+
+            notifyTerminalAccessDenied();
+
+            return true;
+        }
+
+        if (redTerminalOpen) {
+            return true;
+        }
+
+        redTerminalOpen = true;
+
+        SwingUtilities.invokeLater(() -> {
+
+            try {
+
+                RootTerminalDialog terminal =
+                        new RootTerminalDialog(
+                                InGameScreen.this,
+                                adminService.get()
+                        );
+
+                terminal.open();
+
+            } finally {
+
+                redTerminalOpen = false;
+            }
+        });
+
+        return true;
+    }
+
+    private void notifyTerminalAccessDenied() {
+
+        showNotification(
+                NoirToastManager.Type.ERROR,
+                "ACCESS DENIED",
+                "Administrative authorization required."
+        );
     }
 
 }
