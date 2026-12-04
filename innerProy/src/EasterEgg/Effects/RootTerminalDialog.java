@@ -1,4 +1,3 @@
-
 package EasterEgg.Effects;
 
 import administration.AdminService;
@@ -29,31 +28,23 @@ import java.util.Optional;
 import java.util.UUID;
 
 public final class RootTerminalDialog extends NoirDialog {
-
     // =====================================================
     // TERMINAL DESIGN
     // =====================================================
 
-    private static final Color BACKGROUND =
-            new Color(15, 8, 10);
+    private static final Color BACKGROUND = new Color(15, 8, 10);
 
-    private static final Color SURFACE =
-            new Color(30, 13, 17);
+    private static final Color SURFACE = new Color(30, 13, 17);
 
-    private static final Color RED =
-            new Color(213, 92, 112);
+    private static final Color RED = new Color(213, 92, 112);
 
-    private static final Color TEXT =
-            new Color(227, 135, 145);
+    private static final Color TEXT = new Color(227, 135, 145);
 
-    private static final Color BORDER =
-            new Color(128, 48, 63);
+    private static final Color BORDER = new Color(128, 48, 63);
 
-    private static final Font TERMINAL_FONT =
-            new Font("Monospaced", Font.PLAIN, 13);
+    private static final Font TERMINAL_FONT = new Font("Monospaced", Font.PLAIN, 13);
 
-    private static final String PROMPT =
-            "root@creation:~# ";
+    private static final String PROMPT = "root@creation:~# ";
 
     private static final String BOOT_SEQUENCE = """
 
@@ -83,71 +74,50 @@ public final class RootTerminalDialog extends NoirDialog {
     // =====================================================
 
     private final AdminService service;
-
     private final AdminCommandManager commands;
-
     private final UUID contextId;
-
     private AdminSession session;
-
     private AdminCommandContext commandContext;
-
     private List<String> availableCommands = List.of();
-
     private boolean busy;
-
     private boolean closing;
 
     // =====================================================
     // COMMAND HISTORY
     // =====================================================
 
-    private final List<String> history =
-            new ArrayList<>();
+    private final List<String> history = new ArrayList<>();
 
     private int historyIndex;
-
     private String pendingCommand = "";
 
     // =====================================================
     // INTERFACE COMPONENTS
     // =====================================================
 
-    private final JTextArea terminal =
-            new JTextArea();
+    private final JTextArea terminal = new JTextArea();
 
-    private final JTextField accountField =
-            new JTextField("000");
+    private final JTextField accountField = new JTextField("000");
 
-    private final JPasswordField passwordField =
-            new JPasswordField();
+    private final JPasswordField passwordField = new JPasswordField();
 
-    private final JTextField commandField =
-            new JTextField();
+    private final JTextField commandField = new JTextField();
 
-    private final JLabel status =
-            new JLabel("SYSTEM OFFLINE");
+    private final JLabel status = new JLabel("SYSTEM OFFLINE");
 
-    private final JButton submitButton =
-            new JButton("Authenticate");
+    private final JButton submitButton = new JButton("Authenticate");
 
-    private final JButton skipButton =
-            new JButton("Skip");
+    private final JButton skipButton = new JButton("Skip");
 
-    private final JButton closeButton =
-            new JButton("Terminate");
+    private final JButton closeButton = new JButton("Terminate");
 
-    private final CardLayout inputLayout =
-            new CardLayout();
+    private final CardLayout inputLayout = new CardLayout();
 
-    private final JPanel inputCards =
-            new JPanel(inputLayout);
+    private final JPanel inputCards = new JPanel(inputLayout);
 
-    private final TerminalTypewriter typewriter =
-            new TerminalTypewriter(terminal);
+    private final TerminalTypewriter typewriter = new TerminalTypewriter(terminal);
 
-    private final Timer sessionTimer =
-            new Timer(1000, event -> checkExpiration());
+    private final Timer sessionTimer = new Timer(1000, event -> checkExpiration());
 
     private record LoginResult(
             AdminSession session,
@@ -162,13 +132,7 @@ public final class RootTerminalDialog extends NoirDialog {
             Window owner,
             AdminService service
     ) {
-
-        super(
-                owner,
-                "FINSE SYSTEMS",
-                "ROOT TERMINAL / PROTOCOL 000",
-                Dialog.ModalityType.APPLICATION_MODAL
-        );
+        super(owner, "FINSE SYSTEMS", "ROOT TERMINAL / PROTOCOL 000", Dialog.ModalityType.APPLICATION_MODAL);
 
         this.service = Objects.requireNonNull(service);
 
@@ -178,17 +142,11 @@ public final class RootTerminalDialog extends NoirDialog {
 
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
-        JPanel body = new JPanel(
-                new BorderLayout(0, 12)
-        );
+        JPanel body = new JPanel(new BorderLayout(0, 12));
 
         body.setBackground(BACKGROUND);
 
-        body.setBorder(
-                BorderFactory.createEmptyBorder(
-                        12, 12, 12, 12
-                )
-        );
+        body.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
         body.add(createHeader(), BorderLayout.NORTH);
 
@@ -218,20 +176,13 @@ public final class RootTerminalDialog extends NoirDialog {
     // =====================================================
 
     private JComponent createHeader() {
-
-        JPanel header = new JPanel(
-                new BorderLayout()
-        );
+        JPanel header = new JPanel(new BorderLayout());
 
         header.setBackground(BACKGROUND);
 
-        JLabel title = new JLabel(
-                "FINSE SYSTEMS // ADMINISTRATIVE INTERFACE"
-        );
+        JLabel title = new JLabel("FINSE SYSTEMS // ADMINISTRATIVE INTERFACE");
 
-        title.setFont(
-                new Font("Monospaced", Font.BOLD, 13)
-        );
+        title.setFont(new Font("Monospaced", Font.BOLD, 13));
 
         title.setForeground(RED);
 
@@ -253,7 +204,6 @@ public final class RootTerminalDialog extends NoirDialog {
     // =====================================================
 
     private JComponent createTerminal() {
-
         terminal.setEditable(false);
 
         terminal.setBackground(BACKGROUND);
@@ -268,27 +218,17 @@ public final class RootTerminalDialog extends NoirDialog {
 
         terminal.setWrapStyleWord(false);
 
-        terminal.setMargin(
-                new Insets(12, 12, 12, 12)
-        );
+        terminal.setMargin(new Insets(12, 12, 12, 12));
 
-        DefaultCaret caret =
-                (DefaultCaret) terminal.getCaret();
+        DefaultCaret caret = (DefaultCaret) terminal.getCaret();
 
-        caret.setUpdatePolicy(
-                DefaultCaret.ALWAYS_UPDATE
-        );
+        caret.setUpdatePolicy(DefaultCaret.ALWAYS_UPDATE);
 
         JScrollPane scroll = new JScrollPane(terminal);
 
-        scroll.setBorder(
-                BorderFactory.createLineBorder(BORDER)
-        );
+        scroll.setBorder(BorderFactory.createLineBorder(BORDER));
 
-        scroll.setHorizontalScrollBarPolicy(
-                ScrollPaneConstants
-                        .HORIZONTAL_SCROLLBAR_NEVER
-        );
+        scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
 
         scroll.getVerticalScrollBar()
                 .setUnitIncrement(16);
@@ -301,34 +241,23 @@ public final class RootTerminalDialog extends NoirDialog {
     // =====================================================
 
     private JComponent createFooter() {
-
         JPanel footer = new JPanel();
 
-        footer.setLayout(
-                new BoxLayout(footer, BoxLayout.Y_AXIS)
-        );
+        footer.setLayout(new BoxLayout(footer, BoxLayout.Y_AXIS));
 
         footer.setBackground(BACKGROUND);
 
         inputCards.setBackground(BACKGROUND);
 
-        inputCards.add(
-                createLoginPanel(),
-                "LOGIN"
-        );
+        inputCards.add(createLoginPanel(), "LOGIN");
 
-        inputCards.add(
-                createCommandPanel(),
-                "COMMAND"
-        );
+        inputCards.add(createCommandPanel(), "COMMAND");
 
         status.setFont(TERMINAL_FONT);
 
         status.setForeground(RED);
 
-        JPanel buttons = new JPanel(
-                new GridLayout(1, 3, 10, 0)
-        );
+        JPanel buttons = new JPanel(new GridLayout(1, 3, 10, 0));
 
         buttons.setBackground(BACKGROUND);
 
@@ -336,17 +265,11 @@ public final class RootTerminalDialog extends NoirDialog {
         styleButton(skipButton);
         styleButton(closeButton);
 
-        submitButton.addActionListener(
-                event -> submit()
-        );
+        submitButton.addActionListener(event -> submit());
 
-        skipButton.addActionListener(
-                event -> typewriter.skip()
-        );
+        skipButton.addActionListener(event -> typewriter.skip());
 
-        closeButton.addActionListener(
-                event -> dispose()
-        );
+        closeButton.addActionListener(event -> dispose());
 
         buttons.add(closeButton);
 
@@ -368,10 +291,7 @@ public final class RootTerminalDialog extends NoirDialog {
     }
 
     private JComponent createLoginPanel() {
-
-        JPanel panel = new JPanel(
-                new GridLayout(2, 2, 8, 8)
-        );
+        JPanel panel = new JPanel(new GridLayout(2, 2, 8, 8));
 
         panel.setBackground(BACKGROUND);
 
@@ -386,42 +306,28 @@ public final class RootTerminalDialog extends NoirDialog {
 
         panel.add(passwordField);
 
-        passwordField.addActionListener(
-                event -> submit()
-        );
+        passwordField.addActionListener(event -> submit());
 
         return panel;
     }
 
     private JComponent createCommandPanel() {
-
-        JPanel panel = new JPanel(
-                new BorderLayout(8, 0)
-        );
+        JPanel panel = new JPanel(new BorderLayout(8, 0));
 
         panel.setBackground(BACKGROUND);
 
         styleInput(commandField);
 
-        panel.add(
-                createLabel(PROMPT),
-                BorderLayout.WEST
-        );
+        panel.add(createLabel(PROMPT), BorderLayout.WEST);
 
-        panel.add(
-                commandField,
-                BorderLayout.CENTER
-        );
+        panel.add(commandField, BorderLayout.CENTER);
 
-        commandField.addActionListener(
-                event -> submit()
-        );
+        commandField.addActionListener(event -> submit());
 
         return panel;
     }
 
     private JLabel createLabel(String text) {
-
         JLabel label = new JLabel(text);
 
         label.setFont(TERMINAL_FONT);
@@ -432,7 +338,6 @@ public final class RootTerminalDialog extends NoirDialog {
     }
 
     private void styleInput(JTextField field) {
-
         field.setBackground(SURFACE);
 
         field.setForeground(TEXT);
@@ -443,9 +348,7 @@ public final class RootTerminalDialog extends NoirDialog {
 
         field.setBorder(
                 BorderFactory.createCompoundBorder(
-
                         BorderFactory.createLineBorder(BORDER),
-
                         BorderFactory.createEmptyBorder(
                                 8, 8, 8, 8
                         )
@@ -454,7 +357,6 @@ public final class RootTerminalDialog extends NoirDialog {
     }
 
     private void styleButton(JButton button) {
-
         button.setBackground(SURFACE);
 
         button.setForeground(TEXT);
@@ -465,20 +367,14 @@ public final class RootTerminalDialog extends NoirDialog {
 
         button.setBorder(
                 BorderFactory.createCompoundBorder(
-
                         BorderFactory.createLineBorder(BORDER),
-
                         BorderFactory.createEmptyBorder(
                                 10, 8, 10, 8
                         )
                 )
         );
 
-        button.setCursor(
-                Cursor.getPredefinedCursor(
-                        Cursor.HAND_CURSOR
-                )
-        );
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
     }
 
     // =====================================================
@@ -486,52 +382,38 @@ public final class RootTerminalDialog extends NoirDialog {
     // =====================================================
 
     private void submit() {
-
         if (busy || closing || typewriter.isTyping()) {
-
             return;
         }
 
         if (session == null) {
-
             authenticate();
 
         } else {
-
             executeCommand();
         }
     }
 
     private void setBusy(boolean busy) {
-
         this.busy = busy;
 
         boolean loginMode = session == null;
 
-        accountField.setEnabled(
-                !busy && loginMode
-        );
+        accountField.setEnabled(!busy && loginMode);
 
-        passwordField.setEnabled(
-                !busy && loginMode
-        );
+        passwordField.setEnabled(!busy && loginMode);
 
-        commandField.setEnabled(
-                !busy && !loginMode
-        );
+        commandField.setEnabled(!busy && !loginMode);
 
         submitButton.setEnabled(!busy);
     }
 
     private void setStatus(String message) {
-
         status.setText(message);
     }
 
     private void ready() {
-
         if (closing) {
-
             return;
         }
 
@@ -540,13 +422,11 @@ public final class RootTerminalDialog extends NoirDialog {
         setBusy(false);
 
         if (session == null) {
-
             setStatus("AWAITING AUTHENTICATION");
 
             passwordField.requestFocusInWindow();
 
         } else {
-
             setStatus("ADMINISTRATIVE SESSION ACTIVE");
 
             commandField.requestFocusInWindow();
@@ -558,18 +438,14 @@ public final class RootTerminalDialog extends NoirDialog {
     // =====================================================
 
     private void authenticate() {
+        String accountId = accountField.getText().strip();
 
-        String accountId =
-                accountField.getText().strip();
-
-        char[] password =
-                passwordField.getPassword();
+        char[] password = passwordField.getPassword();
 
         passwordField.setText("");
 
         if (accountId.isBlank()
                 || password.length == 0) {
-
             Arrays.fill(password, '\0');
 
             SoundEffect.playError();
@@ -584,32 +460,19 @@ public final class RootTerminalDialog extends NoirDialog {
         setStatus("VERIFYING ADMINISTRATIVE IDENTITY...");
 
         new SwingWorker<Optional<LoginResult>, Void>() {
-
             @Override
             protected Optional<LoginResult> doInBackground() {
-
                 try {
-
-                    Optional<AdminSession> authenticated =
-                            service.login(
-                                    accountId,
-                                    password,
-                                    contextId
-                            );
+                    Optional<AdminSession> authenticated = service.login(accountId, password, contextId);
 
                     if (authenticated.isEmpty()) {
-
                         return Optional.empty();
                     }
 
-                    AdminSession issued =
-                            authenticated.get();
+                    AdminSession issued = authenticated.get();
 
                     try {
-
-                        AdminCommandContext context =
-                                AdminCommandContext
-                                        .fromSession(issued);
+                        AdminCommandContext context = AdminCommandContext.fromSession(issued);
 
                         List<String> available =
                                 commands
@@ -618,43 +481,29 @@ public final class RootTerminalDialog extends NoirDialog {
                                         .map(AdminCommand::name)
                                         .toList();
 
-                        return Optional.of(
-                                new LoginResult(
-                                        issued,
-                                        available
-                                )
-                        );
+                        return Optional.of(new LoginResult(issued, available));
 
                     } catch (RuntimeException exception) {
-
-                        service.logout(
-                                issued.getToken(),
-                                contextId
-                        );
+                        service.logout(issued.getToken(), contextId);
 
                         throw exception;
                     }
 
                 } finally {
-
                     Arrays.fill(password, '\0');
                 }
             }
 
             @Override
             protected void done() {
-
                 if (closing || !isDisplayable()) {
-
                     return;
                 }
 
                 try {
-
                     Optional<LoginResult> result = get();
 
                     if (result.isEmpty()) {
-
                         authenticationFailed();
 
                         return;
@@ -664,12 +513,9 @@ public final class RootTerminalDialog extends NoirDialog {
 
                     session = login.session();
 
-                    commandContext =
-                            AdminCommandContext
-                                    .fromSession(session);
+                    commandContext = AdminCommandContext.fromSession(session);
 
-                    availableCommands =
-                            login.availableCommands();
+                    availableCommands = login.availableCommands();
 
                     history.clear();
 
@@ -677,10 +523,7 @@ public final class RootTerminalDialog extends NoirDialog {
 
                     pendingCommand = "";
 
-                    inputLayout.show(
-                            inputCards,
-                            "COMMAND"
-                    );
+                    inputLayout.show(inputCards, "COMMAND");
 
                     submitButton.setText("Execute");
 
@@ -709,7 +552,6 @@ public final class RootTerminalDialog extends NoirDialog {
                     );
 
                 } catch (Exception exception) {
-
                     authenticationFailed();
                 }
             }
@@ -718,7 +560,6 @@ public final class RootTerminalDialog extends NoirDialog {
     }
 
     private void authenticationFailed() {
-
         SoundEffect.playError();
 
         setStatus("ACCESS DENIED");
@@ -743,12 +584,9 @@ public final class RootTerminalDialog extends NoirDialog {
     // =====================================================
 
     private void executeCommand() {
-
-        String command =
-                commandField.getText().strip();
+        String command = commandField.getText().strip();
 
         if (command.isBlank()) {
-
             return;
         }
 
@@ -756,48 +594,33 @@ public final class RootTerminalDialog extends NoirDialog {
 
         commandField.setText("");
 
-        terminal.append(
-                "\n" + PROMPT + command + "\n"
-        );
+        terminal.append("\n" + PROMPT + command + "\n");
 
-        AdminCommandContext requestContext =
-                commandContext;
+        AdminCommandContext requestContext = commandContext;
 
         setBusy(true);
 
         setStatus("EXECUTING ADMINISTRATIVE COMMAND...");
 
         new SwingWorker<AdminCommandResult, Void>() {
-
             @Override
             protected AdminCommandResult doInBackground() {
-
-                return commands.execute(
-                        command,
-                        requestContext
-                );
+                return commands.execute(command, requestContext);
             }
 
             @Override
             protected void done() {
-
                 if (closing || !isDisplayable()) {
-
                     return;
                 }
 
                 try {
-
                     handleResult(get());
 
                 } catch (Exception exception) {
-
                     SoundEffect.playError();
 
-                    transmit(
-                            "\nCOMMAND EXECUTION FAILED.\n",
-                            RootTerminalDialog.this::ready
-                    );
+                    transmit("\nCOMMAND EXECUTION FAILED.\n", RootTerminalDialog.this::ready);
                 }
             }
 
@@ -807,40 +630,26 @@ public final class RootTerminalDialog extends NoirDialog {
     private void handleResult(
             AdminCommandResult result
     ) {
-
         if (!result.success()) {
-
             SoundEffect.playError();
         }
 
         switch (result.action()) {
-
-            case NONE -> transmit(
-                    result.output() + "\n",
-                    this::ready
-            );
+            case NONE -> transmit(result.output() + "\n", this::ready);
 
             case CLEAR -> {
-
                 terminal.setText("");
 
                 ready();
             }
 
             case LOGOUT, REAUTHENTICATE -> {
-
                 showLogin();
 
-                transmit(
-                        result.output(),
-                        this::ready
-                );
+                transmit(result.output(), this::ready);
             }
 
-            case CLOSE -> transmit(
-                    result.output(),
-                    this::dispose
-            );
+            case CLOSE -> transmit(result.output(), this::dispose);
         }
     }
 
@@ -852,19 +661,15 @@ public final class RootTerminalDialog extends NoirDialog {
             String output,
             Runnable onFinished
     ) {
-
         setBusy(true);
 
         // Large audit reports are displayed immediately
         // rather than animated character by character.
 
         if (output.length() > 2000) {
-
             terminal.append(output);
 
-            terminal.setCaretPosition(
-                    terminal.getDocument().getLength()
-            );
+            terminal.setCaretPosition(terminal.getDocument().getLength());
 
             onFinished.run();
 
@@ -879,11 +684,9 @@ public final class RootTerminalDialog extends NoirDialog {
                 output,
                 speed,
                 () -> {
-
                     skipButton.setEnabled(false);
 
                     if (!closing) {
-
                         onFinished.run();
                     }
                 }
@@ -895,7 +698,6 @@ public final class RootTerminalDialog extends NoirDialog {
     // =====================================================
 
     private void showLogin() {
-
         session = null;
 
         commandContext = null;
@@ -914,10 +716,7 @@ public final class RootTerminalDialog extends NoirDialog {
 
         commandField.setText("");
 
-        inputLayout.show(
-                inputCards,
-                "LOGIN"
-        );
+        inputLayout.show(inputCards, "LOGIN");
 
         submitButton.setText("Authenticate");
 
@@ -925,20 +724,14 @@ public final class RootTerminalDialog extends NoirDialog {
     }
 
     private void checkExpiration() {
-
         if (closing || busy || session == null) {
-
             return;
         }
 
         if (session.isExpired(Instant.now())) {
-
             showLogin();
 
-            terminal.append(
-                    "\nSESSION EXPIRED.\n"
-                            + "Authentication required.\n"
-            );
+            terminal.append("\nSESSION EXPIRED.\n" + "Authentication required.\n");
         }
     }
 
@@ -947,17 +740,13 @@ public final class RootTerminalDialog extends NoirDialog {
     // =====================================================
 
     private void rememberCommand(String command) {
-
         if (history.isEmpty()
-
                 || !history.getLast()
                 .equalsIgnoreCase(command)) {
-
             history.add(command);
         }
 
         if (history.size() > 100) {
-
             history.removeFirst();
         }
 
@@ -967,42 +756,27 @@ public final class RootTerminalDialog extends NoirDialog {
     }
 
     private void previousCommand() {
-
         if (busy || history.isEmpty()) {
-
             return;
         }
 
         if (historyIndex == history.size()) {
-
-            pendingCommand =
-                    commandField.getText();
+            pendingCommand = commandField.getText();
         }
 
-        historyIndex = Math.max(
-                0,
-                historyIndex - 1
-        );
+        historyIndex = Math.max(0, historyIndex - 1);
 
-        commandField.setText(
-                history.get(historyIndex)
-        );
+        commandField.setText(history.get(historyIndex));
     }
 
     private void nextCommand() {
-
         if (busy || history.isEmpty()) {
-
             return;
         }
 
-        historyIndex = Math.min(
-                history.size(),
-                historyIndex + 1
-        );
+        historyIndex = Math.min(history.size(), historyIndex + 1);
 
         commandField.setText(
-
                 historyIndex == history.size()
 
                         ? pendingCommand
@@ -1016,40 +790,28 @@ public final class RootTerminalDialog extends NoirDialog {
     // =====================================================
 
     private void autocomplete() {
-
         if (busy || session == null) {
-
             return;
         }
 
         String prefix = commandField.getText()
-
                 .strip()
-
                 .toUpperCase(Locale.ROOT);
 
         List<String> matches = availableCommands
-
                 .stream()
-
                 .filter(name -> name.startsWith(prefix))
-
                 .toList();
 
         if (matches.size() == 1) {
-
             commandField.setText(matches.getFirst());
 
         } else if (!matches.isEmpty()) {
-
-            terminal.append(
-                    "\n" + String.join("  ", matches) + "\n"
-            );
+            terminal.append("\n" + String.join("  ", matches) + "\n");
         }
     }
 
     private void installKeyBindings() {
-
         commandField.setFocusTraversalKeysEnabled(false);
 
         bind("UP", "previous", this::previousCommand);
@@ -1058,11 +820,7 @@ public final class RootTerminalDialog extends NoirDialog {
 
         bind("TAB", "complete", this::autocomplete);
 
-        bind(
-                "shift TAB",
-                "previousFocus",
-                commandField::transferFocusBackward
-        );
+        bind("shift TAB", "previousFocus", commandField::transferFocusBackward);
     }
 
     private void bind(
@@ -1070,21 +828,15 @@ public final class RootTerminalDialog extends NoirDialog {
             String name,
             Runnable action
     ) {
-
-        commandField.getInputMap().put(
-                KeyStroke.getKeyStroke(key),
-                name
-        );
+        commandField.getInputMap().put(KeyStroke.getKeyStroke(key), name);
 
         commandField.getActionMap().put(
                 name,
                 new AbstractAction() {
-
                     @Override
                     public void actionPerformed(
                             ActionEvent event
                     ) {
-
                         action.run();
                     }
                 }
@@ -1097,9 +849,7 @@ public final class RootTerminalDialog extends NoirDialog {
 
     @Override
     public void dispose() {
-
         if (closing) {
-
             return;
         }
 
@@ -1130,10 +880,8 @@ public final class RootTerminalDialog extends NoirDialog {
         // AdminService serializes these operations.
 
         new SwingWorker<Void, Void>() {
-
             @Override
             protected Void doInBackground() {
-
                 service.closeContext(contextId);
 
                 return null;

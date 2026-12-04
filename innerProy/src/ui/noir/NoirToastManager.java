@@ -37,8 +37,7 @@ public final class NoirToastManager {
         }
         for (ToastPanel toast : notifications) toast.setPaused(blocked);
     }
-    private final List<ToastPanel> notifications =
-            new ArrayList<>();
+    private final List<ToastPanel> notifications = new ArrayList<>();
     public enum Type {
         INFO(NoirTheme.GOLD, "\u24D8"),
         SUCCESS(NoirTheme.SUCCESS, "\u2713"),
@@ -71,54 +70,30 @@ public final class NoirToastManager {
             String message
     ) {
         if (!SwingUtilities.isEventDispatchThread()) {
-            SwingUtilities.invokeLater(
-                    () -> show(type, title, message)
-            );
+            SwingUtilities.invokeLater(() -> show(type, title, message));
             return;
         }
         while (notifications.size() >= MAX_TOASTS) {
             ToastPanel oldest = notifications.get(0);
             removeToast(oldest);
         }
-        ToastPanel toast = new ToastPanel(
-                type,
-                title,
-                message
-        );
+        ToastPanel toast = new ToastPanel(type, title, message);
         notifications.add(toast);
-        layeredPane.add(
-                toast,
-                JLayeredPane.POPUP_LAYER,
-                0
-        );
+        layeredPane.add(toast, JLayeredPane.POPUP_LAYER, 0);
         updatePositions();
         toast.start();
         syncVisibility();
         layeredPane.repaint();
     }
     private void updatePositions() {
-        int width = Math.max(
-                1,
-                Math.min(
-                        WIDTH,
-                        layeredPane.getWidth() - MARGIN * 2
-                )
-        );
-        int x = Math.max(
-                0,
-                layeredPane.getWidth() - width - MARGIN
-        );
+        int width = Math.max(1, Math.min(WIDTH, layeredPane.getWidth() - MARGIN * 2));
+        int x = Math.max(0, layeredPane.getWidth() - width - MARGIN);
         int y = blockers.length == 0 ? MARGIN : Math.max(MARGIN,
                 layeredPane.getHeight() - MARGIN - notifications.size() * HEIGHT
                         - Math.max(0, notifications.size() - 1) * GAP);
         for (int i = notifications.size() - 1; i >= 0; i--) {
             ToastPanel toast = notifications.get(i);
-            toast.setBounds(
-                    x,
-                    y,
-                    width,
-                    HEIGHT
-            );
+            toast.setBounds(x, y, width, HEIGHT);
             y += HEIGHT + GAP;
         }
         layeredPane.repaint();
@@ -156,11 +131,7 @@ public final class NoirToastManager {
             this.type = type;
             setLayout(new BorderLayout(10, 0));
             setOpaque(false);
-            setBorder(
-                    BorderFactory.createEmptyBorder(
-                            10, 12, 14, 10
-                    )
-            );
+            setBorder(BorderFactory.createEmptyBorder(10, 12, 14, 10));
             JLabel icon = type == Type.SUCCESS ? new JLabel() {
                 @Override protected void paintComponent(Graphics graphics) {
                     paintSuccessIcon(graphics, getWidth(), getHeight());
@@ -170,14 +141,10 @@ public final class NoirToastManager {
             icon.setForeground(type.color);
             icon.setPreferredSize(new Dimension(38, 38));
             add(icon, BorderLayout.WEST);
-            JPanel content = new JPanel(
-                    new BorderLayout(0, 4)
-            );
+            JPanel content = new JPanel(new BorderLayout(0, 4));
             content.setOpaque(false);
             JLabel titleLabel = new JLabel(title);
-            titleLabel.setFont(
-                    new Font(blockers.length == 0 ? "Arial" : "Georgia", Font.BOLD, 12)
-            );
+            titleLabel.setFont(new Font(blockers.length == 0 ? "Arial" : "Georgia", Font.BOLD, 12));
             titleLabel.setForeground(type.color);
             JTextArea messageLabel = new JTextArea(message);
             messageLabel.setFont(NoirTheme.BODY_FONT);
@@ -192,42 +159,20 @@ public final class NoirToastManager {
             content.add(messageLabel, BorderLayout.CENTER);
             add(content, BorderLayout.CENTER);
             JButton closeButton = new JButton("\u00D7");
-            closeButton.setFont(
-                    new Font("Arial", Font.PLAIN, 18)
-            );
-            closeButton.setForeground(
-                    NoirTheme.SECONDARY_TEXT
-            );
+            closeButton.setFont(new Font("Arial", Font.PLAIN, 18));
+            closeButton.setForeground(NoirTheme.SECONDARY_TEXT);
             closeButton.setContentAreaFilled(false);
             closeButton.setBorderPainted(false);
             closeButton.setFocusPainted(false);
-            closeButton.setPreferredSize(
-                    new Dimension(22, 24)
-            );
-            closeButton.setCursor(
-                    Cursor.getPredefinedCursor(
-                            Cursor.HAND_CURSOR
-                    )
-            );
-            closeButton.setToolTipText(
-                    "Dismiss notification"
-            );
-            closeButton.addActionListener(
-                    event -> close()
-            );
-            JPanel closePanel = new JPanel(
-                    new BorderLayout()
-            );
+            closeButton.setPreferredSize(new Dimension(22, 24));
+            closeButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            closeButton.setToolTipText("Dismiss notification");
+            closeButton.addActionListener(event -> close());
+            JPanel closePanel = new JPanel(new BorderLayout());
             closePanel.setOpaque(false);
-            closePanel.add(
-                    closeButton,
-                    BorderLayout.NORTH
-            );
+            closePanel.add(closeButton, BorderLayout.NORTH);
             add(closePanel, BorderLayout.EAST);
-            timer = new Timer(
-                    16,
-                    event -> updateAnimation()
-            );
+            timer = new Timer(16, event -> updateAnimation());
         }
         private void start() {
             createdAt = System.currentTimeMillis();
@@ -259,26 +204,16 @@ public final class NoirToastManager {
         private void updateAnimation() {
             long now = System.currentTimeMillis();
             long elapsed = now - createdAt;
-            progress = Math.max(
-                    0f,
-                    1f - (float) elapsed / DURATION
-            );
+            progress = Math.max(0f, 1f - (float) elapsed / DURATION);
             if (closingAt == -1) {
-                opacity = Math.min(
-                        1f,
-                        (float) elapsed / ANIMATION_DURATION
-                );
+                opacity = Math.min(1f, (float) elapsed / ANIMATION_DURATION);
                 if (elapsed >= DURATION) {
                     close();
                 }
             }
             if (closingAt != -1) {
                 long closingElapsed = now - closingAt;
-                opacity = Math.max(
-                        0f,
-                        1f - (float) closingElapsed
-                                / ANIMATION_DURATION
-                );
+                opacity = Math.max(0f, 1f - (float) closingElapsed / ANIMATION_DURATION);
                 if (opacity <= 0f) {
                     removeToast(this);
                     return;
@@ -289,12 +224,7 @@ public final class NoirToastManager {
         @Override
         public void paint(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
-            g2.setComposite(
-                    AlphaComposite.getInstance(
-                            AlphaComposite.SRC_OVER,
-                            opacity
-                    )
-            );
+            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, opacity));
             super.paint(g2);
             g2.dispose();
         }
@@ -364,34 +294,16 @@ public final class NoirToastManager {
         @Override
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(
-                    RenderingHints.KEY_ANTIALIASING,
-                    RenderingHints.VALUE_ANTIALIAS_ON
-            );
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             int width = getWidth();
             int height = getHeight();
             if (blockers.length == 0) {
                 g2.setColor(new Color(0, 0, 0, 80));
-                g2.fillRoundRect(
-                        3, 3,
-                        width - 3,
-                        height - 3,
-                        12, 12
-                );
+                g2.fillRoundRect(3, 3, width - 3, height - 3, 12, 12);
                 g2.setColor(NoirTheme.PANEL);
-                g2.fillRoundRect(
-                        0, 0,
-                        width - 4,
-                        height - 4,
-                        10, 10
-                );
+                g2.fillRoundRect(0, 0, width - 4, height - 4, 10, 10);
                 g2.setColor(type.color);
-                g2.drawRoundRect(
-                        0, 0,
-                        width - 5,
-                        height - 5,
-                        10, 10
-                );
+                g2.drawRoundRect(0, 0, width - 5, height - 5, 10, 10);
             } else {
                 if (width < 12 || height < 12) { g2.dispose(); return; }
                 java.awt.geom.Path2D plate = new java.awt.geom.Path2D.Double();
@@ -406,11 +318,7 @@ public final class NoirToastManager {
                 g2.setColor(type.color); g2.draw(plate);
                 g2.drawLine(13, 1, 34, 1); g2.drawLine(right - 34, bottom, right - 13, bottom);
             }
-            g2.fillRoundRect(
-                    3, 12,
-                    3, height - 28,
-                    3, 3
-            );
+            g2.fillRoundRect(3, 12, 3, height - 28, 3, 3);
             paintCountdown(g2, width, height);
             g2.dispose();
         }

@@ -1,4 +1,3 @@
-
 package EasterEgg.Effects;
 
 import ui.noir.NoirDialog;
@@ -10,9 +9,7 @@ import java.awt.*;
 
 public final class BakerStreetDialog
         extends NoirDialog {
-
     public BakerStreetDialog(Window owner) {
-
         super(
                 owner,
                 "THE FORBIDDEN CODE",
@@ -22,35 +19,23 @@ public final class BakerStreetDialog
 
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
-        JPanel body = new JPanel(
-                new BorderLayout(0, 15)
-        );
+        JPanel body = new JPanel(new BorderLayout(0, 15));
 
         body.setOpaque(false);
 
         // BAKER STREET PLAQUE
 
         JPanel plaque = new JPanel() {
-
             @Override
             protected void paintComponent(Graphics graphics) {
-
                 super.paintComponent(graphics);
 
-                Graphics2D g =
-                        (Graphics2D) graphics.create();
+                Graphics2D g = (Graphics2D) graphics.create();
 
                 try {
+                    g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-                    g.setRenderingHint(
-                            RenderingHints.KEY_ANTIALIASING,
-                            RenderingHints.VALUE_ANTIALIAS_ON
-                    );
-
-                    g.setRenderingHint(
-                            RenderingHints.KEY_TEXT_ANTIALIASING,
-                            RenderingHints.VALUE_TEXT_ANTIALIAS_ON
-                    );
+                    g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
                     int width = 180;
                     int height = 100;
@@ -62,67 +47,36 @@ public final class BakerStreetDialog
 
                     g.setColor(NoirTheme.SURFACE);
 
-                    g.fillRoundRect(
-                            x, y,
-                            width, height,
-                            12, 12
-                    );
+                    g.fillRoundRect(x, y, width, height, 12, 12);
 
                     // GOLD BORDER
 
                     g.setColor(NoirTheme.GOLD);
                     g.setStroke(new BasicStroke(2));
 
-                    g.drawRoundRect(
-                            x, y,
-                            width, height,
-                            12, 12
-                    );
+                    g.drawRoundRect(x, y, width, height, 12, 12);
 
                     g.setStroke(new BasicStroke(1));
 
-                    g.drawRoundRect(
-                            x + 7, y + 7,
-                            width - 14,
-                            height - 14,
-                            8, 8
-                    );
+                    g.drawRoundRect(x + 7, y + 7, width - 14, height - 14, 8, 8);
 
                     // DECORATIVE SCREWS
 
                     for (int dx : new int[]{16, width - 16}) {
-
                         for (int dy : new int[]{16, height - 16}) {
-
-                            g.fillOval(
-                                    x + dx - 3,
-                                    y + dy - 3,
-                                    6, 6
-                            );
+                            g.fillOval(x + dx - 3, y + dy - 3, 6, 6);
                         }
                     }
 
                     // ADDRESS
 
-                    g.setFont(
-                            new Font("Georgia", Font.BOLD, 40)
-                    );
+                    g.setFont(new Font("Georgia", Font.BOLD, 40));
 
-                    drawCentered(
-                            g, "221B",
-                            getWidth() / 2,
-                            y + 58
-                    );
+                    drawCentered(g, "221B", getWidth() / 2, y + 58);
 
-                    g.setFont(
-                            new Font("Georgia", Font.BOLD, 11)
-                    );
+                    g.setFont(new Font("Georgia", Font.BOLD, 11));
 
-                    drawCentered(
-                            g, "BAKER STREET",
-                            getWidth() / 2,
-                            y + 80
-                    );
+                    drawCentered(g, "BAKER STREET", getWidth() / 2, y + 80);
 
                 } finally {
                     g.dispose();
@@ -132,21 +86,14 @@ public final class BakerStreetDialog
 
         plaque.setOpaque(false);
 
-        plaque.setPreferredSize(
-                new Dimension(200, 125)
-        );
+        plaque.setPreferredSize(new Dimension(200, 125));
 
-        JLabel fileNumber = new JLabel(
-                "CASE FILE 221-B / LONDON",
-                SwingConstants.CENTER
-        );
+        JLabel fileNumber = new JLabel("CASE FILE 221-B / LONDON", SwingConstants.CENTER);
 
         fileNumber.setFont(NoirTheme.SUBTITLE_FONT);
         fileNumber.setForeground(NoirTheme.GOLD);
 
-        JPanel header = new JPanel(
-                new BorderLayout(0, 8)
-        );
+        JPanel header = new JPanel(new BorderLayout(0, 8));
 
         header.setOpaque(false);
 
@@ -183,9 +130,7 @@ public final class BakerStreetDialog
         letter.setLineWrap(true);
         letter.setWrapStyleWord(true);
 
-        letter.setFont(
-                new Font("Georgia", Font.PLAIN, 14)
-        );
+        letter.setFont(new Font("Georgia", Font.PLAIN, 14));
 
         letter.setForeground(NoirTheme.TEXT);
         letter.setBackground(NoirTheme.PANEL);
@@ -205,9 +150,7 @@ public final class BakerStreetDialog
 
         // FOOTER
 
-        JLabel discovery = new JLabel(
-                "Secret discovered: The Forbidden Code"
-        );
+        JLabel discovery = new JLabel("Secret discovered: The Forbidden Code");
 
         discovery.setFont(NoirTheme.BODY_FONT);
         discovery.setForeground(NoirTheme.SUCCESS);
@@ -219,13 +162,9 @@ public final class BakerStreetDialog
                         NoirActionButton.Style.PRIMARY
                 );
 
-        close.addActionListener(
-                event -> dispose()
-        );
+        close.addActionListener(event -> dispose());
 
-        JPanel footer = new JPanel(
-                new BorderLayout(0, 12)
-        );
+        JPanel footer = new JPanel(new BorderLayout(0, 12));
 
         footer.setOpaque(false);
 
@@ -240,10 +179,7 @@ public final class BakerStreetDialog
 
         pack();
 
-        setSize(
-                Math.max(540, getWidth()),
-                Math.max(590, getHeight())
-        );
+        setSize(Math.max(540, getWidth()), Math.max(590, getHeight()));
     }
 
     private static void drawCentered(
@@ -252,13 +188,8 @@ public final class BakerStreetDialog
             int centerX,
             int baselineY
     ) {
-
         FontMetrics metrics = g.getFontMetrics();
 
-        g.drawString(
-                text,
-                centerX - metrics.stringWidth(text) / 2,
-                baselineY
-        );
+        g.drawString(text, centerX - metrics.stringWidth(text) / 2, baselineY);
     }
 }

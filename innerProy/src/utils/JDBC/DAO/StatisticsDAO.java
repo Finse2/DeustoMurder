@@ -1,4 +1,3 @@
-
 package utils.JDBC.DAO;
 
 import game.statistics.StatisticsSnapshot;
@@ -16,15 +15,12 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
-
 public final class StatisticsDAO {
-
     private final DatabaseService database;
 
     // MATCH OUTCOMES
 
     public enum MatchResult {
-
         WIN,
         LOSS,
         DRAW
@@ -33,7 +29,6 @@ public final class StatisticsDAO {
     // LEADERBOARD MODEL
 
     public record LeaderboardEntry(
-
             int position,
             String displayName,
             StatisticsSnapshot statistics
@@ -43,15 +38,11 @@ public final class StatisticsDAO {
     // CONSTRUCTORS
 
     public StatisticsDAO() {
-
         this(DatabaseService.getInstance());
     }
 
     public StatisticsDAO(DatabaseService database) {
-
-        this.database = Objects.requireNonNull(
-                database, "database"
-        );
+        this.database = Objects.requireNonNull(database, "database");
     }
 
     // INITIALIZE STATISTICS
@@ -59,11 +50,9 @@ public final class StatisticsDAO {
     public void initializeStatistics(
             UUID playerId
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
 
         database.execute(db -> {
-
             initializeStatistics(db, playerId);
 
             return null;
@@ -74,7 +63,6 @@ public final class StatisticsDAO {
             DBManager db,
             UUID playerId
     ) throws SQLException {
-
         db.executeUpdate("""
                 INSERT INTO player_statistics (
                     player_id
@@ -89,12 +77,7 @@ public final class StatisticsDAO {
         );
 
         if (findStatistics(db, playerId).isEmpty()) {
-
-            throw new SQLException(
-                    "Cannot initialize statistics "
-                            + "for unknown player: "
-                            + playerId
-            );
+            throw new SQLException("Cannot initialize statistics " + "for unknown player: " + playerId);
         }
     }
 
@@ -103,19 +86,15 @@ public final class StatisticsDAO {
     public Optional<StatisticsSnapshot> getStatistics(
             UUID playerId
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
 
-        return database.execute(
-                db -> findStatistics(db, playerId)
-        );
+        return database.execute(db -> findStatistics(db, playerId));
     }
 
     private Optional<StatisticsSnapshot> findStatistics(
             DBManager db,
             UUID playerId
     ) throws SQLException {
-
         try (ResultSet rs = db.executeQuery("""
                 SELECT *
                 FROM player_statistics
@@ -124,12 +103,8 @@ public final class StatisticsDAO {
 
                 playerId.toString()
         )) {
-
             if (rs.next()) {
-
-                return Optional.of(
-                        mapStatistics(rs)
-                );
+                return Optional.of(mapStatistics(rs));
             }
 
             return Optional.empty();
@@ -141,19 +116,12 @@ public final class StatisticsDAO {
     public StatisticsSnapshot getOrCreateStatistics(
             UUID playerId
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
 
         return database.execute(db -> {
-
             initializeStatistics(db, playerId);
 
-            return findStatistics(db, playerId)
-                    .orElseThrow(() ->
-                            new SQLException(
-                                    "Statistics not found."
-                            )
-                    );
+            return findStatistics(db, playerId).orElseThrow(() -> new SQLException("Statistics not found."));
         });
     }
 
@@ -164,14 +132,7 @@ public final class StatisticsDAO {
             long durationMillis,
             long points
     ) throws Exception {
-
-        recordMatchResult(
-
-                playerId,
-                MatchResult.WIN,
-                durationMillis,
-                points
-        );
+        recordMatchResult(playerId, MatchResult.WIN, durationMillis, points);
     }
 
     // RECORD LOSS
@@ -181,14 +142,7 @@ public final class StatisticsDAO {
             long durationMillis,
             long points
     ) throws Exception {
-
-        recordMatchResult(
-
-                playerId,
-                MatchResult.LOSS,
-                durationMillis,
-                points
-        );
+        recordMatchResult(playerId, MatchResult.LOSS, durationMillis, points);
     }
 
     // RECORD DRAW
@@ -198,14 +152,7 @@ public final class StatisticsDAO {
             long durationMillis,
             long points
     ) throws Exception {
-
-        recordMatchResult(
-
-                playerId,
-                MatchResult.DRAW,
-                durationMillis,
-                points
-        );
+        recordMatchResult(playerId, MatchResult.DRAW, durationMillis, points);
     }
 
     // RECORD MATCH RESULT
@@ -216,24 +163,18 @@ public final class StatisticsDAO {
             long durationMillis,
             long points
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
         Objects.requireNonNull(result);
 
-        validateNonNegative(
-                durationMillis, "durationMillis"
-        );
+        validateNonNegative(durationMillis, "durationMillis");
 
-        validateNonNegative(
-                points, "points"
-        );
+        validateNonNegative(points, "points");
 
         int win = result == MatchResult.WIN ? 1 : 0;
 
         int loss = result == MatchResult.LOSS ? 1 : 0;
 
         database.execute(db -> {
-
             int affected = db.executeUpdate("""
                     INSERT INTO player_statistics (
 
@@ -312,12 +253,7 @@ public final class StatisticsDAO {
             );
 
             if (affected != 1) {
-
-                throw new SQLException(
-                        "Could not record match result "
-                                + "for player: "
-                                + playerId
-                );
+                throw new SQLException("Could not record match result " + "for player: " + playerId);
             }
 
             return null;
@@ -330,7 +266,6 @@ public final class StatisticsDAO {
             UUID playerId,
             boolean correct
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
 
         int correctCount = correct ? 1 : 0;
@@ -338,7 +273,6 @@ public final class StatisticsDAO {
         int incorrectCount = correct ? 0 : 1;
 
         database.execute(db -> {
-
             int affected = db.executeUpdate("""
                     INSERT INTO player_statistics (
 
@@ -378,12 +312,7 @@ public final class StatisticsDAO {
             );
 
             if (affected != 1) {
-
-                throw new SQLException(
-                        "Could not record accusation "
-                                + "for player: "
-                                + playerId
-                );
+                throw new SQLException("Could not record accusation " + "for player: " + playerId);
             }
 
             return null;
@@ -394,11 +323,8 @@ public final class StatisticsDAO {
 
     public List<StatisticsSnapshot> getAllStatistics()
             throws Exception {
-
         return database.execute(db -> {
-
-            List<StatisticsSnapshot> statistics =
-                    new ArrayList<>();
+            List<StatisticsSnapshot> statistics = new ArrayList<>();
 
             try (ResultSet rs = db.executeQuery("""
                     SELECT *
@@ -409,10 +335,7 @@ public final class StatisticsDAO {
                     """)) {
 
                 while (rs.next()) {
-
-                    statistics.add(
-                            mapStatistics(rs)
-                    );
+                    statistics.add(mapStatistics(rs));
                 }
             }
 
@@ -425,18 +348,12 @@ public final class StatisticsDAO {
     public List<LeaderboardEntry> getLeaderboard(
             int limit
     ) throws Exception {
-
         if (limit <= 0) {
-
-            throw new IllegalArgumentException(
-                    "Leaderboard limit must be positive."
-            );
+            throw new IllegalArgumentException("Leaderboard limit must be positive.");
         }
 
         return database.execute(db -> {
-
-            List<LeaderboardEntry> entries =
-                    new ArrayList<>();
+            List<LeaderboardEntry> entries = new ArrayList<>();
 
             try (ResultSet rs = db.executeQuery("""
                     SELECT
@@ -460,24 +377,10 @@ public final class StatisticsDAO {
 
                     limit
             )) {
-
                 int position = 1;
 
                 while (rs.next()) {
-
-                    entries.add(
-
-                            new LeaderboardEntry(
-
-                                    position++,
-
-                                    rs.getString(
-                                            "display_name"
-                                    ),
-
-                                    mapStatistics(rs)
-                            )
-                    );
+                    entries.add(new LeaderboardEntry(position++, rs.getString("display_name"), mapStatistics(rs)));
                 }
             }
 
@@ -490,33 +393,21 @@ public final class StatisticsDAO {
     private StatisticsSnapshot mapStatistics(
             ResultSet rs
     ) throws SQLException {
-
         return new StatisticsSnapshot(
-
                 UUID.fromString(
                         rs.getString("player_id")
                 ),
-
                 rs.getLong("games_played"),
-
                 rs.getLong("wins"),
-
                 rs.getLong("losses"),
-
                 rs.getLong("accusations_made"),
-
                 rs.getLong("correct_accusations"),
-
                 rs.getLong("incorrect_accusations"),
-
                 rs.getLong("current_win_streak"),
-
                 rs.getLong("best_win_streak"),
-
                 rs.getLong(
                         "total_game_duration_millis"
                 ),
-
                 rs.getLong("total_points")
         );
     }
@@ -527,12 +418,8 @@ public final class StatisticsDAO {
             long value,
             String field
     ) {
-
         if (value < 0) {
-
-            throw new IllegalArgumentException(
-                    field + " cannot be negative."
-            );
+            throw new IllegalArgumentException(field + " cannot be negative.");
         }
     }
     // CHECK LEGACY IMPORT STATUS
@@ -540,11 +427,9 @@ public final class StatisticsDAO {
     public boolean hasImportedLegacyStatistics(
             UUID playerId
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
 
         return database.execute(db -> {
-
             try (ResultSet rs = db.executeQuery("""
                 SELECT legacy_imported
 
@@ -555,29 +440,23 @@ public final class StatisticsDAO {
 
                     playerId.toString()
             )) {
-
-                return rs.next()
-                        && rs.getInt("legacy_imported") == 1;
+                return rs.next() && rs.getInt("legacy_imported") == 1;
             }
         });
     }
     // IMPORT LEGACY STATISTICS EXACTLY ONCE
 
     public boolean importLegacyStatistics(
-
             UUID playerId,
-
             LegacyStatisticsSnapshot legacy
 
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
         Objects.requireNonNull(legacy);
 
         initializeStatistics(playerId);
 
         return database.execute(db -> {
-
             int affected = db.executeUpdate("""
                 UPDATE player_statistics
 
@@ -612,19 +491,12 @@ public final class StatisticsDAO {
                 """,
 
                     legacy.gamesPlayed(),
-
                     legacy.wins(),
-
                     legacy.losses(),
-
                     legacy.accusationsMade(),
-
                     legacy.correctAccusations(),
-
                     legacy.incorrectAccusations(),
-
                     legacy.totalGameDurationMillis(),
-
                     playerId.toString()
             );
 
@@ -633,18 +505,14 @@ public final class StatisticsDAO {
     }
 
     public boolean recordNetworkMatch(
-
             NetworkMatchResult result,
-
             UUID playerId
 
     ) throws Exception {
-
         Objects.requireNonNull(result);
         Objects.requireNonNull(playerId);
 
         var player = result.getPlayer(playerId)
-
                 .orElseThrow(() ->
 
                         new IllegalArgumentException(
@@ -653,7 +521,6 @@ public final class StatisticsDAO {
                 );
 
         return database.execute(db -> {
-
             int won = player.hasWon() ? 1 : 0;
 
             int inserted = db.executeUpdate("""
@@ -684,24 +551,16 @@ public final class StatisticsDAO {
                 """,
 
                     result.matchId().toString(),
-
                     playerId.toString(),
-
                     won,
-
                     result.finishedAt(),
-
                     result.durationMillis(),
-
                     player.correctAccusations(),
-
                     player.incorrectAccusations(),
-
                     player.pointsEarned()
             );
 
             if (inserted == 1) {
-
                 return true;
             }
 
@@ -719,38 +578,25 @@ public final class StatisticsDAO {
                 """,
 
                     result.matchId().toString(),
-
                     playerId.toString()
             )) {
-
                 if (!rs.next()
-
                         || rs.getInt("won") != won
-
                         || rs.getLong("finished_at")
                         != result.finishedAt()
-
                         || rs.getLong("duration_millis")
                         != result.durationMillis()
-
                         || rs.getLong("correct_accusations")
                         != player.correctAccusations()
-
                         || rs.getLong("incorrect_accusations")
                         != player.incorrectAccusations()
-
                         || rs.getLong("points")
                         != player.pointsEarned()) {
-
-                    throw new SQLException(
-
-                            "Conflicting network match statistics."
-                    );
+                    throw new SQLException("Conflicting network match statistics.");
                 }
             }
 
             return false;
         });
     }
-
 }

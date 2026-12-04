@@ -1,4 +1,3 @@
-
 package Networking.match;
 
 import java.io.Serializable;
@@ -22,7 +21,6 @@ public record NetworkMatchResult(
         String room,
         List<NetworkPlayerResult> players
 ) implements Serializable {
-
     private static final long serialVersionUID = 1L;
 
     public NetworkMatchResult {
@@ -78,15 +76,11 @@ public record NetworkMatchResult(
     }
 
     public Optional<NetworkPlayerResult> getPlayer(UUID profileId) {
-        return players.stream()
-                .filter(player -> player.profileId().equals(profileId))
-                .findFirst();
+        return players.stream().filter(player -> player.profileId().equals(profileId)).findFirst();
     }
 
     public Optional<NetworkPlayerResult> getPlayer(int sessionId) {
-        return players.stream()
-                .filter(player -> player.sessionId() == sessionId)
-                .findFirst();
+        return players.stream().filter(player -> player.sessionId() == sessionId).findFirst();
     }
 
     public boolean hasWinner() {

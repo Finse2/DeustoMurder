@@ -6,22 +6,17 @@ import java.util.Set;
 import java.util.UUID;
 
 public record AchievementEvent(
-
         UUID matchId,
         long sequence,
         Payload payload
 
 ) {
-
     public AchievementEvent {
-
         Objects.requireNonNull(matchId, "matchId");
         Objects.requireNonNull(payload, "payload");
 
         if (sequence < 1) {
-            throw new IllegalArgumentException(
-                    "Event sequence must be positive."
-            );
+            throw new IllegalArgumentException("Event sequence must be positive.");
         }
     }
 
@@ -30,7 +25,6 @@ public record AchievementEvent(
     // ==============================
 
     public enum Type {
-
         MATCH_STARTED,
         TURN_STARTED,
         DICE_ROLLED,
@@ -59,7 +53,6 @@ public record AchievementEvent(
             AccusationMade,
             MatchCompleted,
             MatchCancelled {
-
         Type type();
     }
 
@@ -72,7 +65,6 @@ public record AchievementEvent(
     // ==============================
 
     public enum CardType {
-
         ACTOR,
         WEAPON,
         ROOM
@@ -82,9 +74,7 @@ public record AchievementEvent(
             CardType type,
             String name
     ) {
-
         public CardKey {
-
             Objects.requireNonNull(type, "type");
 
             name = requireText(name, "Card name");
@@ -96,22 +86,18 @@ public record AchievementEvent(
     // ==============================
 
     public record Combination(
-
             String actor,
             String weapon,
             String room
 
     ) {
-
         public Combination {
-
             actor = requireText(actor, "Actor");
             weapon = requireText(weapon, "Weapon");
             room = requireText(room, "Room");
         }
 
         public int countMatches(Combination solution) {
-
             Objects.requireNonNull(solution);
 
             int matches = 0;
@@ -132,7 +118,6 @@ public record AchievementEvent(
         }
 
         public Set<CardKey> getCards() {
-
             return Set.of(
                     new CardKey(CardType.ACTOR, actor),
                     new CardKey(CardType.WEAPON, weapon),
@@ -146,29 +131,21 @@ public record AchievementEvent(
     // ==============================
 
     public record PlayerStart(
-
             UUID playerId,
             String character,
             Set<CardKey> startingHand
 
     ) {
-
         public PlayerStart {
-
             Objects.requireNonNull(playerId);
 
-            character = requireText(
-                    character, "Character"
-            );
+            character = requireText(character, "Character");
 
             startingHand = Set.copyOf(startingHand);
         }
 
         public long countCards(CardType type) {
-
-            return startingHand.stream()
-                    .filter(card -> card.type() == type)
-                    .count();
+            return startingHand.stream().filter(card -> card.type() == type).count();
         }
     }
 
@@ -177,7 +154,6 @@ public record AchievementEvent(
     // ==============================
 
     public record MatchStarted(
-
             UUID hostId,
             List<PlayerStart> players,
             Combination solution,
@@ -185,9 +161,7 @@ public record AchievementEvent(
             int maximumPlayers
 
     ) implements Payload {
-
         public MatchStarted {
-
             Objects.requireNonNull(hostId);
             Objects.requireNonNull(solution);
 
@@ -195,15 +169,11 @@ public record AchievementEvent(
             availableRooms = Set.copyOf(availableRooms);
 
             if (players.size() < 2) {
-                throw new IllegalArgumentException(
-                        "At least two players are required."
-                );
+                throw new IllegalArgumentException("At least two players are required.");
             }
 
             if (maximumPlayers < players.size()) {
-                throw new IllegalArgumentException(
-                        "Invalid maximum player count."
-                );
+                throw new IllegalArgumentException("Invalid maximum player count.");
             }
 
             long distinctPlayers = players.stream()
@@ -212,9 +182,7 @@ public record AchievementEvent(
                     .count();
 
             if (distinctPlayers != players.size()) {
-                throw new IllegalArgumentException(
-                        "Duplicate player identities."
-                );
+                throw new IllegalArgumentException("Duplicate player identities.");
             }
 
             boolean hostPresent = players.stream()
@@ -223,21 +191,15 @@ public record AchievementEvent(
                     );
 
             if (!hostPresent) {
-                throw new IllegalArgumentException(
-                        "Host must participate in the match."
-                );
+                throw new IllegalArgumentException("Host must participate in the match.");
             }
 
             if (availableRooms.isEmpty()) {
-                throw new IllegalArgumentException(
-                        "Match must contain rooms."
-                );
+                throw new IllegalArgumentException("Match must contain rooms.");
             }
 
             if (!availableRooms.contains(solution.room())) {
-                throw new IllegalArgumentException(
-                        "Solution room is not available."
-                );
+                throw new IllegalArgumentException("Solution room is not available.");
             }
         }
 
@@ -252,20 +214,15 @@ public record AchievementEvent(
     // ==============================
 
     public record TurnStarted(
-
             UUID playerId,
             int roundNumber
 
     ) implements Payload {
-
         public TurnStarted {
-
             Objects.requireNonNull(playerId);
 
             if (roundNumber < 1) {
-                throw new IllegalArgumentException(
-                        "Invalid round number."
-                );
+                throw new IllegalArgumentException("Invalid round number.");
             }
         }
 
@@ -280,15 +237,12 @@ public record AchievementEvent(
     // ==============================
 
     public record DiceRolled(
-
             UUID playerId,
             int firstDie,
             int secondDie
 
     ) implements Payload {
-
         public DiceRolled {
-
             Objects.requireNonNull(playerId);
 
             validateDie(firstDie);
@@ -322,20 +276,15 @@ public record AchievementEvent(
     // ==============================
 
     public record PlayerMoved(
-
             UUID playerId,
             long tilesMoved
 
     ) implements Payload {
-
         public PlayerMoved {
-
             Objects.requireNonNull(playerId);
 
             if (tilesMoved < 0) {
-                throw new IllegalArgumentException(
-                        "Tiles moved cannot be negative."
-                );
+                throw new IllegalArgumentException("Tiles moved cannot be negative.");
             }
         }
 
@@ -350,14 +299,11 @@ public record AchievementEvent(
     // ==============================
 
     public record RoomEntered(
-
             UUID playerId,
             String room
 
     ) implements Payload {
-
         public RoomEntered {
-
             Objects.requireNonNull(playerId);
 
             room = requireText(room, "Room");
@@ -374,14 +320,11 @@ public record AchievementEvent(
     // ==============================
 
     public record SuggestionMade(
-
             UUID playerId,
             Combination suggestion
 
     ) implements Payload {
-
         public SuggestionMade {
-
             Objects.requireNonNull(playerId);
             Objects.requireNonNull(suggestion);
         }
@@ -397,23 +340,18 @@ public record AchievementEvent(
     // ==============================
 
     public record CardRevealed(
-
             UUID revealedBy,
             UUID revealedTo,
             CardKey card
 
     ) implements Payload {
-
         public CardRevealed {
-
             Objects.requireNonNull(revealedBy);
             Objects.requireNonNull(revealedTo);
             Objects.requireNonNull(card);
 
             if (revealedBy.equals(revealedTo)) {
-                throw new IllegalArgumentException(
-                        "Cannot reveal a card to yourself."
-                );
+                throw new IllegalArgumentException("Cannot reveal a card to yourself.");
             }
         }
 
@@ -428,14 +366,11 @@ public record AchievementEvent(
     // ==============================
 
     public record AccusationMade(
-
             UUID playerId,
             Combination accusation
 
     ) implements Payload {
-
         public AccusationMade {
-
             Objects.requireNonNull(playerId);
             Objects.requireNonNull(accusation);
         }
@@ -451,18 +386,13 @@ public record AchievementEvent(
     // ==============================
 
     public record MatchCompleted(
-
             UUID winnerId,
             int totalRounds
 
     ) implements Payload {
-
         public MatchCompleted {
-
             if (totalRounds < 1) {
-                throw new IllegalArgumentException(
-                        "Invalid total round count."
-                );
+                throw new IllegalArgumentException("Invalid total round count.");
             }
         }
 
@@ -483,12 +413,8 @@ public record AchievementEvent(
     public record MatchCancelled(
             String reason
     ) implements Payload {
-
         public MatchCancelled {
-
-            reason = requireText(
-                    reason, "Cancellation reason"
-            );
+            reason = requireText(reason, "Cancellation reason");
         }
 
         @Override
@@ -502,12 +428,8 @@ public record AchievementEvent(
     // ==============================
 
     private static void validateDie(int value) {
-
         if (value < 1 || value > 6) {
-
-            throw new IllegalArgumentException(
-                    "Invalid dice value: " + value
-            );
+            throw new IllegalArgumentException("Invalid dice value: " + value);
         }
     }
 
@@ -515,12 +437,8 @@ public record AchievementEvent(
             String value,
             String field
     ) {
-
         if (value == null || value.isBlank()) {
-
-            throw new IllegalArgumentException(
-                    field + " cannot be empty."
-            );
+            throw new IllegalArgumentException(field + " cannot be empty.");
         }
 
         return value.trim();

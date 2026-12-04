@@ -9,59 +9,44 @@ import java.util.*;
 import static achievements.AchievementEvent.*;
 
 public final class NetworkAchievementTrackerMock {
-
     public static void main(String[] args) {
-
-        System.out.println(
-                "=== NETWORK ACHIEVEMENT TRACKER TEST ==="
-        );
+        System.out.println("=== NETWORK ACHIEVEMENT TRACKER TEST ===");
 
         UUID player = UUID.randomUUID();
         UUID opponent = UUID.randomUUID();
 
         NetworkAchievementTracker tracker =
                 new NetworkAchievementTracker(
-
                         UUID.randomUUID(),
-
                         new MatchStarted(
-
                                 player,
-
                                 List.of(
-
                                         new PlayerStart(
                                                 player,
                                                 "Luka",
                                                 Set.of()
                                         ),
-
                                         new PlayerStart(
                                                 opponent,
                                                 "David",
                                                 Set.of()
                                         )
                                 ),
-
                                 new Combination(
                                         "Luka",
                                         "Teclado",
                                         "Library"
                                 ),
-
                                 Set.of(
                                         "Library",
                                         "Office"
                                 ),
-
                                 2
                         ),
-
                         Map.of(
                                 10, player,
                                 20, opponent
                         ),
-
                         List.of(10, 20)
                 );
 
@@ -69,65 +54,31 @@ public final class NetworkAchievementTrackerMock {
 
         tracker.recordTurn(10);
 
-        check(
-
-                tracker.getCurrentRound() == 1,
-
-                "First round initialized"
-        );
+        check(tracker.getCurrentRound() == 1, "First round initialized");
 
         tracker.recordDiceRoll(10, 6, 6);
 
-        tracker.recordMovement(
-                10, 12, null, "Library"
-        );
+        tracker.recordMovement(10, 12, null, "Library");
 
-        tracker.recordMovement(
-                10, 1, "Library", "Library"
-        );
+        tracker.recordMovement(10, 1, "Library", "Library");
 
         var snapshot = tracker
                 .getPlayerSnapshot(10)
                 .orElseThrow();
 
-        check(
+        check(snapshot.playerId().equals(player), "Session resolved to persistent profile");
 
-                snapshot.playerId().equals(player),
+        check(snapshot.doubleSixes() == 1, "Dice result tracked");
 
-                "Session resolved to persistent profile"
-        );
+        check(snapshot.tilesMoved() == 13, "Movement tracked");
 
-        check(
-
-                snapshot.doubleSixes() == 1,
-
-                "Dice result tracked"
-        );
-
-        check(
-
-                snapshot.tilesMoved() == 13,
-
-                "Movement tracked"
-        );
-
-        check(
-
-                snapshot.roomVisits().get("Library") == 1,
-
-                "Same-room movement not counted as entry"
-        );
+        check(snapshot.roomVisits().get("Library") == 1, "Same-room movement not counted as entry");
 
         // SECOND PLAYER
 
         tracker.recordTurn(20);
 
-        check(
-
-                tracker.getCurrentRound() == 1,
-
-                "Opponent turn remains in first round"
-        );
+        check(tracker.getCurrentRound() == 1, "Opponent turn remains in first round");
 
         tracker.recordDiceRoll(20, 1, 1);
 
@@ -135,167 +86,80 @@ public final class NetworkAchievementTrackerMock {
 
         tracker.recordTurn(10);
 
-        check(
-
-                tracker.getCurrentRound() == 2,
-
-                "Round advances when turn order wraps"
-        );
+        check(tracker.getCurrentRound() == 2, "Round advances when turn order wraps");
 
         tracker.recordDiceRoll(10, 6, 6);
 
-        tracker.recordMovement(
-                10, 5, "Library", "Office"
-        );
+        tracker.recordMovement(10, 5, "Library", "Office");
 
         snapshot = tracker
                 .getPlayerSnapshot(10)
                 .orElseThrow();
 
-        check(
+        check(snapshot.doubleSixes() == 2, "Consecutive dice results tracked");
 
-                snapshot.doubleSixes() == 2,
-
-                "Consecutive dice results tracked"
-        );
-
-        check(
-
-                snapshot.distinctRoomsVisited() == 2,
-
-                "Distinct room entries tracked"
-        );
+        check(snapshot.distinctRoomsVisited() == 2, "Distinct room entries tracked");
 
         // INVALID SESSION
 
-        expectFailure(
-
-                () -> tracker.recordDiceRoll(99, 6, 6),
-
-                "Unknown session rejected"
-        );
+        expectFailure(() -> tracker.recordDiceRoll(99, 6, 6), "Unknown session rejected");
 
         // UNVERIFIED WINNER
 
-        expectFailure(
-
-                () -> tracker.completeMatch(10),
-
-                "Unverified victory rejected"
-        );
+        expectFailure(() -> tracker.completeMatch(10), "Unverified victory rejected");
 
         // VERIFIED ACCUSATION
 
-        tracker.recordAccusation(
-
-                10,
-
-                "Luka",
-
-                "Teclado",
-
-                "Library"
-        );
+        tracker.recordAccusation(10, "Luka", "Teclado", "Library");
 
         var completed = tracker.completeMatch(10);
 
-        check(
+        check(completed.isWinner(player), "Verified winner recorded");
 
-                completed.isWinner(player),
+        check(completed.totalRounds() == 2, "Final round count preserved");
 
-                "Verified winner recorded"
-        );
+        check(completed.visitedEveryRoom(player), "Room exploration achievement supported");
 
-        check(
+        check(tracker.getState() == MatchAchievementTracker.State.COMPLETED, "Tracker completed");
 
-                completed.totalRounds() == 2,
+        check(tracker.completeMatch(10).equals(completed), "Duplicate completion returns existing result");
 
-                "Final round count preserved"
-        );
-
-        check(
-
-                completed.visitedEveryRoom(player),
-
-                "Room exploration achievement supported"
-        );
-
-        check(
-
-                tracker.getState()
-                        == MatchAchievementTracker.State.COMPLETED,
-
-                "Tracker completed"
-        );
-
-        check(
-
-                tracker.completeMatch(10).equals(completed),
-
-                "Duplicate completion returns existing result"
-        );
-
-        expectFailure(
-
-                () -> tracker.completeMatch(20),
-
-                "Conflicting winner rejected"
-        );
+        expectFailure(() -> tracker.completeMatch(20), "Conflicting winner rejected");
 
         tracker.cancelMatch("Game closed");
 
-        check(
+        check(tracker.getCompletedSnapshot().isPresent(), "Completed result survives game closure");
 
-                tracker.getCompletedSnapshot().isPresent(),
-
-                "Completed result survives game closure"
-        );
-
-        System.out.println(
-                "\nALL NETWORK ACHIEVEMENT TRACKER TESTS PASSED"
-        );
+        System.out.println("\nALL NETWORK ACHIEVEMENT TRACKER TESTS PASSED");
     }
 
     private static void check(
-
             boolean condition,
-
             String message
 
     ) {
-
         if (!condition) {
-
-            throw new AssertionError(
-                    "[FAIL] " + message
-            );
+            throw new AssertionError("[FAIL] " + message);
         }
 
         System.out.println("[PASS] " + message);
     }
 
     private static void expectFailure(
-
             Runnable action,
-
             String message
 
     ) {
-
         try {
-
             action.run();
 
         } catch (IllegalArgumentException
                  | IllegalStateException expected) {
-
             System.out.println("[PASS] " + message);
 
             return;
         }
 
-        throw new AssertionError(
-                "[FAIL] " + message
-        );
+        throw new AssertionError("[FAIL] " + message);
     }
 }

@@ -17,26 +17,17 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Locale;
 public class CardRenderer extends JPanel {
-
     private static final double LEFT = 100;
-
     private static final double TOP = 150;
-
     private static final double CORNER_RADIUS = NoirTheme.CARD_RADIUS;
-
     private static final Color LIGHT_GOLD = new Color(236, 210, 165);
-
     private static final int SHINE_DURATION = 650;
-
     private long shineStartedAt;
 
-    private final Timer shineTimer =
-            new Timer(16, e -> updateShine());
+    private final Timer shineTimer = new Timer(16, e -> updateShine());
 
     private final Card card;
-
     private final BufferedImage image;
-
     private final BufferedImage circleImage;
     final int height;
     final int width;
@@ -45,7 +36,6 @@ public class CardRenderer extends JPanel {
     boolean isSelected = false;
 
     private CardGroupRenderer group;
-
     private boolean inspectionOpen = false;
 
     public CardRenderer(
@@ -153,13 +143,10 @@ public class CardRenderer extends JPanel {
     }
 
     private double getShineProgress() {
-        return Math.min(1.0,
-                (System.nanoTime() - shineStartedAt)
-                        / 1_000_000.0 / SHINE_DURATION);
+        return Math.min(1.0, (System.nanoTime() - shineStartedAt) / 1_000_000.0 / SHINE_DURATION);
     }
 
     @Override
-
     protected void paintComponent(Graphics graphics) {
         super.paintComponent(graphics);
         // Hide the original card while it is inspected.
@@ -168,23 +155,10 @@ public class CardRenderer extends JPanel {
         }
         Graphics2D g2 = (Graphics2D) graphics.create();
         try {
-            g2.setRenderingHint(
-                    RenderingHints.KEY_ANTIALIASING,
-                    RenderingHints.VALUE_ANTIALIAS_ON
-            );
-            g2.setRenderingHint(
-                    RenderingHints.KEY_INTERPOLATION,
-                    RenderingHints.VALUE_INTERPOLATION_BICUBIC
-            );
-            g2.setRenderingHint(
-                    RenderingHints.KEY_TEXT_ANTIALIASING,
-                    RenderingHints.VALUE_TEXT_ANTIALIAS_ON
-            );
-            g2.rotate(
-                    Math.toRadians(rotationDegrees),
-                    LEFT + width / 2.0,
-                    TOP + height / 2.0
-            );
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g2.rotate(Math.toRadians(rotationDegrees), LEFT + width / 2.0, TOP + height / 2.0);
             Shape cardShape = createCardShape();
             paintShadow(g2);
             paintBackground(g2, cardShape);
@@ -209,26 +183,12 @@ public class CardRenderer extends JPanel {
     }
 
     private Shape createCardShape() {
-        return new RoundRectangle2D.Double(
-                LEFT,
-                TOP,
-                width,
-                height,
-                CORNER_RADIUS,
-                CORNER_RADIUS
-        );
+        return new RoundRectangle2D.Double(LEFT, TOP, width, height, CORNER_RADIUS, CORNER_RADIUS);
     }
 
     private void paintShadow(Graphics2D g2) {
         g2.setColor(new Color(0, 0, 0, 100));
-        g2.fill(new RoundRectangle2D.Double(
-                LEFT + 3,
-                TOP + 4,
-                width,
-                height,
-                CORNER_RADIUS,
-                CORNER_RADIUS
-        ));
+        g2.fill(new RoundRectangle2D.Double(LEFT + 3, TOP + 4, width, height, CORNER_RADIUS, CORNER_RADIUS));
     }
 
     private void paintBackground(
@@ -274,24 +234,10 @@ public class CardRenderer extends JPanel {
         if (imageWidth <= 0 || imageHeight <= 0) {
             return;
         }
-        Shape picture = new RoundRectangle2D.Double(
-                x,
-                y,
-                imageWidth,
-                imageHeight,
-                8,
-                8
-        );
+        Shape picture = new RoundRectangle2D.Double(x, y, imageWidth, imageHeight, 8, 8);
         Shape previousClip = g2.getClip();
         g2.clip(picture);
-        drawCover(
-                g2,
-                image,
-                x,
-                y,
-                imageWidth,
-                imageHeight
-        );
+        drawCover(g2, image, x, y, imageWidth, imageHeight);
         g2.setPaint(new GradientPaint(
                 (float) x,
                 (float) (y + imageHeight * 0.5),
@@ -313,35 +259,16 @@ public class CardRenderer extends JPanel {
         }
         double centerX = LEFT + width / 2.0;
         double centerY = TOP + height * 0.755;
-        double radius = Math.max(
-                8, width * 0.115
-        );
+        double radius = Math.max(8, width * 0.115);
         double size = radius * 2;
-        Shape badge = new Ellipse2D.Double(
-                centerX - radius,
-                centerY - radius,
-                size,
-                size
-        );
+        Shape badge = new Ellipse2D.Double(centerX - radius, centerY - radius, size, size);
         g2.setColor(new Color(0, 0, 0, 110));
-        g2.fill(new Ellipse2D.Double(
-                centerX - radius,
-                centerY - radius + 2,
-                size,
-                size
-        ));
+        g2.fill(new Ellipse2D.Double(centerX - radius, centerY - radius + 2, size, size));
         g2.setColor(NoirTheme.BACKGROUND);
         g2.fill(badge);
         Shape previousClip = g2.getClip();
         g2.clip(badge);
-        drawContain(
-                g2,
-                circleImage,
-                centerX - radius + 2,
-                centerY - radius + 2,
-                size - 4,
-                size - 4
-        );
+        drawContain(g2, circleImage, centerX - radius + 2, centerY - radius + 2, size - 4, size - 4);
         g2.setClip(previousClip);
         g2.setPaint(new GradientPaint(
                 (float) (centerX - radius),
@@ -363,14 +290,7 @@ public class CardRenderer extends JPanel {
         double centerX = LEFT + width / 2.0;
         double nameY = TOP + height * 0.91;
         g2.setColor(NoirTheme.TEXT);
-        drawCenteredText(
-                g2,
-                name,
-                NoirTheme.CARD_TITLE_FONT,
-                centerX,
-                nameY,
-                width - 16
-        );
+        drawCenteredText(g2, name, NoirTheme.CARD_TITLE_FONT, centerX, nameY, width - 16);
     }
 
     private void paintHoverEffect(
@@ -427,19 +347,9 @@ public class CardRenderer extends JPanel {
         g2.setColor(LIGHT_GOLD);
         g2.fillOval(x, y, size, size);
         g2.setColor(NoirTheme.BACKGROUND);
-        g2.setStroke(new BasicStroke(
-                1.7f,
-                BasicStroke.CAP_ROUND,
-                BasicStroke.JOIN_ROUND
-        ));
-        g2.drawLine(
-                x + 3, y + 7,
-                x + 6, y + 10
-        );
-        g2.drawLine(
-                x + 6, y + 10,
-                x + 11, y + 4
-        );
+        g2.setStroke(new BasicStroke(1.7f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2.drawLine(x + 3, y + 7, x + 6, y + 10);
+        g2.drawLine(x + 6, y + 10, x + 11, y + 4);
     }
 
     private void drawCenteredText(
@@ -461,18 +371,11 @@ public class CardRenderer extends JPanel {
         }
         if (fm.stringWidth(text) > maxWidth) {
             while (!text.isEmpty() && fm.stringWidth(text + "…") > maxWidth) {
-                text = text.substring(
-                        0,
-                        text.length() - 1
-                );
+                text = text.substring(0, text.length() - 1);
             }
             text += "…";
         }
-        g2.drawString(
-                text,
-                (float) (centerX - fm.stringWidth(text) / 2.0),
-                (float) baseline
-        );
+        g2.drawString(text, (float) (centerX - fm.stringWidth(text) / 2.0), (float) baseline);
     }
 
     private String getCategoryName() {
@@ -519,9 +422,7 @@ public class CardRenderer extends JPanel {
             Path path
     ) throws IOException {
         if (path == null) {
-            throw new IOException(
-                    "Missing card image path"
-            );
+            throw new IOException("Missing card image path");
         }
         BufferedImage result = ImageIO.read(path.toFile());
         if (result == null) {
@@ -539,22 +440,12 @@ public class CardRenderer extends JPanel {
             double w,
             double h
     ) {
-        double scale = Math.max(
-                w / source.getWidth(),
-                h / source.getHeight()
-        );
+        double scale = Math.max(w / source.getWidth(), h / source.getHeight());
         int destW = (int) Math.ceil(source.getWidth() * scale);
         int destH = (int) Math.ceil(source.getHeight() * scale);
         int destX = (int) Math.round(x + (w - destW) / 2);
         int destY = (int) Math.round(y + (h - destH) / 2);
-        g2.drawImage(
-                source,
-                destX,
-                destY,
-                destW,
-                destH,
-                null
-        );
+        g2.drawImage(source, destX, destY, destW, destH, null);
     }
 
     private static void drawContain(
@@ -572,24 +463,15 @@ public class CardRenderer extends JPanel {
         int destH = (int) Math.round(source.getHeight() * scale);
         int destX = (int) Math.round(x + (w - destW) / 2);
         int destY = (int) Math.round(y + (h - destH) / 2);
-        g2.drawImage(
-                source,
-                destX,
-                destY,
-                destW,
-                destH,
-                null
-        );
+        g2.drawImage(source, destX, destY, destW, destH, null);
     }
 
     @Override
-
     public boolean contains(int x, int y) {
         if (inspectionOpen) {
             return false;
         }
-        double angle = Math.toRadians(
-                rotationDegrees);
+        double angle = Math.toRadians(rotationDegrees);
         double cx = LEFT + width / 2.0;
         double cy = TOP + height / 2.0;
         double dx = x - cx;
@@ -604,7 +486,6 @@ public class CardRenderer extends JPanel {
     }
 
     @Override
-
     public String getToolTipText(MouseEvent event) {
         if (inspectionOpen) {
             return null;
@@ -616,19 +497,13 @@ public class CardRenderer extends JPanel {
     }
 
     private void updateHover(MouseEvent event) {
-        boolean inside = contains(
-                event.getX(),
-                event.getY()
-        );
+        boolean inside = contains(event.getX(), event.getY());
         if (hover == inside) {
             return;
         }
         hover = inside;
         if (hover) startShine();
-        setCursor(
-                hover
-                        ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : Cursor.getDefaultCursor()
-        );
+        setCursor(hover ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : Cursor.getDefaultCursor());
         repaint();
     }
 
@@ -668,10 +543,7 @@ public class CardRenderer extends JPanel {
     }
 
     Point inspectionCenter() {
-        return new Point(
-                (int) Math.round(LEFT + width / 2.0),
-                (int) Math.round(TOP + height / 2.0)
-        );
+        return new Point((int) Math.round(LEFT + width / 2.0), (int) Math.round(TOP + height / 2.0));
     }
 
     void setInspectionOpen(boolean open) {
@@ -686,7 +558,6 @@ public class CardRenderer extends JPanel {
     }
 
     @Override
-
     public void removeNotify() {
         shineTimer.stop();
         hover = false;
@@ -694,14 +565,7 @@ public class CardRenderer extends JPanel {
     }
 
     private void paintDealBack(Graphics2D g2) {
-        CardInspectionOverlay.paintBack(
-                g2,
-                LEFT,
-                TOP,
-                width,
-                height,
-                CORNER_RADIUS
-        );
+        CardInspectionOverlay.paintBack(g2, LEFT, TOP, width, height, CORNER_RADIUS);
     }
 
     void paintInspectionFace(

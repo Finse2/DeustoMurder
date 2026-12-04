@@ -1,4 +1,3 @@
-
 package activation.Screen;
 
 import app.ApplicationContext;
@@ -16,154 +15,92 @@ import java.awt.event.WindowEvent;
 import java.util.Locale;
 
 public final class ProfileStatisticsDialog {
-
     private ProfileStatisticsDialog() {
     }
 
     public static void open(
-
             JFrame owner,
-
             Runnable onChangePicture
 
     ) {
+        ApplicationContext context = ApplicationContext.getInstance();
 
-        ApplicationContext context =
-                ApplicationContext.getInstance();
+        JDialog dialog = new JDialog(owner, "Profile Statistics", Dialog.ModalityType.MODELESS);
 
-        JDialog dialog = new JDialog(
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
 
-                owner,
+        dialog.setLayout(new BorderLayout());
 
-                "Profile Statistics",
+        StatisticsTableModel model = new StatisticsTableModel();
 
-                Dialog.ModalityType.MODELESS
-        );
+        JTable table = new JTable(model);
 
-        dialog.setDefaultCloseOperation(
-                WindowConstants.DISPOSE_ON_CLOSE
-        );
+        JScrollPane scrollPane = CluedoTableTheme.style(table);
 
-        dialog.setLayout(
-                new BorderLayout()
-        );
+        dialog.add(scrollPane, BorderLayout.CENTER);
 
-        StatisticsTableModel model =
-                new StatisticsTableModel();
+        JLabel statusLabel = new JLabel("Loading statistics...");
 
-        JTable table =
-                new JTable(model);
+        statusLabel.setForeground(new Color(225, 190, 140));
 
-        JScrollPane scrollPane =
-                CluedoTableTheme.style(table);
+        statusLabel.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
 
-        dialog.add(
-                scrollPane,
-                BorderLayout.CENTER
-        );
+        dialog.add(statusLabel, BorderLayout.NORTH);
 
-        JLabel statusLabel =
-                new JLabel("Loading statistics...");
+        JPanel controls = new JPanel(new GridLayout(1, 0, 8, 0));
 
-        statusLabel.setForeground(
-                new Color(225, 190, 140)
-        );
+        controls.setBackground(new Color(20, 22, 27));
 
-        statusLabel.setBorder(
-                BorderFactory.createEmptyBorder(
-                        8, 10, 8, 10
-                )
-        );
-
-        dialog.add(
-                statusLabel,
-                BorderLayout.NORTH
-        );
-
-        JPanel controls =
-                new JPanel(new GridLayout(1, 0, 8, 0));
-
-        controls.setBackground(
-                new Color(20, 22, 27)
-        );
-
-        JButton refreshButton =
-                createButton("Refresh");
+        JButton refreshButton = createButton("Refresh");
 
         controls.add(refreshButton);
 
         if (onChangePicture != null) {
+            JButton changePicture = createButton("Change Profile Picture");
 
-            JButton changePicture =
-                    createButton(
-                            "Change Profile Picture"
-                    );
-
-            changePicture.addActionListener(
-                    event -> onChangePicture.run()
-            );
+            changePicture.addActionListener(event -> onChangePicture.run());
 
             controls.add(changePicture);
         }
 
-        dialog.add(
-                controls,
-                BorderLayout.SOUTH
-        );
+        dialog.add(controls, BorderLayout.SOUTH);
 
         // LOAD DATABASE SNAPSHOT IN BACKGROUND
 
         Runnable refresh = () -> {
-
             if (!refreshButton.isEnabled()) {
                 return;
             }
 
             refreshButton.setEnabled(false);
 
-            statusLabel.setText(
-                    "Loading statistics..."
-            );
+            statusLabel.setText("Loading statistics...");
 
             SwingWorker<StatisticsSnapshot, Void> worker =
                     new SwingWorker<>() {
-
                         @Override
                         protected StatisticsSnapshot
                         doInBackground() throws Exception {
-
-                            return context
-                                    .getStatisticsService()
-                                    .getStatistics(
-                                            context.getLocalPlayerId()
-                                    );
+                            return context.getStatisticsService().getStatistics(context.getLocalPlayerId());
                         }
 
                         @Override
                         protected void done() {
-
                             if (!dialog.isDisplayable()) {
                                 return;
                             }
 
                             try {
-
                                 model.setStatistics(get());
 
-                                statusLabel.setText(
-                                        "Statistics up to date"
-                                );
+                                statusLabel.setText("Statistics up to date");
 
                             } catch (Exception e) {
-
-                                statusLabel.setText(
-                                        "Could not load statistics."
-                                );
+                                statusLabel.setText("Could not load statistics.");
 
                                 e.printStackTrace();
 
                             } finally {
-
                                 refreshButton.setEnabled(true);
                             }
                         }
@@ -172,37 +109,26 @@ public final class ProfileStatisticsDialog {
             worker.execute();
         };
 
-        refreshButton.addActionListener(
-                event -> refresh.run()
-        );
+        refreshButton.addActionListener(event -> refresh.run());
 
         // Refresh automatically while the dialog is open.
 
-        Timer refreshTimer = new Timer(
-
-                5000,
-
-                event -> refresh.run()
-        );
+        Timer refreshTimer = new Timer(5000, event -> refresh.run());
 
         refreshTimer.setCoalesce(true);
 
         dialog.addWindowListener(
                 new WindowAdapter() {
-
                     @Override
                     public void windowClosed(
                             WindowEvent event
                     ) {
-
                         refreshTimer.stop();
                     }
                 }
         );
 
-        dialog.getContentPane().setBackground(
-                new Color(20, 22, 27)
-        );
+        dialog.getContentPane().setBackground(new Color(20, 22, 27));
 
         dialog.setSize(520, 460);
 
@@ -220,25 +146,13 @@ public final class ProfileStatisticsDialog {
     private static JButton createButton(
             String text
     ) {
+        JButton button = new JButton(text);
 
-        JButton button =
-                new JButton(text);
+        button.setBackground(new Color(75, 38, 42));
 
-        button.setBackground(
-                new Color(75, 38, 42)
-        );
+        button.setForeground(new Color(225, 190, 140));
 
-        button.setForeground(
-                new Color(225, 190, 140)
-        );
-
-        button.setFont(
-                new Font(
-                        "Georgia",
-                        Font.BOLD,
-                        14
-                )
-        );
+        button.setFont(new Font("Georgia", Font.BOLD, 14));
 
         button.setFocusPainted(false);
 
@@ -249,42 +163,27 @@ public final class ProfileStatisticsDialog {
 
     private static final class StatisticsTableModel
             extends AbstractTableModel {
-
         private final String[] labels = {
-
                 "Games Played",
-
                 "Games Won",
-
                 "Games Lost",
-
                 "Win Rate",
-
                 "Total Accusations",
-
                 "Correct Accusations",
-
                 "Incorrect Accusations",
-
                 "Current Win Streak",
-
                 "Best Win Streak",
-
                 "Average Match Duration",
-
                 "Total Match Duration",
-
                 "Total Points"
         };
 
         private StatisticsSnapshot statistics;
 
         public void setStatistics(
-
                 StatisticsSnapshot statistics
 
         ) {
-
             this.statistics = statistics;
 
             fireTableDataChanged();
@@ -292,13 +191,11 @@ public final class ProfileStatisticsDialog {
 
         @Override
         public int getRowCount() {
-
             return labels.length;
         }
 
         @Override
         public int getColumnCount() {
-
             return 2;
         }
 
@@ -306,7 +203,6 @@ public final class ProfileStatisticsDialog {
         public String getColumnName(
                 int column
         ) {
-
             return column == 0
 
                     ? "Statistic"
@@ -319,7 +215,6 @@ public final class ProfileStatisticsDialog {
                 int row,
                 int column
         ) {
-
             return false;
         }
 
@@ -328,19 +223,15 @@ public final class ProfileStatisticsDialog {
                 int row,
                 int column
         ) {
-
             if (column == 0) {
-
                 return labels[row];
             }
 
             if (statistics == null) {
-
                 return "—";
             }
 
             return switch (row) {
-
                 case 0 -> statistics.gamesPlayed();
 
                 case 1 -> statistics.wins();
@@ -348,11 +239,8 @@ public final class ProfileStatisticsDialog {
                 case 2 -> statistics.losses();
 
                 case 3 -> String.format(
-
                         Locale.ROOT,
-
                         "%.1f%%",
-
                         statistics.gamesPlayed() == 0
 
                                 ? 0.0

@@ -1,6 +1,7 @@
 package Networking.server;
 
 import Networking.common.Packet;
+import Networking.transport.TcpTransport;
 import Networking.common.PacketType;
 import Networking.common.ChatChannel;
 import Networking.common.GameActionType;
@@ -37,23 +38,17 @@ import java.util.function.Consumer;
 import java.util.random.RandomGenerator;
 
 public final class GameServer {
-
     private UUID completedLobbyMatchId;
-
     private final Set<Integer> returnedLobbyPlayers = new HashSet<>();
-
     private final NetworkMatchManager matchManager = new NetworkMatchManager();
     private NetworkAchievementTracker achievementTracker;
     private Map<UUID, NetworkAchievementResult>
             completedAchievementResults = Map.of();
     private Game activeGame;
-
     private final TurnRules turnRules = new TurnRules();
     private final ServerMovementValidator movementValidator = new ServerMovementValidator();
-
     private int remainingMoves;
-
-    private static final int TURN_DURATION_SECONDS = 150;
+    private static final int TURN_DURATION_SECONDS = 10;
     private static final int MAX_CONSECUTIVE_AFK_TURNS = 3;
     private final AfkTracker afkTracker = new AfkTracker(MAX_CONSECUTIVE_AFK_TURNS);
     // The local host client was kicked, but the server must finish serving the guests.
@@ -80,27 +75,36 @@ public final class GameServer {
 
     private volatile UUID hostProfileId;
     private long lobbyRevision;
-
     private final RandomGenerator castingRandom;
     private final int port;
+    private final String bindAddress;
+    private volatile IOException startupFailure;
 
-    private final Map<Integer, ServersClientHandler> clients =
-            new ConcurrentHashMap<>();
+    private final Map<Integer, ServersClientHandler> clients = new ConcurrentHashMap<>();
 
     private final AtomicInteger nextPlayerID = new AtomicInteger(1);
 
-    private final ExecutorService clientExecutor =
-            Executors.newCachedThreadPool();
+    private final ExecutorService clientExecutor = Executors.newCachedThreadPool();
 
     private volatile boolean running;
     private volatile ServerSocket serverSocket;
 
     public GameServer(int port) {
+        this(port, (String) null);
+    }
+
+    // Separate argument order avoids ambiguity with the existing UUID constructor.
+    public GameServer(String bindAddress, int port) {
+        this(port, bindAddress);
+    }
+
+    private GameServer(int port, String bindAddress) {
         this(
                 port,
                 ApplicationContext.getInstance().isInitialized()
                         ? ApplicationContext.getInstance().getLocalPlayerId()
-                        : null
+                        : null,
+                RandomGenerator.getDefault(), bindAddress
         );
     }
 
@@ -109,11 +113,16 @@ public final class GameServer {
     }
 
     public GameServer(int port, UUID hostProfileId, RandomGenerator castingRandom) {
+        this(port, hostProfileId, castingRandom, null);
+    }
+
+    public GameServer(int port, UUID hostProfileId, RandomGenerator castingRandom, String bindAddress) {
         if (port < 0 || port > 65535) {
             throw new IllegalArgumentException("Port must be between 0 and 65535");
         }
 
         this.port = port;
+        this.bindAddress = bindAddress;
         this.hostProfileId = hostProfileId;
         this.castingRandom = Objects.requireNonNull(castingRandom);
     }
@@ -133,7 +142,8 @@ public final class GameServer {
             throw new IllegalStateException("Server is already running.");
         }
 
-        try (ServerSocket listeningSocket = new ServerSocket(port)) {
+        startupFailure = null;
+        try (ServerSocket listeningSocket = TcpTransport.listen(port, bindAddress)) {
             serverSocket = listeningSocket;
             running = true;
 
@@ -148,11 +158,7 @@ public final class GameServer {
                 Socket clientSocket = listeningSocket.accept();
                 int playerID = nextPlayerID.getAndIncrement();
 
-                ServersClientHandler handler = new ServersClientHandler(
-                        clientSocket,
-                        this,
-                        playerID
-                );
+                ServersClientHandler handler = new ServersClientHandler(clientSocket, this, playerID);
 
                 clients.put(playerID, handler);
                 clientExecutor.execute(handler);
@@ -161,6 +167,8 @@ public final class GameServer {
         } catch (IOException e) {
             if (running) {
                 System.err.println("Server error: " + e.getMessage());
+            } else if (serverSocket == null) {
+                startupFailure = e;
             }
         } finally {
             running = false;
@@ -169,6 +177,8 @@ public final class GameServer {
             disconnectClients();
         }
     }
+
+    public IOException getStartupFailure() { return startupFailure; }
 
     public void stop() {
         running = false;
@@ -222,10 +232,7 @@ public final class GameServer {
             case LOBBY_RETURN -> handleLobbyReturn(packet, handler);
 
             case JOIN_ACCEPTED, PLAYER_JOINED, LOBBY_STATE ->
-                    System.err.println(
-                            "Ignoring server-only packet from player "
-                                    + handler.getPlayerID()
-                    );
+                    System.err.println("Ignoring server-only packet from player " + handler.getPlayerID());
         }
     }
 
@@ -240,11 +247,7 @@ public final class GameServer {
 
         if (hostDetachedByAfk || matchManager.isInProgress()
                 || isWaitingForLobbyReturns()) {
-
-            sendSystemMessage(
-                    handler,
-                    "An investigation is in progress or awaiting lobby returns."
-            );
+            sendSystemMessage(handler, "An investigation is in progress or awaiting lobby returns.");
 
             handler.disconnect();
 
@@ -258,15 +261,9 @@ public final class GameServer {
             return;
         }
 
-        String userName = cleanName(
-                joinPacket.getUserName(),
-                "Player " + handler.getPlayerID()
-        );
+        String userName = cleanName(joinPacket.getUserName(), "Player " + handler.getPlayerID());
 
-        String computerName = cleanName(
-                joinPacket.getComputerName(),
-                "Unknown computer"
-        );
+        String computerName = cleanName(joinPacket.getComputerName(), "Unknown computer");
 
         if (userName.length() > 64) {
             handler.disconnect();
@@ -309,32 +306,20 @@ public final class GameServer {
                 playerDAO.updateLastSeen(profileId);
 
             } catch (Exception e) {
-                System.err.println(
-                        "Could not register player profile: " + e.getMessage()
-                );
+                System.err.println("Could not register player profile: " + e.getMessage());
 
                 handler.disconnect();
                 return;
             }
         }
 
-        handler.assignLobbySlot(
-                slot,
-                drawCharacter(),
-                joinPacket.supportsLobbyState(),
-                joinPacket.portrait()
-        );
+        handler.assignLobbySlot(slot, drawCharacter(), joinPacket.supportsLobbyState(), joinPacket.portrait());
 
         handler.setProfileId(profileId);
         handler.setComputerName(computerName);
         handler.setUserName(userName);
 
-        handler.sendPacket(
-                new JoinAcceptedPacket(
-                        handler.getPlayerID(),
-                        handler.receivesLobbyState()
-                )
-        );
+        handler.sendPacket(new JoinAcceptedPacket(handler.getPlayerID(), handler.receivesLobbyState()));
 
         for (ServersClientHandler existing : clients.values()) {
             if (existing == handler || !existing.hasJoined()) {
@@ -351,15 +336,7 @@ public final class GameServer {
             );
         }
 
-        broadcastExcept(
-                new PlayerJoinedPacket(
-                        handler.getPlayerID(),
-                        userName,
-                        computerName,
-                        profileId
-                ),
-                handler
-        );
+        broadcastExcept(new PlayerJoinedPacket(handler.getPlayerID(), userName, computerName, profileId), handler);
 
         broadcastSystemMessage(userName + " has joined the investigation.");
         broadcastLobbyState();
@@ -406,11 +383,7 @@ public final class GameServer {
                     sender
             );
 
-            case PRIVATE -> handlePrivateMessage(
-                    sender,
-                    chatPacket.getRecipient(),
-                    message.strip()
-            );
+            case PRIVATE -> handlePrivateMessage(sender, chatPacket.getRecipient(), message.strip());
 
             case SYSTEM -> {
             }
@@ -466,25 +439,14 @@ public final class GameServer {
             ServersClientHandler target,
             String message
     ) {
-        target.sendPacket(
-                new ChatMessagePacket(
-                        -1,
-                        "System",
-                        message,
-                        ChatChannel.SYSTEM,
-                        null
-                )
-        );
+        target.sendPacket(new ChatMessagePacket(-1, "System", message, ChatChannel.SYSTEM, null));
     }
 
     private void handleCardShow(
             Packet packet,
             ServersClientHandler handler
     ) {
-        sendSystemMessage(
-                handler,
-                "Cards can only be revealed through a verified suggestion."
-        );
+        sendSystemMessage(handler, "Cards can only be revealed through a verified suggestion.");
     }
 
     private void handlePlayerMove(
@@ -535,10 +497,7 @@ public final class GameServer {
 
             case MAKE_ACCUSATION -> handleAccusation(action, handler);
 
-            default -> sendSystemMessage(
-                    handler,
-                    "Clients cannot send server-only actions."
-            );
+            default -> sendSystemMessage(handler, "Clients cannot send server-only actions.");
         }
     }
 
@@ -563,35 +522,24 @@ public final class GameServer {
             GameActionType type,
             String reason
     ) {
-        handler.sendPacket(
-                new GameActionPacket(type, handler.getPlayerID(), 0, 0)
-        );
+        handler.sendPacket(new GameActionPacket(type, handler.getPlayerID(), 0, 0));
 
         sendSystemMessage(handler, reason);
     }
 
     private void trackAchievement(
-
             Consumer<NetworkAchievementTracker> action
 
     ) {
-
         if (achievementTracker == null) {
-
             return;
         }
 
         try {
-
             action.accept(achievementTracker);
 
         } catch (RuntimeException e) {
-
-            System.err.println(
-
-                    "[ACHIEVEMENTS] Tracking invalidated: "
-                            + e.getMessage()
-            );
+            System.err.println("[ACHIEVEMENTS] Tracking invalidated: " + e.getMessage());
 
             // Prevent awarding a partially tracked match.
 
@@ -608,10 +556,7 @@ public final class GameServer {
         }
 
         if (!turnRules.canRollDice()) {
-            sendSystemMessage(
-                    handler,
-                    "You cannot roll the dice at this stage of the turn."
-            );
+            sendSystemMessage(handler, "You cannot roll the dice at this stage of the turn.");
             return;
         }
 
@@ -637,21 +582,9 @@ public final class GameServer {
 
         matchManager.recordDiceRoll(current.getPlayerID());
 
-        broadcast(
-                new GameActionPacket(
-                        GameActionType.DICE_RESULT,
-                        current.getPlayerID(),
-                        first,
-                        second
-                )
-        );
+        broadcast(new GameActionPacket(GameActionType.DICE_RESULT, current.getPlayerID(), first, second));
 
-        System.out.println(
-                "[MATCH] " + current.getName()
-                        + " rolled " + first
-                        + " + " + second
-                        + " = " + total
-        );
+        System.out.println("[MATCH] " + current.getName() + " rolled " + first + " + " + second + " = " + total);
     }
 
     private void handleMoveRequest(
@@ -670,13 +603,7 @@ public final class GameServer {
         int x = packet.getX();
         int y = packet.getY();
 
-        int distance = movementValidator.shortestDistance(
-                current,
-                activeGame.getPlayers(),
-                x,
-                y,
-                remainingMoves
-        );
+        int distance = movementValidator.shortestDistance(current, activeGame.getPlayers(), x, y, remainingMoves);
 
         if (distance <= 0) {
             rejectMovement(packet, handler);
@@ -687,8 +614,7 @@ public final class GameServer {
 
         var destination = movementValidator.getRoomAt(new Point(x, y));
 
-        String destinationRoom =
-                destination == null ? null : destination.name();
+        String destinationRoom = destination == null ? null : destination.name();
 
         boolean leftInitialRoom = previousRoom != null;
 
@@ -712,25 +638,12 @@ public final class GameServer {
 
         matchManager.recordMovement(current.getPlayerID(), distance);
 
-        broadcast(
-                new GameActionPacket(
-                        GameActionType.MOVE_ACCEPTED,
-                        current.getPlayerID(),
-                        x,
-                        y
-                )
-        );
+        broadcast(new GameActionPacket(GameActionType.MOVE_ACCEPTED, current.getPlayerID(), x, y));
 
         if (GameSetup.isAccusationRoom(destinationRoom)) {
-            broadcastSystemMessage(
-                    current.getName()
-                            + " has entered the accusation room."
-            );
+            broadcastSystemMessage(current.getName() + " has entered the accusation room.");
 
-            sendSystemMessage(
-                    handler,
-                    "You must make your final accusation before time expires."
-            );
+            sendSystemMessage(handler, "You must make your final accusation before time expires.");
         }
 
         System.out.println(
@@ -746,21 +659,14 @@ public final class GameServer {
         Player current = actingPlayer(handler);
 
         if (current == null || !turnRules.canUseSecretPassage()) {
-            rejectAction(
-                    handler,
-                    GameActionType.SECRET_PASSAGE_REJECTED,
-                    "The secret passage is not available."
-            );
+            rejectAction(handler, GameActionType.SECRET_PASSAGE_REJECTED, "The secret passage is not available.");
             return;
         }
 
         String previousRoom = movementValidator.getRoomName(current);
         String destinationRoom = turnRules.getSecretPassageDestination();
 
-        Point destination = movementValidator.getSecretPassageDestination(
-                current,
-                activeGame.getPlayers()
-        );
+        Point destination = movementValidator.getSecretPassageDestination(current, activeGame.getPlayers());
 
         if (destination == null
                 || !turnRules.registerSecretPassage(destinationRoom)) {
@@ -808,10 +714,7 @@ public final class GameServer {
                         + "."
         );
 
-        sendSystemMessage(
-                handler,
-                "You may make a suggestion or end your turn."
-        );
+        sendSystemMessage(handler, "You may make a suggestion or end your turn.");
     }
 
     // SUGGESTIONS AND ACCUSATIONS
@@ -881,10 +784,8 @@ public final class GameServer {
     private boolean matchesTheory(Card card, Theory theory) {
         return card instanceof Actor actor
                 && actor.getName().equalsIgnoreCase(theory.actor().getName())
-
                 || card instanceof Weapon weapon
                 && weapon.getName().equalsIgnoreCase(theory.weapon().getName())
-
                 || card instanceof Room room
                 && room.getName().equalsIgnoreCase(theory.room().getName());
     }
@@ -896,11 +797,7 @@ public final class GameServer {
         Player current = actingPlayer(handler);
 
         if (current == null) {
-            rejectAction(
-                    handler,
-                    GameActionType.SUGGESTION_REJECTED,
-                    "It is not your turn."
-            );
+            rejectAction(handler, GameActionType.SUGGESTION_REJECTED, "It is not your turn.");
             return;
         }
 
@@ -935,15 +832,7 @@ public final class GameServer {
                 )
         );
 
-        broadcast(
-                new GameActionPacket(
-                        GameActionType.SUGGESTION_ACCEPTED,
-                        playerID,
-                        actorName,
-                        weaponName,
-                        roomName
-                )
-        );
+        broadcast(new GameActionPacket(GameActionType.SUGGESTION_ACCEPTED, playerID, actorName, weaponName, roomName));
 
         broadcastSystemMessage(
                 current.getName()
@@ -977,8 +866,7 @@ public final class GameServer {
                 continue;
             }
 
-            ServersClientHandler opponentHandler =
-                    clients.get(opponent.getPlayerID());
+            ServersClientHandler opponentHandler = clients.get(opponent.getPlayerID());
 
             if (opponentHandler == null || !opponentHandler.hasJoined()) {
                 continue;
@@ -1033,28 +921,14 @@ public final class GameServer {
                     investigatorHandler
             );
 
-            broadcastSystemMessage(
-                    opponent.getName()
-                            + " has refuted "
-                            + investigator.getName()
-                            + "'s suggestion."
-            );
+            broadcastSystemMessage(opponent.getName() + " has refuted " + investigator.getName() + "'s suggestion.");
 
             return;
         }
 
-        broadcast(
-                new GameActionPacket(
-                        GameActionType.SUGGESTION_NOT_REFUTED,
-                        investigator.getPlayerID(),
-                        0,
-                        0
-                )
-        );
+        broadcast(new GameActionPacket(GameActionType.SUGGESTION_NOT_REFUTED, investigator.getPlayerID(), 0, 0));
 
-        broadcastSystemMessage(
-                "No detective was able to refute the suggestion."
-        );
+        broadcastSystemMessage("No detective was able to refute the suggestion.");
     }
 
     private void handleAccusation(
@@ -1075,11 +949,7 @@ public final class GameServer {
         Theory theory = readTheory(action);
 
         if (theory == null) {
-            rejectAction(
-                    handler,
-                    GameActionType.ACCUSATION_REJECTED,
-                    "Invalid accusation."
-            );
+            rejectAction(handler, GameActionType.ACCUSATION_REJECTED, "Invalid accusation.");
             return;
         }
 
@@ -1094,44 +964,23 @@ public final class GameServer {
                 )
         );
 
-        boolean correct = activeGame.checkAccusation(
-                theory.room(),
-                theory.actor(),
-                theory.weapon()
-        );
+        boolean correct = activeGame.checkAccusation(theory.room(), theory.actor(), theory.weapon());
 
         afkTracker.recordActivity(playerID);
         matchManager.recordAccusation(playerID, correct);
 
         if (correct) {
-            broadcast(
-                    new GameActionPacket(
-                            GameActionType.ACCUSATION_CORRECT,
-                            playerID,
-                            0,
-                            0
-                    )
-            );
+            broadcast(new GameActionPacket(GameActionType.ACCUSATION_CORRECT, playerID, 0, 0));
 
             completeAuthoritativeMatch();
             return;
         }
 
-        broadcast(
-                new GameActionPacket(
-                        GameActionType.ACCUSATION_INCORRECT,
-                        playerID,
-                        0,
-                        0
-                )
-        );
+        broadcast(new GameActionPacket(GameActionType.ACCUSATION_INCORRECT, playerID, 0, 0));
 
         broadcastElimination(current);
 
-        broadcastSystemMessage(
-                current.getName()
-                        + " made an incorrect accusation and has been eliminated."
-        );
+        broadcastSystemMessage(current.getName() + " made an incorrect accusation and has been eliminated.");
 
         if (activeGame.isGameOver()) {
             completeAuthoritativeMatch();
@@ -1141,14 +990,7 @@ public final class GameServer {
     }
 
     private void broadcastElimination(Player player) {
-        broadcast(
-                new GameActionPacket(
-                        GameActionType.PLAYER_ELIMINATED,
-                        player.getPlayerID(),
-                        0,
-                        0
-                )
-        );
+        broadcast(new GameActionPacket(GameActionType.PLAYER_ELIMINATED, player.getPlayerID(), 0, 0));
     }
 
     // TURN MANAGEMENT
@@ -1157,11 +999,7 @@ public final class GameServer {
         Player current = actingPlayer(handler);
 
         if (current == null || !turnRules.canEndTurn()) {
-            rejectAction(
-                    handler,
-                    GameActionType.END_TURN_REJECTED,
-                    "You cannot end your turn at this stage."
-            );
+            rejectAction(handler, GameActionType.END_TURN_REJECTED, "You cannot end your turn at this stage.");
             return;
         }
 
@@ -1214,7 +1052,6 @@ public final class GameServer {
         if (timeExpired
                 && turnRules.shouldEliminateOnTimeout()
                 && !current.isEliminated()) {
-
             activeGame.eliminatePlayer(current);
             broadcastElimination(current);
 
@@ -1263,12 +1100,7 @@ public final class GameServer {
                 )
         );
 
-        System.out.println(
-                "[MATCH] Turn changed: "
-                        + current.getName()
-                        + " -> "
-                        + next.getName()
-        );
+        System.out.println("[MATCH] Turn changed: " + current.getName() + " -> " + next.getName());
 
         startTurnTimer();
     }
@@ -1307,14 +1139,9 @@ public final class GameServer {
             return;
         }
 
-        long remainingNanos = Math.max(
-                0L,
-                turnDeadlineNanos - System.nanoTime()
-        );
+        long remainingNanos = Math.max(0L, turnDeadlineNanos - System.nanoTime());
 
-        int remainingSeconds = (int) Math.ceil(
-                remainingNanos / 1_000_000_000.0
-        );
+        int remainingSeconds = (int) Math.ceil(remainingNanos / 1_000_000_000.0);
 
         broadcastTurnTimer(remainingSeconds);
 
@@ -1390,15 +1217,7 @@ public final class GameServer {
     }
 
     private void broadcastSystemMessage(String message) {
-        broadcast(
-                new ChatMessagePacket(
-                        -1,
-                        "System",
-                        message,
-                        ChatChannel.SYSTEM,
-                        null
-                )
-        );
+        broadcast(new ChatMessagePacket(-1, "System", message, ChatChannel.SYSTEM, null));
     }
 
     private String cleanName(String value, String fallback) {
@@ -1468,8 +1287,7 @@ public final class GameServer {
     }
 
     private synchronized boolean isWaitingForLobbyReturns() {
-        return completedLobbyMatchId != null
-                && countReturnedLobbyPlayers() < expectedLobbyPlayers();
+        return completedLobbyMatchId != null && countReturnedLobbyPlayers() < expectedLobbyPlayers();
     }
 
     private synchronized void handleLobbyReturn(
@@ -1493,7 +1311,6 @@ public final class GameServer {
                 || matchManager.getState()
                 != NetworkMatchManager.State.COMPLETED
                 || !matchManager.containsPlayer(handler.getPlayerID())) {
-
             handler.sendPacket(
                     LobbyReturnPacket.rejected(
                             requestedMatchId,
@@ -1509,13 +1326,7 @@ public final class GameServer {
         int returned = countReturnedLobbyPlayers();
         int expected = expectedLobbyPlayers();
 
-        handler.sendPacket(
-                LobbyReturnPacket.confirmed(
-                        completedLobbyMatchId,
-                        returned,
-                        expected
-                )
-        );
+        handler.sendPacket(LobbyReturnPacket.confirmed(completedLobbyMatchId, returned, expected));
 
         broadcastLobbyState();
         broadcastLobbyReturnStatus();
@@ -1589,8 +1400,7 @@ public final class GameServer {
                     .orElse(null);
 
             if (departing != null && !departing.isEliminated()) {
-                boolean wasCurrent =
-                        departing == activeGame.getCurrentPlayer();
+                boolean wasCurrent = departing == activeGame.getCurrentPlayer();
 
                 activeGame.eliminatePlayer(departing);
 
@@ -1607,9 +1417,7 @@ public final class GameServer {
         broadcastLobbyState();
         broadcastLobbyReturnStatus();
 
-        broadcastSystemMessage(
-                handler.getUserName() + " has left the investigation."
-        );
+        broadcastSystemMessage(handler.getUserName() + " has left the investigation.");
 
         // Once the last guest leaves, there is no local host to own this lobby.
         if (hostDetachedByAfk && getRegisteredPlayerCount() == 0) {
@@ -1636,8 +1444,7 @@ public final class GameServer {
     }
 
     private int drawCharacter() {
-        List<Integer> available =
-                new ArrayList<>(LobbyStatePacket.CHARACTER_COUNT);
+        List<Integer> available = new ArrayList<>(LobbyStatePacket.CHARACTER_COUNT);
 
         for (int role = 0; role < LobbyStatePacket.CHARACTER_COUNT; role++) {
             available.add(role);
@@ -1659,7 +1466,6 @@ public final class GameServer {
         if (packet instanceof LobbyPortraitPacket picture
                 && handler.receivesLobbyState()
                 && clients.get(handler.getPlayerID()) == handler) {
-
             handler.setPortrait(picture.pixels());
             broadcastLobbyState();
         }
@@ -1677,10 +1483,7 @@ public final class GameServer {
                 .map(client -> client.lobbyMember(isHost(client)))
                 .toList();
 
-        LobbyStatePacket snapshot = new LobbyStatePacket(
-                ++lobbyRevision,
-                members
-        );
+        LobbyStatePacket snapshot = new LobbyStatePacket(++lobbyRevision, members);
 
         for (ServersClientHandler client : clients.values()) {
             if (client.hasJoined() && client.receivesLobbyState()) {
@@ -1787,24 +1590,15 @@ public final class GameServer {
 
     private GameStartPacket.CardData encodeCard(Card card) {
         if (card instanceof Actor actor) {
-            return new GameStartPacket.CardData(
-                    "Actor",
-                    actor.getName()
-            );
+            return new GameStartPacket.CardData("Actor", actor.getName());
         }
 
         if (card instanceof Weapon weapon) {
-            return new GameStartPacket.CardData(
-                    "Weapon",
-                    weapon.getName()
-            );
+            return new GameStartPacket.CardData("Weapon", weapon.getName());
         }
 
         if (card instanceof Room room) {
-            return new GameStartPacket.CardData(
-                    "Room",
-                    room.getName()
-            );
+            return new GameStartPacket.CardData("Room", room.getName());
         }
 
         throw new IllegalArgumentException("Unsupported card type.");
@@ -1894,10 +1688,7 @@ public final class GameServer {
         }
 
         if (isWaitingForLobbyReturns()) {
-            sendSystemMessage(
-                    handler,
-                    "Wait until all detectives have returned to the lobby."
-            );
+            sendSystemMessage(handler, "Wait until all detectives have returned to the lobby.");
 
             return;
         }
@@ -1907,8 +1698,7 @@ public final class GameServer {
             return;
         }
 
-        List<NetworkMatchManager.Participant> participants =
-                new ArrayList<>();
+        List<NetworkMatchManager.Participant> participants = new ArrayList<>();
 
         List<Actor> actors = GameSetup.createActors();
 
@@ -1942,7 +1732,6 @@ public final class GameServer {
 
         if (participants.size() < 2
                 || participants.size() > START_POSITIONS.length) {
-
             sendSystemMessage(handler, "Between two and four players are required.");
             return;
         }
@@ -1980,15 +1769,9 @@ public final class GameServer {
         completedAchievementResults = Map.of();
 
         try {
-            achievementTracker = NetworkAchievementTracker.start(
-                    matchManager,
-                    activeGame,
-                    START_POSITIONS.length
-            );
+            achievementTracker = NetworkAchievementTracker.start(matchManager, activeGame, START_POSITIONS.length);
         } catch (RuntimeException e) {
-            System.err.println(
-                    "Achievement tracking could not start: " + e.getMessage()
-            );
+            System.err.println("Achievement tracking could not start: " + e.getMessage());
         }
 
         Player firstPlayer = activeGame.getCurrentPlayer();
@@ -2048,53 +1831,22 @@ public final class GameServer {
                 achievementSnapshot = null;
 
         if (achievementTracker != null) {
-
             try {
-
-                achievementSnapshot =
-                        achievementTracker.completeMatch(
-
-                                winner == null
-                                        ? null
-                                        : winnerID
-                        );
+                achievementSnapshot = achievementTracker.completeMatch(winner == null ? null : winnerID);
 
             } catch (RuntimeException e) {
-
-                System.err.println(
-
-                        "[ACHIEVEMENTS] Completion failed: "
-                                + e.getMessage()
-                );
+                System.err.println("[ACHIEVEMENTS] Completion failed: " + e.getMessage());
             }
         }
 
         NetworkMatchResult result;
 
         if (winner == null) {
-            result = matchManager.completeWithoutWinner(
-                    matchManager.getMatchId(),
-                    murderer,
-                    weapon,
-                    room
-            );
+            result = matchManager.completeWithoutWinner(matchManager.getMatchId(), murderer, weapon, room);
 
-            broadcast(
-                    new GameActionPacket(
-                            GameActionType.MATCH_WITHOUT_WINNER,
-                            -1,
-                            0,
-                            0
-                    )
-            );
+            broadcast(new GameActionPacket(GameActionType.MATCH_WITHOUT_WINNER, -1, 0, 0));
         } else {
-            result = matchManager.completeMatch(
-                    matchManager.getMatchId(),
-                    winnerID,
-                    murderer,
-                    weapon,
-                    room
-            );
+            result = matchManager.completeMatch(matchManager.getMatchId(), winnerID, murderer, weapon, room);
         }
 
         prepareLobbyReturn(result.matchId());
@@ -2102,62 +1854,32 @@ public final class GameServer {
 // GENERATE PLAYER-SPECIFIC ACHIEVEMENT RESULTS
 
         if (achievementSnapshot != null) {
-
             try {
-
-                Map<UUID, NetworkAchievementResult> evidence =
-                        new HashMap<>();
+                Map<UUID, NetworkAchievementResult> evidence = new HashMap<>();
 
                 for (var participant : result.players()) {
-
                     NetworkAchievementResult award =
-                            NetworkAchievementResult.from(
-
-                                    achievementSnapshot,
-
-                                    participant.profileId()
-                            );
+                            NetworkAchievementResult.from(achievementSnapshot, participant.profileId());
 
                     award.validateAgainst(result);
 
-                    evidence.put(
-
-                            participant.profileId(),
-
-                            award
-                    );
+                    evidence.put(participant.profileId(), award);
                 }
 
-                completedAchievementResults =
-                        Map.copyOf(evidence);
+                completedAchievementResults = Map.copyOf(evidence);
 
             } catch (RuntimeException e) {
-
                 completedAchievementResults = Map.of();
 
-                System.err.println(
-
-                        "[ACHIEVEMENTS] Evidence rejected: "
-                                + e.getMessage()
-                );
+                System.err.println("[ACHIEVEMENTS] Evidence rejected: " + e.getMessage());
             }
         }
 
 // SEND THE RESULT INDIVIDUALLY
 
         for (ServersClientHandler client : clients.values()) {
-
             if (client.hasJoined()) {
-
-                client.sendPacket(
-
-                        completedPacketFor(
-
-                                result,
-
-                                client.getPlayerID()
-                        )
-                );
+                client.sendPacket(completedPacketFor(result, client.getPlayerID()));
             }
         }
 
@@ -2166,13 +1888,9 @@ public final class GameServer {
         broadcastLobbyReturnStatus();
 
         if (winner == null) {
-            broadcastSystemMessage(
-                    "The investigation has ended without a winner."
-            );
+            broadcastSystemMessage("The investigation has ended without a winner.");
         } else {
-            broadcastSystemMessage(
-                    winner.getName() + " has solved the case."
-            );
+            broadcastSystemMessage(winner.getName() + " has solved the case.");
         }
 
         System.out.println("Match completed: " + result.matchId());
@@ -2189,30 +1907,16 @@ public final class GameServer {
             return;
         }
 
-        Optional<NetworkMatchResult> completed =
-                matchManager.getCompletedResult();
+        Optional<NetworkMatchResult> completed = matchManager.getCompletedResult();
 
         if (completed.isPresent()
                 && completed.get().matchId().equals(request.getMatchId())
                 && matchManager.containsPlayer(handler.getPlayerID())) {
-
-            handler.sendPacket(
-
-                    completedPacketFor(
-
-                            completed.get(),
-
-                            handler.getPlayerID()
-                    )
-            );
+            handler.sendPacket(completedPacketFor(completed.get(), handler.getPlayerID()));
             return;
         }
 
-        sendSystemMessage(
-                handler,
-                "Only a verified server-side accusation "
-                        + "or elimination can end the match."
-        );
+        sendSystemMessage(handler, "Only a verified server-side accusation " + "or elimination can end the match.");
     }
 
     public Optional<NetworkMatchResult> getCompletedMatch() {
@@ -2221,7 +1925,6 @@ public final class GameServer {
 
     synchronized Optional<LocalServerRegistry.ServerSnapshot>
     getAdministrativeSnapshot() {
-
         ServerSocket socket = serverSocket;
 
         if (!running || socket == null || socket.isClosed()) {
@@ -2261,39 +1964,27 @@ public final class GameServer {
     }
 
     private GameOverPacket completedPacketFor(
-
             NetworkMatchResult result,
-
             int sessionId
 
     ) {
-
         NetworkAchievementResult evidence =
-
                 result.getPlayer(sessionId)
-
                         .map(player ->
 
                                 completedAchievementResults.get(
                                         player.profileId()
                                 )
                         )
-
                         .filter(award ->
 
                                 award.matchId().equals(
                                         result.matchId()
                                 )
                         )
-
                         .orElse(null);
 
-        return new GameOverPacket(
-
-                result,
-
-                evidence
-        );
+        return new GameOverPacket(result, evidence);
     }
 
     private static String sanitizeAdministrativeName(String name) {

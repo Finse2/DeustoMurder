@@ -1,4 +1,3 @@
-
 package game.statistics;
 
 import achievements.AchievementManager;
@@ -13,7 +12,6 @@ import java.util.Objects;
 import java.util.UUID;
 
 public final class PlayerStatisticsService {
-
     private final StatisticsDAO statisticsDAO;
     private final AchievementManager achievementManager;
     private final MatchDAO matchDAO;
@@ -21,31 +19,25 @@ public final class PlayerStatisticsService {
     // CONSTRUCTORS
 
     public PlayerStatisticsService() {
-
         this(DatabaseService.getInstance());
     }
 
     public PlayerStatisticsService(
             DatabaseService database
     ) {
-
         Objects.requireNonNull(database, "database");
 
-        this.statisticsDAO =
-                new StatisticsDAO(database);
+        this.statisticsDAO = new StatisticsDAO(database);
 
-        this.achievementManager =
-                new AchievementManager(database);
+        this.achievementManager = new AchievementManager(database);
 
-        this.matchDAO =
-                new MatchDAO(database);
+        this.matchDAO = new MatchDAO(database);
     }
 
     // INITIALIZATION
 
     public void initialize()
             throws Exception {
-
         achievementManager.initializeAchievements();
     }
 
@@ -56,17 +48,13 @@ public final class PlayerStatisticsService {
             UUID matchId,
             UUID winnerId
     ) throws Exception {
-
         Objects.requireNonNull(matchId);
         Objects.requireNonNull(winnerId);
 
         // Database triggers automatically apply
         // statistics when the match is completed.
 
-        matchDAO.completeMatch(
-                matchId,
-                winnerId
-        );
+        matchDAO.completeMatch(matchId, winnerId);
 
         List<AchievementManager.AchievementUnlock>
                 unlocks = new ArrayList<>();
@@ -77,12 +65,7 @@ public final class PlayerStatisticsService {
 
         for (MatchPlayerSnapshot player :
                 matchDAO.getMatchPlayers(matchId)) {
-
-            unlocks.addAll(
-                    achievementManager.synchronizeStatistics(
-                            player.playerId()
-                    )
-            );
+            unlocks.addAll(achievementManager.synchronizeStatistics(player.playerId()));
         }
 
         return List.copyOf(unlocks);
@@ -96,16 +79,9 @@ public final class PlayerStatisticsService {
             long durationMillis,
             long points
     ) throws Exception {
+        statisticsDAO.recordWin(playerId, durationMillis, points);
 
-        statisticsDAO.recordWin(
-                playerId,
-                durationMillis,
-                points
-        );
-
-        return achievementManager.synchronizeStatistics(
-                playerId
-        );
+        return achievementManager.synchronizeStatistics(playerId);
     }
 
     // RECORD LOSS
@@ -116,16 +92,9 @@ public final class PlayerStatisticsService {
             long durationMillis,
             long points
     ) throws Exception {
+        statisticsDAO.recordLoss(playerId, durationMillis, points);
 
-        statisticsDAO.recordLoss(
-                playerId,
-                durationMillis,
-                points
-        );
-
-        return achievementManager.synchronizeStatistics(
-                playerId
-        );
+        return achievementManager.synchronizeStatistics(playerId);
     }
 
     // RECORD DRAW
@@ -136,16 +105,9 @@ public final class PlayerStatisticsService {
             long durationMillis,
             long points
     ) throws Exception {
+        statisticsDAO.recordDraw(playerId, durationMillis, points);
 
-        statisticsDAO.recordDraw(
-                playerId,
-                durationMillis,
-                points
-        );
-
-        return achievementManager.synchronizeStatistics(
-                playerId
-        );
+        return achievementManager.synchronizeStatistics(playerId);
     }
 
     // RECORD ACCUSATION
@@ -155,15 +117,9 @@ public final class PlayerStatisticsService {
             UUID playerId,
             boolean correct
     ) throws Exception {
+        statisticsDAO.recordAccusation(playerId, correct);
 
-        statisticsDAO.recordAccusation(
-                playerId,
-                correct
-        );
-
-        return achievementManager.synchronizeStatistics(
-                playerId
-        );
+        return achievementManager.synchronizeStatistics(playerId);
     }
 
     // GET STATISTICS
@@ -171,10 +127,7 @@ public final class PlayerStatisticsService {
     public StatisticsSnapshot getStatistics(
             UUID playerId
     ) throws Exception {
-
-        return statisticsDAO.getOrCreateStatistics(
-                playerId
-        );
+        return statisticsDAO.getOrCreateStatistics(playerId);
     }
 
     // RECOVER MISSED ACHIEVEMENTS
@@ -183,21 +136,16 @@ public final class PlayerStatisticsService {
     synchronizeAchievements(
             UUID playerId
     ) throws Exception {
-
-        return achievementManager.synchronizeStatistics(
-                playerId
-        );
+        return achievementManager.synchronizeStatistics(playerId);
     }
 
     // GETTERS
 
     public AchievementManager getAchievementManager() {
-
         return achievementManager;
     }
 
     public MatchDAO getMatchDAO() {
-
         return matchDAO;
     }
 }

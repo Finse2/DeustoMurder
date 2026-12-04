@@ -1,4 +1,3 @@
-
 package mockClasses;
 
 import Networking.Client;
@@ -12,27 +11,19 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 public final class MultiplayerIdentityMock {
-
     public static void main(String[] args)
             throws Exception {
-
-        System.out.println(
-                "=== MULTIPLAYER IDENTITY TEST ==="
-        );
+        System.out.println("=== MULTIPLAYER IDENTITY TEST ===");
 
         int port;
 
         try (ServerSocket socket = new ServerSocket(0)) {
-
             port = socket.getLocalPort();
         }
 
         GameServer server = new GameServer(port);
 
-        Thread serverThread = new Thread(
-                server::start,
-                "identity-test-server"
-        );
+        Thread serverThread = new Thread(server::start, "identity-test-server");
 
         serverThread.setDaemon(true);
 
@@ -42,30 +33,22 @@ public final class MultiplayerIdentityMock {
 
         UUID identity2 = UUID.randomUUID();
 
-        CompletableFuture<Integer> accepted1 =
-                new CompletableFuture<>();
+        CompletableFuture<Integer> accepted1 = new CompletableFuture<>();
 
-        CompletableFuture<Integer> accepted2 =
-                new CompletableFuture<>();
+        CompletableFuture<Integer> accepted2 = new CompletableFuture<>();
 
-        CompletableFuture<UUID> joinedIdentity =
-                new CompletableFuture<>();
+        CompletableFuture<UUID> joinedIdentity = new CompletableFuture<>();
 
-        CompletableFuture<Void> rejected =
-                new CompletableFuture<>();
+        CompletableFuture<Void> rejected = new CompletableFuture<>();
 
         // FIRST PLAYER
 
         Client player1 = new Client(
-
                 "127.0.0.1",
                 port,
-
                 new Client.Listener() {
-
                     @Override
                     public void onConnected(int playerID) {
-
                         accepted1.complete(playerID);
                     }
 
@@ -76,7 +59,6 @@ public final class MultiplayerIdentityMock {
                             String computerName,
                             UUID profileId
                     ) {
-
                         joinedIdentity.complete(profileId);
                     }
                 }
@@ -85,15 +67,11 @@ public final class MultiplayerIdentityMock {
         // SECOND PLAYER
 
         Client player2 = new Client(
-
                 "127.0.0.1",
                 port,
-
                 new Client.Listener() {
-
                     @Override
                     public void onConnected(int playerID) {
-
                         accepted2.complete(playerID);
                     }
                 }
@@ -102,41 +80,29 @@ public final class MultiplayerIdentityMock {
         // DUPLICATE PLAYER
 
         Client duplicate = new Client(
-
                 "127.0.0.1",
                 port,
-
                 new Client.Listener() {
-
                     @Override
                     public void onDisconnected() {
-
                         rejected.complete(null);
                     }
 
                     @Override
                     public void onError(Exception exception) {
-
                         // Connection rejection is expected.
                     }
                 }
         );
 
         try {
-
             // TEST 1: SERVER STARTUP
 
-            long deadline =
-                    System.nanoTime()
-                            + TimeUnit.SECONDS.toNanos(5);
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
 
             while (!server.isRunning()) {
-
                 if (System.nanoTime() >= deadline) {
-
-                    throw new IllegalStateException(
-                            "Server startup timed out."
-                    );
+                    throw new IllegalStateException("Server startup timed out.");
                 }
 
                 Thread.sleep(25);
@@ -146,99 +112,47 @@ public final class MultiplayerIdentityMock {
 
             // TEST 2: FIRST PLAYER IDENTITY
 
-            player1.connect(
+            player1.connect("Detective One", "Test-PC-1", identity1);
 
-                    "Detective One",
-                    "Test-PC-1",
-                    identity1
-            );
+            int session1 = accepted1.get(5, TimeUnit.SECONDS);
 
-            int session1 = accepted1.get(
-                    5,
-                    TimeUnit.SECONDS
-            );
-
-            check(
-
-                    server.getProfileId(session1)
-                            .orElseThrow()
-                            .equals(identity1),
-
-                    "Incorrect first profile ID"
-            );
+            check(server.getProfileId(session1).orElseThrow().equals(identity1), "Incorrect first profile ID");
 
             pass("First player identity registered");
 
             // TEST 3: SECOND PLAYER IDENTITY
 
-            player2.connect(
+            player2.connect("Detective Two", "Test-PC-2", identity2);
 
-                    "Detective Two",
-                    "Test-PC-2",
-                    identity2
-            );
+            int session2 = accepted2.get(5, TimeUnit.SECONDS);
 
-            int session2 = accepted2.get(
-                    5,
-                    TimeUnit.SECONDS
-            );
-
-            check(
-
-                    server.getProfileId(session2)
-                            .orElseThrow()
-                            .equals(identity2),
-
-                    "Incorrect second profile ID"
-            );
+            check(server.getProfileId(session2).orElseThrow().equals(identity2), "Incorrect second profile ID");
 
             pass("Second player identity registered");
 
             // TEST 4: SESSION ID ISOLATION
 
-            check(
-
-                    session1 != session2,
-
-                    "Duplicate session IDs"
-            );
+            check(session1 != session2, "Duplicate session IDs");
 
             pass("Independent session IDs");
 
             // TEST 5: PLAYER JOIN NOTIFICATION
 
-            check(
-
-                    joinedIdentity.get(
-                            5,
-                            TimeUnit.SECONDS
-                    ).equals(identity2),
-
-                    "Profile ID missing from notification"
-            );
+            check(joinedIdentity.get(5, TimeUnit.SECONDS).equals(identity2), "Profile ID missing from notification");
 
             pass("Player joined UUID transmitted");
 
             // TEST 6: SERVER PROFILE MAP
 
-            check(
-
-                    server.getConnectedProfiles()
-                            .size() == 2,
-
-                    "Incorrect profile count"
-            );
+            check(server.getConnectedProfiles().size() == 2, "Incorrect profile count");
 
             pass("Server tracks connected profiles");
 
             // TEST 7: LOCAL CLIENT UUID
 
             check(
-
                     identity1.equals(player1.getProfileId())
-
                             && identity2.equals(player2.getProfileId()),
-
                     "Client UUID does not match profile"
             );
 
@@ -247,41 +161,25 @@ public final class MultiplayerIdentityMock {
             // TEST 8: DUPLICATE PROFILE REJECTION
 
             duplicate.connect(
-
                     "Different Name",
                     "Test-PC-3",
-
                     // Intentionally reuse player one's UUID.
                     identity1
             );
 
-            rejected.get(
-                    5,
-                    TimeUnit.SECONDS
-            );
+            rejected.get(5, TimeUnit.SECONDS);
 
-            check(
-
-                    !duplicate.isConnected()
-
-                            && server.getConnectedProfiles()
-                            .size() == 2,
-
-                    "Duplicate identity accepted"
-            );
+            check(!duplicate.isConnected() && server.getConnectedProfiles().size() == 2, "Duplicate identity accepted");
 
             pass("Duplicate profile connection rejected");
 
             // TEST 9: ORIGINAL CONNECTION UNAFFECTED
 
             check(
-
                     player1.isConnected()
-
                             && server.getProfileId(session1)
                             .orElseThrow()
                             .equals(identity1),
-
                     "Original connection affected"
             );
 
@@ -289,15 +187,11 @@ public final class MultiplayerIdentityMock {
 
             // TEST 10: PROFILE MAP CONTENTS
 
-            var profiles =
-                    server.getConnectedProfiles();
+            var profiles = server.getConnectedProfiles();
 
             check(
-
                     identity1.equals(profiles.get(session1))
-
                             && identity2.equals(profiles.get(session2)),
-
                     "Incorrect UUID mapping"
             );
 
@@ -305,12 +199,7 @@ public final class MultiplayerIdentityMock {
 
             // TEST 11: UNKNOWN PLAYER LOOKUP
 
-            check(
-
-                    server.getProfileId(-1).isEmpty(),
-
-                    "Unknown player returned a profile"
-            );
+            check(server.getProfileId(-1).isEmpty(), "Unknown player returned a profile");
 
             pass("Unknown player lookup handled");
 
@@ -318,38 +207,23 @@ public final class MultiplayerIdentityMock {
 
             player2.disconnect();
 
-            long disconnectDeadline =
-                    System.nanoTime()
-                            + TimeUnit.SECONDS.toNanos(5);
+            long disconnectDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
 
             while (server.getProfileId(session2).isPresent()) {
-
                 if (System.nanoTime() >= disconnectDeadline) {
-
-                    throw new AssertionError(
-                            "Disconnected profile was not removed."
-                    );
+                    throw new AssertionError("Disconnected profile was not removed.");
                 }
 
                 Thread.sleep(25);
             }
 
-            check(
-
-                    server.getConnectedProfiles()
-                            .size() == 1,
-
-                    "Incorrect remaining player count"
-            );
+            check(server.getConnectedProfiles().size() == 1, "Incorrect remaining player count");
 
             pass("Disconnected profile removed");
 
-            System.out.println(
-                    "All assertions passed."
-            );
+            System.out.println("All assertions passed.");
 
         } finally {
-
             duplicate.disconnect();
 
             player2.disconnect();
@@ -366,17 +240,12 @@ public final class MultiplayerIdentityMock {
             boolean condition,
             String message
     ) {
-
         if (!condition) {
-
             throw new AssertionError(message);
         }
     }
 
     private static void pass(String message) {
-
-        System.out.println(
-                "[PASS] " + message
-        );
+        System.out.println("[PASS] " + message);
     }
 }

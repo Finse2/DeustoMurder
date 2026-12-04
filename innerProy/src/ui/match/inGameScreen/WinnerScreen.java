@@ -10,10 +10,7 @@ import java.awt.*;
 import java.awt.geom.RoundRectangle2D;
 import java.util.Objects;
 
-
 public final class WinnerScreen extends JFrame {
-
-
     private final Timer revealTimer;
     private final FadePanel headline;
     private final FadePanel evidence;
@@ -128,7 +125,6 @@ public final class WinnerScreen extends JFrame {
             }
         });
         revealTimer.start();
-
     }
     public static void main(String[] args) {
         boolean previewAsLoser = args.length > 0
@@ -145,10 +141,7 @@ public final class WinnerScreen extends JFrame {
 
             int localPlayerID = previewAsLoser ? 2 : 1;
 
-            WinnerScreen preview = new WinnerScreen(
-                    testResult,
-                    localPlayerID
-            );
+            WinnerScreen preview = new WinnerScreen(testResult, localPlayerID);
 
             preview.setVisible(true);
         });

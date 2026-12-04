@@ -16,9 +16,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 public final class AchievementMatchDAO {
-
     private final DatabaseService database;
-
     private final AchievementManager manager;
 
     // ==============================
@@ -26,21 +24,15 @@ public final class AchievementMatchDAO {
     // ==============================
 
     private record StoredAward(
-
             AchievementEvaluator.CareerMatch careerMatch,
-
             long finishedAt,
-
             String incrementalJson,
-
             String absoluteJson
 
     ) {}
 
     private record ProgressState(
-
             AchievementLevel level,
-
             long progress
 
     ) {}
@@ -50,19 +42,13 @@ public final class AchievementMatchDAO {
     // ==============================
 
     public record AwardResult(
-
             UUID matchId,
-
             UUID playerId,
-
             boolean applied,
-
             List<AchievementManager.AchievementUnlock> unlocks
 
     ) {
-
         public AwardResult {
-
             unlocks = List.copyOf(unlocks);
         }
 
@@ -76,12 +62,10 @@ public final class AchievementMatchDAO {
     // ==============================
 
     public AchievementMatchDAO() {
-
         this(DatabaseService.getInstance());
     }
 
     public AchievementMatchDAO(DatabaseService database) {
-
         this.database = Objects.requireNonNull(database);
 
         this.manager = new AchievementManager(database);
@@ -92,94 +76,57 @@ public final class AchievementMatchDAO {
     // ==============================
 
     public AwardResult applyCompletedMatch(
-
             MatchAchievementTracker.MatchSnapshot match,
-
             UUID playerId,
-
             long finishedAt
 
     ) throws Exception {
-
         Objects.requireNonNull(match);
         Objects.requireNonNull(playerId);
 
-        return applyCompletedMatch(
-
-                NetworkAchievementResult.from(
-                        match,
-                        playerId
-                ),
-
-                finishedAt
-        );
+        return applyCompletedMatch(NetworkAchievementResult.from(match, playerId), finishedAt);
     }
 
     public AwardResult applyCompletedMatch(
-
             NetworkAchievementResult evidence,
-
             long finishedAt
 
     ) throws Exception {
-
         Objects.requireNonNull(evidence);
 
         UUID playerId = evidence.playerId();
 
         if (finishedAt < 0) {
-
-            throw new IllegalArgumentException(
-                    "Invalid match completion timestamp."
-            );
+            throw new IllegalArgumentException("Invalid match completion timestamp.");
         }
 
-        AchievementCatalogue catalogue =
-                manager.getCatalogue();
+        AchievementCatalogue catalogue = manager.getCatalogue();
 
         AwardResult result = database.execute(db ->
 
                 processMatch(
-
                         db,
-
                         catalogue,
-
                         evidence,
-
                         finishedAt
                 )
         );
 
-        List<AchievementManager.AchievementUnlock> unlocks =
-                new ArrayList<>(result.unlocks());
+        List<AchievementManager.AchievementUnlock> unlocks = new ArrayList<>(result.unlocks());
 
         // Collector progression can safely be recalculated
         // even after a duplicate match submission.
 
-        long collectorProgress =
-                manager.calculateCollectorProgress(playerId);
+        long collectorProgress = manager.calculateCollectorProgress(playerId);
 
         manager.updateAchievement(
-
                 playerId,
-
                 "TOTAL_ACHIEVEMENT_MILESTONES_UNLOCKED",
-
                 collectorProgress
 
         ).ifPresent(unlocks::add);
 
-        return new AwardResult(
-
-                result.matchId(),
-
-                result.playerId(),
-
-                result.applied(),
-
-                unlocks
-        );
+        return new AwardResult(result.matchId(), result.playerId(), result.applied(), unlocks);
     }
 
     // ==============================
@@ -187,38 +134,20 @@ public final class AchievementMatchDAO {
     // ==============================
 
     public List<AwardResult> applyCompletedMatch(
-
             MatchAchievementTracker.MatchSnapshot match,
-
             long finishedAt
 
     ) throws Exception {
-
         Objects.requireNonNull(match);
 
-        List<AwardResult> results =
-                new ArrayList<>();
+        List<AwardResult> results = new ArrayList<>();
 
-        List<UUID> playerIds =
-                new ArrayList<>(match.players().keySet());
+        List<UUID> playerIds = new ArrayList<>(match.players().keySet());
 
-        playerIds.sort(
-                Comparator.comparing(UUID::toString)
-        );
+        playerIds.sort(Comparator.comparing(UUID::toString));
 
         for (UUID playerId : playerIds) {
-
-            results.add(
-
-                    applyCompletedMatch(
-
-                            match,
-
-                            playerId,
-
-                            finishedAt
-                    )
-            );
+            results.add(applyCompletedMatch(match, playerId, finishedAt));
         }
 
         return List.copyOf(results);
@@ -228,80 +157,45 @@ public final class AchievementMatchDAO {
     // INTERNAL MATCH PROCESSING
     // ==============================
     private AwardResult processMatch(
-
             DBManager db,
-
             AchievementCatalogue catalogue,
-
             NetworkAchievementResult evidence,
-
             long finishedAt
 
     ) throws SQLException {
-
-        AchievementEvaluator.CareerMatch current =
-                evidence.careerMatch();
+        AchievementEvaluator.CareerMatch current = evidence.careerMatch();
 
         UUID playerId = current.playerId();
 
-        List<StoredAward> history =
-                readHistory(db, playerId);
+        List<StoredAward> history = readHistory(db, playerId);
 
-        List<AchievementEvaluator.CareerMatch> career =
-                new ArrayList<>();
+        List<AchievementEvaluator.CareerMatch> career = new ArrayList<>();
 
         // DUPLICATE PROTECTION
 
         for (StoredAward stored : history) {
-
             career.add(stored.careerMatch());
 
             if (stored.careerMatch().matchId()
                     .equals(current.matchId())) {
+                verifyDuplicate(stored, evidence, current, career, finishedAt);
 
-                verifyDuplicate(
-
-                        stored,
-
-                        evidence,
-
-                        current,
-
-                        career,
-
-                        finishedAt
-                );
-
-                return new AwardResult(
-
-                        current.matchId(),
-
-                        playerId,
-
-                        false,
-
-                        List.of()
-                );
+                return new AwardResult(current.matchId(), playerId, false, List.of());
             }
         }
 
         // CHRONOLOGICAL VALIDATION
 
         if (!history.isEmpty()) {
-
             StoredAward latest = history.getLast();
 
-            boolean older =
-                    finishedAt < latest.finishedAt();
+            boolean older = finishedAt < latest.finishedAt();
 
             boolean invalidTie =
-
                     finishedAt == latest.finishedAt()
-
                             && current.matchId()
                             .toString()
                             .compareTo(
-
                                     latest.careerMatch()
                                             .matchId()
                                             .toString()
@@ -309,11 +203,7 @@ public final class AchievementMatchDAO {
                             ) <= 0;
 
             if (older || invalidTie) {
-
-                throw new IllegalStateException(
-                        "Matches must be processed "
-                                + "in chronological order."
-                );
+                throw new IllegalStateException("Matches must be processed " + "in chronological order.");
             }
         }
 
@@ -322,111 +212,55 @@ public final class AchievementMatchDAO {
         // GENERATE PROGRESSION PLAN
 
         AchievementManager.MatchProgressPlan plan =
-                manager.planCompletedMatch(
-
-                        current,
-
-                        evidence.incrementalProgress(),
-
-                        career
-                );
+                manager.planCompletedMatch(current, evidence.incrementalProgress(), career);
 
         validatePlan(catalogue, plan);
 
-        Map<String, ProgressState> previous =
-                readProgress(db, playerId);
+        Map<String, ProgressState> previous = readProgress(db, playerId);
 
         // APPLY ATOMIC DATABASE AWARD
 
-        int affected = insertAward(
-
-                db,
-
-                current,
-
-                plan,
-
-                finishedAt
-        );
+        int affected = insertAward(db, current, plan, finishedAt);
 
         if (affected != 1) {
-
-            throw new SQLException(
-                    "Match award was not inserted. "
-                            + "Retry the same completed match."
-            );
+            throw new SQLException("Match award was not inserted. " + "Retry the same completed match.");
         }
 
         // READ UPDATED PROGRESSION
 
-        Map<String, ProgressState> updated =
-                readProgress(db, playerId);
+        Map<String, ProgressState> updated = readProgress(db, playerId);
 
-        List<AchievementManager.AchievementUnlock> unlocks =
-                detectUnlocks(
+        List<AchievementManager.AchievementUnlock> unlocks = detectUnlocks(catalogue, playerId, previous, updated);
 
-                        catalogue,
-
-                        playerId,
-
-                        previous,
-
-                        updated
-                );
-
-        return new AwardResult(
-
-                current.matchId(),
-
-                playerId,
-
-                true,
-
-                unlocks
-        );
+        return new AwardResult(current.matchId(), playerId, true, unlocks);
     }
 
     private void validatePlan(
-
             AchievementCatalogue catalogue,
-
             AchievementManager.MatchProgressPlan plan
 
     ) {
-
         for (var entry :
                 plan.incrementalProgress().entrySet()) {
-
             catalogue.require(entry.getKey());
 
             if (entry.getValue() < 0
-
                     || manager.requiresAbsoluteProgress(
                     entry.getKey()
             )) {
-
-                throw new IllegalArgumentException(
-                        "Invalid incremental achievement: "
-                                + entry.getKey()
-                );
+                throw new IllegalArgumentException("Invalid incremental achievement: " + entry.getKey());
             }
         }
 
         for (var entry :
                 plan.absoluteProgress().entrySet()) {
-
             catalogue.require(entry.getKey());
 
             if (entry.getValue() < 0
-
                     || !manager.requiresAbsoluteProgress(
                     entry.getKey()
             )) {
-
-                throw new IllegalArgumentException(
-                        "Invalid absolute achievement: "
-                                + entry.getKey()
-                );
+                throw new IllegalArgumentException("Invalid absolute achievement: " + entry.getKey());
             }
         }
     }
@@ -436,17 +270,12 @@ public final class AchievementMatchDAO {
     // ==============================
 
     private int insertAward(
-
             DBManager db,
-
             AchievementEvaluator.CareerMatch career,
-
             AchievementManager.MatchProgressPlan plan,
-
             long finishedAt
 
     ) throws SQLException {
-
         return db.executeUpdate("""
                 INSERT INTO achievement_match_awards (
 
@@ -477,25 +306,17 @@ public final class AchievementMatchDAO {
                 """,
 
                 career.matchId().toString(),
-
                 career.playerId().toString(),
-
                 career.winnerId() == null
 
                         ? null
 
                         : career.winnerId().toString(),
-
                 finishedAt,
-
                 career.firstTurnBlindVictory() ? 1 : 0,
-
                 encodeOpponents(career.opponents()),
-
                 encodeProgress(plan.incrementalProgress()),
-
                 encodeProgress(plan.absoluteProgress()),
-
                 System.currentTimeMillis()
         );
     }
@@ -505,56 +326,32 @@ public final class AchievementMatchDAO {
     // ==============================
 
     private void verifyDuplicate(
-
             StoredAward stored,
-
             NetworkAchievementResult evidence,
-
             AchievementEvaluator.CareerMatch current,
-
             List<AchievementEvaluator.CareerMatch> history,
-
             long finishedAt
 
     ) {
-
         AchievementManager.MatchProgressPlan expected =
-                manager.planCompletedMatch(
-
-                        current,
-
-                        evidence.incrementalProgress(),
-
-                        history
-                );
+                manager.planCompletedMatch(current, evidence.incrementalProgress(), history);
 
         boolean identical =
-
                 stored.careerMatch().equals(current)
-
                         && stored.finishedAt() == finishedAt
-
                         && stored.incrementalJson().equals(
-
                         encodeProgress(
                                 expected.incrementalProgress()
                         )
                 )
-
                         && stored.absoluteJson().equals(
-
                         encodeProgress(
                                 expected.absoluteProgress()
                         )
                 );
 
         if (!identical) {
-
-            throw new IllegalStateException(
-
-                    "Conflicting achievement award for match: "
-                            + current.matchId()
-            );
+            throw new IllegalStateException("Conflicting achievement award for match: " + current.matchId());
         }
     }
     // ==============================
@@ -564,31 +361,23 @@ public final class AchievementMatchDAO {
     public List<AchievementEvaluator.CareerMatch>
     getCareerHistory(UUID playerId)
             throws Exception {
-
         Objects.requireNonNull(playerId);
 
         return database.execute(db ->
 
                 readHistory(db, playerId)
-
                         .stream()
-
                         .map(StoredAward::careerMatch)
-
                         .toList()
         );
     }
 
     private List<StoredAward> readHistory(
-
             DBManager db,
-
             UUID playerId
 
     ) throws SQLException {
-
-        List<StoredAward> history =
-                new ArrayList<>();
+        List<StoredAward> history = new ArrayList<>();
 
         try (ResultSet rs = db.executeQuery("""
                 SELECT
@@ -614,23 +403,16 @@ public final class AchievementMatchDAO {
                 """,
 
                 playerId.toString()
-
         )) {
-
             while (rs.next()) {
-
-                String winnerId =
-                        rs.getString("winner_id");
+                String winnerId = rs.getString("winner_id");
 
                 AchievementEvaluator.CareerMatch career =
                         new AchievementEvaluator.CareerMatch(
-
                                 UUID.fromString(
                                         rs.getString("match_id")
                                 ),
-
                                 playerId,
-
                                 winnerId == null
 
                                         ? null
@@ -638,29 +420,21 @@ public final class AchievementMatchDAO {
                                         : UUID.fromString(
                                         winnerId
                                 ),
-
                                 decodeOpponents(
-
                                         rs.getString(
                                                 "opponent_ids"
                                         )
                                 ),
-
                                 rs.getInt(
                                         "first_turn_blind_victory"
                                 ) == 1
                         );
 
                 history.add(
-
                         new StoredAward(
-
                                 career,
-
                                 rs.getLong("finished_at"),
-
                                 rs.getString("incremental_json"),
-
                                 rs.getString("absolute_json")
                         )
                 );
@@ -675,15 +449,11 @@ public final class AchievementMatchDAO {
     // ==============================
 
     private Map<String, ProgressState> readProgress(
-
             DBManager db,
-
             UUID playerId
 
     ) throws SQLException {
-
-        Map<String, ProgressState> result =
-                new LinkedHashMap<>();
+        Map<String, ProgressState> result = new LinkedHashMap<>();
 
         try (ResultSet rs = db.executeQuery("""
                 SELECT
@@ -711,23 +481,16 @@ public final class AchievementMatchDAO {
                 """,
 
                 playerId.toString()
-
         )) {
-
             while (rs.next()) {
-
                 result.put(
-
                         rs.getString("achievement_code"),
-
                         new ProgressState(
-
                                 AchievementLevel.valueOf(
                                         rs.getString(
                                                 "player_level"
                                         )
                                 ),
-
                                 rs.getLong("player_progress")
                         )
                 );
@@ -735,10 +498,7 @@ public final class AchievementMatchDAO {
         }
 
         if (result.isEmpty()) {
-
-            throw new SQLException(
-                    "Unknown player or empty achievement catalogue."
-            );
+            throw new SQLException("Unknown player or empty achievement catalogue.");
         }
 
         return result;
@@ -750,61 +510,33 @@ public final class AchievementMatchDAO {
 
     private List<AchievementManager.AchievementUnlock>
     detectUnlocks(
-
             AchievementCatalogue catalogue,
-
             UUID playerId,
-
             Map<String, ProgressState> previous,
-
             Map<String, ProgressState> updated
 
     ) {
-
-        List<AchievementManager.AchievementUnlock> unlocks =
-                new ArrayList<>();
+        List<AchievementManager.AchievementUnlock> unlocks = new ArrayList<>();
 
         for (AchievementCatalogue.Entry entry :
                 catalogue.getAll()) {
+            ProgressState before = previous.getOrDefault(entry.code(), new ProgressState(AchievementLevel.LOCKED, 0));
 
-            ProgressState before = previous.getOrDefault(
-
-                    entry.code(),
-
-                    new ProgressState(
-                            AchievementLevel.LOCKED,
-                            0
-                    )
-            );
-
-            ProgressState after = updated.getOrDefault(
-
-                    entry.code(),
-
-                    before
-            );
+            ProgressState after = updated.getOrDefault(entry.code(), before);
 
             if (!after.level().isHigherThan(
                     before.level()
             )) {
-
                 continue;
             }
 
             unlocks.add(
-
                     new AchievementManager.AchievementUnlock(
-
                             playerId,
-
                             entry.code(),
-
                             entry.name(),
-
                             before.level().name(),
-
                             after.level().name(),
-
                             after.progress()
                     )
             );
@@ -818,18 +550,14 @@ public final class AchievementMatchDAO {
     // ==============================
 
     public boolean hasProcessedMatch(
-
             UUID matchId,
-
             UUID playerId
 
     ) throws Exception {
-
         Objects.requireNonNull(matchId);
         Objects.requireNonNull(playerId);
 
         return database.execute(db -> {
-
             try (ResultSet rs = db.executeQuery("""
                     SELECT 1
 
@@ -841,11 +569,8 @@ public final class AchievementMatchDAO {
                     """,
 
                     matchId.toString(),
-
                     playerId.toString()
-
             )) {
-
                 return rs.next();
             }
         });
@@ -853,11 +578,9 @@ public final class AchievementMatchDAO {
 
     public long getProcessedMatchCount(UUID playerId)
             throws Exception {
-
         Objects.requireNonNull(playerId);
 
         return database.execute(db -> {
-
             try (ResultSet rs = db.executeQuery("""
                     SELECT COUNT(*) AS total
 
@@ -867,14 +590,9 @@ public final class AchievementMatchDAO {
                     """,
 
                     playerId.toString()
-
             )) {
-
                 if (!rs.next()) {
-
-                    throw new SQLException(
-                            "Could not count processed matches."
-                    );
+                    throw new SQLException("Could not count processed matches.");
                 }
 
                 return rs.getLong("total");
@@ -890,72 +608,46 @@ public final class AchievementMatchDAO {
     // ==============================
 
     private String encodeOpponents(Set<UUID> opponents) {
-
         return opponents.stream()
-
                 .map(UUID::toString)
-
                 .sorted()
-
                 .map(value -> "\"" + value + "\"")
-
-                .collect(
-                        Collectors.joining(",", "[", "]")
-                );
+                .collect(Collectors.joining(",", "[", "]"));
     }
 
     private String encodeProgress(
             Map<String, Long> progress
     ) {
-
         return progress.entrySet()
-
                 .stream()
-
                 .sorted(Map.Entry.comparingByKey())
-
                 .map(entry -> {
-
                     String code = entry.getKey();
 
                     if (!code.matches("[A-Z0-9_]+")) {
-
-                        throw new IllegalArgumentException(
-                                "Invalid achievement code: "
-                                        + code
-                        );
+                        throw new IllegalArgumentException("Invalid achievement code: " + code);
                     }
 
                     if (entry.getValue() < 0) {
-
-                        throw new IllegalArgumentException(
-                                "Negative achievement progress."
-                        );
+                        throw new IllegalArgumentException("Negative achievement progress.");
                     }
 
-                    return "\"" + code + "\":"
-                            + entry.getValue();
+                    return "\"" + code + "\":" + entry.getValue();
                 })
-
                 .collect(
                         Collectors.joining(",", "{", "}")
                 );
     }
 
     private Set<UUID> decodeOpponents(String values) {
-
         if (values == null || values.isBlank()) {
-
             return Set.of();
         }
 
         Set<UUID> result = new HashSet<>();
 
         for (String value : values.split(",")) {
-
-            result.add(
-                    UUID.fromString(value.trim())
-            );
+            result.add(UUID.fromString(value.trim()));
         }
 
         return Set.copyOf(result);

@@ -10,40 +10,22 @@ import java.util.UUID;
 import static achievements.AchievementEvent.*;
 
 public final class MatchAchievementTrackerMock {
+    private static final UUID PLAYER = UUID.randomUUID();
 
-    private static final UUID PLAYER =
-            UUID.randomUUID();
+    private static final UUID OPPONENT = UUID.randomUUID();
 
-    private static final UUID OPPONENT =
-            UUID.randomUUID();
+    private static final Combination SOLUTION = new Combination("Garaizar", "Teclado", "Library");
 
-    private static final Combination SOLUTION =
-            new Combination(
-                    "Garaizar",
-                    "Teclado",
-                    "Library"
-            );
+    private static final Combination SUGGESTION = new Combination("Luka", "Tiza", "Office");
 
-    private static final Combination SUGGESTION =
-            new Combination(
-                    "Luka",
-                    "Tiza",
-                    "Office"
-            );
+    private final UUID matchId = UUID.randomUUID();
 
-    private final UUID matchId =
-            UUID.randomUUID();
-
-    private final MatchAchievementTracker tracker =
-            new MatchAchievementTracker();
+    private final MatchAchievementTracker tracker = new MatchAchievementTracker();
 
     private long sequence;
 
     public static void main(String[] args) {
-
-        System.out.println(
-                "=== MATCH ACHIEVEMENT TRACKER TEST ==="
-        );
+        System.out.println("=== MATCH ACHIEVEMENT TRACKER TEST ===");
 
         new MatchAchievementTrackerMock()
                 .testCompletedMatch();
@@ -57,9 +39,7 @@ public final class MatchAchievementTrackerMock {
         new MatchAchievementTrackerMock()
                 .testUnsolvedMatch();
 
-        System.out.println(
-                "\nALL MATCH ACHIEVEMENT TRACKER TESTS PASSED"
-        );
+        System.out.println("\nALL MATCH ACHIEVEMENT TRACKER TESTS PASSED");
     }
 
     // ==============================
@@ -67,26 +47,17 @@ public final class MatchAchievementTrackerMock {
     // ==============================
 
     private void testCompletedMatch() {
-
         startMatch();
 
-        check(
-                tracker.getState()
-                        == MatchAchievementTracker.State.IN_PROGRESS,
-                "Match started"
-        );
+        check(tracker.getState() == MatchAchievementTracker.State.IN_PROGRESS, "Match started");
 
         // FIRST TURN
 
         emit(new TurnStarted(PLAYER, 1));
 
-        AchievementEvent diceEvent =
-                emit(new DiceRolled(PLAYER, 6, 6));
+        AchievementEvent diceEvent = emit(new DiceRolled(PLAYER, 6, 6));
 
-        check(
-                !tracker.accept(diceEvent),
-                "Duplicate event ignored"
-        );
+        check(!tracker.accept(diceEvent), "Duplicate event ignored");
 
         expectFailure(
                 () -> tracker.accept(
@@ -109,16 +80,9 @@ public final class MatchAchievementTrackerMock {
 
         emit(new TurnStarted(OPPONENT, 1));
 
-        emit(new SuggestionMade(
-                OPPONENT,
-                SUGGESTION
-        ));
+        emit(new SuggestionMade(OPPONENT, SUGGESTION));
 
-        emit(new CardRevealed(
-                PLAYER,
-                OPPONENT,
-                new CardKey(CardType.WEAPON, "Tiza")
-        ));
+        emit(new CardRevealed(PLAYER, OPPONENT, new CardKey(CardType.WEAPON, "Tiza")));
 
         // SECOND TURN
 
@@ -195,7 +159,6 @@ public final class MatchAchievementTrackerMock {
         // TEST CONSECUTIVE SEVENS
 
         for (int round = 4; round <= 6; round++) {
-
             emit(new TurnStarted(OPPONENT, round - 1));
 
             emit(new TurnStarted(PLAYER, round));
@@ -251,10 +214,7 @@ public final class MatchAchievementTrackerMock {
                         .equals(Set.of(OPPONENT)),
                 "Opponent identities preserved");
 
-        expectFailure(
-                () -> emit(new DiceRolled(PLAYER, 6, 6)),
-                "Completed match rejects new events"
-        );
+        expectFailure(() -> emit(new DiceRolled(PLAYER, 6, 6)), "Completed match rejects new events");
     }
 
     // ==============================
@@ -262,7 +222,6 @@ public final class MatchAchievementTrackerMock {
     // ==============================
 
     private void testBlindVictory() {
-
         startMatch();
 
         emit(new TurnStarted(PLAYER, 1));
@@ -288,16 +247,13 @@ public final class MatchAchievementTrackerMock {
     // ==============================
 
     private void testCancelledMatch() {
-
         startMatch();
 
         emit(new TurnStarted(PLAYER, 1));
 
         emit(new DiceRolled(PLAYER, 6, 6));
 
-        emit(new MatchCancelled(
-                "Host disconnected"
-        ));
+        emit(new MatchCancelled("Host disconnected"));
 
         check(tracker.isCancelled(),
                 "Cancellation detected");
@@ -314,30 +270,15 @@ public final class MatchAchievementTrackerMock {
     // ==============================
 
     private void testUnsolvedMatch() {
-
         startMatch();
 
         emit(new TurnStarted(PLAYER, 1));
 
-        emit(new AccusationMade(
-                PLAYER,
-                new Combination(
-                        "Garaizar",
-                        "Teclado",
-                        "Office"
-                )
-        ));
+        emit(new AccusationMade(PLAYER, new Combination("Garaizar", "Teclado", "Office")));
 
         emit(new TurnStarted(OPPONENT, 1));
 
-        emit(new AccusationMade(
-                OPPONENT,
-                new Combination(
-                        "Luka",
-                        "Tiza",
-                        "Office"
-                )
-        ));
+        emit(new AccusationMade(OPPONENT, new Combination("Luka", "Tiza", "Office")));
 
         emit(new MatchCompleted(null, 1));
 
@@ -367,35 +308,27 @@ public final class MatchAchievementTrackerMock {
     // ==============================
 
     private void startMatch() {
-
         emit(new MatchStarted(
-
                 PLAYER,
-
                 List.of(
-
                         new PlayerStart(
                                 PLAYER,
                                 "Luka",
                                 Set.of(
-
                                         new CardKey(
                                                 CardType.ACTOR,
                                                 "Luka"
                                         ),
-
                                         new CardKey(
                                                 CardType.WEAPON,
                                                 "Tiza"
                                         ),
-
                                         new CardKey(
                                                 CardType.ROOM,
                                                 "Office"
                                         )
                                 )
                         ),
-
                         new PlayerStart(
                                 OPPONENT,
                                 "David",
@@ -407,11 +340,8 @@ public final class MatchAchievementTrackerMock {
                                 )
                         )
                 ),
-
                 SOLUTION,
-
                 Set.of("Library", "Office"),
-
                 2
         ));
     }
@@ -421,13 +351,7 @@ public final class MatchAchievementTrackerMock {
     // ==============================
 
     private AchievementEvent emit(Payload payload) {
-
-        AchievementEvent event =
-                new AchievementEvent(
-                        matchId,
-                        sequence + 1,
-                        payload
-                );
+        AchievementEvent event = new AchievementEvent(matchId, sequence + 1, payload);
 
         tracker.accept(event);
 
@@ -440,12 +364,8 @@ public final class MatchAchievementTrackerMock {
             boolean condition,
             String message
     ) {
-
         if (!condition) {
-
-            throw new AssertionError(
-                    "[FAIL] " + message
-            );
+            throw new AssertionError("[FAIL] " + message);
         }
 
         System.out.println("[PASS] " + message);
@@ -455,20 +375,15 @@ public final class MatchAchievementTrackerMock {
             Runnable action,
             String message
     ) {
-
         try {
-
             action.run();
 
         } catch (IllegalArgumentException
                  | IllegalStateException e) {
-
             System.out.println("[PASS] " + message);
             return;
         }
 
-        throw new AssertionError(
-                "[FAIL] " + message
-        );
+        throw new AssertionError("[FAIL] " + message);
     }
 }

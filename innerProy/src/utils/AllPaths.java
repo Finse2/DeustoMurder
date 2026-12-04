@@ -20,82 +20,60 @@ import achievements.AchievementType;
  * decoded exactly once per application run, then reused by enum instances.
  */
 public final class AllPaths {
-
     private AllPaths() {}
 
     public static final class Resources {
-
         private Resources() {}
 
             public static final class AchievementImages {
-
                 private AchievementImages() {}
 
-                private static final String FOLDER =
-                        "resources/Achievements_Images/";
+                private static final String FOLDER = "resources/Achievements_Images/";
                 // Borders
 
-
                 public static final class Borders {
-
                     private Borders() {}
 
-                    private static final String FOLDER =
-                            AchievementImages.FOLDER + "borders/";
+                    private static final String FOLDER = AchievementImages.FOLDER + "borders/";
 
-                    public static final String BRONCE_STAGE_1 =
-                            FOLDER + "BRONCE_STAGE_1.png";
+                    public static final String BRONCE_STAGE_1 = FOLDER + "BRONCE_STAGE_1.png";
 
-                    public static final String ORO_STAGE_2 =
-                            FOLDER + "ORO_STAGE_2.png";
+                    public static final String ORO_STAGE_2 = FOLDER + "ORO_STAGE_2.png";
 
-                    public static final String DIAMANTE_STAGE_3 =
-                            FOLDER + "DIAMANTE_STAGE_3.png";
+                    public static final String DIAMANTE_STAGE_3 = FOLDER + "DIAMANTE_STAGE_3.png";
 
-                    public static final String CAMPEON_STAGE_4 =
-                            FOLDER + "CAMPEON_STAGE_4.png";
+                    public static final String CAMPEON_STAGE_4 = FOLDER + "CAMPEON_STAGE_4.png";
                 }
-
 
                 // Icons
 
-
                 public static final class Icons {
-
                     private Icons() {}
 
-                    private static final String FOLDER =
-                            AchievementImages.FOLDER + "icons/";
+                    private static final String FOLDER = AchievementImages.FOLDER + "icons/";
 
-                    public static final String AGAINST_ALL_ODDS =
-                            FOLDER + "AGAINST_ALL_ODDS.png";
+                    public static final String AGAINST_ALL_ODDS = FOLDER + "AGAINST_ALL_ODDS.png";
 
-                    public static final String CONSECUTIVE_WINS =
-                            FOLDER + "CONSECUTIVE_WINS.png";
+                    public static final String CONSECUTIVE_WINS = FOLDER + "CONSECUTIVE_WINS.png";
 
                     public static final String DEFEAT_THE_PREVIOUS_MATCH_WINNER =
                             FOLDER + "DEFEAT_THE_PREVIOUS_MATCH_WINNER.png";
 
-                    public static final String DEFEAT_THE_SAME_OPPONENT =
-                            FOLDER + "DEFEAT_THE_SAME_OPPONENT.png";
+                    public static final String DEFEAT_THE_SAME_OPPONENT = FOLDER + "DEFEAT_THE_SAME_OPPONENT.png";
 
                     public static final String ENTER_THE_SAME_ROOM_5_TIMES_IN_ONE_MATCH =
                             FOLDER + "ENTER_THE_SAME_ROOM_5_TIMES_IN_ONE_MATCH.png";
 
-                    public static final String EVERYONE_SUSPECTS_ME =
-                            FOLDER + "EVERYONE_SUSPECTS_ME.png";
+                    public static final String EVERYONE_SUSPECTS_ME = FOLDER + "EVERYONE_SUSPECTS_ME.png";
 
-                    public static final String FIRST_ROUND_WIN =
-                            FOLDER + "FIRST_ROUND_WIN.png";
+                    public static final String FIRST_ROUND_WIN = FOLDER + "FIRST_ROUND_WIN.png";
 
-                    public static final String HOST_COMPLETED_GAMES =
-                            FOLDER + "HOST_COMPLETED_GAMES.png";
+                    public static final String HOST_COMPLETED_GAMES = FOLDER + "HOST_COMPLETED_GAMES.png";
 
                     public static final String INCORRECTLY_ACCUSE_IN_YOUR_FIRST_TURN =
                             FOLDER + "INCORRECTLY_ACCUSE_IN_YOUR_FIRST_TURN.png";
 
-                    public static final String INCORRECT_FINAL_ACCUSATIONS =
-                            FOLDER + "INCORRECT_FINAL_ACCUSATIONS.png";
+                    public static final String INCORRECT_FINAL_ACCUSATIONS = FOLDER + "INCORRECT_FINAL_ACCUSATIONS.png";
 
                     public static final String MAKE_AN_ACCUSATION_WITH_ALL_3_CARDS_WRONG =
                             FOLDER + "MAKE_AN_ACCUSATION_WITH_ALL_3_CARDS_WRONG.png";
@@ -103,82 +81,60 @@ public final class AllPaths {
                     public static final String MAKE_AN_ACCUSATION_WITH_EXACTLY_2_CORRECT_CARDS =
                             FOLDER + "MAKE_AN_ACCUSATION_WITH_EXACTLY_2_CORRECT_CARDS.png";
 
-                    public static final String ONE_ROOM_WONDER =
-                            FOLDER + "ONE_ROOM_WONDER.png";
+                    public static final String ONE_ROOM_WONDER = FOLDER + "ONE_ROOM_WONDER.png";
 
-                    public static final String PERFECTLY_BALANCED =
-                            FOLDER + "PERFECTLY_BALANCED.png";
+                    public static final String PERFECTLY_BALANCED = FOLDER + "PERFECTLY_BALANCED.png";
 
                     public static final String PLAY_MATCHES_WITH_A_FULL_LOBBY =
                             FOLDER + "PLAY_MATCHES_WITH_A_FULL_LOBBY.png";
 
-                    public static final String REVEAL_CARDS_TO_OPPONENTS =
-                            FOLDER + "REVEAL_CARDS_TO_OPPONENTS.png";
+                    public static final String REVEAL_CARDS_TO_OPPONENTS = FOLDER + "REVEAL_CARDS_TO_OPPONENTS.png";
 
-                    public static final String ROLL_DOUBLE_ONES =
-                            FOLDER + "ROLL_DOUBLE_ONES.png";
+                    public static final String ROLL_DOUBLE_ONES = FOLDER + "ROLL_DOUBLE_ONES.png";
 
                     public static final String ROLL_DOUBLE_ONES_3_TIMES_IN_ONE_MATCH =
                             FOLDER + "ROLL_DOUBLE_ONES_3_TIMES_IN_ONE_MATCH.png";
 
-                    public static final String ROLL_DOUBLE_SIXES =
-                            FOLDER + "ROLL_DOUBLE_SIXES.png";
+                    public static final String ROLL_DOUBLE_SIXES = FOLDER + "ROLL_DOUBLE_SIXES.png";
 
-                    public static final String SELF_INCRIMINATION =
-                            FOLDER + "SELF_INCRIMINATION.png";
+                    public static final String SELF_INCRIMINATION = FOLDER + "SELF_INCRIMINATION.png";
 
-                    public static final String THE_BROKEN_RECORD =
-                            FOLDER + "THE_BROKEN_RECORD.png";
+                    public static final String THE_BROKEN_RECORD = FOLDER + "THE_BROKEN_RECORD.png";
 
-                    public static final String THE_IMPOSTOR =
-                            FOLDER + "THE_IMPOSTOR.png";
+                    public static final String THE_IMPOSTOR = FOLDER + "THE_IMPOSTOR.png";
 
-                    public static final String THE_NUMBER_SEVEN =
-                            FOLDER + "THE_NUMBER_SEVEN.png";
+                    public static final String THE_NUMBER_SEVEN = FOLDER + "THE_NUMBER_SEVEN.png";
 
-                    public static final String THE_PARROT =
-                            FOLDER + "THE_PARROT.png";
+                    public static final String THE_PARROT = FOLDER + "THE_PARROT.png";
 
-                    public static final String THE_UNSOLVED_CASE =
-                            FOLDER + "THE_UNSOLVED_CASE.png";
+                    public static final String THE_UNSOLVED_CASE = FOLDER + "THE_UNSOLVED_CASE.png";
 
-                    public static final String THE_WORST_SUGGESTION =
-                            FOLDER + "THE_WORST_SUGGESTION.png";
+                    public static final String THE_WORST_SUGGESTION = FOLDER + "THE_WORST_SUGGESTION.png";
 
-                    public static final String TOTAL_TILES_MOVES =
-                            FOLDER + "TOTAL TILES MOVES.png";
+                    public static final String TOTAL_TILES_MOVES = FOLDER + "TOTAL TILES MOVES.png";
 
                     public static final String VISIT_EVERY_ROOM_IN_ONE_MATCH =
                             FOLDER + "VISIT_EVERY_ROOM_IN_ONE_MATCH.png";
 
-                    public static final String WIN_GAMES =
-                            FOLDER + "WIN_GAMES.png";
+                    public static final String WIN_GAMES = FOLDER + "WIN_GAMES.png";
 
                     public static final String WIN_GAMES_LASTING_MORE_THAN_30_ROUNDS =
                             FOLDER + "WIN_GAMES_LASTING_MORE_THAN_30_ROUNDS.png";
 
-                    public static final String WIN_WITHIN_5_TURNS =
-                            FOLDER + "WIN_WITHIN_5_TURNS.png";
+                    public static final String WIN_WITHIN_5_TURNS = FOLDER + "WIN_WITHIN_5_TURNS.png";
 
-                    public static final String WIN_WITHOUT_REVEALING_CARDS =
-                            FOLDER + "WIN_WITHOUT_REVEALING_CARDS.png";
+                    public static final String WIN_WITHOUT_REVEALING_CARDS = FOLDER + "WIN_WITHOUT_REVEALING_CARDS.png";
 
                     public static final String WIN_WITH_NO_MORE_THAN_3_SUGGESTIONS =
                             FOLDER + "WIN_WITH_NO_MORE_THAN_3_SUGGESTIONS.png";
                 }
             }
-
-
-
         }
 
-
     public static final class BoardRooms {
-
         private BoardRooms() {}
 
-        private static final String FOLDER =
-                "ressources/RomsLook/";
+        private static final String FOLDER = "ressources/RomsLook/";
 
         // BOARD IMAGES
 
@@ -215,9 +171,7 @@ public final class AllPaths {
         public static final String NAME_DECANATO = "Decanato";
     }
 
-
     public static final class DefaultCardModels {
-
             private DefaultCardModels() {}
 
             public enum ActorsData {
@@ -292,7 +246,6 @@ public final class AllPaths {
                 }
             }
 
-
             public enum RoomsData {
                 CRAI(
                         "CRAI",
@@ -324,7 +277,6 @@ public final class AllPaths {
                         "DeustoTech.png",
                         "Destornillador",
                         WeaponPng.DESTORNILLADOR),
-
                 AULA_E208(
                         "Aula E208",
                         "Aula E208.png",
@@ -335,19 +287,12 @@ public final class AllPaths {
                         "CRAI.png",
                         "Tiza",
                         WeaponPng.TIZA),
-
                 POLIDEPORTIVO(
                         "Polideportivo",
                         "Polideportivo.png",
                         "Teclado",
                         WeaponPng.TECLADO),
-
-                SALA_ACUSACION(
-                        "Sala de Acusación",
-                        "Polideportivo.png",
-                        "Teclado",
-                        WeaponPng.TECLADO);
-
+                SALA_ACUSACION("Sala de Acusación", "Polideportivo.png", "Teclado", WeaponPng.TECLADO);
 
                 private final String name;
                 private final BufferedImage mainBackgroundImage;
@@ -364,9 +309,7 @@ public final class AllPaths {
                 }
 
                 public static RoomsData fromRoomName(String roomName) {
-
                     return switch (roomName) {
-
                         case "CRAI", "Cry" -> CRAI;
 
                         case "Baños" -> BANOS;
@@ -395,12 +338,9 @@ public final class AllPaths {
                         case "Decanato" ->
                                 DECANATO;
 
-                        default -> throw new IllegalArgumentException(
-                                "Unknown room: " + roomName
-                        );
+                        default -> throw new IllegalArgumentException("Unknown room: " + roomName);
                     };
                 }
-
 
                 public BufferedImage getMainBackgroundImage() {
                     return mainBackgroundImage;
@@ -414,7 +354,6 @@ public final class AllPaths {
                     return frontCircleImage;
                 }
             }
-
 
             /**
              * shared image loader. It passes null for an image stored on disk, or
@@ -441,7 +380,6 @@ public final class AllPaths {
                     for (Path candidate : new Path[] {
                             directory.resolve("ressources/cardAspects").resolve(relativePath),
                             directory.resolve("innerProy/ressources/cardAspects").resolve(relativePath)}){
-
                         if (Files.isRegularFile(candidate)) {
                             try (InputStream in = Files.newInputStream(candidate)) {
                                 return decodeImage(in, candidate.toString());
@@ -497,7 +435,5 @@ public final class AllPaths {
                 private static final String SILLA = "iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAMAAAD04JH5AAAAwFBMVEWZTg8AAADy47ebUBHu26+iVBOpVAD368DFmGP/AACZTg/auomZTQ+XSw6ZTg9/fwCZTg+ZTg9+PgCoZirOpnKYUg6bUA+7h0/ix5ibUA+wdDqZUA9VVQDdwZB/AADCklyXTg7Ajlf/fwB/VQCaUA+1fUSZMwCbUA+aUBCZZgCjXiHUsX7//wCPPAC/PwClSw+qVSr68MZ/KgBtSABmZgDlzqAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBQWFWAAAAQHRSTlP+AP/9//4D//8Bjv9LGLECzG4E//8XjP//0P9NA/8C/yr/Agau/wUzdwX//wH/BBEG/wYHBf8AAAAAAAAAAAAARlWtuQAABqhJREFUeNrNm2lD4zgMhmU7cXGauwc9oHSAAWbn2tnj//+1tZ1QSjeOX0NCxx/gAyF6IsmyZFvEQsZO1va3zPbbapnkeV6W+keyrLb7xZX9Uy13Qa8k/FElC/2zyLZP92siEb8agmidP6V7+0itRgCQt+ZHmpTUyjsdlojKJF2YB+WwAMq8L0vvRbfs1xTivmFQgwEY8TLNySP8CELk6RcQgSDxi6oUmPQDw7paQAheAC0+W+oXUuDQ/7HM7L+/C6AVL+gNQ0AI5NH+P9UbxTcI4ulvjx2o//PT9dvFNwjrtF8J1CffaJ/eOWKh7SDfAFDYz6cBhlVCEQog2V0iBA0yhFj+5VSCA6Bm2TCf/6yEPatDACRLxYDyjSekDgLqll8Npf4XM1TdVugAULesimnwESesUAiAKlgygnwXAX2YfE2wZDvlA1BXo8m3BFfKAyBHlG+tIPsB6lHlW4K6D6DW/i/GBBBxdUJAp/GHRh46IkkXQMEyMT6AyF6tTHScfmRlTKOPuMyOUxT6qAngmgr0oQ7QWmF7RHAA2BULwtJ+90AB1j9fYjKFGcAjBGQ4NgIFGUD8ryg9rVAFOhdvTwCKP4EZIGg2X0XusZrHGEFcyuI1gERSAEGbaML7xiSagQSH9KQBUCrz/6P+/ohH/YNHmA4EZd/UEQDkgYLmk0h/pfv7OY8mF5grHvyQAhQgVlx/4oV76L/yFUGuKGih1AEAUYCgy8h+4XfnI9+NhqJpNEXM8KwCA6CYPwZpBzBaNip2x6ELYyLOf80hFfxkqgWo2ROggA2PWgDnIxZAe+IUccQ2M2hMUAIAccQhAP3MDQRQ3rUmkGyLBGGaGhcEADgYDJrURANcsRwCMK9HTIBZQKsg16I1wI5lBC0DnzkIcAkuqyS1cNKegFigiYOYD/wBLkmxKVhJJ2g5mAitEADYAtYGBSPFJKoxHWcQgEsUQEdDpgibA00o5BHiAzEKYGwgCa6FmsWQz/sB+h7orJO0D5QogOi3cLtafg4AKLUPYJPwBaBPw9fm7zMcwDgBsTQmHECPjUPA83KFu4B1AoKrkQYg4jdOgFAftE5AcBR4BnA6gc5XgjWQM3ooA00Q9VogEKD8QRkeNhoNDAmgc1Pa4w83Grh0+sA8GIDokeCKtJmGPZGQNEEUCCBSgvckW4CbnpzwZhIKEFe0DAPQkZYG1ECcUMimhIl0/HrqHIe6IAQgj3Ev/NTkfD2jSdsDAPIAAD2mVoi7MuR8JdoyfmgAXRdo3V9z31hpS1x/wjOCnODFOPaU5kdF6gYHKAmPxBc8AqRHAUmhBcDXolkEfX9AUhjmhE1phBCMNAtMeYqI7w3WHQAhgWjFvdOQB+VkJhAtgwPRxDWs+F/TwFAcckAmTBxw7tHc2OV4OgtcjLYh6cNXG+ydb4vQvYHj5Xgf8vhKS/jqXo9XPCgINAkJnJK1pZHbybWCtI+sghSgxcNJ6fM8/OwGsAlJ0CQoazwtb6pTzmdugH7ALoD7gMKkrf3cGY/PRN07ZXhp1sbi6773h3phvA0vTnuqb9EkhSLArU1xipfnVsOf+gBsqJwFZAO6PK/ZEgUw22R80wewCVuN7QZFwBaNb5aJJhbOw7ZokJ3qIwv/K7yJ+xSvNjOmwrbpPG/3TdTObTpWYxMR0a8vVHVvVII2sOW3x8PCvNBuE4ZsVvu/LswLtQVku12PnVnafdD+fWBhvfAazQVaAMbuoEPLaW82chwL47ADC3txA8tGfFOstdMm8MhGAesBttQ1njq5hA6tssOhFXJshzm4f8E6DsPy6ODSOxO1cpGFBvKUdg4eHVwCKgCX2jYW+s9MXh/dMvUtgz5tCkaLjV+hrw+vvcf3qHHbeOktDk6P74ELDMKTjQQ9F5dfTi4wsFtPODS65VMBTFfkuY4rHIAfzjYCmt/+57ousTBVSN8cJ/ByhO85sc46rvGYI+RB7uj4nxNbdvU7XuViSsr1h1xmk47LbGe/zmdyow+50Hj1+17pZOzH2Jdaq/5Lree/1jvyxebEf7GZqd14V7sT4Gq3vVy+POfldtvcc9br/edvcBirxUMGNrmU52xyMTp4WA7X5pM8hLb5nL/R6fytXm2zW3nGZjcbEep3tvtVd+9o92sbHhN6c8Nj8s6Gx/e1fBrjuybf+E2vYl1lwzS9vqntl/LtcG2/h8bnRZpDjc80eONz4wsNg7/1e5uN0PrdqKE2BeUuS6u87Gp+L/Mq3avRmt9bUzReXWSPaZW8tP8nVfqYFW37vwp65X+CBV93z/fXhAAAAABJRU5ErkJggg==";
                 private static final String DESTORNILLADOR = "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";
             }
-
         }
     }
-

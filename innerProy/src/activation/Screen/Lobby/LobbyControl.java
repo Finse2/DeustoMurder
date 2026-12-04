@@ -9,7 +9,6 @@ import java.util.concurrent.TimeUnit;
  * The class implements AutoCloseable to ensure proper resource management by stopping the server when no longer needed.
  */
 public final class LobbyControl implements AutoCloseable {
-
         private final Server server;
         private final Thread serverThread;
 /**
@@ -32,8 +31,12 @@ public final class LobbyControl implements AutoCloseable {
          * @throws IOException If an error occurs while starting the server or if the port is already in use.
          */
         public static LobbyControl host(int port) throws IOException {
+            return host(port, null);
+        }
 
-            Server server = new Server(port);
+        /** Bind to a selected IP, or null to keep the original wildcard listener. */
+        public static LobbyControl host(int port, String bindAddress) throws IOException {
+            Server server = new Server(port, bindAddress);
             Thread thread = new Thread(server::start, "DeustoCluedo-server-01");
 
             thread.setDaemon(true);
@@ -44,7 +47,9 @@ public final class LobbyControl implements AutoCloseable {
             try {
                 while (!server.isRunning()) {
                     if (!thread.isAlive()) {
-                        throw new IOException("Server failed to start. Port already in use");
+                        IOException cause = server.getStartupFailure();
+                        throw new IOException("Server failed to start: " +
+                                (cause == null ? "listener stopped" : cause.getMessage()), cause);
                     }
 
                     if (System.nanoTime() >= timeout) {
@@ -78,4 +83,3 @@ public final class LobbyControl implements AutoCloseable {
             server.stop();
     }
 }
-

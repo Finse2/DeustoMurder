@@ -1,7 +1,6 @@
 package achievements;
 
 public enum AchievementType {
-
     // ==============================
     // DETECTIVE ACHIEVEMENTS
     // ==============================
@@ -12,7 +11,6 @@ public enum AchievementType {
     WIN_WITH_NO_MORE_THAN_3_SUGGESTIONS(false, 1, 5, 15, 30),
     CONSECUTIVE_WINS(false, 2, 3, 5, 10),
     WIN_GAMES_LASTING_MORE_THAN_30_ROUNDS(false, 1, 5, 10, 20),
-
     // ==============================
     // EXPLORATION ACHIEVEMENTS
     // ==============================
@@ -23,7 +21,6 @@ public enum AchievementType {
     ROLL_DOUBLE_SIXES(false, 1, 10, 25, 100),
     ROLL_DOUBLE_ONES(false, 1, 10, 25, 100),
     ROLL_DOUBLE_ONES_3_TIMES_IN_ONE_MATCH(false, 1, 3, 5, 10),
-
     // ==============================
     // MULTIPLAYER ACHIEVEMENTS
     // ==============================
@@ -34,7 +31,6 @@ public enum AchievementType {
     WIN_WITHOUT_REVEALING_ANY_CARDS(false, 1, 5, 15, 30),
     DEFEAT_THE_SAME_OPPONENT(false, 1, 5, 15, 30),
     DEFEAT_THE_PREVIOUS_MATCH_WINNER(false, 1, 5, 15, 30),
-
     // ==============================
     // FUNNY AND UNLUCKY ACHIEVEMENTS
     // ==============================
@@ -44,7 +40,6 @@ public enum AchievementType {
     MAKE_AN_ACCUSATION_WITH_EXACTLY_2_CORRECT_CARDS(false, 1, 5, 15, 30),
     MAKE_AN_ACCUSATION_WITH_ALL_3_CARDS_WRONG(false, 1, 5, 15, 30),
     INCORRECTLY_ACCUSE_IN_YOUR_FIRST_TURN(false, 1, 5, 10, 20),
-
     // ==============================
     // CAREER ACHIEVEMENTS
     // ==============================
@@ -54,7 +49,6 @@ public enum AchievementType {
     TOTAL_FINAL_ACCUSATIONS(false, 5, 25, 100, 500),
     DISTINCT_OPPONENTS_PLAYED_AGAINST(false, 3, 10, 25, 50),
     TOTAL_ACHIEVEMENT_MILESTONES_UNLOCKED(false, 10, 30, 70, 160),
-
     // ==============================
     // SECRET DETECTIVE ACHIEVEMENTS
     // ==============================
@@ -63,7 +57,6 @@ public enum AchievementType {
     THE_BROKEN_RECORD(true, 1, 3, 7, 15),
     ONE_ROOM_WONDER(true, 1, 3, 5, 10),
     THE_IMPOSTOR(true, 1, 2, 3, 5),
-
     // ==============================
     // SECRET FUNNY ACHIEVEMENTS
     // ==============================
@@ -72,7 +65,6 @@ public enum AchievementType {
     THE_WORST_SUGGESTION(true, 1, 3, 7, 15),
     THE_PARROT(true, 1, 5, 15, 30),
     EVERYONE_SUSPECTS_ME(true, 1, 3, 7, 15),
-
     // ==============================
     // SECRET LUCK ACHIEVEMENTS
     // ==============================
@@ -94,21 +86,15 @@ public enum AchievementType {
     // ==============================
 
     AchievementType(boolean hidden, int... requirements) {
-
         if (requirements.length != 4) {
-            throw new IllegalArgumentException(
-                    "An achievement must have four requirements."
-            );
+            throw new IllegalArgumentException("An achievement must have four requirements.");
         }
 
         int previous = 0;
 
         for (int requirement : requirements) {
-
             if (requirement <= previous) {
-                throw new IllegalArgumentException(
-                        "Requirements must be positive and increasing."
-                );
+                throw new IllegalArgumentException("Requirements must be positive and increasing.");
             }
 
             previous = requirement;
@@ -135,7 +121,6 @@ public enum AchievementType {
     }
 
     public int getRequirement(AchievementLevel level) {
-
         return switch (level) {
             case LOCKED -> 0;
             case BRONZE -> requirements[0];
@@ -154,15 +139,11 @@ public enum AchievementType {
     // ==============================
 
     public AchievementLevel evaluateLevel(long progress) {
-
         if (progress < 0) {
-            throw new IllegalArgumentException(
-                    "Achievement progress cannot be negative."
-            );
+            throw new IllegalArgumentException("Achievement progress cannot be negative.");
         }
 
         for (int i = requirements.length - 1; i >= 0; i--) {
-
             if (progress >= requirements[i]) {
                 return AchievementLevel.fromRank(i + 1);
             }

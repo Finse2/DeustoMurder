@@ -9,7 +9,6 @@ import java.awt.*;
  */
 public class
 BackGround extends JPanel {
-
     private Image backgroundImage;
 /**
      * Constructor for the BackGround class.
@@ -26,5 +25,4 @@ BackGround extends JPanel {
 
         g.drawImage(backgroundImage,0,0,getWidth(), getHeight(),this );
     }
-
 }

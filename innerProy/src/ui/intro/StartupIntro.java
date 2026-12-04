@@ -1,6 +1,5 @@
 package ui.intro;
 
-
 import javax.sound.sampled.*;
 import javax.swing.*;
 import java.awt.*;
@@ -17,7 +16,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.LockSupport;
 import java.util.logging.*;
 
-
 public final class StartupIntro {
     static final double DURATION = 12.6;
     private static final double ORIGINAL_DURATION = 8.4;
@@ -32,14 +30,11 @@ public final class StartupIntro {
     private static final Font SERIF = serif(24, Font.PLAIN);
     private static final Font SMALL = serif(18, Font.PLAIN);
 
-
     private StartupIntro() {}
-
 
     public static void play(int volume, Runnable onFinished) {
         playAndReveal(volume, () -> { onFinished.run(); return null; }, e -> { throw e; });
     }
-
 
     public static void playAndReveal(int volume, Supplier<? extends Window> openMenu,
                                      Consumer<RuntimeException> onError) {
@@ -106,11 +101,9 @@ public final class StartupIntro {
         }
     }
 
-
     private static void openWithoutIntro(Supplier<? extends Window> openMenu, Consumer<RuntimeException> onError) {
         try { openMenu.get(); } catch (RuntimeException e) { onError.accept(e); }
     }
-
 
     private static void revealMenu(JFrame cover, Supplier<? extends Window> openMenu,
                                    Consumer<RuntimeException> onError) {
@@ -158,7 +151,6 @@ public final class StartupIntro {
         fadeInsideMenu(cover, menu);
     }
 
-
     private static void fadeInsideMenu(JFrame cover, Window menu) {
         // Portable fallback: fade a lightweight black layer without replacing the existing glass pane.
         if (!(menu instanceof RootPaneContainer root)) { cover.dispose(); menu.toFront(); return; }
@@ -194,7 +186,6 @@ public final class StartupIntro {
         timer.setCoalesce(true);
         timer.start();
     }
-
 
     private static void run(Canvas canvas, int fps, int volume, AtomicBoolean skip, Runnable finish) {
         Clip clip = null;
@@ -256,7 +247,6 @@ public final class StartupIntro {
         }
     }
 
-
     private static Clip openAudio(int volume) {
         Clip clip = null;
         try (InputStream source = audioStream()) {
@@ -283,7 +273,6 @@ public final class StartupIntro {
         }
     }
 
-
     private static InputStream audioStream() throws IOException {
         InputStream input = StartupIntro.class.getResourceAsStream("/" + AUDIO);
         if (input != null) return input;
@@ -293,7 +282,6 @@ public final class StartupIntro {
         }
         return null;
     }
-
 
     static final class Renderer {
         private final BufferedImage[] backdrop = backdrop();
@@ -310,7 +298,6 @@ public final class StartupIntro {
         Renderer() {
             for (int i = 0; i < amber.length; i++) amber[i] = new Color(202,166,112,i*12);
         }
-
 
         void render(Graphics2D g, int width, int height, double t) {
             t = Math.max(0, Math.min(ORIGINAL_DURATION, t * ORIGINAL_DURATION / DURATION));
@@ -341,7 +328,6 @@ public final class StartupIntro {
             if (opening > 0) { opacity(g, opening); g.setColor(Color.BLACK); g.fillRect(0,0,W,H); opacity(g,1); }
         }
 
-
         private void drawCase(Graphics2D g, double t) {
             double alpha = smooth(.18,.65,t) * (1-smooth(1.75,2.4,t));
             if (alpha <= 0) return;
@@ -358,7 +344,6 @@ public final class StartupIntro {
             if (((int)(t*6)&1)==0 && t<1.6) { g.setColor(GOLD); g.fillRect(650+Math.min(n,line.length())*5,365,8,19); }
             opacity(g,1);
         }
-
 
         private void drawSeal(Graphics2D g, double t) {
             double a = smooth(1.72,2.05,t)*(1-smooth(4.4,5.15,t));
@@ -387,7 +372,6 @@ public final class StartupIntro {
             tracked(g,"THE TRUTH LIES WITHIN",W/2,573,5);
             opacity(g,1);
         }
-
 
         private void drawTitle(Graphics2D g, double t) {
             double a=smooth(4.35,5.04,t);
@@ -420,7 +404,6 @@ public final class StartupIntro {
             opacity(g,1);
         }
 
-
         private void drawInterference(Graphics2D g, double t) {
             double glitch=Math.max(pulse(t,1.80,.13),Math.max(pulse(t,4.42,.18),pulse(t,5.16,.11)));
             if(glitch>0) {
@@ -438,11 +421,8 @@ public final class StartupIntro {
                 }
                 opacity(g,1);
             }
-
-
         }
     }
-
 
     private static BufferedImage[] backdrop() {
         BufferedImage base=background();
@@ -466,7 +446,6 @@ public final class StartupIntro {
         g.setPaint(new RadialGradientPaint(new Point2D.Double(260,260),235,new float[]{0,.58f,1},new Color[]{new Color(120,50,48,150),new Color(90,31,42,50),new Color(0,0,0,0)}));g.fillRect(0,0,520,520);g.dispose();return im;
     }
 
-
     private static BufferedImage background() {
         BufferedImage im=new BufferedImage(W,H,BufferedImage.TYPE_INT_RGB);
         Graphics2D g=im.createGraphics();
@@ -482,7 +461,6 @@ public final class StartupIntro {
         for(int i=-720;i<W;i+=90) g.drawLine(i,720,i+720,0);
         g.dispose(); return im;
     }
-
 
     private static BufferedImage seal() {
         BufferedImage im=new BufferedImage(360,360,BufferedImage.TYPE_INT_ARGB_PRE);
@@ -506,7 +484,6 @@ public final class StartupIntro {
         g.dispose();return im;
     }
 
-
     private static BufferedImage title() {
         BufferedImage im=new BufferedImage(1140,155,BufferedImage.TYPE_INT_ARGB_PRE);
         Graphics2D g=im.createGraphics();g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
@@ -519,7 +496,6 @@ public final class StartupIntro {
         g.setPaint(new LinearGradientPaint(0,25,0,125,new float[]{0,.36f,.55f,1},new Color[]{IVORY,new Color(216,185,131),new Color(163,116,69),new Color(231,199,144)}));g.fill(shape);
         g.setColor(new Color(239,214,167,160));g.setStroke(new BasicStroke(.9f));g.draw(shape);g.dispose();return im;
     }
-
 
     private static BufferedImage titleMask(BufferedImage title) {
         BufferedImage im=new BufferedImage(title.getWidth(),title.getHeight(),BufferedImage.TYPE_INT_ARGB_PRE);

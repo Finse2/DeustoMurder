@@ -6,7 +6,6 @@ import game.statistics.StatisticsManager;
 import java.nio.file.Paths;
 
 public class HistoryMock {
-
     // IMPLEMENTACIONES:
 
     /*
@@ -47,5 +46,4 @@ public class HistoryMock {
 
         manager.exportCSV(Paths.get("logs", "leaderboard.csv"));
     }
-
 }

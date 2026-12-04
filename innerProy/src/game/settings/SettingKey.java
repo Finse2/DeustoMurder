@@ -1,10 +1,8 @@
-
 package game.settings;
 
 import java.util.Objects;
 
 public enum SettingKey {
-
     // AUDIO
 
     MASTER_VOLUME(
@@ -14,7 +12,6 @@ public enum SettingKey {
             0,
             100
     ),
-
     MUSIC_VOLUME(
             "audio.music_volume",
             Type.INTEGER,
@@ -22,7 +19,6 @@ public enum SettingKey {
             0,
             100
     ),
-
     SOUND_EFFECTS_VOLUME(
             "audio.sfx_volume",
             Type.INTEGER,
@@ -30,13 +26,11 @@ public enum SettingKey {
             0,
             100
     ),
-
     MUTE_AUDIO(
             "audio.muted",
             Type.BOOLEAN,
             "false"
     ),
-
     // GRAPHICS
 
     FULLSCREEN(
@@ -44,13 +38,11 @@ public enum SettingKey {
             Type.BOOLEAN,
             "false"
     ),
-
     ANIMATIONS_ENABLED(
             "graphics.animations",
             Type.BOOLEAN,
             "true"
     ),
-
     WINDOW_WIDTH(
             "graphics.window_width",
             Type.INTEGER,
@@ -58,7 +50,6 @@ public enum SettingKey {
             640,
             7680
     ),
-
     WINDOW_HEIGHT(
             "graphics.window_height",
             Type.INTEGER,
@@ -66,7 +57,6 @@ public enum SettingKey {
             480,
             4320
     ),
-
     // INTERFACE
 
     LANGUAGE(
@@ -74,25 +64,21 @@ public enum SettingKey {
             Type.STRING,
             "en"
     ),
-
     THEME(
             "interface.theme",
             Type.STRING,
             "noir"
     ),
-
     ACHIEVEMENT_NOTIFICATIONS(
             "interface.achievement_notifications",
             Type.BOOLEAN,
             "true"
     ),
-
     GAME_NOTIFICATIONS(
             "interface.game_notifications",
             Type.BOOLEAN,
             "true"
     ),
-
     UI_SCALE(
             "interface.scale",
             Type.DOUBLE,
@@ -100,7 +86,6 @@ public enum SettingKey {
             0.75,
             2.0
     ),
-
     // NETWORKING
 
     PREFERRED_PORT(
@@ -110,13 +95,11 @@ public enum SettingKey {
             1024,
             65535
     ),
-
     LAST_SERVER_ADDRESS(
             "network.last_server_address",
             Type.STRING,
             ""
     ),
-
     LAST_SERVER_PORT(
             "network.last_server_port",
             Type.INTEGER,
@@ -124,7 +107,6 @@ public enum SettingKey {
             1,
             65535
     ),
-
     // GAMEPLAY
 
     CONFIRM_ACCUSATIONS(
@@ -132,13 +114,11 @@ public enum SettingKey {
             Type.BOOLEAN,
             "true"
     ),
-
     SHOW_HINTS(
             "gameplay.show_hints",
             Type.BOOLEAN,
             "true"
     ),
-
     // ACCESSIBILITY
 
     REDUCED_MOTION(
@@ -146,7 +126,6 @@ public enum SettingKey {
             Type.BOOLEAN,
             "false"
     ),
-
     HIGH_CONTRAST(
             "accessibility.high_contrast",
             Type.BOOLEAN,
@@ -159,19 +138,16 @@ public enum SettingKey {
             0,
             100
     ),
-
     HIGHLIGHT_POSSIBLE_MOVES(
             "gameplay.highlight_possible_moves",
             Type.BOOLEAN,
             "true"
     ),
-
     DEFAULT_SERVER_ADDRESS(
             "network.default_server_address",
             Type.STRING,
             "127.0.0.1"
     ),
-
     DEFAULT_SERVER_PORT(
             "network.default_server_port",
             Type.INTEGER,
@@ -181,12 +157,9 @@ public enum SettingKey {
     )
     ;
 
-
-
     // SETTING TYPES
 
     public enum Type {
-
         STRING,
         INTEGER,
         BOOLEAN,
@@ -196,13 +169,9 @@ public enum SettingKey {
     // FIELDS
 
     private final String key;
-
     private final Type type;
-
     private final String defaultValue;
-
     private final Double minimum;
-
     private final Double maximum;
 
     // CONSTRUCTORS
@@ -212,7 +181,6 @@ public enum SettingKey {
             Type type,
             String defaultValue
     ) {
-
         this.key = key;
 
         this.type = type;
@@ -231,7 +199,6 @@ public enum SettingKey {
             double minimum,
             double maximum
     ) {
-
         this.key = key;
 
         this.type = type;
@@ -268,91 +235,53 @@ public enum SettingKey {
     // VALIDATION
 
     public void validate(String value) {
-
         Objects.requireNonNull(value);
 
         switch (type) {
-
             case STRING -> {
-
                 if (value.length() > 4096) {
-
-                    throw new IllegalArgumentException(
-                            key + " value is too long."
-                    );
+                    throw new IllegalArgumentException(key + " value is too long.");
                 }
             }
 
             case BOOLEAN -> {
-
                 if (!value.equals("true")
                         && !value.equals("false")) {
-
-                    throw new IllegalArgumentException(
-                            key + " requires a boolean."
-                    );
+                    throw new IllegalArgumentException(key + " requires a boolean.");
                 }
             }
 
             case INTEGER -> {
-
                 try {
-
-                    validateRange(
-                            Integer.parseInt(value)
-                    );
+                    validateRange(Integer.parseInt(value));
 
                 } catch (NumberFormatException e) {
-
-                    throw new IllegalArgumentException(
-                            key + " requires an integer.",
-                            e
-                    );
+                    throw new IllegalArgumentException(key + " requires an integer.", e);
                 }
             }
 
             case DOUBLE -> {
-
                 try {
-
-                    validateRange(
-                            Double.parseDouble(value)
-                    );
+                    validateRange(Double.parseDouble(value));
 
                 } catch (NumberFormatException e) {
-
-                    throw new IllegalArgumentException(
-                            key + " requires a number.",
-                            e
-                    );
+                    throw new IllegalArgumentException(key + " requires a number.", e);
                 }
             }
         }
     }
 
     private void validateRange(double value) {
-
         if (!Double.isFinite(value)) {
-
-            throw new IllegalArgumentException(
-                    key + " requires a finite number."
-            );
+            throw new IllegalArgumentException(key + " requires a finite number.");
         }
 
         if (minimum != null && value < minimum) {
-
-            throw new IllegalArgumentException(
-                    key + " must be at least "
-                            + minimum
-            );
+            throw new IllegalArgumentException(key + " must be at least " + minimum);
         }
 
         if (maximum != null && value > maximum) {
-
-            throw new IllegalArgumentException(
-                    key + " must not exceed "
-                            + maximum
-            );
+            throw new IllegalArgumentException(key + " must not exceed " + maximum);
         }
     }
 }

@@ -34,8 +34,7 @@ public final class NoirActionButton extends JButton {
     private double shineProgress = 1.0;
     private long shineStartedAt;
     private boolean shining = false;
-    private final Timer animationTimer =
-            new Timer(16, e -> updateAnimation());
+    private final Timer animationTimer = new Timer(16, e -> updateAnimation());
     public NoirActionButton(
             String title,
             String subtitle,
@@ -49,16 +48,10 @@ public final class NoirActionButton extends JButton {
         setContentAreaFilled(false);
         setFocusPainted(false);
         setRolloverEnabled(true);
-        setCursor(
-                Cursor.getPredefinedCursor(
-                        Cursor.HAND_CURSOR
-                )
-        );
+        setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         setPreferredSize(new Dimension(280, 44));
         setMinimumSize(new Dimension(160, 44));
-        setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 44)
-        );
+        setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
         setAlignmentX(Component.CENTER_ALIGNMENT);
         setToolTipText(subtitle);
         addMouseListener(new MouseAdapter() {
@@ -82,18 +75,14 @@ public final class NoirActionButton extends JButton {
                 startAnimation();
             }
         });
-        addActionListener(
-                event -> SoundEffect.playClick()
-        );
+        addActionListener(event -> SoundEffect.playClick());
         addHierarchyListener(e -> {
             if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0) {
                 if (isShowing()) startAnimation();
                 else animationTimer.stop();
             }
         });
-        getModel().addChangeListener(
-                e -> startAnimation()
-        );
+        getModel().addChangeListener(e -> startAnimation());
         addFocusListener(new java.awt.event.FocusAdapter() {
             @Override
             public void focusGained(java.awt.event.FocusEvent e) {
@@ -183,20 +172,11 @@ public final class NoirActionButton extends JButton {
         enabledProgress += (enabledTarget - enabledProgress) * ENABLE_SPEED;
         double focusTarget = isEnabled() && hasFocus() ? 1.0 : 0.0;
         focusProgress += (focusTarget - focusProgress) * FOCUS_SPEED;
-        hoverProgress +=
-                (hoverTarget - hoverProgress)
-                        * HOVER_SPEED;
-        pressProgress +=
-                (pressTarget - pressProgress)
-                        * PRESS_SPEED;
+        hoverProgress += (hoverTarget - hoverProgress) * HOVER_SPEED;
+        pressProgress += (pressTarget - pressProgress) * PRESS_SPEED;
         if (shining) {
-            double elapsed =
-                    (System.nanoTime() - shineStartedAt)
-                            / 1_000_000.0;
-            shineProgress = Math.min(
-                    1.0,
-                    elapsed / SHINE_DURATION
-            );
+            double elapsed = (System.nanoTime() - shineStartedAt) / 1_000_000.0;
+            shineProgress = Math.min(1.0, elapsed / SHINE_DURATION);
             if (shineProgress >= 1.0) {
                 shining = false;
             }
@@ -222,17 +202,10 @@ public final class NoirActionButton extends JButton {
     }
     @Override
     protected void paintComponent(Graphics graphics) {
-        Graphics2D g2 =
-                (Graphics2D) graphics.create();
+        Graphics2D g2 = (Graphics2D) graphics.create();
         try {
-            g2.setRenderingHint(
-                    RenderingHints.KEY_ANTIALIASING,
-                    RenderingHints.VALUE_ANTIALIAS_ON
-            );
-            g2.setRenderingHint(
-                    RenderingHints.KEY_TEXT_ANTIALIASING,
-                    RenderingHints.VALUE_TEXT_ANTIALIAS_ON
-            );
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             int width = getWidth();
             int height = getHeight();
             if (width <= 3 || height <= 3) {
@@ -241,15 +214,9 @@ public final class NoirActionButton extends JButton {
             double scale = isEnabled()
                     ? 1.0 - pressProgress * PRESS_SCALE
                     : 1.0;
-            g2.translate(
-                    width / 2.0,
-                    height / 2.0
-            );
+            g2.translate(width / 2.0, height / 2.0);
             g2.scale(scale, scale);
-            g2.translate(
-                    -width / 2.0,
-                    -height / 2.0
-            );
+            g2.translate(-width / 2.0, -height / 2.0);
             Color background = switch (style) {
                 case PRIMARY ->
                         NoirTheme.DARK_CRIMSON;
@@ -278,30 +245,12 @@ public final class NoirActionButton extends JButton {
             background = blend(NoirTheme.PANEL, background, enabledProgress);
             foreground = blend(new Color(105, 92, 94), foreground, enabledProgress);
             border = blend(NoirTheme.INNER_BORDER, border, enabledProgress);
-            Shape buttonShape =
-                    new RoundRectangle2D.Double(
-                            1,
-                            1,
-                            width - 3,
-                            height - 3,
-                            12,
-                            12
-                    );
+            Shape buttonShape = new RoundRectangle2D.Double(1, 1, width - 3, height - 3, 12, 12);
             g2.setColor(background);
             g2.fill(buttonShape);
             if (isEnabled()) {
-                paintHoverGlow(
-                        g2,
-                        buttonShape,
-                        width,
-                        height
-                );
-                paintMetallicShine(
-                        g2,
-                        buttonShape,
-                        width,
-                        height
-                );
+                paintHoverGlow(g2, buttonShape, width, height);
+                paintMetallicShine(g2, buttonShape, width, height);
             }
             paintRipple(g2, buttonShape);
             g2.setColor(border);
@@ -311,41 +260,20 @@ public final class NoirActionButton extends JButton {
                 int alpha = (int) Math.round(220 * focusProgress);
                 g2.setColor(new Color(241, 210, 157, alpha));
                 g2.setStroke(new BasicStroke(1.5f));
-                g2.draw(new RoundRectangle2D.Double(
-                        4, 4, width - 9, height - 9, 9, 9));
+                g2.draw(new RoundRectangle2D.Double(4, 4, width - 9, height - 9, 9, 9));
             }
             g2.setColor(foreground);
-            drawIcon(
-                    g2,
-                    14,
-                    height / 2 - 10
-            );
+            drawIcon(g2, 14, height / 2 - 10);
             Shape textClip = g2.getClip();
             if (loading) g2.clipRect(43, 0, Math.max(0, width - 80), height);
-            g2.setFont(new Font(
-                    "Georgia",
-                    Font.BOLD,
-                    13
-            ));
-            g2.drawString(
-                    getText(),
-                    45,
-                    18
-            );
-            g2.setFont(new Font(
-                    "Arial",
-                    Font.PLAIN,
-                    10
-            ));
+            g2.setFont(new Font("Georgia", Font.BOLD, 13));
+            g2.drawString(getText(), 45, 18);
+            g2.setFont(new Font("Arial", Font.PLAIN, 10));
             g2.setColor(style == Style.PRIMARY
                     ? foreground
                     : blend(new Color(105, 92, 94), TEXT, enabledProgress));
             if (loading || subtitle != null) {
-                g2.drawString(
-                        loading ? "Processing..." : subtitle,
-                        45,
-                        32
-                );
+                g2.drawString(loading ? "Processing..." : subtitle, 45, 32);
             }
             g2.setClip(textClip);
             if (loading) {
@@ -353,11 +281,7 @@ public final class NoirActionButton extends JButton {
                 return;
             }
             g2.setColor(foreground);
-            g2.setStroke(new BasicStroke(
-                    1.5f,
-                    BasicStroke.CAP_ROUND,
-                    BasicStroke.JOIN_ROUND
-            ));
+            g2.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             int arrowX = width - 16
                     + (isEnabled()
                     ? (int) Math.round(
@@ -365,18 +289,8 @@ public final class NoirActionButton extends JButton {
             )
                     : 0);
             int arrowY = height / 2;
-            g2.drawLine(
-                    arrowX - 4,
-                    arrowY - 5,
-                    arrowX + 1,
-                    arrowY
-            );
-            g2.drawLine(
-                    arrowX + 1,
-                    arrowY,
-                    arrowX - 4,
-                    arrowY + 5
-            );
+            g2.drawLine(arrowX - 4, arrowY - 5, arrowX + 1, arrowY);
+            g2.drawLine(arrowX + 1, arrowY, arrowX - 4, arrowY + 5);
         } finally {
             g2.dispose();
         }
@@ -418,8 +332,7 @@ public final class NoirActionButton extends JButton {
         if (hoverProgress <= 0.001) {
             return;
         }
-        Graphics2D g2 =
-                (Graphics2D) graphics.create();
+        Graphics2D g2 = (Graphics2D) graphics.create();
         try {
             g2.clip(shape);
             g2.setPaint(new GradientPaint(
@@ -435,12 +348,7 @@ public final class NoirActionButton extends JButton {
                     height,
                     new Color(255, 215, 150, 0)
             ));
-            g2.fillRect(
-                    0,
-                    0,
-                    width,
-                    height
-            );
+            g2.fillRect(0, 0, width, height);
         } finally {
             g2.dispose();
         }
@@ -454,17 +362,11 @@ public final class NoirActionButton extends JButton {
         if (!shining) {
             return;
         }
-        Graphics2D g2 =
-                (Graphics2D) graphics.create();
+        Graphics2D g2 = (Graphics2D) graphics.create();
         try {
             g2.clip(shape);
-            float shineWidth =
-                    Math.max(35, width * 0.25f);
-            float position = (float) (
-                    -shineWidth
-                            + (width + shineWidth * 2)
-                            * shineProgress
-            );
+            float shineWidth = Math.max(35, width * 0.25f);
+            float position = (float) (-shineWidth + (width + shineWidth * 2) * shineProgress);
             g2.setPaint(new LinearGradientPaint(
                     position - shineWidth,
                     0,
@@ -487,12 +389,7 @@ public final class NoirActionButton extends JButton {
                             )
                     }
             ));
-            g2.fillRect(
-                    0,
-                    0,
-                    width,
-                    height
-            );
+            g2.fillRect(0, 0, width, height);
         } finally {
             g2.dispose();
         }
@@ -502,20 +399,13 @@ public final class NoirActionButton extends JButton {
             int x,
             int y
     ) {
-        Graphics2D g2 =
-                (Graphics2D) graphics.create();
+        Graphics2D g2 = (Graphics2D) graphics.create();
         try {
             g2.translate(x, y);
-            g2.setStroke(new BasicStroke(
-                    1.6f,
-                    BasicStroke.CAP_ROUND,
-                    BasicStroke.JOIN_ROUND
-            ));
+            g2.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             switch (style) {
                 case PRIMARY -> {
-                    g2.drawRoundRect(
-                            1, 1, 18, 18, 5, 5
-                    );
+                    g2.drawRoundRect(1, 1, 18, 18, 5, 5);
                     g2.fillOval(4, 4, 3, 3);
                     g2.fillOval(13, 4, 3, 3);
                     g2.fillOval(8, 8, 3, 3);
@@ -523,15 +413,11 @@ public final class NoirActionButton extends JButton {
                     g2.fillOval(13, 13, 3, 3);
                 }
                 case SECONDARY -> {
-                    g2.drawRoundRect(
-                            4, 1, 15, 19, 3, 3
-                    );
+                    g2.drawRoundRect(4, 1, 15, 19, 3, 3);
                     for (int i = 4;
                          i <= 16;
                          i += 4) {
-                        g2.drawLine(
-                                1, i, 6, i
-                        );
+                        g2.drawLine(1, i, 6, i);
                     }
                     g2.drawLine(9, 6, 15, 6);
                     g2.drawLine(9, 10, 15, 10);
@@ -552,10 +438,7 @@ public final class NoirActionButton extends JButton {
             Color to,
             double progress
     ) {
-        progress = Math.max(
-                0,
-                Math.min(1, progress)
-        );
+        progress = Math.max(0, Math.min(1, progress));
         return new Color(
                 (int) (
                         from.getRed()

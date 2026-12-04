@@ -9,7 +9,6 @@ import java.io.Serializable;
  * This class is used to facilitate the communication between the client and server in a networking environment.
  */
 public abstract class Packet implements Serializable {
-
     private static final long serialVersionUID = Server.serialVersionUID;
     private final PacketType type;
     /**

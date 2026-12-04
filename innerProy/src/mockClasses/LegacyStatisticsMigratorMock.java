@@ -15,68 +15,44 @@ import java.nio.file.Path;
 import java.util.UUID;
 
 public final class LegacyStatisticsMigratorMock {
-
     public static void main(String[] args)
             throws Exception {
+        System.out.println("=== LEGACY STATISTICS MIGRATION TEST ===");
 
-        System.out.println(
-                "=== LEGACY STATISTICS MIGRATION TEST ==="
-        );
+        DatabaseService database = DatabaseService.getInstance();
 
-        DatabaseService database =
-                DatabaseService.getInstance();
+        PlayerDAO playerDAO = new PlayerDAO(database);
 
-        PlayerDAO playerDAO =
-                new PlayerDAO(database);
-
-        StatisticsDAO statisticsDAO =
-                new StatisticsDAO(database);
+        StatisticsDAO statisticsDAO = new StatisticsDAO(database);
 
         UUID playerId = UUID.randomUUID();
 
-        Path directory =
-                Files.createTempDirectory(
-                        "legacy-statistics-test"
-                );
+        Path directory = Files.createTempDirectory("legacy-statistics-test");
 
-        Path legacyFile =
-                directory.resolve("statistics.properties");
+        Path legacyFile = directory.resolve("statistics.properties");
 
         try {
-
             database.initialize();
 
             // TEST 1
 
-            check(
-                    database.getSchemaVersion() == 4,
-                    "Schema version 4 required"
-            );
+            check(database.getSchemaVersion() == 4, "Schema version 4 required");
 
             pass("Schema version 4");
 
-            playerDAO.createPlayer(
-                    playerId,
-                    "Migration Test Player"
-            );
+            playerDAO.createPlayer(playerId, "Migration Test Player");
 
             statisticsDAO.initializeStatistics(playerId);
 
-            LegacyStatisticsMigrator migrator =
-                    new LegacyStatisticsMigrator(
-                            database,
-                            legacyFile
-                    );
+            LegacyStatisticsMigrator migrator = new LegacyStatisticsMigrator(database, legacyFile);
 
             // TEST 2
 
             check(
-
                     migrator.migrate(playerId)
 
                             == LegacyStatisticsMigrator
                             .MigrationResult.NO_LEGACY_FILE,
-
                     "Missing file handling"
             );
 
@@ -94,25 +70,13 @@ public final class LegacyStatisticsMigratorMock {
             boolean rejected = false;
 
             try {
-
                 migrator.migrate(playerId);
 
             } catch (IOException e) {
-
                 rejected = true;
             }
 
-            check(
-
-                    rejected
-
-                            && !statisticsDAO
-                            .hasImportedLegacyStatistics(
-                                    playerId
-                            ),
-
-                    "Invalid file accepted"
-            );
+            check(rejected && !statisticsDAO.hasImportedLegacyStatistics(playerId), "Invalid file accepted");
 
             pass("Corrupted legacy file rejected");
 
@@ -134,32 +98,19 @@ public final class LegacyStatisticsMigratorMock {
 
             // TEST 4: EXISTING JDBC DATA
 
-            statisticsDAO.recordWin(
-                    playerId,
-                    120000L,
-                    100
-            );
+            statisticsDAO.recordWin(playerId, 120000L, 100);
 
-            check(
-
-                    statisticsDAO
-                            .getOrCreateStatistics(playerId)
-                            .wins() == 1,
-
-                    "Existing JDBC statistics missing"
-            );
+            check(statisticsDAO.getOrCreateStatistics(playerId).wins() == 1, "Existing JDBC statistics missing");
 
             pass("Existing JDBC statistics initialized");
 
             // TEST 5: IMPORT
 
             check(
-
                     migrator.migrate(playerId)
 
                             == LegacyStatisticsMigrator
                             .MigrationResult.IMPORTED,
-
                     "Legacy import failed"
             );
 
@@ -167,34 +118,20 @@ public final class LegacyStatisticsMigratorMock {
 
             // TEST 6: VERIFY MERGED DATA
 
-            StatisticsSnapshot stats =
-                    statisticsDAO.getOrCreateStatistics(
-                            playerId
-                    );
+            StatisticsSnapshot stats = statisticsDAO.getOrCreateStatistics(playerId);
 
             check(
-
                     stats.gamesPlayed() == 11
-
                             && stats.wins() == 7
-
                             && stats.losses() == 4
-
                             && stats.accusationsMade() == 8
-
                             && stats.correctAccusations() == 6
-
                             && stats.incorrectAccusations() == 2
-
                             && stats.totalGameDurationMillis()
                             == 36120000L
-
                             && stats.totalPoints() == 100
-
                             && stats.currentWinStreak() == 1
-
                             && stats.bestWinStreak() == 1,
-
                     "Imported statistics incorrect"
             );
 
@@ -202,35 +139,23 @@ public final class LegacyStatisticsMigratorMock {
 
             // TEST 7: IMPORT MARKER
 
-            check(
-
-                    statisticsDAO
-                            .hasImportedLegacyStatistics(
-                                    playerId
-                            ),
-
-                    "Import marker missing"
-            );
+            check(statisticsDAO.hasImportedLegacyStatistics(playerId), "Import marker missing");
 
             pass("Import marker persisted");
 
             // TEST 8: DUPLICATE IMPORT
 
             check(
-
                     migrator.migrate(playerId)
 
                             == LegacyStatisticsMigrator
                             .MigrationResult.ALREADY_IMPORTED
-
                             && stats.equals(
-
                             statisticsDAO
                                     .getOrCreateStatistics(
                                             playerId
                                     )
                     ),
-
                     "Duplicate import modified statistics"
             );
 
@@ -238,34 +163,21 @@ public final class LegacyStatisticsMigratorMock {
 
             // TEST 9: SOURCE FILE
 
-            check(
-
-                    Files.isRegularFile(legacyFile),
-
-                    "Original legacy file removed"
-            );
+            check(Files.isRegularFile(legacyFile), "Original legacy file removed");
 
             pass("Original legacy file preserved");
 
             // TEST 10: ACHIEVEMENTS
 
-            var achievementDAO =
-                    new utils.JDBC.DAO.AchievementDAO(
-                            database
-                    );
+            var achievementDAO = new utils.JDBC.DAO.AchievementDAO(database);
 
             check(
-
                     achievementDAO.getProgress(
-
                                     playerId,
-
                                     "WIN_GAMES"
 
                             ).orElseThrow()
-
                             .level().equals("BRONZE"),
-
                     "Achievement synchronization failed"
             );
 
@@ -277,46 +189,30 @@ public final class LegacyStatisticsMigratorMock {
 
             database.initialize();
 
-            LegacyStatisticsMigrator restarted =
-                    new LegacyStatisticsMigrator(
-
-                            database,
-
-                            legacyFile
-                    );
+            LegacyStatisticsMigrator restarted = new LegacyStatisticsMigrator(database, legacyFile);
 
             check(
-
                     stats.equals(
-
                             statisticsDAO
                                     .getOrCreateStatistics(
                                             playerId
                                     )
                     )
-
                             && restarted.migrate(playerId)
 
                             == LegacyStatisticsMigrator
                             .MigrationResult.ALREADY_IMPORTED,
-
                     "Restart duplicate protection failed"
             );
 
             pass("Import protection survives restart");
 
-            System.out.println(
-                    "All assertions passed."
-            );
+            System.out.println("All assertions passed.");
 
         } finally {
-
             try {
-
                 if (database.isInitialized()) {
-
                     database.execute(db -> {
-
                         db.executeUpdate("""
                                 DELETE FROM player_achievements
                                 WHERE player_id = ?
@@ -335,13 +231,11 @@ public final class LegacyStatisticsMigratorMock {
                     });
 
                     if (playerDAO.playerExists(playerId)) {
-
                         playerDAO.deletePlayer(playerId);
                     }
                 }
 
             } finally {
-
                 database.shutdown();
 
                 Files.deleteIfExists(legacyFile);
@@ -355,17 +249,12 @@ public final class LegacyStatisticsMigratorMock {
             boolean condition,
             String message
     ) {
-
         if (!condition) {
-
             throw new AssertionError(message);
         }
     }
 
     private static void pass(String message) {
-
-        System.out.println(
-                "[PASS] " + message
-        );
+        System.out.println("[PASS] " + message);
     }
 }

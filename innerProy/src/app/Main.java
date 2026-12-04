@@ -1,6 +1,5 @@
 package app;
 
-
 import activation.Screen.MainScreen;
 import administration.AdminBootstrap;
 import ui.intro.StartupIntro;
@@ -11,13 +10,10 @@ import javax.swing.SwingUtilities;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-
 public final class Main {
     private static final Logger LOGGER = Logger.getLogger(Main.class.getName());
 
-
     private Main() {}
-
 
     public static void main(String[] args) {
         ApplicationContext context;
@@ -61,7 +57,6 @@ public final class Main {
             });
         });
     }
-
 
     private static void showError(String message, Exception e, String title) {
         JOptionPane.showMessageDialog(null, message + "\n" + e.getMessage(), title, JOptionPane.ERROR_MESSAGE);

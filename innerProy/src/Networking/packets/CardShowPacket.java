@@ -11,7 +11,6 @@ import java.io.Serializable;
 * */
 public final class CardShowPacket extends Packet {
     private static final long serialVersionUID = 1L;
-
     private final String user;
     private final String targetUser;
     private final int targetUserID;

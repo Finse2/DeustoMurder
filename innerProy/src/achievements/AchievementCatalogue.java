@@ -9,23 +9,17 @@ import java.nio.file.Path;
 import java.util.*;
 
 public final class AchievementCatalogue {
-
-    private static final String CATALOGUE_PATH =
-            "src/game/achievements/data/AchievementsCatalog.csv";
+    private static final String CATALOGUE_PATH = "src/game/achievements/data/AchievementsCatalog.csv";
 
     // ULTRA SECRET ACHIEVEMENT CODES
 
-    public static final String ITS_BEEN_84_YEARS =
-            "ITS_BEEN_84_YEARS";
+    public static final String ITS_BEEN_84_YEARS = "ITS_BEEN_84_YEARS";
 
-    public static final String THE_ULTIMATE_BETRAYAL =
-            "THE_ULTIMATE_BETRAYAL";
+    public static final String THE_ULTIMATE_BETRAYAL = "THE_ULTIMATE_BETRAYAL";
 
-    public static final String PROBABILITY_HAS_LEFT_THE_CHAT =
-            "PROBABILITY_HAS_LEFT_THE_CHAT";
+    public static final String PROBABILITY_HAS_LEFT_THE_CHAT = "PROBABILITY_HAS_LEFT_THE_CHAT";
 
-    public static final String LUCK_OF_THE_GODS =
-            "LUCK_OF_THE_GODS";
+    public static final String LUCK_OF_THE_GODS = "LUCK_OF_THE_GODS";
 
     // ACHIEVEMENT TIER METADATA
 
@@ -48,7 +42,6 @@ public final class AchievementCatalogue {
             List<Tier> tiers,
             String iconPath
     ) {
-
         public Entry {
             tiers = List.copyOf(tiers);
         }
@@ -64,32 +57,25 @@ public final class AchievementCatalogue {
         public Optional<Tier> getTier(
                 AchievementLevel level
         ) {
-            return tiers.stream()
-                    .filter(tier -> tier.level() == level)
-                    .findFirst();
+            return tiers.stream().filter(tier -> tier.level() == level).findFirst();
         }
 
         public Long getRequirement(
                 AchievementLevel level
         ) {
-            return getTier(level)
-                    .map(Tier::requirement)
-                    .orElse(null);
+            return getTier(level).map(Tier::requirement).orElse(null);
         }
 
         public AchievementDefinition toDefinition() {
-
             return new AchievementDefinition(
                     code,
                     name,
                     description,
                     hidden,
-
                     getRequirement(AchievementLevel.BRONZE),
                     getRequirement(AchievementLevel.GOLD),
                     getRequirement(AchievementLevel.DIAMOND),
                     getRequirement(AchievementLevel.CHAMP),
-
                     iconPath
             );
         }
@@ -107,7 +93,6 @@ public final class AchievementCatalogue {
 
     public AchievementCatalogue(Path path)
             throws IOException {
-
         this.entries = loadCatalogue(path);
     }
 
@@ -115,47 +100,33 @@ public final class AchievementCatalogue {
 
     private static Path resolveCataloguePath()
             throws IOException {
-
         Path[] candidates = {
-
                 Path.of("innerProy", CATALOGUE_PATH),
-
                 Path.of(CATALOGUE_PATH)
         };
 
         for (Path candidate : candidates) {
-
             if (Files.isRegularFile(candidate)) {
                 return candidate;
             }
         }
 
-        throw new IOException(
-                "Achievement catalogue could not be located."
-        );
+        throw new IOException("Achievement catalogue could not be located.");
     }
 
     // LOAD CATALOGUE
 
     private Map<String, Entry> loadCatalogue(Path path)
             throws IOException {
+        Map<String, Entry> result = new LinkedHashMap<>();
 
-        Map<String, Entry> result =
-                new LinkedHashMap<>();
-
-        List<String> lines = Files.readAllLines(
-                path,
-                StandardCharsets.UTF_8
-        );
+        List<String> lines = Files.readAllLines(path, StandardCharsets.UTF_8);
 
         if (lines.isEmpty()) {
-            throw new IOException(
-                    "Achievement catalogue is empty."
-            );
+            throw new IOException("Achievement catalogue is empty.");
         }
 
         for (int i = 1; i < lines.size(); i++) {
-
             String line = lines.get(i);
 
             if (line.isBlank()) {
@@ -165,10 +136,7 @@ public final class AchievementCatalogue {
             List<String> columns = parseCsvLine(line);
 
             if (columns.size() != 20) {
-
-                throw new IOException(
-                        "Invalid catalogue row: " + (i + 1)
-                );
+                throw new IOException("Invalid catalogue row: " + (i + 1));
             }
 
             Entry entry = createEntry(columns);
@@ -176,19 +144,12 @@ public final class AchievementCatalogue {
             if (result.putIfAbsent(
                     entry.code(), entry
             ) != null) {
-
-                throw new IOException(
-                        "Duplicate achievement: " + entry.code()
-                );
+                throw new IOException("Duplicate achievement: " + entry.code());
             }
         }
 
         if (result.size() != 44) {
-
-            throw new IOException(
-                    "Expected 44 achievement families, found "
-                            + result.size()
-            );
+            throw new IOException("Expected 44 achievement families, found " + result.size());
         }
 
         return Collections.unmodifiableMap(result);
@@ -198,20 +159,14 @@ public final class AchievementCatalogue {
 
     private Entry createEntry(List<String> row)
             throws IOException {
-
         String catalogueId = row.get(0);
 
         int number;
 
         try {
-            number = Integer.parseInt(
-                    catalogueId.split("_")[1]
-            );
+            number = Integer.parseInt(catalogueId.split("_")[1]);
         } catch (RuntimeException e) {
-            throw new IOException(
-                    "Invalid achievement ID: " + catalogueId,
-                    e
-            );
+            throw new IOException("Invalid achievement ID: " + catalogueId, e);
         }
 
         String code = resolveCode(number);
@@ -220,18 +175,14 @@ public final class AchievementCatalogue {
         String name = row.get(2);
         String description = row.get(3);
 
-        boolean hidden =
-                Boolean.parseBoolean(row.get(4));
+        boolean hidden = Boolean.parseBoolean(row.get(4));
 
         List<Tier> tiers = new ArrayList<>();
 
         if (number <= 40) {
-
-            AchievementType type =
-                    AchievementType.valueOf(code);
+            AchievementType type = AchievementType.valueOf(code);
 
             AchievementLevel[] levels = {
-
                     AchievementLevel.BRONZE,
                     AchievementLevel.GOLD,
                     AchievementLevel.DIAMOND,
@@ -239,49 +190,26 @@ public final class AchievementCatalogue {
             };
 
             for (int i = 0; i < levels.length; i++) {
-
                 int column = 6 + i * 3;
 
-                tiers.add(new Tier(
-                        levels[i],
-                        row.get(column),
-                        row.get(column + 1),
-                        type.getRequirement(levels[i])
-                ));
+                tiers.add(new Tier(levels[i], row.get(column), row.get(column + 1), type.getRequirement(levels[i])));
             }
 
         } else {
-
             // Ultra-secret achievements have one level.
             // Their progress is measured in completed feats.
 
-            tiers.add(new Tier(
-                    AchievementLevel.CHAMP,
-                    row.get(18),
-                    row.get(19),
-                    number == 44 ? 5 : 1
-            ));
+            tiers.add(new Tier(AchievementLevel.CHAMP, row.get(18), row.get(19), number == 44 ? 5 : 1));
         }
 
-        return new Entry(
-                catalogueId,
-                code,
-                category,
-                name,
-                description,
-                hidden,
-                tiers,
-                resolveIconPath(code)
-        );
+        return new Entry(catalogueId, code, category, name, description, hidden, tiers, resolveIconPath(code));
     }
 
     // MAP CSV IDS TO EXISTING DATABASE CODES
 
     private String resolveCode(int number)
             throws IOException {
-
         return switch (number) {
-
             case 1 -> "WIN_GAMES";
             case 2 -> "FIRST_ROUND_WIN";
             case 3 -> "WIN_WITHIN_5_TURNS";
@@ -335,18 +263,14 @@ public final class AchievementCatalogue {
             case 43 -> PROBABILITY_HAS_LEFT_THE_CHAT;
             case 44 -> LUCK_OF_THE_GODS;
 
-            default -> throw new IOException(
-                    "Unknown achievement number: " + number
-            );
+            default -> throw new IOException("Unknown achievement number: " + number);
         };
     }
 
     // RESOLVE ACHIEVEMENT ICONS
 
     private String resolveIconPath(String code) {
-
         String filename = switch (code) {
-
             case "TOTAL_TILES_MOVES" ->
                     "TOTAL TILES MOVES.png";
 
@@ -359,9 +283,7 @@ public final class AchievementCatalogue {
             default -> code + ".png";
         };
 
-        String relativePath =
-                "ressources/Achievements_Images/icons/"
-                        + filename;
+        String relativePath = "ressources/Achievements_Images/icons/" + filename;
 
         if (Files.isRegularFile(
                 Path.of("innerProy", relativePath)
@@ -381,7 +303,6 @@ public final class AchievementCatalogue {
 
     private List<String> parseCsvLine(String line)
             throws IOException {
-
         List<String> result = new ArrayList<>();
 
         StringBuilder field = new StringBuilder();
@@ -389,38 +310,30 @@ public final class AchievementCatalogue {
         boolean quoted = false;
 
         for (int i = 0; i < line.length(); i++) {
-
             char c = line.charAt(i);
 
             if (c == '"') {
-
                 if (quoted
                         && i + 1 < line.length()
                         && line.charAt(i + 1) == '"') {
-
                     field.append('"');
                     i++;
 
                 } else {
-
                     quoted = !quoted;
                 }
 
             } else if (c == ',' && !quoted) {
-
                 result.add(field.toString().trim());
                 field.setLength(0);
 
             } else {
-
                 field.append(c);
             }
         }
 
         if (quoted) {
-            throw new IOException(
-                    "Unclosed quoted CSV field."
-            );
+            throw new IOException("Unclosed quoted CSV field.");
         }
 
         result.add(field.toString().trim());
@@ -435,12 +348,7 @@ public final class AchievementCatalogue {
     }
 
     public Entry require(String code) {
-
-        return find(code).orElseThrow(() ->
-                new IllegalArgumentException(
-                        "Unknown achievement: " + code
-                )
-        );
+        return find(code).orElseThrow(() -> new IllegalArgumentException("Unknown achievement: " + code));
     }
 
     public Entry require(AchievementType type) {
@@ -452,26 +360,15 @@ public final class AchievementCatalogue {
     }
 
     public List<Entry> getByCategory(String category) {
-
-        return entries.values().stream()
-                .filter(entry ->
-                        entry.category().equalsIgnoreCase(category)
-                )
-                .toList();
+        return entries.values().stream().filter(entry -> entry.category().equalsIgnoreCase(category)).toList();
     }
 
     public List<Entry> getHiddenAchievements() {
-
-        return entries.values().stream()
-                .filter(Entry::hidden)
-                .toList();
+        return entries.values().stream().filter(Entry::hidden).toList();
     }
 
     public List<Entry> getPublicAchievements() {
-
-        return entries.values().stream()
-                .filter(entry -> !entry.hidden())
-                .toList();
+        return entries.values().stream().filter(entry -> !entry.hidden()).toList();
     }
 
     public int getFamilyCount() {
@@ -479,14 +376,10 @@ public final class AchievementCatalogue {
     }
 
     public int getMilestoneCount() {
-
-        return entries.values().stream()
-                .mapToInt(entry -> entry.tiers().size())
-                .sum();
+        return entries.values().stream().mapToInt(entry -> entry.tiers().size()).sum();
     }
 
     public int getCollectibleMilestoneCount() {
-
         return entries.values().stream()
                 .filter(entry -> !entry.code().equals(
                         AchievementType
@@ -498,10 +391,7 @@ public final class AchievementCatalogue {
     }
 
     public List<AchievementDefinition> getDefinitions() {
-
-        return entries.values().stream()
-                .map(Entry::toDefinition)
-                .toList();
+        return entries.values().stream().map(Entry::toDefinition).toList();
     }
 
     /* public static void main(String[] args) throws IOException {

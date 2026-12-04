@@ -1,11 +1,9 @@
-
 package EasterEgg.Architect;
 
 import java.util.List;
 import java.util.Locale;
 
 public enum ArchitectPersonnel {
-
     DAVID(
             "001",
             "David",
@@ -21,7 +19,6 @@ public enum ArchitectPersonnel {
             ),
             "CLASSIFIED"
     ),
-
     ANDRADA(
             "002",
             "Andrada",
@@ -36,7 +33,6 @@ public enum ArchitectPersonnel {
             ),
             "CLASSIFIED"
     ),
-
     ANTAL(
             "003",
             "Antal",
@@ -51,7 +47,6 @@ public enum ArchitectPersonnel {
             ),
             "CLASSIFIED"
     ),
-
     LUKA(
             "004",
             "Luka",
@@ -101,17 +96,14 @@ public enum ArchitectPersonnel {
             List<String> responsibilities,
             String personalTransmission
     ) {
-
         this.identification = identification;
         this.name = name;
         this.title = title;
         this.philosophy = philosophy;
 
-        this.responsibilities =
-                List.copyOf(responsibilities);
+        this.responsibilities = List.copyOf(responsibilities);
 
-        this.personalTransmission =
-                personalTransmission;
+        this.personalTransmission = personalTransmission;
     }
 
     public String getIdentification() {
@@ -127,7 +119,6 @@ public enum ArchitectPersonnel {
     }
 
     public String getDossier() {
-
         StringBuilder report = new StringBuilder();
 
         report.append("""
@@ -173,7 +164,6 @@ public enum ArchitectPersonnel {
                 """);
 
         for (String responsibility : responsibilities) {
-
             report.append("- ")
                     .append(responsibility)
                     .append("\n");
@@ -200,7 +190,6 @@ public enum ArchitectPersonnel {
     }
 
     public static ArchitectPersonnel find(String input) {
-
         if (input == null || input.isBlank()) {
             return null;
         }
@@ -208,11 +197,9 @@ public enum ArchitectPersonnel {
         String normalized = input.trim();
 
         for (ArchitectPersonnel architect : values()) {
-
             if (architect.name.equalsIgnoreCase(normalized)
                     || architect.identification.equals(normalized)
                     || architect.name().equalsIgnoreCase(normalized)) {
-
                 return architect;
             }
         }
@@ -221,7 +208,6 @@ public enum ArchitectPersonnel {
     }
 
     public static String getCouncilReport() {
-
         StringBuilder report = new StringBuilder("""
 
                 ============================================
@@ -239,7 +225,6 @@ public enum ArchitectPersonnel {
                 """);
 
         for (ArchitectPersonnel architect : values()) {
-
             report.append("FILE ")
                     .append(architect.identification)
                     .append("\n");
@@ -253,9 +238,7 @@ public enum ArchitectPersonnel {
             report.append(architect.philosophy)
                     .append("\n");
 
-            report.append(
-                    "--------------------------------------------\n\n"
-            );
+            report.append("--------------------------------------------\n\n");
         }
 
         report.append("""

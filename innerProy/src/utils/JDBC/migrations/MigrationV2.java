@@ -1,4 +1,3 @@
-
 package utils.JDBC.migrations;
 
 import utils.JDBC.DBManager;
@@ -11,11 +10,7 @@ import java.util.logging.Logger;
 
 public final class MigrationV2
         implements DatabaseMigrationManager.Migration {
-
-    private static final Logger LOGGER =
-            Logger.getLogger(
-                    MigrationV2.class.getName()
-            );
+    private static final Logger LOGGER = Logger.getLogger(MigrationV2.class.getName());
 
     // MIGRATION INFORMATION
 
@@ -26,9 +21,7 @@ public final class MigrationV2
 
     @Override
     public String description() {
-
-        return "Update achievement hierarchy to "
-                + "Bronze, Gold, Diamond and Champ";
+        return "Update achievement hierarchy to " + "Bronze, Gold, Diamond and Champ";
     }
 
     // APPLY MIGRATION
@@ -36,10 +29,7 @@ public final class MigrationV2
     @Override
     public void apply(DBManager db)
             throws SQLException {
-
-        LOGGER.info(
-                "Updating achievement schema..."
-        );
+        LOGGER.info("Updating achievement schema...");
 
         // Ensure that no existing achievement
         // definitions or player progress will be lost.
@@ -52,9 +42,7 @@ public final class MigrationV2
 
         recreateIndexes(db);
 
-        LOGGER.info(
-                "Achievement schema updated."
-        );
+        LOGGER.info("Achievement schema updated.");
     }
 
     // SAFETY CHECK
@@ -62,16 +50,11 @@ public final class MigrationV2
     private void verifySafeMigration(
             DBManager db
     ) throws SQLException {
-
         if (!db.tableExists("achievements")) {
-
-            throw new SQLException(
-                    "Missing achievements table."
-            );
+            throw new SQLException("Missing achievements table.");
         }
 
         if (countRows(db, "achievements") > 0) {
-
             throw new SQLException(
                     "Migration requires empty achievement "
                             + "definitions. Existing definitions "
@@ -87,11 +70,7 @@ public final class MigrationV2
                 db,
                 "player_achievements"
         ) > 0) {
-
-            throw new SQLException(
-                    "Existing player achievement progress "
-                            + "detected. Migration aborted."
-            );
+            throw new SQLException("Existing player achievement progress " + "detected. Migration aborted.");
         }
     }
 
@@ -100,34 +79,16 @@ public final class MigrationV2
     private void migrateAchievementDefinitions(
             DBManager db
     ) throws SQLException {
-
-        LOGGER.info(
-                "Updating achievement requirement columns..."
-        );
+        LOGGER.info("Updating achievement requirement columns...");
 
         // Gold must be renamed first because the
         // old silver column will become gold.
 
-        renameColumnIfRequired(
-                db,
-                "achievements",
-                "gold_requirement",
-                "diamond_requirement"
-        );
+        renameColumnIfRequired(db, "achievements", "gold_requirement", "diamond_requirement");
 
-        renameColumnIfRequired(
-                db,
-                "achievements",
-                "silver_requirement",
-                "gold_requirement"
-        );
+        renameColumnIfRequired(db, "achievements", "silver_requirement", "gold_requirement");
 
-        renameColumnIfRequired(
-                db,
-                "achievements",
-                "platinum_requirement",
-                "champ_requirement"
-        );
+        renameColumnIfRequired(db, "achievements", "platinum_requirement", "champ_requirement");
     }
 
     private void renameColumnIfRequired(
@@ -136,16 +97,9 @@ public final class MigrationV2
             String oldColumn,
             String newColumn
     ) throws SQLException {
+        boolean oldExists = DatabaseMigrationManager.columnExists(db, table, oldColumn);
 
-        boolean oldExists =
-                DatabaseMigrationManager.columnExists(
-                        db, table, oldColumn
-                );
-
-        boolean newExists =
-                DatabaseMigrationManager.columnExists(
-                        db, table, newColumn
-                );
+        boolean newExists = DatabaseMigrationManager.columnExists(db, table, newColumn);
 
         // Already migrated.
 
@@ -154,26 +108,12 @@ public final class MigrationV2
         }
 
         if (!oldExists) {
-
-            throw new SQLException(
-                    "Neither " + oldColumn
-                            + " nor " + newColumn
-                            + " exists in " + table
-            );
+            throw new SQLException("Neither " + oldColumn + " nor " + newColumn + " exists in " + table);
         }
 
-        db.execute(
-                "ALTER TABLE " + table
-                        + " RENAME COLUMN "
-                        + oldColumn
-                        + " TO "
-                        + newColumn
-        );
+        db.execute("ALTER TABLE " + table + " RENAME COLUMN " + oldColumn + " TO " + newColumn);
 
-        LOGGER.info(
-                "Renamed " + oldColumn
-                        + " to " + newColumn
-        );
+        LOGGER.info("Renamed " + oldColumn + " to " + newColumn);
     }
 
     // UPDATE PLAYER ACHIEVEMENT LEVELS
@@ -181,17 +121,13 @@ public final class MigrationV2
     private void migratePlayerAchievements(
             DBManager db
     ) throws SQLException {
-
-        LOGGER.info(
-                "Updating player achievement constraints..."
-        );
+        LOGGER.info("Updating player achievement constraints...");
 
         // SQLite does not directly support modifying
         // an existing CHECK constraint.
 
         if (db.tableExists("player_achievements")
                 && !hasCorrectLevelConstraint(db)) {
-
             db.execute("""
                     DROP TABLE player_achievements
                     """);
@@ -246,7 +182,6 @@ public final class MigrationV2
     private void recreateIndexes(
             DBManager db
     ) throws SQLException {
-
         db.execute("""
                 CREATE INDEX IF NOT EXISTS
                 idx_player_achievements_code
@@ -269,13 +204,9 @@ public final class MigrationV2
     @Override
     public void verify(DBManager db)
             throws SQLException {
-
-        LOGGER.info(
-                "Verifying achievement migration..."
-        );
+        LOGGER.info("Verifying achievement migration...");
 
         String[] requiredColumns = {
-
                 "bronze_requirement",
                 "gold_requirement",
                 "diamond_requirement",
@@ -283,58 +214,39 @@ public final class MigrationV2
         };
 
         for (String column : requiredColumns) {
-
             if (!DatabaseMigrationManager.columnExists(
                     db,
                     "achievements",
                     column
             )) {
-
-                throw new SQLException(
-                        "Missing achievement column: "
-                                + column
-                );
+                throw new SQLException("Missing achievement column: " + column);
             }
         }
 
         String[] obsoleteColumns = {
-
                 "silver_requirement",
                 "platinum_requirement"
         };
 
         for (String column : obsoleteColumns) {
-
             if (DatabaseMigrationManager.columnExists(
                     db,
                     "achievements",
                     column
             )) {
-
-                throw new SQLException(
-                        "Obsolete achievement column: "
-                                + column
-                );
+                throw new SQLException("Obsolete achievement column: " + column);
             }
         }
 
         if (!db.tableExists("player_achievements")) {
-
-            throw new SQLException(
-                    "Missing player_achievements table."
-            );
+            throw new SQLException("Missing player_achievements table.");
         }
 
         if (!hasCorrectLevelConstraint(db)) {
-
-            throw new SQLException(
-                    "Incorrect achievement level constraint."
-            );
+            throw new SQLException("Incorrect achievement level constraint.");
         }
 
-        LOGGER.info(
-                "Achievement migration verified successfully."
-        );
+        LOGGER.info("Achievement migration verified successfully.");
     }
 
     // INTERNAL UTILITIES
@@ -342,7 +254,6 @@ public final class MigrationV2
     private boolean hasCorrectLevelConstraint(
             DBManager db
     ) throws SQLException {
-
         try (ResultSet rs = db.executeQuery("""
                 SELECT sql
                 FROM sqlite_master
@@ -379,24 +290,16 @@ public final class MigrationV2
             DBManager db,
             String table
     ) throws SQLException {
-
         if (!table.equals("achievements")
                 && !table.equals("player_achievements")) {
-
-            throw new IllegalArgumentException(
-                    "Unexpected table: " + table
-            );
+            throw new IllegalArgumentException("Unexpected table: " + table);
         }
 
         try (ResultSet rs = db.executeQuery(
                 "SELECT COUNT(*) AS total FROM " + table
         )) {
-
             if (!rs.next()) {
-
-                throw new SQLException(
-                        "Could not count records in " + table
-                );
+                throw new SQLException("Could not count records in " + table);
             }
 
             return rs.getLong("total");

@@ -1,4 +1,3 @@
-
 package mockClasses;
 
 import EasterEgg.Lore.LoreChapter;
@@ -14,159 +13,70 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class LoreDAOMock {
-
     private static int passed;
 
     public static void main(String[] args)
             throws Exception {
+        System.out.println("=== LORE DAO TEST ===");
 
-        System.out.println(
-                "=== LORE DAO TEST ==="
-        );
-
-        DatabaseService database =
-                DatabaseService.getInstance();
+        DatabaseService database = DatabaseService.getInstance();
 
         try {
-
             database.initialize();
 
-            verify(
+            verify("Database migration V5", database.getSchemaVersion() == 5);
 
-                    "Database migration V5",
+            PlayerDAO playerDAO = new PlayerDAO(database);
 
-                    database.getSchemaVersion() == 5
-            );
+            LoreDAO loreDAO = new LoreDAO(database);
 
-            PlayerDAO playerDAO =
-                    new PlayerDAO(database);
+            UUID firstPlayer = UUID.randomUUID();
 
-            LoreDAO loreDAO =
-                    new LoreDAO(database);
+            UUID secondPlayer = UUID.randomUUID();
 
-            UUID firstPlayer =
-                    UUID.randomUUID();
+            playerDAO.createPlayer(firstPlayer, "Lore Test Player 1");
 
-            UUID secondPlayer =
-                    UUID.randomUUID();
+            playerDAO.createPlayer(secondPlayer, "Lore Test Player 2");
 
-            playerDAO.createPlayer(
-                    firstPlayer,
-                    "Lore Test Player 1"
-            );
+            verify("New player has no discoveries", loreDAO.loadDiscoveries(firstPlayer).isEmpty());
 
-            playerDAO.createPlayer(
-                    secondPlayer,
-                    "Lore Test Player 2"
-            );
+            loreDAO.saveDiscovery(firstPlayer, LoreDiscovery.CLASSIFIED_FILES);
 
-            verify(
+            verify("Discovery saved", loreDAO.hasDiscovery(firstPlayer, LoreDiscovery.CLASSIFIED_FILES));
 
-                    "New player has no discoveries",
+            loreDAO.saveDiscovery(firstPlayer, LoreDiscovery.CLASSIFIED_FILES);
 
-                    loreDAO.loadDiscoveries(firstPlayer)
-                            .isEmpty()
-            );
-
-            loreDAO.saveDiscovery(
-
-                    firstPlayer,
-
-                    LoreDiscovery.CLASSIFIED_FILES
-            );
-
-            verify(
-
-                    "Discovery saved",
-
-                    loreDAO.hasDiscovery(
-
-                            firstPlayer,
-
-                            LoreDiscovery.CLASSIFIED_FILES
-                    )
-            );
-
-            loreDAO.saveDiscovery(
-
-                    firstPlayer,
-
-                    LoreDiscovery.CLASSIFIED_FILES
-            );
-
-            verify(
-
-                    "Duplicate discovery prevented",
-
-                    loreDAO.getDiscoveryCount(firstPlayer)
-                            == 1
-            );
+            verify("Duplicate discovery prevented", loreDAO.getDiscoveryCount(firstPlayer) == 1);
 
             LoreDiscovery[] discoveries = {
-
                     LoreDiscovery.ARCHIVE_ACCESS,
-
                     LoreDiscovery.DAVID_DOSSIER,
-
                     LoreDiscovery.ANDRADA_DOSSIER,
-
                     LoreDiscovery.ANTAL_DOSSIER,
-
                     LoreDiscovery.LUKA_DOSSIER,
-
                     LoreDiscovery.GENESIS,
-
                     LoreDiscovery.RECURRENCE,
-
                     LoreDiscovery.PERSONNEL_000
             };
 
             for (LoreDiscovery discovery : discoveries) {
-
-                loreDAO.saveDiscovery(
-
-                        firstPlayer,
-
-                        discovery
-                );
+                loreDAO.saveDiscovery(firstPlayer, discovery);
             }
 
-            verify(
+            verify("All discoveries saved", loreDAO.getDiscoveryCount(firstPlayer) == 9);
 
-                    "All discoveries saved",
-
-                    loreDAO.getDiscoveryCount(firstPlayer)
-                            == 9
-            );
-
-            verify(
-
-                    "Player isolation",
-
-                    loreDAO.loadDiscoveries(secondPlayer)
-                            .isEmpty()
-            );
+            verify("Player isolation", loreDAO.loadDiscoveries(secondPlayer).isEmpty());
 
             boolean rejected = false;
 
             try {
-
-                loreDAO.saveDiscovery(
-
-                        firstPlayer,
-
-                        LoreDiscovery.COUNCIL_DISCOVERED
-                );
+                loreDAO.saveDiscovery(firstPlayer, LoreDiscovery.COUNCIL_DISCOVERED);
 
             } catch (IllegalArgumentException expected) {
-
                 rejected = true;
             }
 
-            verify(
-                    "Derived discovery rejected",
-                    rejected
-            );
+            verify("Derived discovery rejected", rejected);
 
             // Restart the database service.
 
@@ -174,67 +84,31 @@ public final class LoreDAOMock {
 
             database.initialize();
 
-            LoreDAO reopenedDAO =
-                    new LoreDAO(database);
+            LoreDAO reopenedDAO = new LoreDAO(database);
 
-            Set<LoreDiscovery> savedDiscoveries =
-                    reopenedDAO.loadDiscoveries(
-                            firstPlayer
-                    );
+            Set<LoreDiscovery> savedDiscoveries = reopenedDAO.loadDiscoveries(firstPlayer);
 
-            verify(
+            verify("Discoveries survive service restart", savedDiscoveries.size() == 9);
 
-                    "Discoveries survive service restart",
-
-                    savedDiscoveries.size() == 9
-            );
-
-            verify(
-
-                    "Architect 000 persisted",
-
-                    savedDiscoveries.contains(
-                            LoreDiscovery.PERSONNEL_000
-                    )
-            );
+            verify("Architect 000 persisted", savedDiscoveries.contains(LoreDiscovery.PERSONNEL_000));
 
             // Reconstruct narrative progress.
 
-            LoreProgress restoredProgress =
-                    new LoreProgress();
+            LoreProgress restoredProgress = new LoreProgress();
 
             for (LoreDiscovery discovery :
                     LoreDiscovery.values()) {
-
                 if (savedDiscoveries.contains(discovery)) {
-
-                    restoredProgress.recordDiscovery(
-                            discovery
-                    );
+                    restoredProgress.recordDiscovery(discovery);
                 }
             }
 
-            verify(
+            verify("Council discovery reconstructed", restoredProgress.hasDiscovered(LoreDiscovery.COUNCIL_DISCOVERED));
 
-                    "Council discovery reconstructed",
-
-                    restoredProgress.hasDiscovered(
-                            LoreDiscovery.COUNCIL_DISCOVERED
-                    )
-            );
+            verify("Correct restored discovery count", restoredProgress.getDiscoveryCount() == 10);
 
             verify(
-
-                    "Correct restored discovery count",
-
-                    restoredProgress.getDiscoveryCount()
-                            == 10
-            );
-
-            verify(
-
                     "Correct chapter restored",
-
                     restoredProgress.getCurrentChapter()
 
                             == LoreChapter.CONTRADICTION
@@ -243,7 +117,6 @@ public final class LoreDAOMock {
             System.out.println();
 
             System.out.println(
-
                     "Restored chapter: "
 
                             + restoredProgress
@@ -251,14 +124,9 @@ public final class LoreDAOMock {
                             .getTitle()
             );
 
-            System.out.println(
-
-                    "=== ALL " + passed
-                            + " TESTS PASSED ==="
-            );
+            System.out.println("=== ALL " + passed + " TESTS PASSED ===");
 
         } finally {
-
             database.shutdown();
         }
     }
@@ -267,18 +135,12 @@ public final class LoreDAOMock {
             String test,
             boolean condition
     ) {
-
         if (!condition) {
-
-            throw new AssertionError(
-                    "[FAIL] " + test
-            );
+            throw new AssertionError("[FAIL] " + test);
         }
 
         passed++;
 
-        System.out.println(
-                "[PASS] " + test
-        );
+        System.out.println("[PASS] " + test);
     }
 }

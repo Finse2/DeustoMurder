@@ -1,4 +1,3 @@
-
 package Networking.packets;
 
 import Networking.Server;
@@ -11,9 +10,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 public final class GameStartPacket extends Packet {
-
-    private static final long serialVersionUID =
-            Server.serialVersionUID;
+    private static final long serialVersionUID = Server.serialVersionUID;
 
     public record CardData(
             String type,
@@ -24,7 +21,6 @@ public final class GameStartPacket extends Packet {
     private final UUID matchId;
     private final UUID hostId;
     private final long startedAt;
-
     private final int currentPlayerID;
     private final List<CardData> cards;
     private final List<CardData> clues;
@@ -32,7 +28,6 @@ public final class GameStartPacket extends Packet {
     // CLIENT START REQUEST
 
     public GameStartPacket(boolean startGame) {
-
         super(PacketType.GAME_START);
 
         this.startGame = startGame;
@@ -51,14 +46,7 @@ public final class GameStartPacket extends Packet {
             UUID hostId,
             long startedAt
     ) {
-        this(
-                matchId,
-                hostId,
-                startedAt,
-                -1,
-                List.of(),
-                List.of()
-        );
+        this(matchId, hostId, startedAt, -1, List.of(), List.of());
     }
 
     // SERVER INITIAL GAME STATE
@@ -70,14 +58,7 @@ public final class GameStartPacket extends Packet {
             int currentPlayerID,
             List<CardData> cards
     ) {
-        this(
-                matchId,
-                hostId,
-                startedAt,
-                currentPlayerID,
-                cards,
-                List.of()
-        );
+        this(matchId, hostId, startedAt, currentPlayerID, cards, List.of());
     }
 
     // SERVER INITIAL STATE WITH PUBLIC CLUES
@@ -90,7 +71,6 @@ public final class GameStartPacket extends Packet {
             List<CardData> cards,
             List<CardData> clues
     ) {
-
         super(PacketType.GAME_START);
 
         this.startGame = true;
@@ -99,10 +79,7 @@ public final class GameStartPacket extends Packet {
         this.hostId = Objects.requireNonNull(hostId);
 
         if (startedAt <= 0) {
-
-            throw new IllegalArgumentException(
-                    "Invalid match start time."
-            );
+            throw new IllegalArgumentException("Invalid match start time.");
         }
 
         this.startedAt = startedAt;
@@ -140,10 +117,6 @@ public final class GameStartPacket extends Packet {
     }
 
     public boolean isConfirmed() {
-
-        return startGame
-                && matchId != null
-                && hostId != null
-                && startedAt > 0;
+        return startGame && matchId != null && hostId != null && startedAt > 0;
     }
 }

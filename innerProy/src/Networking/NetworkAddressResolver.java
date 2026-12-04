@@ -1,4 +1,3 @@
-
 package Networking;
 
 import java.net.Inet4Address;
@@ -13,7 +12,6 @@ import java.util.Locale;
 import java.util.Optional;
 
 public final class NetworkAddressResolver {
-
     private NetworkAddressResolver() {}
 
     // NETWORK TYPES
@@ -21,6 +19,7 @@ public final class NetworkAddressResolver {
     public enum NetworkType {
         ETHERNET,
         WIFI,
+        BLUETOOTH_PAN,
         TAILSCALE,
         VPN,
         VIRTUAL,
@@ -36,10 +35,9 @@ public final class NetworkAddressResolver {
             NetworkType type,
             boolean privateAddress
     ) {
-
         @Override
         public String toString() {
-            return ipAddress + " | " + type
+            return ipAddress + " | " + (type == NetworkType.BLUETOOTH_PAN ? "Bluetooth PAN" : type)
                     + " | " + displayName;
         }
     }
@@ -48,20 +46,16 @@ public final class NetworkAddressResolver {
 
     public static List<NetworkAddress> resolveAll()
             throws SocketException {
-
         List<NetworkAddress> addresses = new ArrayList<>();
 
-        Enumeration<NetworkInterface> interfaces =
-                NetworkInterface.getNetworkInterfaces();
+        Enumeration<NetworkInterface> interfaces = NetworkInterface.getNetworkInterfaces();
 
         if (interfaces == null) {
             return List.of();
         }
 
         while (interfaces.hasMoreElements()) {
-
-            NetworkInterface network =
-                    interfaces.nextElement();
+            NetworkInterface network = interfaces.nextElement();
 
             if (!network.isUp() || network.isLoopback()) {
                 continue;
@@ -69,13 +63,10 @@ public final class NetworkAddressResolver {
 
             NetworkType type = detectNetworkType(network);
 
-            Enumeration<InetAddress> networkAddresses =
-                    network.getInetAddresses();
+            Enumeration<InetAddress> networkAddresses = network.getInetAddresses();
 
             while (networkAddresses.hasMoreElements()) {
-
-                InetAddress address =
-                        networkAddresses.nextElement();
+                InetAddress address = networkAddresses.nextElement();
 
                 if (!isValidAddress(address)) {
                     continue;
@@ -111,10 +102,8 @@ public final class NetworkAddressResolver {
     private static boolean isValidAddress(
             InetAddress address
     ) {
-
         return address instanceof Inet4Address
                 && !address.isLoopbackAddress()
-                && !address.isLinkLocalAddress()
                 && !address.isAnyLocalAddress()
                 && !address.isMulticastAddress();
     }
@@ -124,11 +113,21 @@ public final class NetworkAddressResolver {
     private static NetworkType detectNetworkType(
             NetworkInterface network
     ) {
+        return classifyNetworkType(network.getName(), network.getDisplayName(), network.isVirtual());
+    }
 
-        String name = (
-                network.getName() + " "
-                        + network.getDisplayName()
-        ).toLowerCase(Locale.ROOT);
+    /** Adapter labels vary by OS; this is a hint, not proof of the physical link. */
+    public static NetworkType classifyNetworkType(String interfaceName,
+                                                  String displayName,
+                                                  boolean virtual) {
+        String name = (interfaceName + " " + displayName).toLowerCase(Locale.ROOT);
+
+        // Check before Ethernet/virtual: Windows calls it Bluetooth Network Connection,
+        // and Linux exposes Bluetooth PAN through bnep interfaces.
+        if (name.contains("bluetooth") || name.contains("bthpan")
+                || name.contains("bnep")) {
+            return NetworkType.BLUETOOTH_PAN;
+        }
 
         if (name.contains("tailscale")) {
             return NetworkType.TAILSCALE;
@@ -141,11 +140,10 @@ public final class NetworkAddressResolver {
                 || name.contains("zerotier")
                 || name.contains("tap")
                 || name.contains("tun")) {
-
             return NetworkType.VPN;
         }
 
-        if (network.isVirtual()
+        if (virtual
                 || name.contains("virtual")
                 || name.contains("vmware")
                 || name.contains("hyper-v")
@@ -153,7 +151,6 @@ public final class NetworkAddressResolver {
                 || name.contains("virtualbox")
                 || name.contains("wsl")
                 || name.contains("docker")) {
-
             return NetworkType.VIRTUAL;
         }
 
@@ -163,14 +160,12 @@ public final class NetworkAddressResolver {
                 || name.contains("wlan")
                 || name.contains("802.11")
                 || name.contains("wlp")) {
-
             return NetworkType.WIFI;
         }
 
         if (name.contains("ethernet")
                 || name.contains("eth")
                 || name.contains("enp")) {
-
             return NetworkType.ETHERNET;
         }
 
@@ -180,9 +175,12 @@ public final class NetworkAddressResolver {
     // ADDRESS PRIORITY
 
     private static int priority(NetworkAddress address) {
-
+        // Preserve the usual preference for routable IPv4 addresses. Link-local
+        // addresses (169.254/16) can still work on a PAN without DHCP.
+        if (address.ipAddress().startsWith("169.254.")) {
+            return address.type() == NetworkType.BLUETOOTH_PAN ? 8 : 9;
+        }
         return switch (address.type()) {
-
             case ETHERNET ->
                     address.privateAddress() ? 0 : 4;
 
@@ -193,9 +191,11 @@ public final class NetworkAddressResolver {
 
             case VPN -> 3;
 
-            case OTHER -> 6;
+            case BLUETOOTH_PAN -> 6;
 
-            case VIRTUAL -> 7;
+            case OTHER -> 7;
+
+            case VIRTUAL -> 10;
         };
     }
 
@@ -203,10 +203,11 @@ public final class NetworkAddressResolver {
 
     public static Optional<NetworkAddress> resolvePreferred()
             throws SocketException {
-
         return resolveAll().stream()
                 .filter(address ->
                         address.type() != NetworkType.VIRTUAL
+                                && (!address.ipAddress().startsWith("169.254.")
+                                || address.type() == NetworkType.BLUETOOTH_PAN)
                 )
                 .findFirst();
     }
@@ -216,17 +217,13 @@ public final class NetworkAddressResolver {
     public static Optional<NetworkAddress> resolvePreferred(
             NetworkType type
     ) throws SocketException {
-
-        return resolveAll().stream()
-                .filter(address -> address.type() == type)
-                .findFirst();
+        return resolveAll().stream().filter(address -> address.type() == type).findFirst();
     }
 
     // GET PREFERRED IP
 
     public static String resolveIP()
             throws SocketException {
-
         return resolvePreferred()
                 .map(NetworkAddress::ipAddress)
                 .orElseThrow(() ->

@@ -16,11 +16,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class DetectiveCard extends JPanel {
-
     private final List<NoirCheckBox> checkBoxes = new ArrayList<>();
-
     private final JLabel totalCounter = new JLabel("0 marked clues");
-
     private final JTextField playerName = new JTextField();
 
     public DetectiveCard(
@@ -28,7 +25,6 @@ public class DetectiveCard extends JPanel {
             List<Weapon> weapons,
             List<Room> rooms
     ) {
-
         setLayout(new BorderLayout(0, 12));
         setBackground(NoirTheme.BACKGROUND);
 
@@ -36,15 +32,11 @@ public class DetectiveCard extends JPanel {
 
         JPanel paper = new JPanel();
 
-        paper.setLayout(
-                new BoxLayout(paper, BoxLayout.Y_AXIS)
-        );
+        paper.setLayout(new BoxLayout(paper, BoxLayout.Y_AXIS));
 
         paper.setBackground(NoirTheme.BACKGROUND);
 
-        paper.setBorder(
-                BorderFactory.createEmptyBorder(4, 4, 4, 4)
-        );
+        paper.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
 
         // INVESTIGATOR
 
@@ -56,7 +48,6 @@ public class DetectiveCard extends JPanel {
         String[] actorNames = new String[actors.size()];
 
         for (int i = 0; i < actors.size(); i++) {
-
             actorNames[i] = actors.get(i).getName();
         }
 
@@ -67,7 +58,6 @@ public class DetectiveCard extends JPanel {
         String[] weaponNames = new String[weapons.size()];
 
         for (int i = 0; i < weapons.size(); i++) {
-
             weaponNames[i] = weapons.get(i).getName();
         }
 
@@ -78,7 +68,6 @@ public class DetectiveCard extends JPanel {
         String[] roomNames = new String[rooms.size()];
 
         for (int i = 0; i < rooms.size(); i++) {
-
             roomNames[i] = rooms.get(i).getName();
         }
 
@@ -92,17 +81,13 @@ public class DetectiveCard extends JPanel {
                 ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER
         );
 
-        scrollPane.setBorder(
-                BorderFactory.createEmptyBorder()
-        );
+        scrollPane.setBorder(BorderFactory.createEmptyBorder());
 
         scrollPane.setViewportBorder(null);
 
         scrollPane.setBackground(NoirTheme.BACKGROUND);
 
-        scrollPane.getViewport().setBackground(
-                NoirTheme.BACKGROUND
-        );
+        scrollPane.getViewport().setBackground(NoirTheme.BACKGROUND);
 
         JScrollBar scrollBar = scrollPane.getVerticalScrollBar();
 
@@ -124,18 +109,13 @@ public class DetectiveCard extends JPanel {
     // INVESTIGATOR PANEL
 
     private JPanel createPlayerPanel() {
-
-        JPanel panel = new JPanel(
-                new BorderLayout(12, 0)
-        );
+        JPanel panel = new JPanel(new BorderLayout(12, 0));
 
         panel.setBackground(NoirTheme.SURFACE);
 
         panel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        panel.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 62)
-        );
+        panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 62));
 
         panel.setBorder(
                 BorderFactory.createCompoundBorder(
@@ -150,14 +130,9 @@ public class DetectiveCard extends JPanel {
 
         // INVESTIGATOR ICON
 
-        JLabel icon = new JLabel(
-                "\u25C9",
-                SwingConstants.CENTER
-        );
+        JLabel icon = new JLabel("\u25C9", SwingConstants.CENTER);
 
-        icon.setFont(
-                new Font("Serif", Font.PLAIN, 28)
-        );
+        icon.setFont(new Font("Serif", Font.PLAIN, 28));
 
         icon.setForeground(NoirTheme.GOLD);
 
@@ -169,9 +144,7 @@ public class DetectiveCard extends JPanel {
 
         JPanel information = new JPanel();
 
-        information.setLayout(
-                new BoxLayout(information, BoxLayout.Y_AXIS)
-        );
+        information.setLayout(new BoxLayout(information, BoxLayout.Y_AXIS));
 
         information.setOpaque(false);
 
@@ -182,22 +155,16 @@ public class DetectiveCard extends JPanel {
 
         label.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        playerName.setFont(
-                new Font("Georgia", Font.BOLD, 14)
-        );
+        playerName.setFont(new Font("Georgia", Font.BOLD, 14));
 
         playerName.setForeground(NoirTheme.TEXT);
         playerName.setCaretColor(NoirTheme.GOLD);
 
         playerName.setBackground(NoirTheme.SURFACE);
 
-        playerName.setSelectionColor(
-                NoirTheme.DARK_CRIMSON
-        );
+        playerName.setSelectionColor(NoirTheme.DARK_CRIMSON);
 
-        playerName.setBorder(
-                BorderFactory.createEmptyBorder(4, 0, 0, 0)
-        );
+        playerName.setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
 
         playerName.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -227,7 +194,6 @@ public class DetectiveCard extends JPanel {
             String title,
             String[] entries
     ) {
-
         JPanel section = new JPanel(new BorderLayout(0, 6));
 
         section.setOpaque(false);
@@ -236,9 +202,7 @@ public class DetectiveCard extends JPanel {
 
         // SECTION HEADER
 
-        JPanel header = new JPanel(
-                new BorderLayout()
-        );
+        JPanel header = new JPanel(new BorderLayout());
 
         header.setBackground(NoirTheme.DARK_CRIMSON);
 
@@ -257,15 +221,11 @@ public class DetectiveCard extends JPanel {
 
         JLabel titleLabel = new JLabel(title);
 
-        titleLabel.setFont(
-                new Font("Arial", Font.BOLD, 12)
-        );
+        titleLabel.setFont(new Font("Arial", Font.BOLD, 12));
 
         titleLabel.setForeground(NoirTheme.TEXT);
 
-        JLabel counter = new JLabel(
-                "0 / " + entries.length
-        );
+        JLabel counter = new JLabel("0 / " + entries.length);
 
         counter.setFont(NoirTheme.SUBTITLE_FONT);
         counter.setForeground(NoirTheme.GOLD);
@@ -277,27 +237,20 @@ public class DetectiveCard extends JPanel {
 
         // TWO-COLUMN GRID
 
-        JPanel rows = new JPanel(
-                new GridLayout(0, 2, 6, 6)
-        );
+        JPanel rows = new JPanel(new GridLayout(0, 2, 6, 6));
 
         rows.setOpaque(false);
 
         List<NoirCheckBox> sectionBoxes = new ArrayList<>();
 
         for (String entry : entries) {
-
             NoirCheckBox checkBox = new NoirCheckBox(entry);
 
             sectionBoxes.add(checkBox);
             checkBoxes.add(checkBox);
 
             checkBox.addItemListener(event -> {
-
-                updateSectionCounter(
-                        sectionBoxes,
-                        counter
-                );
+                updateSectionCounter(sectionBoxes, counter);
 
                 updateTotalCounter();
             });
@@ -308,7 +261,6 @@ public class DetectiveCard extends JPanel {
         // COMPLETE THE LAST ROW
 
         if (entries.length % 2 != 0) {
-
             JPanel empty = new JPanel();
 
             empty.setOpaque(false);
@@ -318,12 +270,7 @@ public class DetectiveCard extends JPanel {
 
         section.add(rows, BorderLayout.CENTER);
 
-        section.setMaximumSize(
-                new Dimension(
-                        Integer.MAX_VALUE,
-                        section.getPreferredSize().height
-                )
-        );
+        section.setMaximumSize(new Dimension(Integer.MAX_VALUE, section.getPreferredSize().height));
 
         parent.add(section);
         parent.add(Box.createVerticalStrut(14));
@@ -335,68 +282,45 @@ public class DetectiveCard extends JPanel {
             List<NoirCheckBox> boxes,
             JLabel counter
     ) {
-
         int marked = 0;
 
         for (NoirCheckBox box : boxes) {
-
             if (box.isSelected()) {
                 marked++;
             }
         }
 
-        counter.setText(
-                marked + " / " + boxes.size()
-        );
+        counter.setText(marked + " / " + boxes.size());
     }
 
     // TOTAL COUNTER
 
     private void updateTotalCounter() {
-
         int marked = 0;
 
         for (NoirCheckBox box : checkBoxes) {
-
             if (box.isSelected()) {
                 marked++;
             }
         }
 
-        totalCounter.setText(
-                marked + " / " + checkBoxes.size()
-                        + " marked clues"
-        );
+        totalCounter.setText(marked + " / " + checkBoxes.size() + " marked clues");
     }
 
     // FOOTER
 
     private JPanel createFooter() {
-
-        JPanel footer = new JPanel(
-                new BorderLayout(0, 12)
-        );
+        JPanel footer = new JPanel(new BorderLayout(0, 12));
 
         footer.setOpaque(false);
 
-        footer.setBorder(
-                BorderFactory.createMatteBorder(
-                        1, 0, 0, 0,
-                        NoirTheme.BORDER
-                )
-        );
+        footer.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, NoirTheme.BORDER));
 
-        JPanel controls = new JPanel(
-                new BorderLayout(12, 0)
-        );
+        JPanel controls = new JPanel(new BorderLayout(12, 0));
 
         controls.setOpaque(false);
 
-        controls.setBorder(
-                BorderFactory.createEmptyBorder(
-                        10, 0, 0, 0
-                )
-        );
+        controls.setBorder(BorderFactory.createEmptyBorder(10, 0, 0, 0));
 
         totalCounter.setFont(NoirTheme.SUBTITLE_FONT);
         totalCounter.setForeground(NoirTheme.GOLD);
@@ -408,14 +332,9 @@ public class DetectiveCard extends JPanel {
 
         footer.add(controls, BorderLayout.NORTH);
 
-        JLabel quote = new JLabel(
-                "The truth is hidden in the details.",
-                SwingConstants.CENTER
-        );
+        JLabel quote = new JLabel("The truth is hidden in the details.", SwingConstants.CENTER);
 
-        quote.setFont(
-                new Font("Georgia", Font.ITALIC, 11)
-        );
+        quote.setFont(new Font("Georgia", Font.ITALIC, 11));
 
         quote.setForeground(NoirTheme.GOLD);
 
@@ -427,7 +346,6 @@ public class DetectiveCard extends JPanel {
     // RESET BUTTON
 
     private JButton createResetButton() {
-
         JButton button = new JButton("Reset notes");
 
         button.setFont(NoirTheme.BODY_FONT);
@@ -447,18 +365,14 @@ public class DetectiveCard extends JPanel {
                 )
         );
 
-        button.setCursor(
-                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
-        );
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
         button.addMouseListener(
                 new java.awt.event.MouseAdapter() {
-
                     @Override
                     public void mouseEntered(
                             java.awt.event.MouseEvent e
                     ) {
-
                         button.setBackground(NoirTheme.HOVER);
                     }
 
@@ -466,7 +380,6 @@ public class DetectiveCard extends JPanel {
                     public void mouseExited(
                             java.awt.event.MouseEvent e
                     ) {
-
                         button.setBackground(NoirTheme.SURFACE);
                     }
                 }
@@ -480,7 +393,6 @@ public class DetectiveCard extends JPanel {
     // RESET NOTES
 
     private void resetNotes() {
-
         boolean confirmed = NoirConfirmDialog.showConfirm(
                 this,
                 "RESET INVESTIGATION NOTES?",
@@ -494,7 +406,6 @@ public class DetectiveCard extends JPanel {
         }
 
         for (NoirCheckBox box : checkBoxes) {
-
             box.setSelected(false);
         }
 
@@ -504,12 +415,10 @@ public class DetectiveCard extends JPanel {
     // PLAYER NAME
 
     public void setPlayerName(String name) {
-
         playerName.setText(name);
     }
 
     public String getPlayerName() {
-
         return playerName.getText();
     }
 
@@ -520,7 +429,6 @@ public class DetectiveCard extends JPanel {
             List<Weapon> weapons,
             List<Room> rooms
     ) {
-
         NoirDialog dialog = new NoirDialog(
                 null,
                 "DETECTIVE NOTEBOOK",
@@ -528,15 +436,9 @@ public class DetectiveCard extends JPanel {
                 Dialog.ModalityType.MODELESS
         );
 
-        dialog.setDefaultCloseOperation(
-                WindowConstants.DISPOSE_ON_CLOSE
-        );
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
 
-        DetectiveCard card = new DetectiveCard(
-                actors,
-                weapons,
-                rooms
-        );
+        DetectiveCard card = new DetectiveCard(actors, weapons, rooms);
 
         dialog.setBody(card);
 

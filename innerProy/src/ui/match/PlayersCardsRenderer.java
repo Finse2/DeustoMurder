@@ -11,14 +11,11 @@ import java.util.Comparator;
 import java.util.List;
 
 public class PlayersCardsRenderer extends JPanel {
-
     private List<Card> cards;
     private final List<CardRenderer> renderers = new ArrayList<>();
-
     private final int cardHeight;
     private final int cardWidth;
     private final int maxRotationDegrees;
-
     private int minStep;
     private int maxHandWidth;
 
@@ -26,14 +23,11 @@ public class PlayersCardsRenderer extends JPanel {
 
     private static final int DEAL_DURATION = 600;
     private static final int DEAL_INTERVAL = 150;
-
     private boolean dealingCards = false;
     private long dealStartedAt;
     private double dealElapsed;
 
-    private final Timer dealTimer = new Timer(
-            16, e -> updateDealAnimation()
-    );
+    private final Timer dealTimer = new Timer(16, e -> updateDealAnimation());
 
     private static final int ARC_DEPTH = 65;
 
@@ -43,7 +37,6 @@ public class PlayersCardsRenderer extends JPanel {
                                 int maxRotationDegrees,
                                 int minStep,
                                 int maxHandWidth) {
-
         this.cards = new ArrayList<>(cards);
         this.cardHeight = cardHeight;
         this.cardWidth = cardWidth;
@@ -81,7 +74,6 @@ public class PlayersCardsRenderer extends JPanel {
 
     @Override
     public Dimension getPreferredSize() {
-
         int n = cards.size();
 
         int width = rendererWidth();
@@ -90,19 +82,11 @@ public class PlayersCardsRenderer extends JPanel {
             int naturalWidth = rendererWidth() + (n - 1) * cardWidth;
             int minimumWidth = rendererWidth() + (n - 1) * minStep;
 
-            width = Math.max(
-                    minimumWidth,
-                    Math.min(naturalWidth, maxHandWidth)
-            );
+            width = Math.max(minimumWidth, Math.min(naturalWidth, maxHandWidth));
         }
 
-        return new Dimension(
-                width,
-                rendererHeight() + ARC_DEPTH
-        );
+        return new Dimension(width, rendererHeight() + ARC_DEPTH);
     }
-
-
 
     public void setCards(Object[] input) {
         stopInitialDeal();
@@ -145,7 +129,6 @@ public class PlayersCardsRenderer extends JPanel {
     }
 
     private int computeRotation(int index, int totalCards) {
-
         if (totalCards <= 1) {
             return 0;
         }
@@ -153,13 +136,10 @@ public class PlayersCardsRenderer extends JPanel {
         double center = (totalCards - 1) / 2.0;
         double normalized = (index - center) / center;
 
-        return (int) Math.round(
-                normalized * maxRotationDegrees
-        );
+        return (int) Math.round(normalized * maxRotationDegrees);
     }
 
     private int computeVerticalOffset(int index, int totalCards) {
-
         if (totalCards <= 1) {
             return 0;
         }
@@ -167,20 +147,16 @@ public class PlayersCardsRenderer extends JPanel {
         double center = (totalCards - 1) / 2.0;
         double normalized = (index - center) / center;
 
-        return (int) Math.round(
-                ARC_DEPTH * normalized * normalized
-        );
+        return (int) Math.round(ARC_DEPTH * normalized * normalized);
     }
 
     private void refreshCards() {
-
         removeAll();
         renderers.clear();
 
         int n = cards.size();
 
         for (int i = 0; i < n; i++) {
-
             Card card = cards.get(i);
             int rotation = computeRotation(i, n);
 
@@ -193,7 +169,6 @@ public class PlayersCardsRenderer extends JPanel {
                 ) {
                     @Override
                     public boolean contains(int x, int y) {
-
                         double angle = Math.toRadians(rotation);
 
                         double cx = 100 + cardWidth / 2.0;
@@ -210,11 +185,7 @@ public class PlayersCardsRenderer extends JPanel {
                                 - dx * Math.sin(angle)
                                 + dy * Math.cos(angle);
 
-                        Shape shape = new RoundRectangle2D.Float(
-                                100, 150,
-                                cardWidth, cardHeight,
-                                25, 25
-                        );
+                        Shape shape = new RoundRectangle2D.Float(100, 150, cardWidth, cardHeight, 25, 25);
 
                         return shape.contains(originalX, originalY);
                     }
@@ -238,7 +209,6 @@ public class PlayersCardsRenderer extends JPanel {
     }
 
     private void updateStackingOrder() {
-
         int n = renderers.size();
 
         double center = (n - 1) / 2.0;
@@ -249,11 +219,7 @@ public class PlayersCardsRenderer extends JPanel {
             order.add(i);
         }
 
-        order.sort(
-                Comparator.comparingDouble(
-                        i -> Math.abs(i - center)
-                )
-        );
+        order.sort(Comparator.comparingDouble(i -> Math.abs(i - center)));
 
         // Center cards appear in front of outer cards.
         for (int i = order.size() - 1; i >= 0; i--) {
@@ -263,7 +229,6 @@ public class PlayersCardsRenderer extends JPanel {
 
     @Override
     public void doLayout() {
-
         int n = renderers.size();
 
         if (n == 0) {
@@ -273,14 +238,10 @@ public class PlayersCardsRenderer extends JPanel {
         int step = 0;
 
         if (n > 1) {
-
             int naturalWidth = rendererWidth()
                     + (n - 1) * cardWidth;
 
-            int availableWidth = Math.min(
-                    Math.min(getWidth(), maxHandWidth),
-                    naturalWidth
-            );
+            int availableWidth = Math.min(Math.min(getWidth(), maxHandWidth), naturalWidth);
 
             step = (availableWidth - rendererWidth()) / (n - 1);
 
@@ -293,22 +254,14 @@ public class PlayersCardsRenderer extends JPanel {
         int startX = (getWidth() - handWidth) / 2;
 
         for (int i = 0; i < n; i++) {
-
             int x = startX + i * step;
             int y = computeVerticalOffset(i, n);
 
-            renderers.get(i).setBounds(
-                    x,
-                    y,
-                    rendererWidth(),
-                    rendererHeight()
-            );
+            renderers.get(i).setBounds(x, y, rendererWidth(), rendererHeight());
         }
     }
 
-
     public void prepareInitialDeal() {
-
         dealTimer.stop();
 
         dealingCards = !cards.isEmpty();
@@ -318,7 +271,6 @@ public class PlayersCardsRenderer extends JPanel {
     }
 
     public void playInitialDeal() {
-
         if (!dealingCards || dealTimer.isRunning()) {
             return;
         }
@@ -329,28 +281,19 @@ public class PlayersCardsRenderer extends JPanel {
     }
 
     private void updateDealAnimation() {
+        dealElapsed = (System.nanoTime() - dealStartedAt) / 1_000_000.0;
 
-        dealElapsed =
-                (System.nanoTime() - dealStartedAt)
-                        / 1_000_000.0;
-
-        int totalDuration =
-                Math.max(0, cards.size() - 1)
-                        * DEAL_INTERVAL
-                        + DEAL_DURATION;
+        int totalDuration = Math.max(0, cards.size() - 1) * DEAL_INTERVAL + DEAL_DURATION;
 
         if (dealElapsed >= totalDuration) {
-
             stopInitialDeal();
 
         } else {
-
             repaint();
         }
     }
 
     public double getDealProgress(Card card) {
-
         if (!dealingCards) {
             return 1.0;
         }
@@ -363,21 +306,16 @@ public class PlayersCardsRenderer extends JPanel {
 
         double delay = index * DEAL_INTERVAL;
 
-        double progress =
-                (dealElapsed - delay) / DEAL_DURATION;
+        double progress = (dealElapsed - delay) / DEAL_DURATION;
 
-        return Math.clamp(progress,
-                0.0, 1.0);
+        return Math.clamp(progress, 0.0, 1.0);
     }
 
     public void stopInitialDeal() {
-
         dealTimer.stop();
 
         dealingCards = false;
 
         repaint();
     }
-
-
 }

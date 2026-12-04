@@ -22,18 +22,13 @@ public class GameEventProcessorThread extends Thread {
     }
 
     private void processEvent(GameEvent event) {
-
-        System.out.println(
-                "[EVENT PROCESSOR] " + event
-        );
+        System.out.println("[EVENT PROCESSOR] " + event);
     }
 
     // DETENER HILO
 
     public void stopProcessor() {
-
         synchronized (events) {
-
             running = false;
 
             events.notifyAll();

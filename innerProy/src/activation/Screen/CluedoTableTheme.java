@@ -10,25 +10,18 @@ import java.awt.*;
  * THIS CLASS HAS BEEN CREATED WITH THE HELP OF CHAT-GPT.
  */
 public class CluedoTableTheme {
-
     // Theme colors
-    private static final Color BACKGROUND =
-            new Color(20, 22, 27);
+    private static final Color BACKGROUND = new Color(20, 22, 27);
 
-    private static final Color ALT_ROW =
-            new Color(33, 32, 36);
+    private static final Color ALT_ROW = new Color(33, 32, 36);
 
-    private static final Color HEADER =
-            new Color(45, 35, 30);
+    private static final Color HEADER = new Color(45, 35, 30);
 
-    private static final Color GOLD =
-            new Color(215, 180, 125);
+    private static final Color GOLD = new Color(215, 180, 125);
 
-    private static final Color TEXT =
-            new Color(235, 220, 195);
+    private static final Color TEXT = new Color(235, 220, 195);
 
-    private static final Color SELECTED =
-            new Color(95, 45, 50);
+    private static final Color SELECTED = new Color(95, 45, 50);
 /**
      * Styles a JTable with the Cluedo theme.
      * This method customizes the appearance of the table, including row colors, header styles, and scroll pane settings.
@@ -37,7 +30,6 @@ public class CluedoTableTheme {
      * @return A JScrollPane containing the styled JTable.
      */
     public static JScrollPane style(JTable table) {
-
         // General table appearance
         table.setBackground(BACKGROUND);
         table.setForeground(TEXT);
@@ -55,7 +47,6 @@ public class CluedoTableTheme {
         table.setDefaultRenderer(
                 Object.class,
                 new DefaultTableCellRenderer() {
-
                     @Override
                     public Component getTableCellRendererComponent(
                             JTable table,
@@ -64,37 +55,23 @@ public class CluedoTableTheme {
                             boolean hasFocus,
                             int row,
                             int column) {
-
-                        super.getTableCellRendererComponent(
-                                table, value, isSelected,
-                                hasFocus, row, column
-                        );
+                        super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
 
                         // Alternating rows
                         if (isSelected) {
                             setBackground(SELECTED);
                         } else {
-                            setBackground(
-                                    row % 2 == 0
-                                            ? BACKGROUND
-                                            : ALT_ROW
-                            );
+                            setBackground(row % 2 == 0 ? BACKGROUND : ALT_ROW);
                         }
 
                         // Gold labels, light values
                         if (isSelected) {
                             setForeground(Color.WHITE);
                         } else {
-                            setForeground(
-                                    column == 0 ? GOLD : TEXT
-                            );
+                            setForeground(column == 0 ? GOLD : TEXT);
                         }
 
-                        setBorder(
-                                BorderFactory.createEmptyBorder(
-                                        0, 12, 0, 10
-                                )
-                        );
+                        setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 10));
 
                         return this;
                     }
@@ -109,7 +86,6 @@ public class CluedoTableTheme {
 
         header.setDefaultRenderer(
                 new DefaultTableCellRenderer() {
-
                     @Override
                     public Component getTableCellRendererComponent(
                             JTable table,
@@ -118,22 +94,14 @@ public class CluedoTableTheme {
                             boolean hasFocus,
                             int row,
                             int column) {
-
-                        super.getTableCellRendererComponent(
-                                table, value, isSelected,
-                                hasFocus, row, column
-                        );
+                        super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
 
                         setBackground(HEADER);
                         setForeground(GOLD);
 
-                        setFont(new Font(
-                                "Georgia", Font.BOLD, 16
-                        ));
+                        setFont(new Font("Georgia", Font.BOLD, 16));
 
-                        setHorizontalAlignment(
-                                SwingConstants.LEFT
-                        );
+                        setHorizontalAlignment(SwingConstants.LEFT);
 
                         setBorder(
                                 BorderFactory.createCompoundBorder(
@@ -156,15 +124,10 @@ public class CluedoTableTheme {
 
         scrollPane.getViewport().setBackground(BACKGROUND);
 
-        scrollPane.setBorder(
-                BorderFactory.createLineBorder(
-                        new Color(110, 85, 55), 1
-                )
-        );
+        scrollPane.setBorder(BorderFactory.createLineBorder(new Color(110, 85, 55), 1));
 
         // Match text editors to the theme
-        TableCellEditor editor =
-                table.getDefaultEditor(Object.class);
+        TableCellEditor editor = table.getDefaultEditor(Object.class);
 
         if (editor instanceof DefaultCellEditor cellEditor) {
             Component component = cellEditor.getComponent();
@@ -173,14 +136,8 @@ public class CluedoTableTheme {
                 field.setBackground(new Color(55, 43, 39));
                 field.setForeground(TEXT);
                 field.setCaretColor(GOLD);
-                field.setFont(new Font(
-                        "Georgia", Font.PLAIN, 15
-                ));
-                field.setBorder(
-                        BorderFactory.createEmptyBorder(
-                                0, 12, 0, 10
-                        )
-                );
+                field.setFont(new Font("Georgia", Font.PLAIN, 15));
+                field.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 10));
             }
         }
 

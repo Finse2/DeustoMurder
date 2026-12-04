@@ -38,7 +38,6 @@ import java.util.function.Consumer;
  * Ejecutar con --self-test para verificar los 7 componentes en consola.
  */
 public final class TurnHistoryIntegrationMock {
-
     private final JFrame frame = new JFrame("DeustoMurder - Mock de turnos e historial");
     private final JPanel historyHost = new JPanel(new BorderLayout());
     private final JTextArea checks = new JTextArea();
@@ -53,7 +52,6 @@ public final class TurnHistoryIntegrationMock {
     private final JButton finishButton = new JButton("Finalizar");
     private final JButton testButton = new JButton("Ejecutar 7 pruebas");
     private final Path csvFile = Path.of("logs", "mock-turn-history.csv");
-
     private Game game;
     private GameHistoryPanel historyPanel;
     private boolean paused;

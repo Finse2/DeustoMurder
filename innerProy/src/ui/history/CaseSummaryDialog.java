@@ -1,4 +1,3 @@
-
 package ui.history;
 
 import game.history.GameEvent;
@@ -14,34 +13,22 @@ import java.util.Locale;
 import java.util.EnumMap;
 
 public final class CaseSummaryDialog extends NoirDialog {
+    private static final Font TITLE_FONT = new Font("Georgia", Font.BOLD, 16);
 
-    private static final Font TITLE_FONT =
-            new Font("Georgia", Font.BOLD, 16);
+    private static final Font VALUE_FONT = new Font("Georgia", Font.BOLD, 30);
 
-    private static final Font VALUE_FONT =
-            new Font("Georgia", Font.BOLD, 30);
+    private static final Font BODY_FONT = new Font("Georgia", Font.PLAIN, 13);
 
-    private static final Font BODY_FONT =
-            new Font("Georgia", Font.PLAIN, 13);
-
-    private static final Font METADATA_FONT =
-            new Font("Monospaced", Font.PLAIN, 10);
+    private static final Font METADATA_FONT = new Font("Monospaced", Font.PLAIN, 10);
 
     private final Map<GameEvent.Type, Long> counts;
-
     private final long totalEvents;
 
     public CaseSummaryDialog(
             Window owner,
             GameHistory history
     ) {
-
-        super(
-                owner,
-                "CASE SUMMARY",
-                "Confidential investigation report",
-                Dialog.ModalityType.APPLICATION_MODAL
-        );
+        super(owner, "CASE SUMMARY", "Confidential investigation report", Dialog.ModalityType.APPLICATION_MODAL);
 
         counts = new EnumMap<>(GameEvent.Type.class);
 
@@ -64,24 +51,15 @@ public final class CaseSummaryDialog extends NoirDialog {
     // MAIN BODY
 
     private JPanel createBody() {
-
-        JPanel body = new JPanel(
-                new BorderLayout(0, 15)
-        );
+        JPanel body = new JPanel(new BorderLayout(0, 15));
 
         body.setBackground(NoirTheme.PANEL);
 
-        body.setBorder(
-                BorderFactory.createEmptyBorder(
-                        16, 16, 16, 16
-                )
-        );
+        body.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
         JPanel content = new JPanel();
 
-        content.setLayout(
-                new BoxLayout(content, BoxLayout.Y_AXIS)
-        );
+        content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
 
         content.setOpaque(false);
 
@@ -93,9 +71,7 @@ public final class CaseSummaryDialog extends NoirDialog {
 
         content.add(Box.createVerticalStrut(18));
 
-        content.add(createSectionTitle(
-                "INVESTIGATION ACTIVITY"
-        ));
+        content.add(createSectionTitle("INVESTIGATION ACTIVITY"));
 
         content.add(Box.createVerticalStrut(12));
 
@@ -107,16 +83,13 @@ public final class CaseSummaryDialog extends NoirDialog {
 
         content.add(Box.createVerticalStrut(18));
 
-        content.add(createSectionTitle(
-                "DETAILED EVENT BREAKDOWN"
-        ));
+        content.add(createSectionTitle("DETAILED EVENT BREAKDOWN"));
 
         content.add(Box.createVerticalStrut(12));
 
         content.add(createDetailedPanel());
 
-        JScrollPane scrollPane =
-                new JScrollPane(content);
+        JScrollPane scrollPane = new JScrollPane(content);
 
         scrollPane.setBorder(null);
 
@@ -124,13 +97,9 @@ public final class CaseSummaryDialog extends NoirDialog {
 
         scrollPane.getViewport().setOpaque(false);
 
-        scrollPane.setHorizontalScrollBarPolicy(
-                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER
-        );
+        scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
 
-        scrollPane.getVerticalScrollBar().setUI(
-                new NoirScrollBarUI()
-        );
+        scrollPane.getVerticalScrollBar().setUI(new NoirScrollBarUI());
 
         scrollPane.getVerticalScrollBar()
                 .setUnitIncrement(16);
@@ -148,26 +117,15 @@ public final class CaseSummaryDialog extends NoirDialog {
     // STATISTICS CARDS
 
     private JPanel createStatisticsPanel() {
-
-        JPanel panel = new JPanel(
-                new GridLayout(2, 2, 10, 10)
-        );
+        JPanel panel = new JPanel(new GridLayout(2, 2, 10, 10));
 
         panel.setOpaque(false);
 
-        panel.setAlignmentX(
-                Component.LEFT_ALIGNMENT
-        );
+        panel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        panel.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 180)
-        );
+        panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 180));
 
-        panel.add(createStatisticCard(
-                "Total Events",
-                totalEvents,
-                NoirTheme.GOLD
-        ));
+        panel.add(createStatisticCard("Total Events", totalEvents, NoirTheme.GOLD));
 
         panel.add(createStatisticCard(
                 "Player Movements",
@@ -175,17 +133,9 @@ public final class CaseSummaryDialog extends NoirDialog {
                 new Color(181, 138, 209)
         ));
 
-        panel.add(createStatisticCard(
-                "Suggestions",
-                count(GameEvent.Type.SUGGESTION_MADE),
-                new Color(217, 162, 92)
-        ));
+        panel.add(createStatisticCard("Suggestions", count(GameEvent.Type.SUGGESTION_MADE), new Color(217, 162, 92)));
 
-        panel.add(createStatisticCard(
-                "Accusations",
-                count(GameEvent.Type.ACCUSATION_MADE),
-                NoirTheme.DANGER
-        ));
+        panel.add(createStatisticCard("Accusations", count(GameEvent.Type.ACCUSATION_MADE), NoirTheme.DANGER));
 
         return panel;
     }
@@ -195,21 +145,16 @@ public final class CaseSummaryDialog extends NoirDialog {
             long value,
             Color accent
     ) {
-
-        JPanel card = new JPanel(
-                new BorderLayout(0, 5)
-        );
+        JPanel card = new JPanel(new BorderLayout(0, 5));
 
         card.setBackground(NoirTheme.SURFACE);
 
         card.setBorder(
                 BorderFactory.createCompoundBorder(
-
                         BorderFactory.createMatteBorder(
                                 1, 3, 1, 1,
                                 accent
                         ),
-
                         BorderFactory.createEmptyBorder(
                                 10, 14, 10, 14
                         )
@@ -220,13 +165,9 @@ public final class CaseSummaryDialog extends NoirDialog {
 
         titleLabel.setFont(BODY_FONT);
 
-        titleLabel.setForeground(
-                NoirTheme.SECONDARY_TEXT
-        );
+        titleLabel.setForeground(NoirTheme.SECONDARY_TEXT);
 
-        JLabel valueLabel = new JLabel(
-                String.valueOf(value)
-        );
+        JLabel valueLabel = new JLabel(String.valueOf(value));
 
         valueLabel.setFont(VALUE_FONT);
 
@@ -242,88 +183,52 @@ public final class CaseSummaryDialog extends NoirDialog {
     // ACTIVITY DISTRIBUTION
 
     private JPanel createActivityPanel() {
-
         JPanel panel = new JPanel();
 
-        panel.setLayout(
-                new BoxLayout(panel, BoxLayout.Y_AXIS)
-        );
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
 
         panel.setOpaque(false);
 
-        panel.setAlignmentX(
-                Component.LEFT_ALIGNMENT
-        );
+        panel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        long movements =
-                count(GameEvent.Type.PLAYER_MOVED);
+        long movements = count(GameEvent.Type.PLAYER_MOVED);
 
         long turns =
-
                 count(GameEvent.Type.TURN_STARTED)
 
                         + count(GameEvent.Type.TURN_ENDED);
 
         long suggestions =
-
                 count(GameEvent.Type.SUGGESTION_MADE)
 
                         + count(GameEvent.Type.SUGGESTION_REFUTED);
 
         long accusations =
-
                 count(GameEvent.Type.ACCUSATION_MADE)
 
                         + count(GameEvent.Type.ACCUSATION_CORRECT)
 
                         + count(GameEvent.Type.ACCUSATION_INCORRECT);
 
-        long other = Math.max(
-                0,
-                totalEvents
-                        - movements
-                        - turns
-                        - suggestions
-                        - accusations
-        );
+        long other = Math.max(0, totalEvents - movements - turns - suggestions - accusations);
 
-        panel.add(createActivityRow(
-                "Player Movements",
-                movements,
-                new Color(181, 138, 209)
-        ));
+        panel.add(createActivityRow("Player Movements", movements, new Color(181, 138, 209)));
 
         panel.add(Box.createVerticalStrut(10));
 
-        panel.add(createActivityRow(
-                "Turn Events",
-                turns,
-                NoirTheme.GOLD
-        ));
+        panel.add(createActivityRow("Turn Events", turns, NoirTheme.GOLD));
 
         panel.add(Box.createVerticalStrut(10));
 
-        panel.add(createActivityRow(
-                "Suggestion Events",
-                suggestions,
-                new Color(217, 162, 92)
-        ));
+        panel.add(createActivityRow("Suggestion Events", suggestions, new Color(217, 162, 92)));
 
         panel.add(Box.createVerticalStrut(10));
 
-        panel.add(createActivityRow(
-                "Accusation Events",
-                accusations,
-                NoirTheme.DANGER
-        ));
+        panel.add(createActivityRow("Accusation Events", accusations, NoirTheme.DANGER));
 
         panel.add(Box.createVerticalStrut(10));
 
-        panel.add(createActivityRow(
-                "Other Events",
-                other,
-                NoirTheme.SECONDARY_TEXT
-        ));
+        panel.add(createActivityRow("Other Events", other, NoirTheme.SECONDARY_TEXT));
 
         return panel;
     }
@@ -335,20 +240,13 @@ public final class CaseSummaryDialog extends NoirDialog {
             long value,
             Color color
     ) {
-
-        JPanel row = new JPanel(
-                new BorderLayout(0, 6)
-        );
+        JPanel row = new JPanel(new BorderLayout(0, 6));
 
         row.setOpaque(false);
 
-        row.setAlignmentX(
-                Component.LEFT_ALIGNMENT
-        );
+        row.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JPanel header = new JPanel(
-                new BorderLayout()
-        );
+        JPanel header = new JPanel(new BorderLayout());
 
         header.setOpaque(false);
 
@@ -362,14 +260,7 @@ public final class CaseSummaryDialog extends NoirDialog {
                 ? 0
                 : 100.0 * value / totalEvents;
 
-        JLabel information = new JLabel(
-                String.format(
-                        Locale.ROOT,
-                        "%d  |  %.1f%%",
-                        value,
-                        percentage
-                )
-        );
+        JLabel information = new JLabel(String.format(Locale.ROOT, "%d  |  %.1f%%", value, percentage));
 
         information.setFont(METADATA_FONT);
 
@@ -379,19 +270,13 @@ public final class CaseSummaryDialog extends NoirDialog {
 
         header.add(information, BorderLayout.EAST);
 
-        JComponent bar =
-                createProgressBar(
-                        percentage / 100.0,
-                        color
-                );
+        JComponent bar = createProgressBar(percentage / 100.0, color);
 
         row.add(header, BorderLayout.NORTH);
 
         row.add(bar, BorderLayout.CENTER);
 
-        row.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 36)
-        );
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
 
         return row;
     }
@@ -402,21 +287,13 @@ public final class CaseSummaryDialog extends NoirDialog {
             double progress,
             Color color
     ) {
-
         JComponent bar = new JComponent() {
-
             @Override
             protected void paintComponent(Graphics graphics) {
-
-                Graphics2D g2 =
-                        (Graphics2D) graphics.create();
+                Graphics2D g2 = (Graphics2D) graphics.create();
 
                 try {
-
-                    g2.setRenderingHint(
-                            RenderingHints.KEY_ANTIALIASING,
-                            RenderingHints.VALUE_ANTIALIAS_ON
-                    );
+                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
                     int width = getWidth();
 
@@ -424,51 +301,25 @@ public final class CaseSummaryDialog extends NoirDialog {
 
                     g2.setColor(NoirTheme.INNER_BORDER);
 
-                    g2.fillRoundRect(
-                            0, 0,
-                            width, height,
-                            height, height
-                    );
+                    g2.fillRoundRect(0, 0, width, height, height, height);
 
-                    int filledWidth = (int) Math.round(
-                            width * Math.max(
-                                    0, Math.min(1, progress)
-                            )
-                    );
+                    int filledWidth = (int) Math.round(width * Math.max(0, Math.min(1, progress)));
 
                     if (filledWidth == 0) return;
 
-                    g2.setPaint(new GradientPaint(
+                    g2.setPaint(new GradientPaint(0, 0, color.darker(), filledWidth, 0, color));
 
-                            0, 0,
-
-                            color.darker(),
-
-                            filledWidth, 0,
-
-                            color
-                    ));
-
-                    g2.fillRoundRect(
-                            0, 0,
-                            filledWidth, height,
-                            height, height
-                    );
+                    g2.fillRoundRect(0, 0, filledWidth, height, height, height);
 
                 } finally {
-
                     g2.dispose();
                 }
             }
         };
 
-        bar.setPreferredSize(
-                new Dimension(200, 8)
-        );
+        bar.setPreferredSize(new Dimension(200, 8));
 
-        bar.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 8)
-        );
+        bar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 8));
 
         return bar;
     }
@@ -476,28 +327,19 @@ public final class CaseSummaryDialog extends NoirDialog {
     // DETAILED EVENT BREAKDOWN
 
     private JPanel createDetailedPanel() {
-
         JPanel panel = new JPanel();
 
-        panel.setLayout(
-                new BoxLayout(panel, BoxLayout.Y_AXIS)
-        );
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
 
         panel.setOpaque(false);
 
-        panel.setAlignmentX(
-                Component.LEFT_ALIGNMENT
-        );
+        panel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         for (GameEvent.Type type
                 : GameEvent.Type.values()) {
-
             long amount = count(type);
 
-            panel.add(createDetailRow(
-                    formatEventName(type),
-                    amount
-            ));
+            panel.add(createDetailRow(formatEventName(type), amount));
 
             panel.add(Box.createVerticalStrut(4));
         }
@@ -509,20 +351,15 @@ public final class CaseSummaryDialog extends NoirDialog {
             String title,
             long amount
     ) {
-
-        JPanel row = new JPanel(
-                new BorderLayout(10, 0)
-        );
+        JPanel row = new JPanel(new BorderLayout(10, 0));
 
         row.setBackground(NoirTheme.SURFACE);
 
         row.setBorder(
                 BorderFactory.createCompoundBorder(
-
                         BorderFactory.createLineBorder(
                                 NoirTheme.INNER_BORDER
                         ),
-
                         BorderFactory.createEmptyBorder(
                                 7, 10, 7, 10
                         )
@@ -535,31 +372,19 @@ public final class CaseSummaryDialog extends NoirDialog {
 
         label.setForeground(NoirTheme.TEXT);
 
-        JLabel value = new JLabel(
-                String.valueOf(amount)
-        );
+        JLabel value = new JLabel(String.valueOf(amount));
 
-        value.setFont(
-                new Font("Georgia", Font.BOLD, 13)
-        );
+        value.setFont(new Font("Georgia", Font.BOLD, 13));
 
-        value.setForeground(
-                amount > 0
-                        ? NoirTheme.GOLD
-                        : NoirTheme.SECONDARY_TEXT
-        );
+        value.setForeground(amount > 0 ? NoirTheme.GOLD : NoirTheme.SECONDARY_TEXT);
 
         row.add(label, BorderLayout.CENTER);
 
         row.add(value, BorderLayout.EAST);
 
-        row.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 34)
-        );
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
 
-        row.setAlignmentX(
-                Component.LEFT_ALIGNMENT
-        );
+        row.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         return row;
     }
@@ -569,27 +394,20 @@ public final class CaseSummaryDialog extends NoirDialog {
     private String formatEventName(
             GameEvent.Type type
     ) {
-
         String[] words = type.name()
                 .toLowerCase(Locale.ROOT)
                 .split("_");
 
-        StringBuilder result =
-                new StringBuilder();
+        StringBuilder result = new StringBuilder();
 
         for (String word : words) {
-
             if (word.isEmpty()) continue;
 
             if (!result.isEmpty()) {
                 result.append(" ");
             }
 
-            result.append(
-                    Character.toUpperCase(
-                            word.charAt(0)
-                    )
-            );
+            result.append(Character.toUpperCase(word.charAt(0)));
 
             result.append(word.substring(1));
         }
@@ -598,23 +416,19 @@ public final class CaseSummaryDialog extends NoirDialog {
     }
 
     private long count(GameEvent.Type type) {
-
         return counts.getOrDefault(type, 0L);
     }
 
     // SECTION TITLE
 
     private JLabel createSectionTitle(String title) {
-
         JLabel label = new JLabel(title);
 
         label.setFont(TITLE_FONT);
 
         label.setForeground(NoirTheme.GOLD);
 
-        label.setAlignmentX(
-                Component.LEFT_ALIGNMENT
-        );
+        label.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         return label;
     }
@@ -622,32 +436,20 @@ public final class CaseSummaryDialog extends NoirDialog {
     // DECORATIVE DIVIDER
 
     private JComponent createDivider() {
-
         JComponent divider = new JComponent() {
-
             @Override
             protected void paintComponent(Graphics g) {
-
                 g.setColor(NoirTheme.BORDER);
 
-                g.drawLine(
-                        0, 0,
-                        getWidth(), 0
-                );
+                g.drawLine(0, 0, getWidth(), 0);
             }
         };
 
-        divider.setPreferredSize(
-                new Dimension(1, 1)
-        );
+        divider.setPreferredSize(new Dimension(1, 1));
 
-        divider.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 1)
-        );
+        divider.setMaximumSize(new Dimension(Integer.MAX_VALUE, 1));
 
-        divider.setAlignmentX(
-                Component.LEFT_ALIGNMENT
-        );
+        divider.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         return divider;
     }
@@ -655,29 +457,19 @@ public final class CaseSummaryDialog extends NoirDialog {
     // FOOTER
 
     private JPanel createFooter() {
-
-        JPanel footer = new JPanel(
-                new BorderLayout(10, 0)
-        );
+        JPanel footer = new JPanel(new BorderLayout(10, 0));
 
         footer.setOpaque(false);
 
-        JLabel footerLabel = new JLabel(
-                "DEUSTOMURDER / CLASSIFIED REPORT"
-        );
+        JLabel footerLabel = new JLabel("DEUSTOMURDER / CLASSIFIED REPORT");
 
         footerLabel.setFont(METADATA_FONT);
 
-        footerLabel.setForeground(
-                NoirTheme.SECONDARY_TEXT
-        );
+        footerLabel.setForeground(NoirTheme.SECONDARY_TEXT);
 
-        JButton close =
-                new JButton("Close Report");
+        JButton close = new JButton("Close Report");
 
-        close.setFont(
-                new Font("Georgia", Font.BOLD, 13)
-        );
+        close.setFont(new Font("Georgia", Font.BOLD, 13));
 
         close.setForeground(NoirTheme.TEXT);
 
@@ -687,26 +479,18 @@ public final class CaseSummaryDialog extends NoirDialog {
 
         close.setBorder(
                 BorderFactory.createCompoundBorder(
-
                         BorderFactory.createLineBorder(
                                 NoirTheme.GOLD
                         ),
-
                         BorderFactory.createEmptyBorder(
                                 9, 15, 9, 15
                         )
                 )
         );
 
-        close.setCursor(
-                Cursor.getPredefinedCursor(
-                        Cursor.HAND_CURSOR
-                )
-        );
+        close.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
-        close.addActionListener(
-                event -> dispose()
-        );
+        close.addActionListener(event -> dispose());
 
         footer.add(footerLabel, BorderLayout.CENTER);
 

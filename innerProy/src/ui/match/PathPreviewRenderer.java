@@ -4,9 +4,7 @@ import java.awt.*;
 import java.util.List;
 
 public final class PathPreviewRenderer {
-
-    private static final Color GOLD =
-            new Color(230, 199, 141);
+    private static final Color GOLD = new Color(230, 199, 141);
 
     private PathPreviewRenderer() {
     }
@@ -18,24 +16,19 @@ public final class PathPreviewRenderer {
             int startY,
             int tileSize
     ) {
-
         if (path == null || path.size() < 2 || tileSize <= 0) {
             return;
         }
 
         Graphics2D g2 = (Graphics2D) graphics.create();
 
-        g2.setRenderingHint(
-                RenderingHints.KEY_ANTIALIASING,
-                RenderingHints.VALUE_ANTIALIAS_ON
-        );
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
         float lineWidth = Math.max(1.5f, tileSize / 12f);
 
         // DRAW PATH
 
         for (int i = 0; i < path.size() - 1; i++) {
-
             Point current = path.get(i);
             Point next = path.get(i + 1);
 
@@ -55,11 +48,7 @@ public final class PathPreviewRenderer {
 
             g2.setColor(new Color(0, 0, 0, 120));
 
-            g2.setStroke(new BasicStroke(
-                    lineWidth + 3f,
-                    BasicStroke.CAP_ROUND,
-                    BasicStroke.JOIN_ROUND
-            ));
+            g2.setStroke(new BasicStroke(lineWidth + 3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 
             g2.drawLine(x1, y1, x2, y2);
 
@@ -82,7 +71,6 @@ public final class PathPreviewRenderer {
         // INTERMEDIATE POINTS
 
         for (int i = 1; i < path.size() - 1; i++) {
-
             Point point = path.get(i);
 
             int x = startX + point.x * tileSize
@@ -95,12 +83,7 @@ public final class PathPreviewRenderer {
 
             g2.setColor(GOLD);
 
-            g2.fillOval(
-                    x - radius,
-                    y - radius,
-                    radius * 2,
-                    radius * 2
-            );
+            g2.fillOval(x - radius, y - radius, radius * 2, radius * 2);
         }
 
         // DESTINATION MARKER
@@ -117,41 +100,23 @@ public final class PathPreviewRenderer {
 
         g2.setColor(new Color(25, 19, 23, 235));
 
-        g2.fillOval(
-                centerX - radius,
-                centerY - radius,
-                radius * 2,
-                radius * 2
-        );
+        g2.fillOval(centerX - radius, centerY - radius, radius * 2, radius * 2);
 
         g2.setColor(GOLD);
 
         g2.setStroke(new BasicStroke(1.5f));
 
-        g2.drawOval(
-                centerX - radius,
-                centerY - radius,
-                radius * 2,
-                radius * 2
-        );
+        g2.drawOval(centerX - radius, centerY - radius, radius * 2, radius * 2);
 
         // MOVEMENT COST
 
         String cost = String.valueOf(path.size() - 1);
 
-        g2.setFont(new Font(
-                "Georgia",
-                Font.BOLD,
-                Math.max(8, tileSize / 3)
-        ));
+        g2.setFont(new Font("Georgia", Font.BOLD, Math.max(8, tileSize / 3)));
 
         FontMetrics fm = g2.getFontMetrics();
 
-        g2.drawString(
-                cost,
-                centerX - fm.stringWidth(cost) / 2,
-                centerY + (fm.getAscent() - fm.getDescent()) / 2
-        );
+        g2.drawString(cost, centerX - fm.stringWidth(cost) / 2, centerY + (fm.getAscent() - fm.getDescent()) / 2);
 
         g2.dispose();
     }

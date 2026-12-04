@@ -57,7 +57,6 @@ public final class LobbyNetworkTest {
         @Override public void onGameStarted() { roster.markMatchStarted(); }
         @Override public void onError(Exception error) { /* EOF on shutdown or capacity rejection */ }
         @Override public void close() { client.disconnect(); }
-
         LobbyRoster.Entry member(UUID profile) {
             return roster.snapshot().stream().filter(m -> profile.equals(m.profileId())).findFirst().orElseThrow();
         }

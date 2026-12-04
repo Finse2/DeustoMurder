@@ -8,32 +8,18 @@ import achievements.AchievementType;
 import java.util.UUID;
 
 public final class AchievementModelMock {
-
     public static void main(String[] args) throws Exception {
+        System.out.println("=== ACHIEVEMENT MODEL TEST ===");
 
-        System.out.println(
-                "=== ACHIEVEMENT MODEL TEST ==="
-        );
-
-        AchievementCatalogue catalogue =
-                new AchievementCatalogue();
+        AchievementCatalogue catalogue = new AchievementCatalogue();
 
         UUID playerId = UUID.randomUUID();
 
-        var definition = catalogue.require(
-                AchievementType.WIN_GAMES
-        );
+        var definition = catalogue.require(AchievementType.WIN_GAMES);
 
         // TEST 1: LOCKED ACHIEVEMENT
 
-        Achievement locked = new Achievement(
-                playerId,
-                definition,
-                0,
-                AchievementLevel.LOCKED,
-                null,
-                null
-        );
+        Achievement locked = new Achievement(playerId, definition, 0, AchievementLevel.LOCKED, null, null);
 
         check(!locked.isUnlocked(), "Initially locked");
         check(locked.isVisible(), "Public achievement visible");
@@ -141,16 +127,13 @@ public final class AchievementModelMock {
         check(unlockedSecret.isCompleted(),
                 "Secret achievement completed");
 
-        System.out.println(
-                "\nALL ACHIEVEMENT MODEL TESTS PASSED"
-        );
+        System.out.println("\nALL ACHIEVEMENT MODEL TESTS PASSED");
     }
 
     private static void check(
             boolean condition,
             String message
     ) {
-
         if (!condition) {
             throw new AssertionError("[FAIL] " + message);
         }

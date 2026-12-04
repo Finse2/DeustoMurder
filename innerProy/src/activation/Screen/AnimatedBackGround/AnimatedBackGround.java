@@ -95,7 +95,6 @@ public class AnimatedBackGround extends JPanel {
     private float storyMix;
     private BufferedImage[] storyRasters;
     private int storyRasterW, storyRasterH;
-
     private boolean sequenceMode, sequenceEntry;
     private int displayedFrame = -1, firstFrame, idleEndFrame, entryFrame;
     private double frameCursor;
@@ -115,7 +114,6 @@ public class AnimatedBackGround extends JPanel {
     private long fpsStarted;
     private int fpsPaints, fpsChanges;
     private BufferedImage fpsLastFrame;
-
     private static final double DOOR_X = .622;
     private static final double DOOR_Y = .622;
     private static final double WALK_CYCLE_SECONDS = 14.0;
@@ -154,7 +152,6 @@ public class AnimatedBackGround extends JPanel {
     private int[][] rowScratchA, rowScratchB;
     private byte[] shadeMask;
     private int nativeWidth, nativeHeight;
-
     private static final Path RAIN_AUDIO = menuAudio("menu_rain.wav");
     private boolean motionEnabled = true;
     private final MenuAnimationClock.Subscription atmosphereTimer = MenuAnimationClock.subscribe(this::updateAtmosphere);
@@ -1876,7 +1873,8 @@ public class AnimatedBackGround extends JPanel {
         private static BufferedImage read(Path path) throws IOException {
             // File is read once; MemoryCacheImageInputStream avoids ImageIO temporary disk caches.
             BufferedImage image;
-            try (var stream = new javax.imageio.stream.MemoryCacheImageInputStream(Files.newInputStream(path))) {
+            try (var input = Files.newInputStream(path);
+                 var stream = new javax.imageio.stream.MemoryCacheImageInputStream(input)) {
                 var readers = ImageIO.getImageReaders(stream);
                 if (!readers.hasNext()) throw new IOException("Unsupported image: " + path);
                 var reader = readers.next();
@@ -1900,8 +1898,17 @@ public class AnimatedBackGround extends JPanel {
         synchronized int size() { return paths.size(); }
         synchronized BufferedImage frame(int index) { return cache.get(index); }
         synchronized int latestReady(int current, int desired) {
-            for (int i = desired; i > current; i--) if (cache.containsKey(i)) return i;
-            return current;
+            if (desired <= current) return current;
+            if (cache.containsKey(desired)) return desired;
+            if ((long) desired - current <= cache.size()) {
+                for (int i = desired - 1; i > current; i--) if (cache.containsKey(i)) return i;
+                return current;
+            }
+            int latest = current;
+            for (int index : cache.keySet()) {
+                if (index > latest && index <= desired) latest = index;
+            }
+            return latest;
         }
         synchronized void request(int index, int dir) {
             if (closed || paths.isEmpty()) return;
@@ -2053,7 +2060,6 @@ public class AnimatedBackGround extends JPanel {
                     double scale = Math.max((double) w / frame.getWidth(), (double) h / frame.getHeight());
                     drawCamera(g, frame, w, h, scale, 0, 0, 0);
                 } else {
-                    double scale = Math.max(w / (double)frame.getWidth(), h / (double)frame.getHeight());
                     paintSequenceFrame(g, frame, w, h, p, time);
                 }
             }

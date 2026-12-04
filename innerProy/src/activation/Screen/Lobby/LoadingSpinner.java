@@ -3,10 +3,8 @@ import javax.swing.*;
 import java.awt.*;
 
 public class LoadingSpinner extends JPanel {
-
     private final Timer timer;
     private int rotation = 0;
-
     private final int lines = 12;
     private final Color spinnerColor = new Color(255, 255, 255);
 
@@ -43,7 +41,6 @@ public class LoadingSpinner extends JPanel {
         g2.translate(centerX, centerY);
 
         for (int i = 0; i < lines; i++) {
-
             float alpha = (i + 1f) / lines;
 
             int index = (i + rotation) % lines;

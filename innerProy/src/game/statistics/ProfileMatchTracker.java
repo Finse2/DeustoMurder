@@ -6,12 +6,9 @@ import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
 public final class ProfileMatchTracker {
-
     private final LocalProfileStatistics store;
-
     private int localPlayerId = -1;
     private String localPlayerName = "Local Player";
-
     private boolean matchStarted = false;
     private long startNanos;
 
@@ -38,7 +35,6 @@ public final class ProfileMatchTracker {
     }
 
     public synchronized void onGameStarted() {
-
         if (localPlayerId < 0 || matchStarted) {
             return;
         }
@@ -48,7 +44,6 @@ public final class ProfileMatchTracker {
     }
 
     public void onGameOver(GameOverPacket result) {
-
         if (result == null || !result.getGameOver()) {
             return;
         }
@@ -58,7 +53,6 @@ public final class ProfileMatchTracker {
         long durationMillis;
 
         synchronized (this) {
-
             if (!matchStarted || localPlayerId < 0) {
                 return;
             }
@@ -69,11 +63,9 @@ public final class ProfileMatchTracker {
                 if (local.isEmpty()) return;
                 won = local.get().hasWon();
             } else if (result.getWinnerID() >= 0) {
-
                 won = result.getWinnerID() == localPlayerId;
 
             } else {
-
                 String winnerName = result.getWinnerName();
                 if (winnerName == null || winnerName.isBlank()) return;
                 won = localPlayerName.equalsIgnoreCase(winnerName.trim());
@@ -89,10 +81,6 @@ public final class ProfileMatchTracker {
             matchStarted = false;
         }
 
-        store.recordFinishedMatch(
-                playerName,
-                won,
-                durationMillis
-        );
+        store.recordFinishedMatch(playerName, won, durationMillis);
     }
 }

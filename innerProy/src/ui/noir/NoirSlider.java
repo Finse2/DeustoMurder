@@ -73,7 +73,6 @@ public final class NoirSlider extends JSlider {
         }
 
         @Override protected Dimension getThumbSize() { return new Dimension(20, 20); }
-
         @Override public void paintTrack(Graphics graphics) {
             Graphics2D g2 = (Graphics2D) graphics.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);

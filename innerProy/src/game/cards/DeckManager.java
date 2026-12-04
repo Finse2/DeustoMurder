@@ -1,4 +1,3 @@
-
 package game.cards;
 
 import game.core.GameConfig;
@@ -12,7 +11,6 @@ import java.util.List;
 import java.util.Set;
 
 public class DeckManager {
-
     private final List<Card> deck;
     private boolean dealt;
 

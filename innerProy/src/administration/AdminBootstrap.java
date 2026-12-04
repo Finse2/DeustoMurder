@@ -1,4 +1,3 @@
-
 package administration;
 
 import administration.authentication.AdminAuthenticator;
@@ -12,9 +11,7 @@ import java.util.Optional;
 import java.util.concurrent.FutureTask;
 
 public final class AdminBootstrap {
-
-    public static final String ENABLE_PROPERTY =
-            "deustomurder.localAdmin";
+    public static final String ENABLE_PROPERTY = "deustomurder.localAdmin";
 
     private AdminBootstrap() {
     }
@@ -24,58 +21,37 @@ public final class AdminBootstrap {
     public static AdminService createLocalService(
             char[] password
     ) {
+        AdminAuthenticator authenticator = new AdminAuthenticator();
 
-        AdminAuthenticator authenticator =
-                new AdminAuthenticator();
-
-        AdminIdentity root = new AdminIdentity(
-                "000",
-                "FINSE",
-                AdminRole.ROOT,
-                true
-        );
+        AdminIdentity root = new AdminIdentity("000", "FINSE", AdminRole.ROOT, true);
 
         authenticator.registerAccount(root, password);
 
-        return new AdminService(
-                authenticator,
-                new PermissionManager(),
-                new AdminAuditLog()
-        );
+        return new AdminService(authenticator, new PermissionManager(), new AdminAuditLog());
     }
 
     // OPTIONAL DEVELOPER STARTUP
 
     public static Optional<AdminService>
     provisionIfRequested() throws Exception {
-
         if (!Boolean.getBoolean(ENABLE_PROPERTY)) {
-
             return Optional.empty();
         }
 
-        FutureTask<char[]> prompt =
-                new FutureTask<>(
-                        AdminBootstrap::requestPassword
-                );
+        FutureTask<char[]> prompt = new FutureTask<>(AdminBootstrap::requestPassword);
 
         SwingUtilities.invokeAndWait(prompt);
 
         char[] password = prompt.get();
 
         if (password == null) {
-
             return Optional.empty();
         }
 
         try {
-
-            return Optional.of(
-                    createLocalService(password)
-            );
+            return Optional.of(createLocalService(password));
 
         } finally {
-
             Arrays.fill(password, '\0');
         }
     }
@@ -83,24 +59,15 @@ public final class AdminBootstrap {
     // PRIVATE PASSWORD INPUT
 
     private static char[] requestPassword() {
+        JPasswordField passwordField = new JPasswordField(24);
 
-        JPasswordField passwordField =
-                new JPasswordField(24);
+        JPasswordField confirmationField = new JPasswordField(24);
 
-        JPasswordField confirmationField =
-                new JPasswordField(24);
+        JPanel panel = new JPanel(new GridLayout(0, 1, 0, 8));
 
-        JPanel panel = new JPanel(
-                new GridLayout(0, 1, 0, 8)
-        );
+        panel.add(new JLabel("Provision local Architect 000 account"));
 
-        panel.add(new JLabel(
-                "Provision local Architect 000 account"
-        ));
-
-        panel.add(new JLabel(
-                "Password (16–256 characters):"
-        ));
+        panel.add(new JLabel("Password (16–256 characters):"));
 
         panel.add(passwordField);
 
@@ -118,15 +85,12 @@ public final class AdminBootstrap {
 
         char[] password = passwordField.getPassword();
 
-        char[] confirmation =
-                confirmationField.getPassword();
+        char[] confirmation = confirmationField.getPassword();
 
         boolean accepted = false;
 
         try {
-
             if (result != JOptionPane.OK_OPTION) {
-
                 return null;
             }
 
@@ -136,7 +100,6 @@ public final class AdminBootstrap {
                     password,
                     confirmation
             )) {
-
                 JOptionPane.showMessageDialog(
                         null,
                         "Passwords must match and contain "
@@ -153,14 +116,12 @@ public final class AdminBootstrap {
             return password;
 
         } finally {
-
             passwordField.setText("");
             confirmationField.setText("");
 
             Arrays.fill(confirmation, '\0');
 
             if (!accepted) {
-
                 Arrays.fill(password, '\0');
             }
         }

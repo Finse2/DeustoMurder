@@ -1,13 +1,10 @@
-
 package game.turns;
 
 import game.core.GameSetup;
 
 public final class TurnRules {
-
     private String initialRoom;
     private String currentRoom;
-
     private boolean diceRolled;
     private boolean movementCompleted;
     private boolean enteredRoom;
@@ -26,10 +23,7 @@ public final class TurnRules {
     }
 
     public boolean canRollDice() {
-        return !diceRolled
-                && !secretPassageUsed
-                && !movementCompleted
-                && !requiresAccusation();
+        return !diceRolled && !secretPassageUsed && !movementCompleted && !requiresAccusation();
     }
 
     public boolean registerDiceRoll() {
@@ -42,10 +36,7 @@ public final class TurnRules {
     }
 
     public boolean canMove() {
-        return diceRolled
-                && !secretPassageUsed
-                && !movementCompleted
-                && !requiresAccusation();
+        return diceRolled && !secretPassageUsed && !movementCompleted && !requiresAccusation();
     }
 
     public boolean registerMovement(
@@ -101,10 +92,7 @@ public final class TurnRules {
     }
 
     public boolean canMakeSuggestion() {
-        return currentRoom != null
-                && enteredRoom
-                && !suggestionMade
-                && !requiresAccusation();
+        return currentRoom != null && enteredRoom && !suggestionMade && !requiresAccusation();
     }
 
     public boolean registerSuggestion(String roomName) {
@@ -127,8 +115,7 @@ public final class TurnRules {
     }
 
     public boolean canEndTurn() {
-        return !requiresAccusation()
-                && (diceRolled || secretPassageUsed);
+        return !requiresAccusation() && (diceRolled || secretPassageUsed);
     }
 
     public boolean shouldEliminateOnTimeout() {

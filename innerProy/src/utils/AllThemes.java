@@ -3,7 +3,6 @@ package utils;
 import java.awt.*;
 
 public final class AllThemes {
-
     private AllThemes() {}
 
 //titulos
@@ -13,13 +12,11 @@ public final class AllThemes {
     public static final Color CremaDM = new Color(220, 200, 175);
     public static final Color BlancoDM = new Color(243, 246, 247);
 
-
 //principales
 
     public static final Color BeigeDM = new Color(225, 190, 140);
     public static final Color DoradorDM = new Color(235, 215, 100);
     public static final Color GranateDM = new Color(75, 38, 42);
-
 
 //fondos
 

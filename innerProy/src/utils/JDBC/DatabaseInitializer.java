@@ -1,4 +1,3 @@
-
 package utils.JDBC;
 
 import java.sql.ResultSet;
@@ -7,18 +6,12 @@ import java.util.Objects;
 import java.util.logging.Logger;
 
 public final class DatabaseInitializer {
-
-    private static final Logger LOGGER =
-            Logger.getLogger(
-                    DatabaseInitializer.class.getName()
-            );
+    private static final Logger LOGGER = Logger.getLogger(DatabaseInitializer.class.getName());
 
     public static final int SCHEMA_VERSION = 1;
-
     private final DBManager db;
 
     public DatabaseInitializer(DBManager db) {
-
         this.db = Objects.requireNonNull(db, "db");
     }
 
@@ -26,7 +19,6 @@ public final class DatabaseInitializer {
 
     public synchronized void initialize()
             throws SQLException {
-
         LOGGER.info("Initializing DeustoMurder database...");
 
         enableForeignKeys();
@@ -36,19 +28,12 @@ public final class DatabaseInitializer {
         int currentVersion = getSchemaVersion();
 
         if (currentVersion > SCHEMA_VERSION) {
-
-            throw new SQLException(
-                    "Database schema is newer than "
-                            + "the supported application version."
-            );
+            throw new SQLException("Database schema is newer than " + "the supported application version.");
         }
 
         if (currentVersion != 0
                 && currentVersion != SCHEMA_VERSION) {
-
-            throw new SQLException(
-                    "Database migration required."
-            );
+            throw new SQLException("Database migration required.");
         }
 
         boolean transactional = db.isSQLite();
@@ -58,7 +43,6 @@ public final class DatabaseInitializer {
         }
 
         try {
-
             createPlayersTable();
             createStatisticsTable();
 
@@ -82,16 +66,10 @@ public final class DatabaseInitializer {
                 db.commit();
             }
 
-            LOGGER.info(
-                    "Database initialized successfully. "
-                            + "Schema version: "
-                            + SCHEMA_VERSION
-            );
+            LOGGER.info("Database initialized successfully. " + "Schema version: " + SCHEMA_VERSION);
 
         } catch (SQLException | RuntimeException e) {
-
             if (transactional) {
-
                 try {
                     db.rollback();
 
@@ -108,7 +86,6 @@ public final class DatabaseInitializer {
 
     private void enableForeignKeys()
             throws SQLException {
-
         if (db.isSQLite()) {
             db.execute("PRAGMA foreign_keys = ON");
         }
@@ -121,7 +98,6 @@ public final class DatabaseInitializer {
 
     private void createSchemaVersionTable()
             throws SQLException {
-
         db.execute("""
                 CREATE TABLE IF NOT EXISTS schema_version (
                     id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -136,22 +112,18 @@ public final class DatabaseInitializer {
 
     public int getSchemaVersion()
             throws SQLException {
-
         try (ResultSet rs = db.executeQuery("""
                 SELECT version
                 FROM schema_version
                 WHERE id = 1
                 """)) {
 
-            return rs.next()
-                    ? rs.getInt("version")
-                    : 0;
+            return rs.next() ? rs.getInt("version") : 0;
         }
     }
 
     private void saveSchemaVersion(int version)
             throws SQLException {
-
         db.executeUpdate("""
                 INSERT INTO schema_version (
                     id,
@@ -166,10 +138,7 @@ public final class DatabaseInitializer {
         );
 
         if (getSchemaVersion() != version) {
-
-            throw new SQLException(
-                    "Unexpected database schema version."
-            );
+            throw new SQLException("Unexpected database schema version.");
         }
     }
 
@@ -177,7 +146,6 @@ public final class DatabaseInitializer {
 
     private void createPlayersTable()
             throws SQLException {
-
         db.execute("""
                 CREATE TABLE IF NOT EXISTS players (
 
@@ -200,7 +168,6 @@ public final class DatabaseInitializer {
 
     private void createStatisticsTable()
             throws SQLException {
-
         db.execute("""
                 CREATE TABLE IF NOT EXISTS player_statistics (
 
@@ -262,7 +229,6 @@ public final class DatabaseInitializer {
 
     private void createAchievementsTable()
             throws SQLException {
-
         db.execute("""
                 CREATE TABLE IF NOT EXISTS achievements (
 
@@ -297,7 +263,6 @@ public final class DatabaseInitializer {
 
     private void createPlayerAchievementsTable()
             throws SQLException {
-
         db.execute("""
                 CREATE TABLE IF NOT EXISTS player_achievements (
 
@@ -344,7 +309,6 @@ public final class DatabaseInitializer {
 
     private void createMatchesTable()
             throws SQLException {
-
         db.execute("""
                 CREATE TABLE IF NOT EXISTS matches (
 
@@ -397,7 +361,6 @@ public final class DatabaseInitializer {
 
     private void createMatchPlayersTable()
             throws SQLException {
-
         db.execute("""
                 CREATE TABLE IF NOT EXISTS match_players (
 
@@ -457,7 +420,6 @@ public final class DatabaseInitializer {
 
     private void createSettingsTable()
             throws SQLException {
-
         db.execute("""
                 CREATE TABLE IF NOT EXISTS player_settings (
 
@@ -486,7 +448,6 @@ public final class DatabaseInitializer {
 
     private void createIndexes()
             throws SQLException {
-
         db.execute("""
                 CREATE INDEX IF NOT EXISTS idx_players_name
                 ON players(display_name)
@@ -538,9 +499,7 @@ public final class DatabaseInitializer {
 
     public void verifySchema()
             throws SQLException {
-
         String[] requiredTables = {
-
                 "schema_version",
                 "players",
                 "player_statistics",
@@ -552,17 +511,11 @@ public final class DatabaseInitializer {
         };
 
         for (String table : requiredTables) {
-
             if (!db.tableExists(table)) {
-
-                throw new SQLException(
-                        "Missing database table: " + table
-                );
+                throw new SQLException("Missing database table: " + table);
             }
         }
 
-        LOGGER.info(
-                "All required database tables exist."
-        );
+        LOGGER.info("All required database tables exist.");
     }
 }

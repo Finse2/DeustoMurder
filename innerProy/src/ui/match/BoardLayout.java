@@ -23,6 +23,8 @@ import java.awt.Shape;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.geom.Point2D;
+import java.awt.geom.AffineTransform;
+import java.awt.image.BufferedImage;
 import java.awt.geom.RoundRectangle2D;
 
 import java.util.ArrayList;
@@ -33,41 +35,38 @@ import java.util.Objects;
 import java.util.Set;
 
 public final class BoardLayout extends JPanel {
-
     public static final int GRID_COLUMNS = 23;
     public static final int GRID_ROWS = 22;
     public static final int FRAME_MARGIN = 30;
-
     private final int rows;
     private final int columns;
-
     private int fixedTileSize;
+    private static final BasicStroke DEFAULT_FRAME_STROKE = new BasicStroke();
+    private static final long MAX_FRAME_CACHE_PIXELS = 8_000_000L;
+    private BufferedImage frameCache;
+    private FrameKey frameKey;
+    private record FrameKey(int width, int height, int tileSize, int scaleX, int scaleY,
+                            Color background, RenderingHints hints) {}
 
     private final Tile[][] tiles;
-
     private final List<Room> rooms = new ArrayList<>();
     private final List<ActionListener> entranceListeners = new ArrayList<>();
     private final List<Piece> pieces = new ArrayList<>();
     private final List<PlacedTile> visibleTiles = new ArrayList<>();
     private final List<PlacedTile> roomPositionTiles = new ArrayList<>();
     private final List<RoomsLook> roomLooks = new ArrayList<>();
-
     private Room hoveredRoom;
     private List<Point> previewPath = List.of();
 
-    private final PlayerMovementAnimator movementAnimator =
-            new PlayerMovementAnimator();
+    private final PlayerMovementAnimator movementAnimator = new PlayerMovementAnimator();
 
     private Piece animatedPiece;
     private Point2D.Double animatedPosition;
     private Image animatedPortrait;
     private TileAspect hiddenTile;
-
     private String activePlayerName;
-
     private boolean highlightMovesEnabled = true;
     private boolean movementAnimationsEnabled = true;
-
     private String playerFocusName;
     private double playerFocusPulse;
     private long playerFocusVisualStartedAt;
@@ -87,19 +86,11 @@ public final class BoardLayout extends JPanel {
     ) {
         this(rows, columns);
 
-        createRooms(
-                rawRooms == null
-                        ? new RawRoom[0]
-                        : rawRooms
-        );
+        createRooms(rawRooms == null ? new RawRoom[0] : rawRooms);
 
         createBoard();
 
-        placePieces(
-                rawPieces == null
-                        ? new RawPiece[0]
-                        : rawPieces
-        );
+        placePieces(rawPieces == null ? new RawPiece[0] : rawPieces);
     }
 
     public BoardLayout(List<Room> rooms) {
@@ -112,9 +103,7 @@ public final class BoardLayout extends JPanel {
 
     private BoardLayout(int rows, int columns) {
         if (rows <= 0 || columns <= 0) {
-            throw new IllegalArgumentException(
-                    "Board rows and columns must be positive."
-            );
+            throw new IllegalArgumentException("Board rows and columns must be positive.");
         }
 
         this.rows = rows;
@@ -145,7 +134,6 @@ public final class BoardLayout extends JPanel {
                 && point.x < columns
                 && point.y >= 0
                 && point.y < rows) {
-
             Tile tile = getTileAt(point.x, point.y);
 
             room = tile.getRoom();
@@ -185,7 +173,6 @@ public final class BoardLayout extends JPanel {
     public void setPreviewPath(List<Point> path) {
         if (!highlightMovesEnabled
                 || movementAnimator.isRunning()) {
-
             clearPreviewPath();
             return;
         }
@@ -226,26 +213,16 @@ public final class BoardLayout extends JPanel {
             return;
         }
 
-        int startX =
-                (getWidth() - columns * tileSize) / 2;
+        int startX = (getWidth() - columns * tileSize) / 2;
 
-        int startY =
-                (getHeight() - rows * tileSize) / 2;
+        int startY = (getHeight() - rows * tileSize) / 2;
 
-        PathPreviewRenderer.paint(
-                graphics,
-                previewPath,
-                startX,
-                startY,
-                tileSize
-        );
+        PathPreviewRenderer.paint(graphics, previewPath, startX, startY, tileSize);
     }
 
     public void setHighlightMovesEnabled(boolean enabled) {
         if (!SwingUtilities.isEventDispatchThread()) {
-            SwingUtilities.invokeLater(
-                    () -> setHighlightMovesEnabled(enabled)
-            );
+            SwingUtilities.invokeLater(() -> setHighlightMovesEnabled(enabled));
             return;
         }
 
@@ -268,9 +245,7 @@ public final class BoardLayout extends JPanel {
 
     public void setMovementAnimationsEnabled(boolean enabled) {
         if (!SwingUtilities.isEventDispatchThread()) {
-            SwingUtilities.invokeLater(
-                    () -> setMovementAnimationsEnabled(enabled)
-            );
+            SwingUtilities.invokeLater(() -> setMovementAnimationsEnabled(enabled));
             return;
         }
 
@@ -316,18 +291,13 @@ public final class BoardLayout extends JPanel {
 
         animatedPiece = piece;
 
-        animatedPortrait =
-                TileAspect.getPlayerPortrait(piece);
+        animatedPortrait = TileAspect.getPlayerPortrait(piece);
 
-        animatedPosition = new Point2D.Double(
-                origin.x,
-                origin.y
-        );
+        animatedPosition = new Point2D.Double(origin.x, origin.y);
 
         for (PlacedTile placedTile : visibleTiles) {
             if (placedTile.column() == origin.x
                     && placedTile.row() == origin.y) {
-
                 hiddenTile = placedTile.look();
 
                 hiddenTile.setTokenHidden(true);
@@ -338,7 +308,6 @@ public final class BoardLayout extends JPanel {
 
         movementAnimator.animate(
                 path,
-
                 position -> {
                     animatedPosition = position;
 
@@ -348,7 +317,6 @@ public final class BoardLayout extends JPanel {
                         repaint();
                     }
                 },
-
                 () -> {
                     clearMovementAnimation();
 
@@ -414,28 +382,16 @@ public final class BoardLayout extends JPanel {
             return;
         }
 
-        int startX =
-                (getWidth() - columns * tileSize) / 2;
+        int startX = (getWidth() - columns * tileSize) / 2;
 
-        int startY =
-                (getHeight() - rows * tileSize) / 2;
+        int startY = (getHeight() - rows * tileSize) / 2;
 
         int margin = Math.max(3, tileSize / 12);
         int tokenSize = tileSize - margin * 2;
 
-        int pixelX =
-                startX
-                        + (int) Math.round(
-                        animatedPosition.x * tileSize
-                )
-                        + margin;
+        int pixelX = startX + (int) Math.round(animatedPosition.x * tileSize) + margin;
 
-        int pixelY =
-                startY
-                        + (int) Math.round(
-                        animatedPosition.y * tileSize
-                )
-                        + margin;
+        int pixelY = startY + (int) Math.round(animatedPosition.y * tileSize) + margin;
 
         boolean active =
                 activePlayerName != null
@@ -469,16 +425,11 @@ public final class BoardLayout extends JPanel {
     }
 
     private boolean isInsideBoard(int x, int y) {
-        return x >= 0
-                && x < columns
-                && y >= 0
-                && y < rows;
+        return x >= 0 && x < columns && y >= 0 && y < rows;
     }
 
     private boolean isValidDestination(Tile tile) {
-        return tile != null
-                && (!tile.isDisabled()
-                || tile.isRoomPosition());
+        return tile != null && (!tile.isDisabled() || tile.isRoomPosition());
     }
 
     public boolean canMovePiece(
@@ -513,17 +464,13 @@ public final class BoardLayout extends JPanel {
             return false;
         }
 
-        Piece occupyingPiece =
-                destination.getPieceOnThisTile();
+        Piece occupyingPiece = destination.getPieceOnThisTile();
 
-        return occupyingPiece == null
-                || occupyingPiece == piece;
+        return occupyingPiece == null || occupyingPiece == piece;
     }
 
     public void addEntranceListener(ActionListener listener) {
-        entranceListeners.add(
-                Objects.requireNonNull(listener)
-        );
+        entranceListeners.add(Objects.requireNonNull(listener));
     }
 
     public void removeEntranceListener(ActionListener listener) {
@@ -536,15 +483,10 @@ public final class BoardLayout extends JPanel {
             return;
         }
 
-        ActionEvent event = new ActionEvent(
-                destination,
-                ActionEvent.ACTION_PERFORMED,
-                "ENTRANCE"
-        );
+        ActionEvent event = new ActionEvent(destination, ActionEvent.ACTION_PERFORMED, "ENTRANCE");
 
         for (ActionListener listener :
                 List.copyOf(entranceListeners)) {
-
             listener.actionPerformed(event);
         }
     }
@@ -557,51 +499,32 @@ public final class BoardLayout extends JPanel {
             int ydestination
     ) {
         if (piece == null) {
-            throw new IllegalArgumentException(
-                    "Piece cannot be null."
-            );
+            throw new IllegalArgumentException("Piece cannot be null.");
         }
 
         if (piece.getOwner() == null
                 || piece.getOwner().isEliminated()
                 || !pieces.contains(piece)) {
-
-            throw new IllegalStateException(
-                    "An eliminated or removed piece cannot move."
-            );
+            throw new IllegalStateException("An eliminated or removed piece cannot move.");
         }
 
-        Tile origin = getTileAt(
-                xorigin,
-                yorigin
-        );
+        Tile origin = getTileAt(xorigin, yorigin);
 
-        Tile destination = getTileAt(
-                xdestination,
-                ydestination
-        );
+        Tile destination = getTileAt(xdestination, ydestination);
 
         if (origin.getPieceOnThisTile() != piece
                 || piece.getX() != xorigin
                 || piece.getY() != yorigin) {
-
-            throw new IllegalArgumentException(
-                    "Piece is not at the supplied origin tile."
-            );
+            throw new IllegalArgumentException("Piece is not at the supplied origin tile.");
         }
 
         if (!isValidDestination(destination)) {
-            throw new IllegalArgumentException(
-                    "Destination tile is disabled."
-            );
+            throw new IllegalArgumentException("Destination tile is disabled.");
         }
 
         if (destination.getPieceOnThisTile() != null
                 && destination.getPieceOnThisTile() != piece) {
-
-            throw new IllegalArgumentException(
-                    "Destination tile is occupied."
-            );
+            throw new IllegalArgumentException("Destination tile is occupied.");
         }
 
         // A valid path may leave and reenter the same room.
@@ -610,18 +533,12 @@ public final class BoardLayout extends JPanel {
             return;
         }
 
-        boolean leavingRoom =
-                origin.isRoomPosition()
-                        && origin.getRoom()
-                        == destination.getAccessibleRoom();
+        boolean leavingRoom = origin.isRoomPosition() && origin.getRoom() == destination.getAccessibleRoom();
 
         origin.setPieceOnThisTile(null);
         destination.setPieceOnThisTile(piece);
 
-        piece.setPosition(
-                xdestination,
-                ydestination
-        );
+        piece.setPosition(xdestination, ydestination);
 
         repaint();
 
@@ -635,54 +552,33 @@ public final class BoardLayout extends JPanel {
             Room room
     ) {
         if (piece == null || room == null) {
-            throw new IllegalArgumentException(
-                    "Piece and room cannot be null."
-            );
+            throw new IllegalArgumentException("Piece and room cannot be null.");
         }
 
         if (piece.getOwner() == null
                 || piece.getOwner().isEliminated()
                 || !pieces.contains(piece)) {
-
-            throw new IllegalStateException(
-                    "An eliminated or removed piece cannot enter a room."
-            );
+            throw new IllegalStateException("An eliminated or removed piece cannot enter a room.");
         }
 
-        Tile origin = getTileAt(
-                piece.getX(),
-                piece.getY()
-        );
+        Tile origin = getTileAt(piece.getX(), piece.getY());
 
         if (origin.getPieceOnThisTile() != piece) {
-            throw new IllegalArgumentException(
-                    "Piece is not on its recorded tile."
-            );
+            throw new IllegalArgumentException("Piece is not on its recorded tile.");
         }
 
-        Room.Cell destinationCell =
-                findEmptyRoomPosition(room);
+        Room.Cell destinationCell = findEmptyRoomPosition(room);
 
         if (destinationCell == null) {
-            throw new IllegalStateException(
-                    "No empty blue tile is available in room '"
-                            + room.getName()
-                            + "'."
-            );
+            throw new IllegalStateException("No empty blue tile is available in room '" + room.getName() + "'.");
         }
 
-        Tile destination = getTileAt(
-                destinationCell.column(),
-                destinationCell.row()
-        );
+        Tile destination = getTileAt(destinationCell.column(), destinationCell.row());
 
         origin.setPieceOnThisTile(null);
         destination.setPieceOnThisTile(piece);
 
-        piece.setPosition(
-                destinationCell.column(),
-                destinationCell.row()
-        );
+        piece.setPosition(destinationCell.column(), destinationCell.row());
 
         repaint();
     }
@@ -699,12 +595,10 @@ public final class BoardLayout extends JPanel {
         // Clear only tiles occupied by this exact piece.
         for (int row = 0; row < rows; row++) {
             for (int column = 0; column < columns; column++) {
-
                 Tile tile = tiles[row][column];
 
                 if (tile != null
                         && tile.getPieceOnThisTile() == piece) {
-
                     tile.setPieceOnThisTile(null);
                 }
             }
@@ -713,8 +607,7 @@ public final class BoardLayout extends JPanel {
         pieces.remove(piece);
 
         if (piece.getOwner() != null) {
-            String playerName =
-                    piece.getOwner().getName();
+            String playerName = piece.getOwner().getName();
 
             if (Objects.equals(
                     activePlayerName,
@@ -753,11 +646,9 @@ public final class BoardLayout extends JPanel {
             return null;
         }
 
-        int left =
-                (getWidth() - columns * size) / 2;
+        int left = (getWidth() - columns * size) / 2;
 
-        int top =
-                (getHeight() - rows * size) / 2;
+        int top = (getHeight() - rows * size) / 2;
 
         int dx = pixel.x - left;
         int dy = pixel.y - top;
@@ -769,28 +660,14 @@ public final class BoardLayout extends JPanel {
             return null;
         }
 
-        return new Point(
-                dx / size,
-                dy / size
-        );
+        return new Point(dx / size, dy / size);
     }
 
     public void setReachableTiles(Set<Point> points) {
-        Set<Point> safe =
-                points == null
-                        ? Set.of()
-                        : points;
+        Set<Point> safe = points == null ? Set.of() : points;
 
         for (PlacedTile tile : visibleTiles) {
-
-            tile.look().setReachable(
-                    safe.contains(
-                            new Point(
-                                    tile.column(),
-                                    tile.row()
-                            )
-                    )
-            );
+            tile.look().setReachable(safe.contains(new Point(tile.column(), tile.row())));
         }
     }
 
@@ -799,15 +676,11 @@ public final class BoardLayout extends JPanel {
     }
 
     public Piece[][] getPiecesArray() {
-        Piece[][] boardPieces =
-                new Piece[rows][columns];
+        Piece[][] boardPieces = new Piece[rows][columns];
 
         for (int row = 0; row < rows; row++) {
             for (int column = 0; column < columns; column++) {
-
-                boardPieces[row][column] =
-                        tiles[row][column]
-                                .getPieceOnThisTile();
+                boardPieces[row][column] = tiles[row][column].getPieceOnThisTile();
             }
         }
 
@@ -820,51 +693,29 @@ public final class BoardLayout extends JPanel {
 
     private void createRooms(RawRoom[] rawRooms) {
         for (RawRoom rawRoom : rawRooms) {
-
             if (rawRoom == null) {
-                throw new IllegalArgumentException(
-                        "Raw rooms cannot contain null."
-                );
+                throw new IllegalArgumentException("Raw rooms cannot contain null.");
             }
 
             int[] area = rawRoom.area();
 
             if (area == null || area.length != 4) {
-                throw new IllegalArgumentException(
-                        "Room area must contain x, y, width and height."
-                );
+                throw new IllegalArgumentException("Room area must contain x, y, width and height.");
             }
 
-            Room room = new Room(
-                    rawRoom.name()
-            ).occupyRectangle(
-                    area[0],
-                    area[1],
-                    area[2],
-                    area[3]
-            );
+            Room room = new Room(rawRoom.name()).occupyRectangle(area[0], area[1], area[2], area[3]);
 
             for (Point ignoredPoint :
                     rawRoom.ignoredPoints()) {
-
-                room.free(
-                        ignoredPoint.x,
-                        ignoredPoint.y
-                );
+                room.free(ignoredPoint.x, ignoredPoint.y);
             }
 
             for (Point[] entrance :
                     rawRoom.entrance()) {
-
-                Room.Cell[] entranceCells =
-                        new Room.Cell[entrance.length];
+                Room.Cell[] entranceCells = new Room.Cell[entrance.length];
 
                 for (int i = 0; i < entrance.length; i++) {
-
-                    entranceCells[i] = new Room.Cell(
-                            entrance[i].x,
-                            entrance[i].y
-                    );
+                    entranceCells[i] = new Room.Cell(entrance[i].x, entrance[i].y);
                 }
 
                 room.addEntrance(entranceCells);
@@ -872,11 +723,7 @@ public final class BoardLayout extends JPanel {
 
             for (Point position :
                     rawRoom.playerPositions()) {
-
-                room.addPlayerPosition(
-                        position.x,
-                        position.y
-                );
+                room.addPlayerPosition(position.x, position.y);
             }
 
             rooms.add(room);
@@ -884,52 +731,31 @@ public final class BoardLayout extends JPanel {
     }
 
     private void createBoard() {
-        Map<Room.Cell, Room> roomByCell =
-                new HashMap<>();
+        Map<Room.Cell, Room> roomByCell = new HashMap<>();
 
-        Map<Room.Cell, Room> roomByEntranceCell =
-                new HashMap<>();
+        Map<Room.Cell, Room> roomByEntranceCell = new HashMap<>();
 
-        Map<Room.Cell, Room> roomByPlayerPosition =
-                new HashMap<>();
+        Map<Room.Cell, Room> roomByPlayerPosition = new HashMap<>();
 
         for (Room room : rooms) {
+            mapRoomCells(room, roomByCell);
 
-            mapRoomCells(
-                    room,
-                    roomByCell
-            );
+            mapEntranceCells(room, roomByEntranceCell);
 
-            mapEntranceCells(
-                    room,
-                    roomByEntranceCell
-            );
-
-            mapPlayerPositions(
-                    room,
-                    roomByPlayerPosition
-            );
+            mapPlayerPositions(room, roomByPlayerPosition);
         }
 
         for (int row = 0; row < rows; row++) {
             for (int column = 0; column < columns; column++) {
+                Room.Cell cell = new Room.Cell(column, row);
 
-                Room.Cell cell =
-                        new Room.Cell(column, row);
+                Room room = roomByCell.get(cell);
 
-                Room room =
-                        roomByCell.get(cell);
+                Room accessibleRoom = roomByEntranceCell.get(cell);
 
-                Room accessibleRoom =
-                        roomByEntranceCell.get(cell);
+                Room positionRoom = roomByPlayerPosition.get(cell);
 
-                Room positionRoom =
-                        roomByPlayerPosition.get(cell);
-
-                Tile tile = new Tile(
-                        null,
-                        accessibleRoom
-                );
+                Tile tile = new Tile(null, accessibleRoom);
 
                 if (room != null) {
                     tile.setDisabled(true);
@@ -944,61 +770,35 @@ public final class BoardLayout extends JPanel {
                 tiles[row][column] = tile;
 
                 if (room == null) {
-
-                    TileAspect tileLook =
-                            new TileAspect(tile);
+                    TileAspect tileLook = new TileAspect(tile);
 
                     if (tile.givesAccessToRoom()) {
-
-                        tileLook.setTileColor(
-                                new Color(150, 65, 60)
-                        );
+                        tileLook.setTileColor(new Color(150, 65, 60));
                     }
 
-                    JPanel container =
-                            new MarbleTilePanel(tileLook);
+                    JPanel container = new MarbleTilePanel(tileLook);
 
                     add(container);
 
-                    visibleTiles.add(
-                            new PlacedTile(
-                                    tileLook,
-                                    container,
-                                    column,
-                                    row
-                            )
-                    );
+                    visibleTiles.add(new PlacedTile(tileLook, container, column, row));
                 }
 
                 if (positionRoom != null) {
+                    TileAspect tileLook = new TileAspect(tile);
 
-                    TileAspect tileLook =
-                            new TileAspect(tile);
+                    tileLook.setTileColor(new Color(55, 105, 125));
 
-                    tileLook.setTileColor(
-                            new Color(55, 105, 125)
-                    );
-
-                    roomPositionTiles.add(
-                            new PlacedTile(
-                                    tileLook,
-                                    tileLook,
-                                    column,
-                                    row
-                            )
-                    );
+                    roomPositionTiles.add(new PlacedTile(tileLook, tileLook, column, row));
                 }
             }
         }
 
         for (Room room : rooms) {
-
             if (room.getOccupiedCells().isEmpty()) {
                 continue;
             }
 
-            RoomsLook roomLook =
-                    new RoomsLook(room);
+            RoomsLook roomLook = new RoomsLook(room);
 
             add(roomLook);
 
@@ -1006,13 +806,9 @@ public final class BoardLayout extends JPanel {
         }
 
         for (PlacedTile tile : roomPositionTiles) {
-
             add(tile.container());
 
-            setComponentZOrder(
-                    tile.container(),
-                    0
-            );
+            setComponentZOrder(tile.container(), 0);
 
             visibleTiles.add(tile);
         }
@@ -1020,13 +816,9 @@ public final class BoardLayout extends JPanel {
 
     private void placePieces(RawPiece[] rawPieces) {
         for (RawPiece rawPiece : rawPieces) {
-
             if (rawPiece == null
                     || rawPiece.piece() == null) {
-
-                throw new IllegalArgumentException(
-                        "Raw pieces and their pieces cannot be null."
-                );
+                throw new IllegalArgumentException("Raw pieces and their pieces cannot be null.");
             }
 
             Piece piece = rawPiece.piece();
@@ -1037,36 +829,22 @@ public final class BoardLayout extends JPanel {
             }
 
             if (pieces.contains(piece)) {
-                throw new IllegalArgumentException(
-                        "A piece cannot be placed more than once."
-                );
+                throw new IllegalArgumentException("A piece cannot be placed more than once.");
             }
 
-            Tile tile = getTileAt(
-                    rawPiece.x(),
-                    rawPiece.y()
-            );
+            Tile tile = getTileAt(rawPiece.x(), rawPiece.y());
 
             if (tile.getPieceOnThisTile() != null) {
-
-                throw new IllegalArgumentException(
-                        "Two pieces cannot occupy the same tile."
-                );
+                throw new IllegalArgumentException("Two pieces cannot occupy the same tile.");
             }
 
             if (!isValidDestination(tile)) {
-
-                throw new IllegalArgumentException(
-                        "A piece cannot start on a disabled non-room-position tile."
-                );
+                throw new IllegalArgumentException("A piece cannot start on a disabled non-room-position tile.");
             }
 
             tile.setPieceOnThisTile(piece);
 
-            piece.setPosition(
-                    rawPiece.x(),
-                    rawPiece.y()
-            );
+            piece.setPosition(rawPiece.x(), rawPiece.y());
 
             pieces.add(piece);
         }
@@ -1078,14 +856,11 @@ public final class BoardLayout extends JPanel {
     ) {
         for (Room.Cell cell :
                 room.getOccupiedCells()) {
-
             validateRoomCell(room, cell);
 
-            Room previousRoom =
-                    roomByCell.putIfAbsent(cell, room);
+            Room previousRoom = roomByCell.putIfAbsent(cell, room);
 
             if (previousRoom != null) {
-
                 throw new IllegalArgumentException(
                         "Rooms '"
                                 + previousRoom.getName()
@@ -1107,20 +882,13 @@ public final class BoardLayout extends JPanel {
     ) {
         for (List<Room.Cell> entrance :
                 room.getEntrances()) {
-
             for (Room.Cell cell : entrance) {
-
                 validateRoomCell(room, cell);
 
-                Room previousRoom =
-                        roomByEntranceCell.putIfAbsent(
-                                cell,
-                                room
-                        );
+                Room previousRoom = roomByEntranceCell.putIfAbsent(cell, room);
 
                 if (previousRoom != null
                         && previousRoom != room) {
-
                     throw new IllegalArgumentException(
                             "Rooms '"
                                     + previousRoom.getName()
@@ -1143,14 +911,12 @@ public final class BoardLayout extends JPanel {
     ) {
         for (Room.Cell cell :
                 room.getPlayerPositions()) {
-
             validateRoomCell(room, cell);
 
             if (!room.occupies(
                     cell.column(),
                     cell.row()
             )) {
-
                 throw new IllegalArgumentException(
                         "Player position ("
                                 + cell.column()
@@ -1162,15 +928,10 @@ public final class BoardLayout extends JPanel {
                 );
             }
 
-            Room previousRoom =
-                    roomByPlayerPosition.putIfAbsent(
-                            cell,
-                            room
-                    );
+            Room previousRoom = roomByPlayerPosition.putIfAbsent(cell, room);
 
             if (previousRoom != null
                     && previousRoom != room) {
-
                 throw new IllegalArgumentException(
                         "Rooms '"
                                 + previousRoom.getName()
@@ -1188,18 +949,12 @@ public final class BoardLayout extends JPanel {
 
     private Room.Cell findEmptyRoomPosition(Room room) {
         if (!rooms.contains(room)) {
-            throw new IllegalArgumentException(
-                    "Room does not belong to this board."
-            );
+            throw new IllegalArgumentException("Room does not belong to this board.");
         }
 
         for (Room.Cell cell :
                 room.getPlayerPositions()) {
-
-            Tile tile = getTileAt(
-                    cell.column(),
-                    cell.row()
-            );
+            Tile tile = getTileAt(cell.column(), cell.row());
 
             if (tile.getPieceOnThisTile() == null) {
                 return cell;
@@ -1217,7 +972,6 @@ public final class BoardLayout extends JPanel {
                 cell.column(),
                 cell.row()
         )) {
-
             throw new IllegalArgumentException(
                     "Room '"
                             + room.getName()
@@ -1236,7 +990,6 @@ public final class BoardLayout extends JPanel {
 
     private void validateCoordinates(int x, int y) {
         if (!isInsideBoard(x, y)) {
-
             throw new IllegalArgumentException(
                     "Tile coordinates ("
                             + x
@@ -1253,9 +1006,7 @@ public final class BoardLayout extends JPanel {
 
     public void setTileSize(int tileSize) {
         if (tileSize <= 0) {
-            throw new IllegalArgumentException(
-                    "Tile size must be positive."
-            );
+            throw new IllegalArgumentException("Tile size must be positive.");
         }
 
         if (fixedTileSize == tileSize) {
@@ -1264,12 +1015,7 @@ public final class BoardLayout extends JPanel {
 
         fixedTileSize = tileSize;
 
-        setPreferredSize(
-                new Dimension(
-                        columns * tileSize + FRAME_MARGIN * 2,
-                        rows * tileSize + FRAME_MARGIN * 2
-                )
-        );
+        setPreferredSize(new Dimension(columns * tileSize + FRAME_MARGIN * 2, rows * tileSize + FRAME_MARGIN * 2));
 
         revalidate();
         repaint();
@@ -1280,20 +1026,11 @@ public final class BoardLayout extends JPanel {
             return fixedTileSize;
         }
 
-        int width = Math.max(
-                0,
-                getWidth() - FRAME_MARGIN * 2
-        );
+        int width = Math.max(0, getWidth() - FRAME_MARGIN * 2);
 
-        int height = Math.max(
-                0,
-                getHeight() - FRAME_MARGIN * 2
-        );
+        int height = Math.max(0, getHeight() - FRAME_MARGIN * 2);
 
-        return Math.min(
-                width / columns,
-                height / rows
-        );
+        return Math.min(width / columns, height / rows);
     }
 
     @Override
@@ -1306,51 +1043,27 @@ public final class BoardLayout extends JPanel {
             return;
         }
 
-        int startX =
-                (getWidth() - columns * tileSize) / 2;
+        int startX = (getWidth() - columns * tileSize) / 2;
 
-        int startY =
-                (getHeight() - rows * tileSize) / 2;
+        int startY = (getHeight() - rows * tileSize) / 2;
 
         for (PlacedTile tile : visibleTiles) {
+            int x = startX + tile.column() * tileSize;
 
-            int x =
-                    startX
-                            + tile.column() * tileSize;
+            int y = startY + tile.row() * tileSize;
 
-            int y =
-                    startY
-                            + tile.row() * tileSize;
+            tile.container().setBounds(x, y, tileSize, tileSize);
 
-            tile.container().setBounds(
-                    x,
-                    y,
-                    tileSize,
-                    tileSize
-            );
-
-            tile.look().setGridLineThickness(
-                    Math.max(
-                            1,
-                            tileSize / 25
-                    )
-            );
+            tile.look().setGridLineThickness(Math.max(1, tileSize / 25));
 
             if (tile.container()
                     instanceof MarbleTilePanel marblePanel) {
-
                 marblePanel.doLayout();
             }
         }
 
         for (RoomsLook roomLook : roomLooks) {
-
-            roomLook.placeOnGrid(
-                    startX,
-                    startY,
-                    tileSize,
-                    tileSize
-            );
+            roomLook.placeOnGrid(startX, startY, tileSize, tileSize);
         }
 
         repaint();
@@ -1369,63 +1082,83 @@ public final class BoardLayout extends JPanel {
         int boardWidth = columns * tileSize;
         int boardHeight = rows * tileSize;
 
-        int startX =
-                (getWidth() - boardWidth) / 2;
+        int startX = (getWidth() - boardWidth) / 2;
 
-        int startY =
-                (getHeight() - boardHeight) / 2;
+        int startY = (getHeight() - boardHeight) / 2;
 
-        Graphics2D g2 =
-                (Graphics2D) graphics.create();
+        Graphics2D g2 = (Graphics2D) graphics.create();
 
         try {
-            g2.setRenderingHint(
-                    RenderingHints.KEY_ANTIALIASING,
-                    RenderingHints.VALUE_ANTIALIAS_ON
-            );
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-            g2.setRenderingHint(
-                    RenderingHints.KEY_RENDERING,
-                    RenderingHints.VALUE_RENDER_QUALITY
-            );
+            g2.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
 
-            g2.clipRect(
-                    0,
-                    0,
-                    getWidth(),
-                    getHeight()
-            );
+            g2.clipRect(0, 0, getWidth(), getHeight());
 
-            paintAntiqueWoodTable(
-                    g2,
-                    startX,
-                    startY,
-                    boardWidth,
-                    boardHeight,
-                    tileSize
-            );
-
-            g2.setColor(Color.BLACK);
-
-            g2.setStroke(
-                    new BasicStroke(
-                            Math.max(
-                                    2.0f,
-                                    tileSize / 10.0f
-                            )
-                    )
-            );
-
-            g2.drawRect(
-                    startX,
-                    startY,
-                    boardWidth,
-                    boardHeight
-            );
+            paintCachedFrame(g2, startX, startY, boardWidth, boardHeight, tileSize);
 
         } finally {
             g2.dispose();
         }
+    }
+
+    private void paintCachedFrame(Graphics2D g2, int x, int y, int width, int height, int tileSize) {
+        AffineTransform tx = g2.getTransform();
+        double sx = tx.getScaleX(), sy = tx.getScaleY();
+        int w = getWidth(), h = getHeight();
+        boolean cacheable = isOpaque() && getBackground() != null && getBackground().getAlpha() == 255
+                && getUI() != null && getUI().getClass() == javax.swing.plaf.basic.BasicPanelUI.class
+                && !isPaintingForPrint() && DEFAULT_FRAME_STROKE.equals(g2.getStroke())
+                && g2.getComposite().equals(java.awt.AlphaComposite.SrcOver)
+                && tx.getShearX() == 0 && tx.getShearY() == 0
+                && sx >= 1 && sy >= 1 && sx == Math.rint(sx) && sy == Math.rint(sy)
+                && tx.getTranslateX() == Math.rint(tx.getTranslateX())
+                && tx.getTranslateY() == Math.rint(tx.getTranslateY())
+                && w > 0 && h > 0 && (double) w * h * sx * sy <= MAX_FRAME_CACHE_PIXELS;
+        if (!cacheable) {
+            clearFrameCache();
+            paintFrame(g2, x, y, width, height, tileSize);
+            return;
+        }
+        FrameKey key = new FrameKey(w, h, tileSize, (int) sx, (int) sy, getBackground(), g2.getRenderingHints());
+        if (frameCache == null || !key.equals(frameKey)) {
+            clearFrameCache();
+            BufferedImage image = new BufferedImage(w * key.scaleX(), h * key.scaleY(), BufferedImage.TYPE_INT_RGB);
+            Graphics2D cached = image.createGraphics();
+            try {
+                cached.setRenderingHints(key.hints());
+                cached.scale(sx, sy);
+                cached.setColor(key.background());
+                cached.fillRect(0, 0, w, h);
+                paintFrame(cached, x, y, width, height, tileSize);
+            } finally {
+                cached.dispose();
+            }
+            frameCache = image;
+            frameKey = key;
+        }
+        g2.drawImage(frameCache, 0, 0, w, h, null);
+    }
+
+    private void clearFrameCache() {
+        if (frameCache != null) frameCache.flush();
+        frameCache = null;
+        frameKey = null;
+    }
+
+    @Override public void removeNotify() {
+        clearFrameCache();
+        super.removeNotify();
+    }
+
+    private void paintFrame(Graphics2D g2, int startX, int startY, int boardWidth, int boardHeight, int tileSize) {
+        paintAntiqueWoodTable(g2, startX, startY, boardWidth, boardHeight, tileSize);
+
+        g2.setColor(Color.BLACK);
+
+        g2.setStroke(new BasicStroke(Math.max(2.0f, tileSize / 10.0f)));
+
+        g2.drawRect(startX, startY, boardWidth, boardHeight);
     }
 
     private void paintAntiqueWoodTable(
@@ -1443,29 +1176,13 @@ public final class BoardLayout extends JPanel {
         int tableX = boardX - paddingX;
         int tableY = boardY - paddingTop;
 
-        int tableWidth =
-                boardWidth + paddingX * 2;
+        int tableWidth = boardWidth + paddingX * 2;
 
-        int tableHeight =
-                boardHeight
-                        + paddingTop
-                        + paddingBottom;
+        int tableHeight = boardHeight + paddingTop + paddingBottom;
 
-        int arc =
-                Math.max(
-                        28,
-                        tileSize + 10
-                );
+        int arc = Math.max(28, tileSize + 10);
 
-        RoundRectangle2D tableShape =
-                new RoundRectangle2D.Double(
-                        tableX,
-                        tableY,
-                        tableWidth,
-                        tableHeight,
-                        arc,
-                        arc
-                );
+        RoundRectangle2D tableShape = new RoundRectangle2D.Double(tableX, tableY, tableWidth, tableHeight, arc, arc);
 
         RoundRectangle2D innerTopShape =
                 new RoundRectangle2D.Double(
@@ -1477,20 +1194,9 @@ public final class BoardLayout extends JPanel {
                         arc - 8
                 );
 
-        g2.setColor(
-                new Color(0, 0, 0, 55)
-        );
+        g2.setColor(new Color(0, 0, 0, 55));
 
-        g2.fill(
-                new RoundRectangle2D.Double(
-                        tableX + 4,
-                        tableY + 4,
-                        tableWidth,
-                        tableHeight,
-                        arc,
-                        arc
-                )
-        );
+        g2.fill(new RoundRectangle2D.Double(tableX + 4, tableY + 4, tableWidth, tableHeight, arc, arc));
 
         Paint oldPaint = g2.getPaint();
 
@@ -1526,98 +1232,43 @@ public final class BoardLayout extends JPanel {
 
         int plankCount = 8;
 
-        double plankWidth =
-                (double) tableWidth / plankCount;
+        double plankWidth = (double) tableWidth / plankCount;
 
         for (int i = 0; i < plankCount; i++) {
+            int x = (int) Math.round(tableX + i * plankWidth);
 
-            int x =
-                    (int) Math.round(
-                            tableX + i * plankWidth
-                    );
+            int width = (int) Math.ceil(plankWidth);
 
-            int width =
-                    (int) Math.ceil(plankWidth);
-
-            Color plankColor =
-                    i % 2 == 0
-                            ? new Color(134, 84, 47, 145)
-                            : new Color(105, 63, 35, 135);
+            Color plankColor = i % 2 == 0 ? new Color(134, 84, 47, 145) : new Color(105, 63, 35, 135);
 
             g2.setColor(plankColor);
 
-            g2.fillRect(
-                    x,
-                    tableY,
-                    width,
-                    tableHeight
-            );
+            g2.fillRect(x, tableY, width, tableHeight);
 
-            g2.setColor(
-                    new Color(255, 235, 205, 28)
-            );
+            g2.setColor(new Color(255, 235, 205, 28));
 
-            g2.drawLine(
-                    x + width / 3,
-                    tableY + 8,
-                    x + width / 3,
-                    tableY + tableHeight - 8
-            );
+            g2.drawLine(x + width / 3, tableY + 8, x + width / 3, tableY + tableHeight - 8);
 
-            g2.setColor(
-                    new Color(60, 30, 14, 35)
-            );
+            g2.setColor(new Color(60, 30, 14, 35));
 
-            g2.drawLine(
-                    x + (width * 2) / 3,
-                    tableY + 10,
-                    x + (width * 2) / 3,
-                    tableY + tableHeight - 10
-            );
+            g2.drawLine(x + (width * 2) / 3, tableY + 10, x + (width * 2) / 3, tableY + tableHeight - 10);
         }
 
         g2.setClip(previousClip);
 
-        g2.setColor(
-                new Color(255, 235, 205, 30)
-        );
+        g2.setColor(new Color(255, 235, 205, 30));
 
-        g2.fillRoundRect(
-                tableX + 14,
-                tableY + 14,
-                tableWidth - 28,
-                Math.max(24, tableHeight / 6),
-                arc - 10,
-                arc - 10
-        );
+        g2.fillRoundRect(tableX + 14, tableY + 14, tableWidth - 28, Math.max(24, tableHeight / 6), arc - 10, arc - 10);
 
-        g2.setColor(
-                new Color(58, 31, 15)
-        );
+        g2.setColor(new Color(58, 31, 15));
 
-        g2.setStroke(
-                new BasicStroke(
-                        Math.min(
-                                6f,
-                                Math.max(3f, tileSize / 7f)
-                        )
-                )
-        );
+        g2.setStroke(new BasicStroke(Math.min(6f, Math.max(3f, tileSize / 7f))));
 
         g2.draw(tableShape);
 
-        g2.setColor(
-                new Color(170, 120, 72, 130)
-        );
+        g2.setColor(new Color(170, 120, 72, 130));
 
-        g2.setStroke(
-                new BasicStroke(
-                        Math.max(
-                                2f,
-                                tileSize / 12f
-                        )
-                )
-        );
+        g2.setStroke(new BasicStroke(Math.max(2f, tileSize / 12f)));
 
         g2.draw(innerTopShape);
 
@@ -1635,19 +1286,14 @@ public final class BoardLayout extends JPanel {
                 && name.equalsIgnoreCase(
                 animatedPiece.getOwner().getName()
         )) {
-
             return animatedPiece;
         }
 
         for (int row = 0; row < rows; row++) {
             for (int column = 0; column < columns; column++) {
-
                 Tile tile = tiles[row][column];
 
-                Piece piece =
-                        tile == null
-                                ? null
-                                : tile.getPieceOnThisTile();
+                Piece piece = tile == null ? null : tile.getPieceOnThisTile();
 
                 if (piece != null
                         && piece.getOwner() != null
@@ -1655,7 +1301,6 @@ public final class BoardLayout extends JPanel {
                         && name.equalsIgnoreCase(
                         piece.getOwner().getName()
                 )) {
-
                     return piece;
                 }
             }
@@ -1680,7 +1325,6 @@ public final class BoardLayout extends JPanel {
 
         if (piece == animatedPiece
                 && animatedPosition != null) {
-
             column = animatedPosition.x;
             row = animatedPosition.y;
         }
@@ -1697,7 +1341,6 @@ public final class BoardLayout extends JPanel {
                         (getWidth() - columns * size) / 2
                                 + (column + 0.5) * size
                 ),
-
                 (int) Math.round(
                         (getHeight() - rows * size) / 2
                                 + (row + 0.5) * size
@@ -1706,9 +1349,7 @@ public final class BoardLayout extends JPanel {
     }
 
     public Point findPlayerFocusPoint(String name) {
-        return focusPoint(
-                findFocusPiece(name)
-        );
+        return focusPoint(findFocusPiece(name));
     }
 
     public void setPlayerFocusEffect(
@@ -1722,18 +1363,12 @@ public final class BoardLayout extends JPanel {
 
         if (!Objects.equals(playerFocusName, name)
                 || progress < playerFocusPulse) {
-
-            playerFocusVisualStartedAt =
-                    System.nanoTime();
+            playerFocusVisualStartedAt = System.nanoTime();
         }
 
         playerFocusName = name;
 
-        playerFocusPulse =
-                Math.max(
-                        0.0,
-                        Math.min(1.0, progress)
-                );
+        playerFocusPulse = Math.max(0.0, Math.min(1.0, progress));
 
         repaint(getVisibleRect());
     }
@@ -1751,8 +1386,7 @@ public final class BoardLayout extends JPanel {
     }
 
     private void paintPlayerFocus(Graphics graphics) {
-        Piece piece =
-                findFocusPiece(playerFocusName);
+        Piece piece = findFocusPiece(playerFocusName);
 
         Point center = focusPoint(piece);
 
@@ -1762,40 +1396,15 @@ public final class BoardLayout extends JPanel {
 
         int tileSize = calculateTileSize();
 
-        java.awt.Rectangle visible =
-                getVisibleRect();
+        java.awt.Rectangle visible = getVisibleRect();
 
-        double elapsed =
-                (System.nanoTime()
-                        - playerFocusVisualStartedAt)
-                        / 1_000_000.0;
+        double elapsed = (System.nanoTime() - playerFocusVisualStartedAt) / 1_000_000.0;
 
-        PlayerFocusBubble.paintAtmosphere(
-                graphics,
-                visible,
-                center,
-                tileSize,
-                playerFocusPulse,
-                elapsed
-        );
+        PlayerFocusBubble.paintAtmosphere(graphics, visible, center, tileSize, playerFocusPulse, elapsed);
 
-        paintCameraFocus(
-                graphics,
-                center.x,
-                center.y,
-                tileSize,
-                piece.getColor(),
-                playerFocusPulse
-        );
+        paintCameraFocus(graphics, center.x, center.y, tileSize, piece.getColor(), playerFocusPulse);
 
-        PlayerFocusBubble.paint(
-                graphics,
-                visible,
-                center,
-                tileSize,
-                playerFocusName,
-                playerFocusPulse
-        );
+        PlayerFocusBubble.paint(graphics, visible, center, tileSize, playerFocusName, playerFocusPulse);
     }
 
     private static void paintCameraFocus(
@@ -1812,34 +1421,18 @@ public final class BoardLayout extends JPanel {
             return;
         }
 
-        progress =
-                Math.max(0.0, progress);
+        progress = Math.max(0.0, progress);
 
-        Color tint =
-                color == null
-                        ? new Color(214, 179, 113)
-                        : color;
+        Color tint = color == null ? new Color(214, 179, 113) : color;
 
-        Graphics2D g =
-                (Graphics2D) graphics.create();
+        Graphics2D g = (Graphics2D) graphics.create();
 
         try {
-            g.setRenderingHint(
-                    RenderingHints.KEY_ANTIALIASING,
-                    RenderingHints.VALUE_ANTIALIAS_ON
-            );
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-            float fade =
-                    (float) Math.min(
-                            1.0,
-                            (1.0 - progress) * 2.5
-                    );
+            float fade = (float) Math.min(1.0, (1.0 - progress) * 2.5);
 
-            float radius =
-                    Math.max(
-                            6f,
-                            tileSize * 1.45f
-                    );
+            float radius = Math.max(6f, tileSize * 1.45f);
 
             g.setPaint(
                     new java.awt.RadialGradientPaint(
@@ -1874,20 +1467,10 @@ public final class BoardLayout extends JPanel {
                     )
             );
 
-            g.fill(
-                    new java.awt.geom.Ellipse2D.Double(
-                            x - radius,
-                            y - radius,
-                            radius * 2,
-                            radius * 2
-                    )
-            );
+            g.fill(new java.awt.geom.Ellipse2D.Double(x - radius, y - radius, radius * 2, radius * 2));
 
             for (int i = 0; i < 2; i++) {
-
-                double phase =
-                        progress * 2.0
-                                - i * .38;
+                double phase = progress * 2.0 - i * .38;
 
                 if (phase < 0) {
                     continue;
@@ -1895,74 +1478,24 @@ public final class BoardLayout extends JPanel {
 
                 phase %= 1.0;
 
-                double r =
-                        tileSize
-                                * (.62 + phase * .88);
+                double r = tileSize * (.62 + phase * .88);
 
-                int alpha =
-                        (int) (
-                                200
-                                        * (1.0 - phase)
-                                        * fade
-                        );
+                int alpha = (int) (200 * (1.0 - phase) * fade);
 
-                g.setColor(
-                        new Color(
-                                tint.getRed(),
-                                tint.getGreen(),
-                                tint.getBlue(),
-                                alpha
-                        )
-                );
+                g.setColor(new Color(tint.getRed(), tint.getGreen(), tint.getBlue(), alpha));
 
-                g.setStroke(
-                        new BasicStroke(
-                                Math.max(
-                                        1.4f,
-                                        tileSize * .065f
-                                )
-                        )
-                );
+                g.setStroke(new BasicStroke(Math.max(1.4f, tileSize * .065f)));
 
-                g.draw(
-                        new java.awt.geom.Ellipse2D.Double(
-                                x - r,
-                                y - r,
-                                2 * r,
-                                2 * r
-                        )
-                );
+                g.draw(new java.awt.geom.Ellipse2D.Double(x - r, y - r, 2 * r, 2 * r));
             }
 
-            double inner =
-                    tileSize * .55;
+            double inner = tileSize * .55;
 
-            g.setColor(
-                    new Color(
-                            244,
-                            215,
-                            164,
-                            (int) (210 * fade)
-                    )
-            );
+            g.setColor(new Color(244, 215, 164, (int) (210 * fade)));
 
-            g.setStroke(
-                    new BasicStroke(
-                            Math.max(
-                                    1.2f,
-                                    tileSize * .045f
-                            )
-                    )
-            );
+            g.setStroke(new BasicStroke(Math.max(1.2f, tileSize * .045f)));
 
-            g.draw(
-                    new java.awt.geom.Ellipse2D.Double(
-                            x - inner,
-                            y - inner,
-                            inner * 2,
-                            inner * 2
-                    )
-            );
+            g.draw(new java.awt.geom.Ellipse2D.Double(x - inner, y - inner, inner * 2, inner * 2));
 
         } finally {
             g.dispose();

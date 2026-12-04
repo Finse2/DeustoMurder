@@ -1,4 +1,3 @@
-
 package EasterEgg.Lore;
 
 import java.util.EnumSet;
@@ -7,7 +6,6 @@ import java.util.Optional;
 import java.util.Set;
 
 public final class LoreProgress {
-
     private static final Set<LoreDiscovery> COUNCIL_DOSSIERS =
             Set.of(
                     LoreDiscovery.DAVID_DOSSIER,
@@ -16,8 +14,7 @@ public final class LoreProgress {
                     LoreDiscovery.LUKA_DOSSIER
             );
 
-    private final EnumSet<LoreDiscovery> discoveries =
-            EnumSet.noneOf(LoreDiscovery.class);
+    private final EnumSet<LoreDiscovery> discoveries = EnumSet.noneOf(LoreDiscovery.class);
 
     private LoreEnding ending;
 
@@ -28,32 +25,22 @@ public final class LoreProgress {
     public synchronized boolean recordDiscovery(
             LoreDiscovery discovery
     ) {
-
         Objects.requireNonNull(discovery);
 
         if (discovery == LoreDiscovery.COUNCIL_DISCOVERED
                 || discovery == LoreDiscovery.FINAL_DECISION) {
-
-            throw new IllegalArgumentException(
-                    "This discovery is derived from progress."
-            );
+            throw new IllegalArgumentException("This discovery is derived from progress.");
         }
 
         if (discovery == LoreDiscovery.FINAL_TRANSMISSION
                 && ending == null) {
-
-            throw new IllegalStateException(
-                    "Choose an ending before completing the story."
-            );
+            throw new IllegalStateException("Choose an ending before completing the story.");
         }
 
         boolean added = discoveries.add(discovery);
 
         if (discoveries.containsAll(COUNCIL_DOSSIERS)) {
-
-            discoveries.add(
-                    LoreDiscovery.COUNCIL_DISCOVERED
-            );
+            discoveries.add(LoreDiscovery.COUNCIL_DISCOVERED);
         }
 
         return added;
@@ -62,27 +49,19 @@ public final class LoreProgress {
     public synchronized boolean hasDiscovered(
             LoreDiscovery discovery
     ) {
-
         return discoveries.contains(discovery);
     }
 
     public synchronized Set<LoreDiscovery> getDiscoveries() {
-
         return Set.copyOf(discoveries);
     }
 
     public synchronized int getDiscoveryCount() {
-
         return discoveries.size();
     }
 
     public synchronized int getDossierCount() {
-
-        return (int) COUNCIL_DOSSIERS.stream()
-
-                .filter(discoveries::contains)
-
-                .count();
+        return (int) COUNCIL_DOSSIERS.stream().filter(discoveries::contains).count();
     }
 
     // =====================================================
@@ -90,51 +69,37 @@ public final class LoreProgress {
     // =====================================================
 
     public synchronized Optional<LoreEnding> getEnding() {
-
         return Optional.ofNullable(ending);
     }
 
     public synchronized boolean chooseEnding(
             LoreEnding choice
     ) {
-
         Objects.requireNonNull(choice);
 
         if (!discoveries.contains(
                 LoreDiscovery.ORIGINAL_PROTOCOL
         )) {
-
-            throw new IllegalStateException(
-                    "The original protocol has not been discovered."
-            );
+            throw new IllegalStateException("The original protocol has not been discovered.");
         }
 
         if (ending == choice) {
-
             return false;
         }
 
         if (ending != null) {
-
-            throw new IllegalStateException(
-                    "An ending has already been selected."
-            );
+            throw new IllegalStateException("An ending has already been selected.");
         }
 
         ending = choice;
 
-        discoveries.add(
-                LoreDiscovery.FINAL_DECISION
-        );
+        discoveries.add(LoreDiscovery.FINAL_DECISION);
 
         return true;
     }
 
     public synchronized boolean isCompleted() {
-
-        return discoveries.contains(
-                LoreDiscovery.FINAL_TRANSMISSION
-        );
+        return discoveries.contains(LoreDiscovery.FINAL_TRANSMISSION);
     }
 
     // =====================================================
@@ -142,44 +107,37 @@ public final class LoreProgress {
     // =====================================================
 
     public synchronized LoreChapter getCurrentChapter() {
-
         if (isCompleted()) {
-
             return LoreChapter.COMPLETED;
         }
 
         if (discoveries.contains(
                 LoreDiscovery.ORIGINAL_PROTOCOL
         )) {
-
             return LoreChapter.BEYOND_THE_ARCHITECTS;
         }
 
         if (discoveries.contains(
                 LoreDiscovery.UNDEFINED
         )) {
-
             return LoreChapter.THE_UNDEFINED;
         }
 
         if (discoveries.contains(
                 LoreDiscovery.PERSONNEL_000
         )) {
-
             return LoreChapter.CONTRADICTION;
         }
 
         if (discoveries.contains(
                 LoreDiscovery.GENESIS
         )) {
-
             return LoreChapter.AWARENESS;
         }
 
         if (discoveries.contains(
                 LoreDiscovery.ARCHIVE_ACCESS
         )) {
-
             return LoreChapter.UNDERSTANDING;
         }
 
@@ -188,7 +146,6 @@ public final class LoreProgress {
         ) || discoveries.contains(
                 LoreDiscovery.BAKER_STREET
         )) {
-
             return LoreChapter.CURIOSITY;
         }
 

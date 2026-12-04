@@ -34,7 +34,6 @@ public final class ProfileAchievementPanel extends JPanel {
     @Override public Dimension getMaximumSize() { return new Dimension(Integer.MAX_VALUE, getPreferredSize().height); }
     @Override public void addNotify() { super.addNotify(); reload(); }
     @Override public void removeNotify() { if (worker != null) { worker.cancel(true); worker = null; } super.removeNotify(); }
-
     private void reload() {
         if (worker != null) return;
         worker = new SwingWorker<>() {

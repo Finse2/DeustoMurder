@@ -7,12 +7,10 @@ import java.awt.event.MouseEvent;
 
 /** Botón amarillo de un único borde para abrir la tarjeta de marcaje. */
 public class DetectiveButton extends JButton {
-
     private static final Color YELLOW = new Color(235, 205, 105);
     private static final Color YELLOW_HOVER = new Color(245, 216, 119);
     private static final Color YELLOW_PRESSED = new Color(219, 185, 85);
     private static final Color INK = new Color(40, 34, 25);
-
     private boolean mouseOver;
     private boolean pressed;
 

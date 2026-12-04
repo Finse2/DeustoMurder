@@ -1,4 +1,3 @@
-
 package utils.JDBC.DAO;
 
 import model.PlayerProfile;
@@ -14,21 +13,16 @@ import java.util.Optional;
 import java.util.UUID;
 
 public final class PlayerDAO {
-
     private final DatabaseService database;
 
     // CONSTRUCTORS
 
     public PlayerDAO() {
-
         this(DatabaseService.getInstance());
     }
 
     public PlayerDAO(DatabaseService database) {
-
-        this.database = Objects.requireNonNull(
-                database, "database"
-        );
+        this.database = Objects.requireNonNull(database, "database");
     }
 
     // CREATE PLAYER
@@ -36,18 +30,13 @@ public final class PlayerDAO {
     public PlayerProfile createPlayer(
             String displayName
     ) throws Exception {
-
-        return createPlayer(
-                UUID.randomUUID(),
-                displayName
-        );
+        return createPlayer(UUID.randomUUID(), displayName);
     }
 
     public PlayerProfile createPlayer(
             UUID playerId,
             String displayName
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
 
         String name = validateName(displayName);
@@ -55,7 +44,6 @@ public final class PlayerDAO {
         long now = System.currentTimeMillis();
 
         return database.execute(db -> {
-
             db.executeUpdate("""
                     INSERT INTO players (
                         player_id,
@@ -72,13 +60,7 @@ public final class PlayerDAO {
                     now
             );
 
-            return new PlayerProfile(
-                    playerId,
-                    name,
-                    null,
-                    now,
-                    now
-            );
+            return new PlayerProfile(playerId, name, null, now, now);
         });
     }
 
@@ -88,7 +70,6 @@ public final class PlayerDAO {
             UUID playerId,
             String displayName
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
 
         String name = validateName(displayName);
@@ -96,7 +77,6 @@ public final class PlayerDAO {
         long now = System.currentTimeMillis();
 
         return database.execute(db -> {
-
             db.executeUpdate("""
                     INSERT INTO players (
                         player_id,
@@ -114,12 +94,7 @@ public final class PlayerDAO {
                     now
             );
 
-            return findPlayer(db, playerId)
-                    .orElseThrow(() ->
-                            new SQLException(
-                                    "Player could not be retrieved."
-                            )
-                    );
+            return findPlayer(db, playerId).orElseThrow(() -> new SQLException("Player could not be retrieved."));
         });
     }
 
@@ -128,19 +103,15 @@ public final class PlayerDAO {
     public Optional<PlayerProfile> getPlayer(
             UUID playerId
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
 
-        return database.execute(
-                db -> findPlayer(db, playerId)
-        );
+        return database.execute(db -> findPlayer(db, playerId));
     }
 
     private Optional<PlayerProfile> findPlayer(
             DBManager db,
             UUID playerId
     ) throws SQLException {
-
         try (ResultSet rs = db.executeQuery("""
                 SELECT
                     player_id,
@@ -154,12 +125,8 @@ public final class PlayerDAO {
 
                 playerId.toString()
         )) {
-
             if (rs.next()) {
-
-                return Optional.of(
-                        mapPlayer(rs)
-                );
+                return Optional.of(mapPlayer(rs));
             }
 
             return Optional.empty();
@@ -170,11 +137,8 @@ public final class PlayerDAO {
 
     public List<PlayerProfile> getAllPlayers()
             throws Exception {
-
         return database.execute(db -> {
-
-            List<PlayerProfile> players =
-                    new ArrayList<>();
+            List<PlayerProfile> players = new ArrayList<>();
 
             try (ResultSet rs = db.executeQuery("""
                     SELECT *
@@ -185,10 +149,7 @@ public final class PlayerDAO {
                     """)) {
 
                 while (rs.next()) {
-
-                    players.add(
-                            mapPlayer(rs)
-                    );
+                    players.add(mapPlayer(rs));
                 }
             }
 
@@ -200,11 +161,9 @@ public final class PlayerDAO {
 
     public boolean playerExists(UUID playerId)
             throws Exception {
-
         Objects.requireNonNull(playerId);
 
         return database.execute(db -> {
-
             try (ResultSet rs = db.executeQuery("""
                     SELECT 1
                     FROM players
@@ -213,7 +172,6 @@ public final class PlayerDAO {
 
                     playerId.toString()
             )) {
-
                 return rs.next();
             }
         });
@@ -225,7 +183,6 @@ public final class PlayerDAO {
             UUID playerId,
             String displayName
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
 
         String name = validateName(displayName);
@@ -250,7 +207,6 @@ public final class PlayerDAO {
             UUID playerId,
             String imagePath
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
 
         if (imagePath == null || imagePath.isBlank()) {
@@ -274,7 +230,6 @@ public final class PlayerDAO {
     public boolean removeProfileImage(
             UUID playerId
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
 
         return database.execute(db ->
@@ -295,7 +250,6 @@ public final class PlayerDAO {
     public boolean updateLastSeen(
             UUID playerId
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
 
         return database.execute(db ->
@@ -317,7 +271,6 @@ public final class PlayerDAO {
     public List<PlayerProfile> searchPlayers(
             String search
     ) throws Exception {
-
         Objects.requireNonNull(search);
 
         String escaped = search.trim()
@@ -328,9 +281,7 @@ public final class PlayerDAO {
         String pattern = "%" + escaped + "%";
 
         return database.execute(db -> {
-
-            List<PlayerProfile> players =
-                    new ArrayList<>();
+            List<PlayerProfile> players = new ArrayList<>();
 
             try (ResultSet rs = db.executeQuery("""
                     SELECT *
@@ -342,12 +293,8 @@ public final class PlayerDAO {
 
                     pattern
             )) {
-
                 while (rs.next()) {
-
-                    players.add(
-                            mapPlayer(rs)
-                    );
+                    players.add(mapPlayer(rs));
                 }
             }
 
@@ -358,19 +305,14 @@ public final class PlayerDAO {
     // PLAYER COUNT
 
     public long getPlayerCount() throws Exception {
-
         return database.execute(db -> {
-
             try (ResultSet rs = db.executeQuery("""
                     SELECT COUNT(*) AS total
                     FROM players
                     """)) {
 
                 if (!rs.next()) {
-
-                    throw new SQLException(
-                            "Could not count players."
-                    );
+                    throw new SQLException("Could not count players.");
                 }
 
                 return rs.getLong("total");
@@ -383,11 +325,9 @@ public final class PlayerDAO {
     public boolean deletePlayer(
             UUID playerId
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
 
         return database.execute(db -> {
-
             String id = playerId.toString();
 
             // Do not delete players who have
@@ -425,14 +365,9 @@ public final class PlayerDAO {
 
                     id, id, id, id, id, id
             )) {
-
                 if (rs.next()
                         && rs.getInt("has_dependencies") != 0) {
-
-                    throw new SQLException(
-                            "Cannot delete player with "
-                                    + "dependent records."
-                    );
+                    throw new SQLException("Cannot delete player with " + "dependent records.");
                 }
             }
 
@@ -451,19 +386,13 @@ public final class PlayerDAO {
     private PlayerProfile mapPlayer(
             ResultSet rs
     ) throws SQLException {
-
         return new PlayerProfile(
-
                 UUID.fromString(
                         rs.getString("player_id")
                 ),
-
                 rs.getString("display_name"),
-
                 rs.getString("profile_image"),
-
                 rs.getLong("created_at"),
-
                 rs.getLong("last_seen")
         );
     }
@@ -473,18 +402,12 @@ public final class PlayerDAO {
     private static String validateName(
             String displayName
     ) {
-
-        Objects.requireNonNull(
-                displayName, "displayName"
-        );
+        Objects.requireNonNull(displayName, "displayName");
 
         String name = displayName.trim();
 
         if (name.isBlank()) {
-
-            throw new IllegalArgumentException(
-                    "Display name cannot be empty."
-            );
+            throw new IllegalArgumentException("Display name cannot be empty.");
         }
 
         return name;

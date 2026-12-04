@@ -3,7 +3,6 @@ package game.achievements;
 import java.util.List;
 
 public class Achievement {
-
     private AchievementType achievementType;
     private String name;
     private String description;
@@ -39,7 +38,4 @@ public class Achievement {
     public boolean hasStages(Achievement achievement) {
         return !achievement.isSecret();
     }
-
-
-
 }

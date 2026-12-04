@@ -24,24 +24,19 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 public final class GameActionsPanel extends JPanel {
-
     private static final Color BACKGROUND = InvestigationSkin.PANEL;
     private static final Color GOLD = InvestigationSkin.GOLD;
     private static final Color TEXT = InvestigationSkin.IVORY;
     private static final Color SECONDARY_TEXT = InvestigationSkin.MUTED;
     private static final Color BUTTON_BACKGROUND = NoirTheme.SURFACE;
     private static final Color BORDER_COLOR = InvestigationSkin.EDGE;
-
     private NoirDialog detectiveDialog;
     private NoirDialog accusationDialog;
     private NoirDialog suggestionDialog;
-
     private final DiceRollPanel diceRollPanel;
     private final Dice diceModel;
-
     private Runnable onDiceRequested;
     private Runnable onSecretPassageRequested;
-
     private BiConsumer<Integer, Integer> onDiceRolled;
 
     private Consumer<AccusationCard.AccusationSelection>
@@ -53,74 +48,34 @@ public final class GameActionsPanel extends JPanel {
     private String suggestionRoom;
 
     private final JButton detectiveButton =
-            InvestigationSkin.action(
-                    "Detective Notebook",
-                    "Review your evidence",
-                    "notebook",
-                    false,
-                    false
-            );
+            InvestigationSkin.action("Detective Notebook", "Review your evidence", "notebook", false, false);
 
     private final JButton accusationButton =
-            InvestigationSkin.action(
-                    "Make an Accusation",
-                    "Reveal your final theory",
-                    "accusation",
-                    false,
-                    true
-            );
+            InvestigationSkin.action("Make an Accusation", "Reveal your final theory", "accusation", false, true);
 
     private final JButton diceButton =
-            InvestigationSkin.action(
-                    "Roll Dice",
-                    "Make your next move",
-                    "dice",
-                    true,
-                    false
-            );
+            InvestigationSkin.action("Roll Dice", "Make your next move", "dice", true, false);
 
     private final JButton suggestionButton =
-            InvestigationSkin.action(
-                    "Suggest",
-                    "Test a theory",
-                    "notebook",
-                    false,
-                    false
-            );
+            InvestigationSkin.action("Suggest", "Test a theory", "notebook", false, false);
 
     private final JButton secretPassageButton =
-            InvestigationSkin.action(
-                    "Passage",
-                    "Travel secretly",
-                    "end",
-                    false,
-                    false
-            );
+            InvestigationSkin.action("Passage", "Travel secretly", "end", false, false);
 
     private final JButton endTurnButton =
-            InvestigationSkin.action(
-                    "End Turn",
-                    "Finish your investigation turn",
-                    "end",
-                    false,
-                    false
-            );
+            InvestigationSkin.action("End Turn", "Finish your investigation turn", "end", false, false);
 
     private final JPanel buttonsPanel = new JPanel();
 
-    private final Timer dicePulseTimer =
-            new Timer(33, event -> repaint());
+    private final Timer dicePulseTimer = new Timer(33, event -> repaint());
 
     private long dicePulseStartedAt;
 
-    private final JPanel diceResultPanel =
-            new JPanel(new BorderLayout());
+    private final JPanel diceResultPanel = new JPanel(new BorderLayout());
 
-    private final JLabel diceResultLabel =
-            new JLabel("", SwingConstants.CENTER);
+    private final JLabel diceResultLabel = new JLabel("", SwingConstants.CENTER);
 
-    private final JLabel diceResultHint =
-            new JLabel("", SwingConstants.CENTER);
+    private final JLabel diceResultHint = new JLabel("", SwingConstants.CENTER);
 
     private boolean diceResultVisible;
 
@@ -131,15 +86,9 @@ public final class GameActionsPanel extends JPanel {
     public GameActionsPanel(Dice dice) {
         super(new BorderLayout(0, 6));
 
-        diceModel = Objects.requireNonNull(
-                dice,
-                "Dice model cannot be null"
-        );
+        diceModel = Objects.requireNonNull(dice, "Dice model cannot be null");
 
-        diceRollPanel = new DiceRollPanel(
-                diceModel,
-                new Random()
-        );
+        diceRollPanel = new DiceRollPanel(diceModel, new Random());
 
         diceRollPanel.setVisible(false);
 
@@ -156,29 +105,20 @@ public final class GameActionsPanel extends JPanel {
 
         add(createActionsHeader(), BorderLayout.NORTH);
 
-        detectiveButton.addActionListener(
-                event -> toggleDetectiveCard()
-        );
+        detectiveButton.addActionListener(event -> toggleDetectiveCard());
 
-        accusationButton.addActionListener(
-                event -> showAccusationCard()
-        );
+        accusationButton.addActionListener(event -> showAccusationCard());
 
-        suggestionButton.addActionListener(
-                event -> showSuggestionCard()
-        );
+        suggestionButton.addActionListener(event -> showSuggestionCard());
 
         secretPassageButton.addActionListener(event -> {
             if (secretPassageButton.isEnabled()
                     && onSecretPassageRequested != null) {
-
                 onSecretPassageRequested.run();
             }
         });
 
-        diceButton.addActionListener(
-                event -> showDiceOnTable()
-        );
+        diceButton.addActionListener(event -> showDiceOnTable());
 
         suggestionButton.setEnabled(false);
         secretPassageButton.setEnabled(false);
@@ -186,12 +126,7 @@ public final class GameActionsPanel extends JPanel {
         configureEndTurnButton();
         configureDiceResultPanel();
 
-        buttonsPanel.setLayout(
-                new BoxLayout(
-                        buttonsPanel,
-                        BoxLayout.Y_AXIS
-                )
-        );
+        buttonsPanel.setLayout(new BoxLayout(buttonsPanel, BoxLayout.Y_AXIS));
 
         buttonsPanel.setOpaque(false);
 
@@ -199,21 +134,15 @@ public final class GameActionsPanel extends JPanel {
 
         add(buttonsPanel, BorderLayout.CENTER);
 
-        diceButton.addPropertyChangeListener(
-                "enabled",
-                event -> updateDicePulse()
-        );
+        diceButton.addPropertyChangeListener("enabled", event -> updateDicePulse());
 
-        diceButton.addHierarchyListener(
-                event -> updateDicePulse()
-        );
+        diceButton.addHierarchyListener(event -> updateDicePulse());
 
         updateDicePulse();
     }
 
     private boolean isNetworkInvestigation() {
-        return onSuggestionConfirmed != null
-                || onSecretPassageRequested != null;
+        return onSuggestionConfirmed != null || onSecretPassageRequested != null;
     }
 
     private void rebuildActionsLayout() {
@@ -231,22 +160,12 @@ public final class GameActionsPanel extends JPanel {
             suggestionButton.setVisible(true);
             secretPassageButton.setVisible(true);
 
-            buttonsPanel.add(
-                    createActionRow(
-                            suggestionButton,
-                            secretPassageButton
-                    )
-            );
+            buttonsPanel.add(createActionRow(suggestionButton, secretPassageButton));
 
             buttonsPanel.add(Box.createVerticalStrut(4));
 
             if (endTurnButton.isVisible()) {
-                buttonsPanel.add(
-                        createActionRow(
-                                accusationButton,
-                                endTurnButton
-                        )
-                );
+                buttonsPanel.add(createActionRow(accusationButton, endTurnButton));
             } else {
                 buttonsPanel.add(accusationButton);
             }
@@ -276,27 +195,17 @@ public final class GameActionsPanel extends JPanel {
             JButton first,
             JButton second
     ) {
-        JPanel row = new JPanel(
-                new GridLayout(1, 2, 4, 0)
-        );
+        JPanel row = new JPanel(new GridLayout(1, 2, 4, 0));
 
         row.setOpaque(false);
 
-        row.setAlignmentX(
-                Component.CENTER_ALIGNMENT
-        );
+        row.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        row.setPreferredSize(
-                new Dimension(280, 44)
-        );
+        row.setPreferredSize(new Dimension(280, 44));
 
-        row.setMinimumSize(
-                new Dimension(260, 44)
-        );
+        row.setMinimumSize(new Dimension(260, 44));
 
-        row.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 44)
-        );
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
 
         row.add(first);
         row.add(second);
@@ -307,7 +216,6 @@ public final class GameActionsPanel extends JPanel {
     private void updateDicePulse() {
         if (diceButton.isEnabled()
                 && diceButton.isShowing()) {
-
             if (!dicePulseTimer.isRunning()) {
                 dicePulseStartedAt = System.nanoTime();
                 dicePulseTimer.start();
@@ -329,54 +237,26 @@ public final class GameActionsPanel extends JPanel {
             return;
         }
 
-        Rectangle bounds = SwingUtilities.convertRectangle(
-                diceButton.getParent(),
-                diceButton.getBounds(),
-                this
-        );
+        Rectangle bounds = SwingUtilities.convertRectangle(diceButton.getParent(), diceButton.getBounds(), this);
 
         if (bounds.width < 10 || bounds.height < 10) {
             return;
         }
 
-        double elapsed =
-                (System.nanoTime() - dicePulseStartedAt)
-                        / 1_000_000_000.0;
+        double elapsed = (System.nanoTime() - dicePulseStartedAt) / 1_000_000_000.0;
 
-        double pulse =
-                (Math.cos(elapsed * Math.PI * 2 / 1.6) + 1)
-                        / 2;
+        double pulse = (Math.cos(elapsed * Math.PI * 2 / 1.6) + 1) / 2;
 
         Graphics2D g2 = (Graphics2D) g.create();
 
         try {
-            g2.setRenderingHint(
-                    RenderingHints.KEY_ANTIALIASING,
-                    RenderingHints.VALUE_ANTIALIAS_ON
-            );
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-            g2.setColor(
-                    new Color(
-                            241,
-                            210,
-                            157,
-                            (int) (25 + pulse * 140)
-                    )
-            );
+            g2.setColor(new Color(241, 210, 157, (int) (25 + pulse * 140)));
 
-            g2.setStroke(
-                    new BasicStroke(2f)
-            );
+            g2.setStroke(new BasicStroke(2f));
 
-            g2.draw(
-                    InvestigationSkin.plate(
-                            bounds.x + 3,
-                            bounds.y + 3,
-                            bounds.width - 7,
-                            bounds.height - 7,
-                            7
-                    )
-            );
+            g2.draw(InvestigationSkin.plate(bounds.x + 3, bounds.y + 3, bounds.width - 7, bounds.height - 7, 7));
 
         } finally {
             g2.dispose();
@@ -384,9 +264,7 @@ public final class GameActionsPanel extends JPanel {
     }
 
     private JPanel createActionsHeader() {
-        JPanel header = new JPanel(
-                new BorderLayout(0, 5)
-        );
+        JPanel header = new JPanel(new BorderLayout(0, 5));
 
         header.setOpaque(false);
 
@@ -395,21 +273,14 @@ public final class GameActionsPanel extends JPanel {
         title.setFont(InvestigationSkin.HEADING);
         title.setForeground(TEXT);
 
-        JLabel subtitle = new JLabel(
-                "Your investigation tools"
-        );
+        JLabel subtitle = new JLabel("Your investigation tools");
 
         subtitle.setFont(NoirTheme.SUBTITLE_FONT);
         subtitle.setForeground(SECONDARY_TEXT);
 
         JPanel titlePanel = new JPanel();
 
-        titlePanel.setLayout(
-                new BoxLayout(
-                        titlePanel,
-                        BoxLayout.Y_AXIS
-                )
-        );
+        titlePanel.setLayout(new BoxLayout(titlePanel, BoxLayout.Y_AXIS));
 
         titlePanel.setOpaque(false);
 
@@ -417,64 +288,38 @@ public final class GameActionsPanel extends JPanel {
         titlePanel.add(Box.createVerticalStrut(2));
         titlePanel.add(subtitle);
 
-        JPanel titleRow = new JPanel(
-                new BorderLayout(8, 0)
-        );
+        JPanel titleRow = new JPanel(new BorderLayout(8, 0));
 
         titleRow.setOpaque(false);
 
-        titleRow.add(
-                createActionsIcon(),
-                BorderLayout.WEST
-        );
+        titleRow.add(createActionsIcon(), BorderLayout.WEST);
 
-        titleRow.add(
-                titlePanel,
-                BorderLayout.CENTER
-        );
+        titleRow.add(titlePanel, BorderLayout.CENTER);
 
         JPanel separator = new JPanel();
 
         separator.setBackground(BORDER_COLOR);
-        separator.setPreferredSize(
-                new Dimension(1, 1)
-        );
+        separator.setPreferredSize(new Dimension(1, 1));
 
-        header.add(
-                titleRow,
-                BorderLayout.CENTER
-        );
+        header.add(titleRow, BorderLayout.CENTER);
 
-        header.add(
-                separator,
-                BorderLayout.SOUTH
-        );
+        header.add(separator, BorderLayout.SOUTH);
 
         return header;
     }
 
     private JComponent createActionsIcon() {
         JComponent icon = new JComponent() {
-
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
 
                 try {
-                    g2.setRenderingHint(
-                            RenderingHints.KEY_ANTIALIASING,
-                            RenderingHints.VALUE_ANTIALIAS_ON
-                    );
+                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
                     g2.setColor(GOLD);
 
-                    g2.setStroke(
-                            new BasicStroke(
-                                    1.6f,
-                                    BasicStroke.CAP_ROUND,
-                                    BasicStroke.JOIN_ROUND
-                            )
-                    );
+                    g2.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 
                     int x = (getWidth() - 26) / 2;
                     int y = (getHeight() - 26) / 2;
@@ -491,9 +336,7 @@ public final class GameActionsPanel extends JPanel {
             }
         };
 
-        icon.setPreferredSize(
-                new Dimension(30, 30)
-        );
+        icon.setPreferredSize(new Dimension(30, 30));
 
         return icon;
     }
@@ -503,17 +346,14 @@ public final class GameActionsPanel extends JPanel {
     public void toggleDetectiveCard() {
         if (detectiveDialog == null
                 || !detectiveDialog.isDisplayable()) {
-
             createDetectiveDialog();
         }
 
         if (detectiveDialog.isVisible()) {
-
             detectiveDialog.setVisible(false);
             detectiveButton.setSelected(false);
 
         } else {
-
             detectiveDialog.setVisible(true);
             detectiveDialog.toFront();
 
@@ -524,7 +364,6 @@ public final class GameActionsPanel extends JPanel {
     public void showDetectiveCard() {
         if (detectiveDialog == null
                 || !detectiveDialog.isDisplayable()) {
-
             createDetectiveDialog();
         }
 
@@ -535,8 +374,7 @@ public final class GameActionsPanel extends JPanel {
     }
 
     private void createDetectiveDialog() {
-        Window owner =
-                SwingUtilities.getWindowAncestor(this);
+        Window owner = SwingUtilities.getWindowAncestor(this);
 
         detectiveDialog = new NoirDialog(
                 owner,
@@ -545,9 +383,7 @@ public final class GameActionsPanel extends JPanel {
                 Dialog.ModalityType.MODELESS
         );
 
-        detectiveDialog.setDefaultCloseOperation(
-                WindowConstants.HIDE_ON_CLOSE
-        );
+        detectiveDialog.setDefaultCloseOperation(WindowConstants.HIDE_ON_CLOSE);
 
         DetectiveCard card = new DetectiveCard(
                 GameSetup.createActors(),
@@ -564,7 +400,6 @@ public final class GameActionsPanel extends JPanel {
 
         detectiveDialog.addWindowListener(
                 new WindowAdapter() {
-
                     @Override
                     public void windowClosing(WindowEvent event) {
                         detectiveButton.setSelected(false);
@@ -601,7 +436,6 @@ public final class GameActionsPanel extends JPanel {
 
         if (accusationDialog == null
                 || !accusationDialog.isDisplayable()) {
-
             createAccusationDialog();
         }
 
@@ -610,8 +444,7 @@ public final class GameActionsPanel extends JPanel {
     }
 
     private void createAccusationDialog() {
-        Window owner =
-                SwingUtilities.getWindowAncestor(this);
+        Window owner = SwingUtilities.getWindowAncestor(this);
 
         NoirDialog dialog = new NoirDialog(
                 owner,
@@ -622,16 +455,13 @@ public final class GameActionsPanel extends JPanel {
 
         accusationDialog = dialog;
 
-        dialog.setDefaultCloseOperation(
-                WindowConstants.DISPOSE_ON_CLOSE
-        );
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
 
         AccusationCard card = new AccusationCard(
                 GameSetup.createActors(),
                 GameSetup.createWeapons(),
                 GameSetup.createRoomCards(),
                 selection -> {
-
                     if (accusationDialog != dialog
                             || !dialog.isDisplayable()
                             || !accusationButton.isEnabled()
@@ -661,7 +491,6 @@ public final class GameActionsPanel extends JPanel {
 
         dialog.addWindowListener(
                 new WindowAdapter() {
-
                     @Override
                     public void windowClosed(WindowEvent event) {
                         if (accusationDialog == dialog) {
@@ -705,9 +534,7 @@ public final class GameActionsPanel extends JPanel {
         if (roomName != null
                 && !roomName.isBlank()
                 && !GameSetup.isAccusationRoom(roomName)) {
-
             for (Room room : GameSetup.createRoomCards()) {
-
                 if (room.getName().equalsIgnoreCase(roomName)) {
                     validRoom = room.getName();
                     break;
@@ -716,25 +543,18 @@ public final class GameActionsPanel extends JPanel {
         }
 
         if (!Objects.equals(suggestionRoom, validRoom)) {
-
             closeSuggestionDialog();
 
             suggestionRoom = validRoom;
         }
 
         if (suggestionRoom == null) {
-
             suggestionButton.setEnabled(false);
 
-            suggestionButton.setToolTipText(
-                    "Enter a room to make a suggestion."
-            );
+            suggestionButton.setToolTipText("Enter a room to make a suggestion.");
 
         } else {
-
-            suggestionButton.setToolTipText(
-                    "Make a suggestion in " + suggestionRoom
-            );
+            suggestionButton.setToolTipText("Make a suggestion in " + suggestionRoom);
         }
     }
 
@@ -748,7 +568,6 @@ public final class GameActionsPanel extends JPanel {
 
         if (suggestionDialog != null
                 && suggestionDialog.isDisplayable()) {
-
             suggestionDialog.setVisible(true);
             suggestionDialog.toFront();
 
@@ -778,8 +597,7 @@ public final class GameActionsPanel extends JPanel {
             return;
         }
 
-        Window owner =
-                SwingUtilities.getWindowAncestor(this);
+        Window owner = SwingUtilities.getWindowAncestor(this);
 
         NoirDialog dialog = new NoirDialog(
                 owner,
@@ -790,9 +608,7 @@ public final class GameActionsPanel extends JPanel {
 
         suggestionDialog = dialog;
 
-        dialog.setDefaultCloseOperation(
-                WindowConstants.DISPOSE_ON_CLOSE
-        );
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
 
         List<Actor> actors = GameSetup.createActors();
         List<Weapon> weapons = GameSetup.createWeapons();
@@ -805,11 +621,9 @@ public final class GameActionsPanel extends JPanel {
                 .map(Weapon::getName)
                 .toArray(String[]::new);
 
-        NoirComboBox<String> actorSelector =
-                new NoirComboBox<>(actorNames);
+        NoirComboBox<String> actorSelector = new NoirComboBox<>(actorNames);
 
-        NoirComboBox<String> weaponSelector =
-                new NoirComboBox<>(weaponNames);
+        NoirComboBox<String> weaponSelector = new NoirComboBox<>(weaponNames);
 
         actorSelector.setSelectedIndex(-1);
         weaponSelector.setSelectedIndex(-1);
@@ -817,56 +631,27 @@ public final class GameActionsPanel extends JPanel {
         actorSelector.setMaximumRowCount(8);
         weaponSelector.setMaximumRowCount(8);
 
-        JPanel content = new JPanel(
-                new BorderLayout(0, 14)
-        );
+        JPanel content = new JPanel(new BorderLayout(0, 14));
 
         content.setBackground(BACKGROUND);
 
-        content.setBorder(
-                BorderFactory.createEmptyBorder(
-                        10,
-                        14,
-                        12,
-                        14
-                )
-        );
+        content.setBorder(BorderFactory.createEmptyBorder(10, 14, 12, 14));
 
         JPanel fields = new JPanel();
 
-        fields.setLayout(
-                new BoxLayout(
-                        fields,
-                        BoxLayout.Y_AXIS
-                )
-        );
+        fields.setLayout(new BoxLayout(fields, BoxLayout.Y_AXIS));
 
         fields.setOpaque(false);
 
-        fields.add(
-                createSuggestionField(
-                        "01 / SELECT SUSPECT",
-                        actorSelector
-                )
-        );
+        fields.add(createSuggestionField("01 / SELECT SUSPECT", actorSelector));
 
         fields.add(Box.createVerticalStrut(12));
 
-        fields.add(
-                createSuggestionField(
-                        "02 / SELECT WEAPON",
-                        weaponSelector
-                )
-        );
+        fields.add(createSuggestionField("02 / SELECT WEAPON", weaponSelector));
 
         fields.add(Box.createVerticalStrut(12));
 
-        fields.add(
-                createSuggestionField(
-                        "03 / CURRENT LOCATION",
-                        createLockedRoomField(currentRoom)
-                )
-        );
+        fields.add(createSuggestionField("03 / CURRENT LOCATION", createLockedRoomField(currentRoom)));
 
         JLabel explanation = new JLabel(
                 "<html>Your suggestion must refer to the room "
@@ -874,40 +659,18 @@ public final class GameActionsPanel extends JPanel {
                         + "may reveal evidence privately.</html>"
         );
 
-        explanation.setFont(
-                new Font(
-                        "SansSerif",
-                        Font.PLAIN,
-                        11
-                )
-        );
+        explanation.setFont(new Font("SansSerif", Font.PLAIN, 11));
 
         explanation.setForeground(SECONDARY_TEXT);
 
-        explanation.setBorder(
-                BorderFactory.createEmptyBorder(
-                        8,
-                        2,
-                        0,
-                        2
-                )
-        );
+        explanation.setBorder(BorderFactory.createEmptyBorder(8, 2, 0, 2));
 
-        explanation.setAlignmentX(
-                Component.LEFT_ALIGNMENT
-        );
+        explanation.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         fields.add(Box.createVerticalStrut(6));
         fields.add(explanation);
 
-        JButton cancelButton =
-                InvestigationSkin.action(
-                        "Cancel",
-                        "Review your notes",
-                        "end",
-                        false,
-                        false
-                );
+        JButton cancelButton = InvestigationSkin.action("Cancel", "Review your notes", "end", false, false);
 
         JButton confirmButton =
                 InvestigationSkin.action(
@@ -921,16 +684,9 @@ public final class GameActionsPanel extends JPanel {
         confirmButton.setEnabled(false);
 
         Runnable updateConfirmation = () -> {
+            boolean validSelection = actorSelector.getSelectedIndex() >= 0 && weaponSelector.getSelectedIndex() >= 0;
 
-            boolean validSelection =
-                    actorSelector.getSelectedIndex() >= 0
-                            && weaponSelector.getSelectedIndex() >= 0;
-
-            boolean validRoom =
-                    Objects.equals(
-                            suggestionRoom,
-                            currentRoom
-                    );
+            boolean validRoom = Objects.equals(suggestionRoom, currentRoom);
 
             confirmButton.setEnabled(
                     validSelection
@@ -940,20 +696,13 @@ public final class GameActionsPanel extends JPanel {
             );
         };
 
-        actorSelector.addActionListener(
-                event -> updateConfirmation.run()
-        );
+        actorSelector.addActionListener(event -> updateConfirmation.run());
 
-        weaponSelector.addActionListener(
-                event -> updateConfirmation.run()
-        );
+        weaponSelector.addActionListener(event -> updateConfirmation.run());
 
-        cancelButton.addActionListener(
-                event -> closeSuggestionDialog()
-        );
+        cancelButton.addActionListener(event -> closeSuggestionDialog());
 
         confirmButton.addActionListener(event -> {
-
             if (suggestionDialog != dialog
                     || !dialog.isDisplayable()
                     || !suggestionButton.isEnabled()
@@ -965,11 +714,9 @@ public final class GameActionsPanel extends JPanel {
                 return;
             }
 
-            int actorIndex =
-                    actorSelector.getSelectedIndex();
+            int actorIndex = actorSelector.getSelectedIndex();
 
-            int weaponIndex =
-                    weaponSelector.getSelectedIndex();
+            int weaponIndex = weaponSelector.getSelectedIndex();
 
             if (actorIndex < 0
                     || actorIndex >= actors.size()
@@ -982,11 +729,7 @@ public final class GameActionsPanel extends JPanel {
             Weapon weapon = weapons.get(weaponIndex);
 
             AccusationCard.AccusationSelection selection =
-                    new AccusationCard.AccusationSelection(
-                            actor,
-                            weapon,
-                            selectedRoom
-                    );
+                    new AccusationCard.AccusationSelection(actor, weapon, selectedRoom);
 
             Consumer<AccusationCard.AccusationSelection>
                     callback = onSuggestionConfirmed;
@@ -998,9 +741,7 @@ public final class GameActionsPanel extends JPanel {
             callback.accept(selection);
         });
 
-        JPanel footer = new JPanel(
-                new GridLayout(1, 2, 8, 0)
-        );
+        JPanel footer = new JPanel(new GridLayout(1, 2, 8, 0));
 
         footer.setOpaque(false);
 
@@ -1018,10 +759,8 @@ public final class GameActionsPanel extends JPanel {
 
         dialog.addWindowListener(
                 new WindowAdapter() {
-
                     @Override
                     public void windowClosed(WindowEvent event) {
-
                         if (suggestionDialog == dialog) {
                             suggestionDialog = null;
                         }
@@ -1034,60 +773,33 @@ public final class GameActionsPanel extends JPanel {
             String title,
             JComponent input
     ) {
-        JPanel field = new JPanel(
-                new BorderLayout(0, 6)
-        );
+        JPanel field = new JPanel(new BorderLayout(0, 6));
 
         field.setOpaque(false);
 
-        field.setAlignmentX(
-                Component.LEFT_ALIGNMENT
-        );
+        field.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JLabel label = new JLabel(title);
 
-        label.setFont(
-                new Font(
-                        "Georgia",
-                        Font.BOLD,
-                        12
-                )
-        );
+        label.setFont(new Font("Georgia", Font.BOLD, 12));
 
         label.setForeground(GOLD);
 
-        input.setPreferredSize(
-                new Dimension(300, 36)
-        );
+        input.setPreferredSize(new Dimension(300, 36));
 
-        field.add(
-                label,
-                BorderLayout.NORTH
-        );
+        field.add(label, BorderLayout.NORTH);
 
-        field.add(
-                input,
-                BorderLayout.CENTER
-        );
+        field.add(input, BorderLayout.CENTER);
 
-        field.setMaximumSize(
-                new Dimension(
-                        Integer.MAX_VALUE,
-                        field.getPreferredSize().height
-                )
-        );
+        field.setMaximumSize(new Dimension(Integer.MAX_VALUE, field.getPreferredSize().height));
 
         return field;
     }
 
     private JComponent createLockedRoomField(String roomName) {
-        JPanel roomPanel = new JPanel(
-                new BorderLayout(8, 0)
-        );
+        JPanel roomPanel = new JPanel(new BorderLayout(8, 0));
 
-        roomPanel.setBackground(
-                InvestigationSkin.SURFACE
-        );
+        roomPanel.setBackground(InvestigationSkin.SURFACE);
 
         roomPanel.setBorder(
                 BorderFactory.createCompoundBorder(
@@ -1103,37 +815,19 @@ public final class GameActionsPanel extends JPanel {
 
         JLabel roomLabel = new JLabel(roomName);
 
-        roomLabel.setFont(
-                new Font(
-                        "Georgia",
-                        Font.BOLD,
-                        13
-                )
-        );
+        roomLabel.setFont(new Font("Georgia", Font.BOLD, 13));
 
         roomLabel.setForeground(TEXT);
 
         JLabel lockedLabel = new JLabel("LOCKED");
 
-        lockedLabel.setFont(
-                new Font(
-                        "SansSerif",
-                        Font.BOLD,
-                        10
-                )
-        );
+        lockedLabel.setFont(new Font("SansSerif", Font.BOLD, 10));
 
         lockedLabel.setForeground(GOLD);
 
-        roomPanel.add(
-                roomLabel,
-                BorderLayout.CENTER
-        );
+        roomPanel.add(roomLabel, BorderLayout.CENTER);
 
-        roomPanel.add(
-                lockedLabel,
-                BorderLayout.EAST
-        );
+        roomPanel.add(lockedLabel, BorderLayout.EAST);
 
         return roomPanel;
     }
@@ -1201,63 +895,29 @@ public final class GameActionsPanel extends JPanel {
     private void configureDiceResultPanel() {
         diceResultPanel.setOpaque(true);
 
-        diceResultPanel.setBackground(
-                BUTTON_BACKGROUND
-        );
+        diceResultPanel.setBackground(BUTTON_BACKGROUND);
 
-        diceResultPanel.setAlignmentX(
-                Component.CENTER_ALIGNMENT
-        );
+        diceResultPanel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        diceResultPanel.setPreferredSize(
-                new Dimension(280, 38)
-        );
+        diceResultPanel.setPreferredSize(new Dimension(280, 38));
 
-        diceResultPanel.setMinimumSize(
-                new Dimension(160, 38)
-        );
+        diceResultPanel.setMinimumSize(new Dimension(160, 38));
 
-        diceResultPanel.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 38)
-        );
+        diceResultPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
 
-        diceResultPanel.setBorder(
-                BorderFactory.createLineBorder(
-                        BORDER_COLOR
-                )
-        );
+        diceResultPanel.setBorder(BorderFactory.createLineBorder(BORDER_COLOR));
 
-        diceResultLabel.setFont(
-                new Font(
-                        "Georgia",
-                        Font.BOLD,
-                        17
-                )
-        );
+        diceResultLabel.setFont(new Font("Georgia", Font.BOLD, 17));
 
         diceResultLabel.setForeground(GOLD);
 
-        diceResultHint.setFont(
-                new Font(
-                        "Arial",
-                        Font.PLAIN,
-                        10
-                )
-        );
+        diceResultHint.setFont(new Font("Arial", Font.PLAIN, 10));
 
-        diceResultHint.setForeground(
-                SECONDARY_TEXT
-        );
+        diceResultHint.setForeground(SECONDARY_TEXT);
 
-        diceResultPanel.add(
-                diceResultLabel,
-                BorderLayout.CENTER
-        );
+        diceResultPanel.add(diceResultLabel, BorderLayout.CENTER);
 
-        diceResultPanel.add(
-                diceResultHint,
-                BorderLayout.SOUTH
-        );
+        diceResultPanel.add(diceResultHint, BorderLayout.SOUTH);
 
         clearDiceResult();
     }
@@ -1265,19 +925,13 @@ public final class GameActionsPanel extends JPanel {
     private void showDiceResult(int first, int second) {
         int total = first + second;
 
-        diceResultLabel.setText(
-                first + " + " + second + " = " + total
-        );
+        diceResultLabel.setText(first + " + " + second + " = " + total);
 
         diceResultHint.setText("Dice roll result");
 
-        diceResultPanel.setBackground(
-                BUTTON_BACKGROUND
-        );
+        diceResultPanel.setBackground(BUTTON_BACKGROUND);
 
-        diceResultPanel.setBorder(
-                BorderFactory.createLineBorder(GOLD)
-        );
+        diceResultPanel.setBorder(BorderFactory.createLineBorder(GOLD));
 
         diceResultVisible = true;
 
@@ -1310,9 +964,7 @@ public final class GameActionsPanel extends JPanel {
     // END TURN
 
     private void configureEndTurnButton() {
-        endTurnButton.setAlignmentX(
-                Component.CENTER_ALIGNMENT
-        );
+        endTurnButton.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         endTurnButton.setVisible(false);
         endTurnButton.setEnabled(false);
@@ -1327,23 +979,17 @@ public final class GameActionsPanel extends JPanel {
 
         for (var actionListener :
                 endTurnButton.getActionListeners()) {
-
-            endTurnButton.removeActionListener(
-                    actionListener
-            );
+            endTurnButton.removeActionListener(actionListener);
         }
 
         if (listener != null) {
-
             endTurnButton.addActionListener(event -> {
-
                 if (endTurnButton.isEnabled()) {
                     listener.run();
                 }
             });
 
         } else {
-
             endTurnButton.setEnabled(false);
         }
 

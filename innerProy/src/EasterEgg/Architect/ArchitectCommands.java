@@ -1,12 +1,9 @@
-
 package EasterEgg.Architect;
 
 import java.util.Locale;
 
 public final class ArchitectCommands {
-
-    public static final String PROMPT =
-            "investigator@architects:~$";
+    public static final String PROMPT = "investigator@architects:~$";
 
     private ArchitectCommands() {
     }
@@ -16,23 +13,19 @@ public final class ArchitectCommands {
     // =====================================================
 
     public static String execute(String input) {
-
         if (input == null || input.isBlank()) {
             return "";
         }
 
-        String[] arguments =
-                input.trim().split("\\s+", 2);
+        String[] arguments = input.trim().split("\\s+", 2);
 
-        String command =
-                arguments[0].toUpperCase(Locale.ROOT);
+        String command = arguments[0].toUpperCase(Locale.ROOT);
 
         String parameter = arguments.length > 1
                 ? arguments[1].trim()
                 : "";
 
         return switch (command) {
-
             case "HELP" -> HELP;
 
             case "REPORT" -> REPORT;
@@ -80,12 +73,9 @@ public final class ArchitectCommands {
     private static String getArchitectDossier(
             String parameter
     ) {
-
-        ArchitectPersonnel architect =
-                ArchitectPersonnel.find(parameter);
+        ArchitectPersonnel architect = ArchitectPersonnel.find(parameter);
 
         if (architect == null) {
-
             return """
                     PERSONNEL RECORD NOT FOUND.
 

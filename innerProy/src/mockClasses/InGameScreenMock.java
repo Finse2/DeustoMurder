@@ -23,7 +23,6 @@ import ui.match.cardDisplayer.PlayersHandsRendererHeader;
 import ui.match.inGameScreen.InGameScreen;
 
 public class InGameScreenMock {
-
     LobbyRoster roster = new LobbyRoster();
 
     public InGameScreenMock(BoardLayout board, List<Actor> actors) {

@@ -19,7 +19,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 /** Historial de eventos con búsqueda, filtros y CSV reversible. */
 public class GameHistory {
-
     private final List<GameEvent> events = new ArrayList<>();
     private final List<Runnable> changeListeners = new CopyOnWriteArrayList<>();
 

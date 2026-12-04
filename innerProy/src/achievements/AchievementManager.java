@@ -12,7 +12,6 @@ import java.util.*;
 import java.util.function.ToLongFunction;
 
 public final class AchievementManager {
-
     // ==============================
     // DEPENDENCIES
     // ==============================
@@ -20,8 +19,7 @@ public final class AchievementManager {
     private final AchievementDAO achievementDAO;
     private final StatisticsDAO statisticsDAO;
 
-    private final AchievementEvaluator evaluator =
-            new AchievementEvaluator();
+    private final AchievementEvaluator evaluator = new AchievementEvaluator();
 
     private AchievementCatalogue catalogue;
 
@@ -33,19 +31,14 @@ public final class AchievementManager {
             AchievementType,
             ToLongFunction<StatisticsSnapshot>
             > STATISTICS_MAPPINGS = Map.of(
-
             AchievementType.WIN_GAMES,
             StatisticsSnapshot::wins,
-
             AchievementType.CONSECUTIVE_WINS,
             StatisticsSnapshot::bestWinStreak,
-
             AchievementType.MAKE_INCORRECT_FINAL_ACCUSATIONS,
             StatisticsSnapshot::incorrectAccusations,
-
             AchievementType.TOTAL_COMPLETED_MATCHES,
             StatisticsSnapshot::gamesPlayed,
-
             AchievementType.TOTAL_FINAL_ACCUSATIONS,
             StatisticsSnapshot::accusationsMade
     );
@@ -55,7 +48,6 @@ public final class AchievementManager {
     // ==============================
 
     public record AchievementUnlock(
-
             UUID playerId,
             String achievementCode,
             String achievementName,
@@ -64,19 +56,12 @@ public final class AchievementManager {
             long progress
 
     ) {
-
         public AchievementLevel getPreviousLevel() {
-
-            return AchievementLevel.valueOf(
-                    previousLevel
-            );
+            return AchievementLevel.valueOf(previousLevel);
         }
 
         public AchievementLevel getNewLevel() {
-
-            return AchievementLevel.valueOf(
-                    newLevel
-            );
+            return AchievementLevel.valueOf(newLevel);
         }
     }
 
@@ -85,35 +70,24 @@ public final class AchievementManager {
     // ==============================
 
     public record MatchProgressPlan(
-
             UUID matchId,
             UUID playerId,
-
             Map<String, Long> incrementalProgress,
-
             Map<String, Long> absoluteProgress
 
     ) {
-
         public MatchProgressPlan {
-
             Objects.requireNonNull(matchId);
             Objects.requireNonNull(playerId);
 
-            incrementalProgress =
-                    Map.copyOf(incrementalProgress);
+            incrementalProgress = Map.copyOf(incrementalProgress);
 
-            absoluteProgress =
-                    Map.copyOf(absoluteProgress);
+            absoluteProgress = Map.copyOf(absoluteProgress);
 
             if (!Collections.disjoint(
-
                     incrementalProgress.keySet(),
-
                     absoluteProgress.keySet()
-
             )) {
-
                 throw new IllegalArgumentException(
                         "Achievement cannot receive both "
                                 + "incremental and absolute progress."
@@ -127,19 +101,15 @@ public final class AchievementManager {
     // ==============================
 
     public AchievementManager() {
-
         this(DatabaseService.getInstance());
     }
 
     public AchievementManager(DatabaseService database) {
-
         Objects.requireNonNull(database);
 
-        this.achievementDAO =
-                new AchievementDAO(database);
+        this.achievementDAO = new AchievementDAO(database);
 
-        this.statisticsDAO =
-                new StatisticsDAO(database);
+        this.statisticsDAO = new StatisticsDAO(database);
     }
 
     // ==============================
@@ -148,9 +118,7 @@ public final class AchievementManager {
 
     public synchronized AchievementCatalogue
     getCatalogue() throws IOException {
-
         if (catalogue == null) {
-
             catalogue = new AchievementCatalogue();
         }
 
@@ -163,36 +131,23 @@ public final class AchievementManager {
 
     public synchronized void initializeAchievements()
             throws Exception {
-
-        Map<String, AchievementDefinition> existing =
-                new HashMap<>();
+        Map<String, AchievementDefinition> existing = new HashMap<>();
 
         for (AchievementDefinition definition :
                 achievementDAO.getAllAchievements()) {
-
-            existing.put(
-                    definition.code(),
-                    definition
-            );
+            existing.put(definition.code(), definition);
         }
 
         for (AchievementCatalogue.Entry entry :
                 getCatalogue().getAll()) {
+            AchievementDefinition expected = entry.toDefinition();
 
-            AchievementDefinition expected =
-                    entry.toDefinition();
-
-            AchievementDefinition stored =
-                    existing.get(expected.code());
+            AchievementDefinition stored = existing.get(expected.code());
 
             if (stored == null) {
-
-                achievementDAO.registerAchievement(
-                        expected
-                );
+                achievementDAO.registerAchievement(expected);
 
             } else {
-
                 verifyRequirements(stored, expected);
             }
         }
@@ -203,34 +158,24 @@ public final class AchievementManager {
     // ==============================
 
     private void verifyRequirements(
-
             AchievementDefinition stored,
             AchievementDefinition expected
 
     ) {
-
         if (stored.hidden() != expected.hidden()) {
-
-            throw new IllegalStateException(
-                    "Conflicting achievement visibility: "
-                            + stored.code()
-            );
+            throw new IllegalStateException("Conflicting achievement visibility: " + stored.code());
         }
 
         for (AchievementLevel level :
                 AchievementLevel.values()) {
+            Long storedRequirement = stored.getRequirement(level.name());
 
-            Long storedRequirement =
-                    stored.getRequirement(level.name());
-
-            Long expectedRequirement =
-                    expected.getRequirement(level.name());
+            Long expectedRequirement = expected.getRequirement(level.name());
 
             if (!Objects.equals(
                     storedRequirement,
                     expectedRequirement
             )) {
-
                 throw new IllegalStateException(
                         "Conflicting achievement requirement: "
                                 + stored.code()
@@ -251,31 +196,22 @@ public final class AchievementManager {
     public synchronized List<AchievementUnlock>
     synchronizeStatistics(UUID playerId)
             throws Exception {
-
         Objects.requireNonNull(playerId);
 
-        StatisticsSnapshot statistics =
-                statisticsDAO.getOrCreateStatistics(
-                        playerId
-                );
+        StatisticsSnapshot statistics = statisticsDAO.getOrCreateStatistics(playerId);
 
-        List<AchievementUnlock> unlocks =
-                new ArrayList<>();
+        List<AchievementUnlock> unlocks = new ArrayList<>();
 
         for (var mapping :
                 STATISTICS_MAPPINGS.entrySet()) {
-
             AchievementType type = mapping.getKey();
 
             long progress = mapping.getValue()
                     .applyAsLong(statistics);
 
             updateAchievement(
-
                     playerId,
-
                     type.getCode(),
-
                     progress
 
             ).ifPresent(unlocks::add);
@@ -294,44 +230,33 @@ public final class AchievementManager {
     // ==============================
 
     public MatchProgressPlan planCompletedMatch(
-
             MatchAchievementTracker.MatchSnapshot match,
-
             UUID playerId,
-
             List<AchievementEvaluator.CareerMatch> history
 
     ) {
-
         Objects.requireNonNull(match);
         Objects.requireNonNull(playerId);
 
         return planCompletedMatch(
-
                 AchievementEvaluator.CareerMatch.from(
                         match,
                         playerId
                 ),
-
                 evaluator.evaluateMatch(
                         match,
                         playerId
                 ),
-
                 history
         );
     }
 
     public MatchProgressPlan planCompletedMatch(
-
             AchievementEvaluator.CareerMatch current,
-
             Map<String, Long> matchProgress,
-
             List<AchievementEvaluator.CareerMatch> history
 
     ) {
-
         Objects.requireNonNull(current);
         Objects.requireNonNull(matchProgress);
 
@@ -341,45 +266,24 @@ public final class AchievementManager {
 
         if (history.isEmpty()
                 || !history.getLast().equals(current)) {
-
-            throw new IllegalArgumentException(
-                    "Career history must end with "
-                            + "the current completed match."
-            );
+            throw new IllegalArgumentException("Career history must end with " + "the current completed match.");
         }
 
-        Map<String, Long> incremental =
-                new LinkedHashMap<>(matchProgress);
+        Map<String, Long> incremental = new LinkedHashMap<>(matchProgress);
 
-        Map<String, Long> absolute =
-                new LinkedHashMap<>(
-                        evaluator.evaluateCareer(
-                                playerId,
-                                history
-                        )
-                );
+        Map<String, Long> absolute = new LinkedHashMap<>(evaluator.evaluateCareer(playerId, history));
 
         // StatisticsDAO remains authoritative for these
         // achievements. Never award them twice.
 
         for (AchievementType type :
                 STATISTICS_MAPPINGS.keySet()) {
-
             incremental.remove(type.getCode());
 
             absolute.remove(type.getCode());
         }
 
-        return new MatchProgressPlan(
-
-                current.matchId(),
-
-                playerId,
-
-                incremental,
-
-                absolute
-        );
+        return new MatchProgressPlan(current.matchId(), playerId, incremental, absolute);
     }
 
     // ==============================
@@ -387,42 +291,26 @@ public final class AchievementManager {
     // ==============================
 
     public List<MatchProgressPlan> planCompletedMatch(
-
             MatchAchievementTracker.MatchSnapshot match,
-
             Map<
                     UUID,
                     List<AchievementEvaluator.CareerMatch>
                     > histories
 
     ) {
-
         Objects.requireNonNull(match);
         Objects.requireNonNull(histories);
 
-        List<MatchProgressPlan> plans =
-                new ArrayList<>();
+        List<MatchProgressPlan> plans = new ArrayList<>();
 
         for (UUID playerId : match.players().keySet()) {
-
-            List<AchievementEvaluator.CareerMatch> history =
-                    histories.get(playerId);
+            List<AchievementEvaluator.CareerMatch> history = histories.get(playerId);
 
             if (history == null) {
-
-                throw new IllegalArgumentException(
-                        "Missing career history for: "
-                                + playerId
-                );
+                throw new IllegalArgumentException("Missing career history for: " + playerId);
             }
 
-            plans.add(
-                    planCompletedMatch(
-                            match,
-                            playerId,
-                            history
-                    )
-            );
+            plans.add(planCompletedMatch(match, playerId, history));
         }
 
         return List.copyOf(plans);
@@ -434,21 +322,16 @@ public final class AchievementManager {
 
     public synchronized Optional<AchievementUnlock>
     updateAchievement(
-
             UUID playerId,
-
             String achievementCode,
-
             long progress
 
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
         Objects.requireNonNull(achievementCode);
 
         AchievementDAO.AchievementProgress previous =
                 achievementDAO.getProgress(
-
                         playerId,
                         achievementCode
 
@@ -460,22 +343,9 @@ public final class AchievementManager {
                         )
                 );
 
-        achievementDAO.updateProgress(
+        achievementDAO.updateProgress(playerId, achievementCode, progress);
 
-                playerId,
-
-                achievementCode,
-
-                progress
-        );
-
-        AchievementDAO.AchievementProgress updated =
-                achievementDAO.evaluateAndUnlock(
-
-                        playerId,
-
-                        achievementCode
-                );
+        AchievementDAO.AchievementProgress updated = achievementDAO.evaluateAndUnlock(playerId, achievementCode);
 
         return detectUnlock(previous, updated);
     }
@@ -487,23 +357,12 @@ public final class AchievementManager {
 
     public synchronized Optional<AchievementUnlock>
     updateAchievement(
-
             UUID playerId,
-
             AchievementType type,
-
             long progress
 
     ) throws Exception {
-
-        return updateAchievement(
-
-                playerId,
-
-                type.getCode(),
-
-                progress
-        );
+        return updateAchievement(playerId, type.getCode(), progress);
     }
 
     // ==============================
@@ -512,76 +371,41 @@ public final class AchievementManager {
 
     public synchronized Optional<AchievementUnlock>
     incrementAchievement(
-
             UUID playerId,
-
             AchievementType type,
-
             long amount
 
     ) throws Exception {
-
         Objects.requireNonNull(type);
 
-        return incrementAchievement(
-
-                playerId,
-
-                type.getCode(),
-
-                amount
-        );
+        return incrementAchievement(playerId, type.getCode(), amount);
     }
 
     public synchronized Optional<AchievementUnlock>
     incrementAchievement(
-
             UUID playerId,
-
             String achievementCode,
-
             long amount
 
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
 
         getCatalogue().require(achievementCode);
 
         if (requiresAbsoluteProgress(achievementCode)) {
-
-            throw new IllegalArgumentException(
-
-                    "Achievement requires absolute progression: "
-                            + achievementCode
-            );
+            throw new IllegalArgumentException("Achievement requires absolute progression: " + achievementCode);
         }
 
         AchievementDAO.AchievementProgress previous =
                 achievementDAO.getProgress(
-
                         playerId,
-
                         achievementCode
 
                 ).orElseThrow();
 
-        achievementDAO.incrementProgress(
+        achievementDAO.incrementProgress(playerId, achievementCode, amount);
 
-                playerId,
-
-                achievementCode,
-
-                amount
-        );
-
-        AchievementDAO.AchievementProgress updated =
-                achievementDAO.evaluateAndUnlock(
-
-                        playerId,
-
-                        achievementCode
-                );
+        AchievementDAO.AchievementProgress updated = achievementDAO.evaluateAndUnlock(playerId, achievementCode);
 
         return detectUnlock(previous, updated);
     }
@@ -591,19 +415,16 @@ public final class AchievementManager {
     // ==============================
 
     public boolean requiresAbsoluteProgress(String code) {
-
         Objects.requireNonNull(code);
 
         for (AchievementType type :
                 STATISTICS_MAPPINGS.keySet()) {
-
             if (type.getCode().equals(code)) {
                 return true;
             }
         }
 
         return switch (code) {
-
             case "CONSECUTIVE_LOSSES",
                  "DEFEAT_THE_SAME_OPPONENT",
                  "DEFEAT_THE_PREVIOUS_MATCH_WINNER",
@@ -620,50 +441,30 @@ public final class AchievementManager {
     // ==============================
 
     private Optional<AchievementUnlock> detectUnlock(
-
             AchievementDAO.AchievementProgress previous,
-
             AchievementDAO.AchievementProgress updated
 
     ) throws IOException {
+        AchievementLevel previousLevel = AchievementLevel.valueOf(previous.level());
 
-        AchievementLevel previousLevel =
-                AchievementLevel.valueOf(
-                        previous.level()
-                );
-
-        AchievementLevel updatedLevel =
-                AchievementLevel.valueOf(
-                        updated.level()
-                );
+        AchievementLevel updatedLevel = AchievementLevel.valueOf(updated.level());
 
         if (!updatedLevel.isHigherThan(previousLevel)) {
-
             return Optional.empty();
         }
 
         String achievementName = getCatalogue()
-
                 .find(updated.definition().code())
-
                 .map(AchievementCatalogue.Entry::name)
-
                 .orElse(updated.definition().name());
 
         return Optional.of(
-
                 new AchievementUnlock(
-
                         updated.playerId(),
-
                         updated.definition().code(),
-
                         achievementName,
-
                         previous.level(),
-
                         updated.level(),
-
                         updated.progress()
                 )
         );
@@ -676,84 +477,60 @@ public final class AchievementManager {
     public List<Achievement> getAchievementModels(
             UUID playerId
     ) throws Exception {
-
-        AchievementCatalogue catalogue =
-                getCatalogue();
+        AchievementCatalogue catalogue = getCatalogue();
 
         return achievementDAO
                 .getPlayerAchievements(playerId)
                 .stream()
-
                 .filter(progress ->
                         catalogue.find(
                                 progress.definition().code()
                         ).isPresent()
                 )
-
                 .map(progress ->
                         Achievement.fromProgress(
                                 progress,
                                 catalogue
                         )
                 )
-
                 .toList();
     }
 
     public List<Achievement> getVisibleAchievementModels(
             UUID playerId
     ) throws Exception {
-
-        return getAchievementModels(playerId)
-                .stream()
-                .filter(Achievement::isVisible)
-                .toList();
+        return getAchievementModels(playerId).stream().filter(Achievement::isVisible).toList();
     }
 
     public List<Achievement> getUnlockedAchievementModels(
             UUID playerId
     ) throws Exception {
-
-        return getAchievementModels(playerId)
-                .stream()
-                .filter(Achievement::isUnlocked)
-                .toList();
+        return getAchievementModels(playerId).stream().filter(Achievement::isUnlocked).toList();
     }
 
     public List<Achievement> getCompletedAchievementModels(
             UUID playerId
     ) throws Exception {
-
-        return getAchievementModels(playerId)
-                .stream()
-                .filter(Achievement::isCompleted)
-                .toList();
+        return getAchievementModels(playerId).stream().filter(Achievement::isCompleted).toList();
     }
 
     public Optional<Achievement> getAchievementModel(
-
             UUID playerId,
-
             String achievementCode
 
     ) throws Exception {
-
-        AchievementCatalogue catalogue =
-                getCatalogue();
+        AchievementCatalogue catalogue = getCatalogue();
 
         return achievementDAO
-
                 .getProgress(
                         playerId,
                         achievementCode
                 )
-
                 .filter(progress ->
                         catalogue.find(
                                 progress.definition().code()
                         ).isPresent()
                 )
-
                 .map(progress ->
                         Achievement.fromProgress(
                                 progress,
@@ -771,27 +548,14 @@ public final class AchievementManager {
     public long calculateCollectorProgress(
             UUID playerId
     ) throws Exception {
-
-        Map<String, AchievementLevel> levels =
-                new HashMap<>();
+        Map<String, AchievementLevel> levels = new HashMap<>();
 
         for (Achievement achievement :
                 getAchievementModels(playerId)) {
-
-            levels.put(
-
-                    achievement.getCode(),
-
-                    achievement.getLevel()
-            );
+            levels.put(achievement.getCode(), achievement.getLevel());
         }
 
-        return evaluator.evaluateCollector(
-
-                getCatalogue(),
-
-                levels
-        );
+        return evaluator.evaluateCollector(getCatalogue(), levels);
     }
 
     // ==============================
@@ -803,39 +567,30 @@ public final class AchievementManager {
     public List<AchievementDAO.AchievementProgress>
     getPlayerAchievements(UUID playerId)
             throws Exception {
-
-        return achievementDAO
-                .getPlayerAchievements(playerId);
+        return achievementDAO.getPlayerAchievements(playerId);
     }
 
     public List<AchievementDAO.AchievementProgress>
     getVisibleAchievements(UUID playerId)
             throws Exception {
-
-        return achievementDAO
-                .getVisibleAchievements(playerId);
+        return achievementDAO.getVisibleAchievements(playerId);
     }
 
     public List<AchievementDAO.AchievementProgress>
     getUnlockedAchievements(UUID playerId)
             throws Exception {
-
-        return achievementDAO
-                .getUnlockedAchievements(playerId);
+        return achievementDAO.getUnlockedAchievements(playerId);
     }
 
     public List<AchievementDAO.AchievementProgress>
     getCompletedAchievements(UUID playerId)
             throws Exception {
-
         return getPlayerAchievements(playerId)
                 .stream()
-
                 .filter(
                         AchievementDAO
                                 .AchievementProgress::isCompleted
                 )
-
                 .toList();
     }
 
@@ -846,36 +601,27 @@ public final class AchievementManager {
     public double getCompletionPercentage(
             UUID playerId
     ) throws Exception {
-
-        return achievementDAO
-                .getCompletionPercentage(playerId);
+        return achievementDAO.getCompletionPercentage(playerId);
     }
 
     public double getMasteryPercentage(
             UUID playerId
     ) throws Exception {
-
-        return achievementDAO
-                .getMasteryPercentage(playerId);
+        return achievementDAO.getMasteryPercentage(playerId);
     }
 
     public double getMilestoneCompletionPercentage(
             UUID playerId
     ) throws Exception {
-
-        List<Achievement> achievements =
-                getAchievementModels(playerId);
+        List<Achievement> achievements = getAchievementModels(playerId);
 
         long unlocked = achievements.stream()
-
                 .mapToLong(
                         Achievement::getUnlockedMilestones
                 )
-
                 .sum();
 
-        return 100.0 * unlocked
-                / getCatalogue().getMilestoneCount();
+        return 100.0 * unlocked / getCatalogue().getMilestoneCount();
     }
 
     // ==============================
@@ -883,34 +629,18 @@ public final class AchievementManager {
     // ==============================
 
     public boolean isUnlocked(
-
             UUID playerId,
-
             AchievementType type
 
     ) throws Exception {
-
-        return isUnlocked(
-
-                playerId,
-
-                type.getCode()
-        );
+        return isUnlocked(playerId, type.getCode());
     }
 
     public boolean isUnlocked(
-
             UUID playerId,
-
             String achievementCode
 
     ) throws Exception {
-
-        return achievementDAO.isUnlocked(
-
-                playerId,
-
-                achievementCode
-        );
+        return achievementDAO.isUnlocked(playerId, achievementCode);
     }
 }

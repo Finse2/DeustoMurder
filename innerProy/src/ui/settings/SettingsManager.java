@@ -1,4 +1,3 @@
-
 package ui.settings;
 
 import ui.audio.AudioManager;
@@ -12,17 +11,11 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 public final class SettingsManager {
+    private static final Logger LOGGER = Logger.getLogger(SettingsManager.class.getName());
 
-    private static final Logger LOGGER =
-            Logger.getLogger(
-                    SettingsManager.class.getName()
-            );
+    private static final SettingsManager INSTANCE = new SettingsManager();
 
-    private static final SettingsManager INSTANCE =
-            new SettingsManager();
-
-    private final GameSettings settings =
-            new GameSettings();
+    private final GameSettings settings = new GameSettings();
 
     private final CopyOnWriteArrayList<Consumer<GameSettings>>
             listeners = new CopyOnWriteArrayList<>();
@@ -39,33 +32,23 @@ public final class SettingsManager {
     // CURRENT SETTINGS
 
     public synchronized GameSettings getSettings() {
-
         return new GameSettings(settings);
     }
 
     // APPLY SETTINGS
 
     public void applySettings(GameSettings newSettings) {
+        Objects.requireNonNull(newSettings, "Game settings cannot be null");
 
-        Objects.requireNonNull(
-                newSettings,
-                "Game settings cannot be null"
-        );
-
-        GameSettings snapshot =
-                new GameSettings(newSettings);
+        GameSettings snapshot = new GameSettings(newSettings);
 
         if (!SwingUtilities.isEventDispatchThread()) {
-
-            SwingUtilities.invokeLater(
-                    () -> applySettings(snapshot)
-            );
+            SwingUtilities.invokeLater(() -> applySettings(snapshot));
 
             return;
         }
 
         synchronized (this) {
-
             settings.copyFrom(snapshot);
 
             settings.save();
@@ -77,12 +60,8 @@ public final class SettingsManager {
     // APPLY CURRENT SETTINGS
 
     public void applyCurrentSettings() {
-
         if (!SwingUtilities.isEventDispatchThread()) {
-
-            SwingUtilities.invokeLater(
-                    this::applyCurrentSettings
-            );
+            SwingUtilities.invokeLater(this::applyCurrentSettings);
 
             return;
         }
@@ -99,30 +78,21 @@ public final class SettingsManager {
     private void applyAudioSettings(
             GameSettings current
     ) {
+        AudioManager audio = AudioManager.getInstance();
 
-        AudioManager audio =
-                AudioManager.getInstance();
-
-        MusicManager music =
-                MusicManager.getInstance();
+        MusicManager music = MusicManager.getInstance();
 
         if (current.isMuted()) {
-
             audio.setMuted(true);
 
             music.setMuted(true);
         }
 
-        audio.setSoundVolume(
-                current.getSoundVolume()
-        );
+        audio.setSoundVolume(current.getSoundVolume());
 
-        music.setVolume(
-                current.getMusicVolume()
-        );
+        music.setVolume(current.getMusicVolume());
 
         if (!current.isMuted()) {
-
             audio.setMuted(false);
 
             music.setMuted(false);
@@ -134,7 +104,6 @@ public final class SettingsManager {
     public void addSettingsListener(
             Consumer<GameSettings> listener
     ) {
-
         Objects.requireNonNull(listener);
 
         listeners.addIfAbsent(listener);
@@ -143,30 +112,19 @@ public final class SettingsManager {
     public void removeSettingsListener(
             Consumer<GameSettings> listener
     ) {
-
         listeners.remove(listener);
     }
 
     private void notifyListeners(
             GameSettings current
     ) {
-
         for (Consumer<GameSettings> listener
                 : listeners) {
-
             try {
-
-                listener.accept(
-                        new GameSettings(current)
-                );
+                listener.accept(new GameSettings(current));
 
             } catch (RuntimeException exception) {
-
-                LOGGER.log(
-                        Level.WARNING,
-                        "Unable to apply settings listener",
-                        exception
-                );
+                LOGGER.log(Level.WARNING, "Unable to apply settings listener", exception);
             }
         }
     }
@@ -174,7 +132,6 @@ public final class SettingsManager {
     // RESTORE DEFAULT SETTINGS
 
     public void resetDefaults() {
-
         GameSettings defaults = getSettings();
 
         defaults.resetDefaults();
@@ -185,9 +142,7 @@ public final class SettingsManager {
     // RELOAD SAVED SETTINGS
 
     public void reloadSettings() {
-
-        GameSettings loaded =
-                new GameSettings();
+        GameSettings loaded = new GameSettings();
 
         applySettings(loaded);
     }
@@ -195,58 +150,48 @@ public final class SettingsManager {
     // AUDIO GETTERS
 
     public synchronized int getMusicVolume() {
-
         return settings.getMusicVolume();
     }
 
     public synchronized int getSoundVolume() {
-
         return settings.getSoundVolume();
     }
 
     public synchronized boolean isMuted() {
-
         return settings.isMuted();
     }
 
     // DISPLAY GETTERS
 
     public synchronized int getBrightness() {
-
         return settings.getBrightness();
     }
 
     public synchronized boolean isFullscreen() {
-
         return settings.isFullscreen();
     }
 
     // GAMEPLAY GETTERS
 
     public synchronized boolean isHighlightMoves() {
-
         return settings.isHighlightMoves();
     }
 
     public synchronized boolean isMovementAnimations() {
-
         return settings.isMovementAnimations();
     }
 
     // NETWORK GETTERS
 
     public synchronized String getPlayerName() {
-
         return settings.getPlayerName();
     }
 
     public synchronized String getServerAddress() {
-
         return settings.getServerAddress();
     }
 
     public synchronized int getServerPort() {
-
         return settings.getServerPort();
     }
 }

@@ -7,23 +7,19 @@ import java.sql.SQLException;
 
 public final class MigrationV8
         implements DatabaseMigrationManager.Migration {
-
     @Override
     public int version() {
-
         return 8;
     }
 
     @Override
     public String description() {
-
         return "Persist authoritative network match statistics";
     }
 
     @Override
     public void apply(DBManager db)
             throws SQLException {
-
         createNetworkMatchStatisticsTable(db);
 
         createStatisticsTrigger(db);
@@ -34,7 +30,6 @@ public final class MigrationV8
     private void createNetworkMatchStatisticsTable(
             DBManager db
     ) throws SQLException {
-
         db.execute("""
                 CREATE TABLE IF NOT EXISTS network_match_statistics (
 
@@ -74,7 +69,6 @@ public final class MigrationV8
     private void createStatisticsTrigger(
             DBManager db
     ) throws SQLException {
-
         try (var statement =
                      db.getConnection().prepareStatement("""
 
@@ -205,12 +199,8 @@ public final class MigrationV8
     @Override
     public void verify(DBManager db)
             throws SQLException {
-
         if (!db.tableExists("network_match_statistics")) {
-
-            throw new SQLException(
-                    "Missing network statistics table."
-            );
+            throw new SQLException("Missing network statistics table.");
         }
 
         try (var rs = db.executeQuery("""
@@ -221,10 +211,7 @@ public final class MigrationV8
                 """)) {
 
             if (!rs.next()) {
-
-                throw new SQLException(
-                        "Missing network statistics trigger."
-                );
+                throw new SQLException("Missing network statistics trigger.");
             }
         }
     }

@@ -1,4 +1,3 @@
-
 package EasterEgg.Effects;
 
 import EasterEgg.Architect.VirtualProcessor;
@@ -36,28 +35,21 @@ import java.util.Optional;
 //Solution : 0X00000072
 
 public final class ArchitectDialog extends NoirDialog {
-
     // =====================================================
     // TERMINAL DESIGN
     // =====================================================
 
-    private static final Color TERMINAL_BACKGROUND =
-            new Color(9, 13, 11);
+    private static final Color TERMINAL_BACKGROUND = new Color(9, 13, 11);
 
-    private static final Color TERMINAL_GREEN =
-            new Color(101, 187, 135);
+    private static final Color TERMINAL_GREEN = new Color(101, 187, 135);
 
-    private static final Color TERMINAL_BORDER =
-            new Color(52, 90, 64);
+    private static final Color TERMINAL_BORDER = new Color(52, 90, 64);
 
-    private static final Color TERMINAL_RED =
-            new Color(190, 65, 78);
+    private static final Color TERMINAL_RED = new Color(190, 65, 78);
 
-    private static final Color TERMINAL_DIM =
-            new Color(100, 130, 110);
+    private static final Color TERMINAL_DIM = new Color(100, 130, 110);
 
-    private static final Font TERMINAL_FONT =
-            new Font("Monospaced", Font.PLAIN, 13);
+    private static final Font TERMINAL_FONT = new Font("Monospaced", Font.PLAIN, 13);
 
     private static final int BOOT_SPEED = 28;
     private static final int MESSAGE_SPEED = 20;
@@ -65,7 +57,6 @@ public final class ArchitectDialog extends NoirDialog {
     private static final int DOCUMENT_SPEED = 5;
     private final LoreManager loreManager;
     private final LoreCommands loreCommands;
-
 
     // =====================================================
     // AVAILABLE COMMANDS
@@ -98,51 +89,34 @@ public final class ArchitectDialog extends NoirDialog {
     // PROCESSOR AND SESSION STATE
     // =====================================================
 
-    private final VirtualProcessor processor =
-            new VirtualProcessor();
+    private final VirtualProcessor processor = new VirtualProcessor();
 
     private int expectedAnswer;
-
     private int attempts;
-
     private boolean unlocked;
 
-    private final List<String> commandHistory =
-            new ArrayList<>();
+    private final List<String> commandHistory = new ArrayList<>();
 
     private int historyIndex;
-
     private String pendingCommand = "";
 
     // =====================================================
     // UI COMPONENTS
     // =====================================================
 
-    private final JTextArea terminal =
-            new JTextArea();
+    private final JTextArea terminal = new JTextArea();
 
-    private final JTextField answer =
-            new JTextField();
+    private final JTextField answer = new JTextField();
 
-    private final JLabel status =
-            new JLabel("SYSTEM OFFLINE");
+    private final JLabel status = new JLabel("SYSTEM OFFLINE");
 
-    private final JLabel cursor =
-            new JLabel("█");
+    private final JLabel cursor = new JLabel("█");
 
-    private final JLabel prompt =
-            new JLabel(" > ");
+    private final JLabel prompt = new JLabel(" > ");
 
-    private final TerminalTypewriter typewriter =
-            new TerminalTypewriter(terminal);
+    private final TerminalTypewriter typewriter = new TerminalTypewriter(terminal);
 
-    private final Timer cursorTimer =
-            new Timer(
-                    500,
-                    event -> cursor.setVisible(
-                            !cursor.isVisible()
-                    )
-            );
+    private final Timer cursorTimer = new Timer(500, event -> cursor.setVisible(!cursor.isVisible()));
 
     private NoirActionButton execute;
     private NoirActionButton terminate;
@@ -263,7 +237,6 @@ public final class ArchitectDialog extends NoirDialog {
     // =====================================================
 
     public ArchitectDialog(Window owner) {
-
         this(owner, new LoreManager());
     }
 
@@ -271,50 +244,27 @@ public final class ArchitectDialog extends NoirDialog {
             Window owner,
             LoreManager loreManager
     ) {
+        super(owner, "FINSE SYSTEMS", "ARCHITECT ARCHIVES / REVISION 02", Dialog.ModalityType.APPLICATION_MODAL);
 
-        super(
-                owner,
-                "FINSE SYSTEMS",
-                "ARCHITECT ARCHIVES / REVISION 02",
-                Dialog.ModalityType.APPLICATION_MODAL
-        );
+        this.loreManager = Objects.requireNonNull(loreManager);
 
-        this.loreManager =
-                Objects.requireNonNull(loreManager);
-
-        this.loreCommands =
-                new LoreCommands(loreManager);
+        this.loreCommands = new LoreCommands(loreManager);
 
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
         initializeProcessor();
 
-        JPanel body = new JPanel(
-                new BorderLayout(0, 12)
-        );
+        JPanel body = new JPanel(new BorderLayout(0, 12));
 
         body.setBackground(TERMINAL_BACKGROUND);
 
-        body.setBorder(
-                BorderFactory.createEmptyBorder(
-                        12, 12, 12, 12
-                )
-        );
+        body.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
-        body.add(
-                createHeader(),
-                BorderLayout.NORTH
-        );
+        body.add(createHeader(), BorderLayout.NORTH);
 
-        body.add(
-                createTerminal(),
-                BorderLayout.CENTER
-        );
+        body.add(createTerminal(), BorderLayout.CENTER);
 
-        body.add(
-                createFooter(),
-                BorderLayout.SOUTH
-        );
+        body.add(createFooter(), BorderLayout.SOUTH);
 
         setBody(body);
 
@@ -329,10 +279,8 @@ public final class ArchitectDialog extends NoirDialog {
         setSize(760, 740);
 
         addWindowListener(new WindowAdapter() {
-
             @Override
             public void windowOpened(WindowEvent event) {
-
                 startBootSequence();
             }
         });
@@ -343,50 +291,26 @@ public final class ArchitectDialog extends NoirDialog {
     // =====================================================
 
     private JPanel createHeader() {
-
-        JPanel header = new JPanel(
-                new BorderLayout(10, 0)
-        );
+        JPanel header = new JPanel(new BorderLayout(10, 0));
 
         header.setOpaque(false);
 
-        JLabel title = new JLabel(
-                "FINSE SYSTEMS // ARCHIVE TERMINAL 01"
-        );
+        JLabel title = new JLabel("FINSE SYSTEMS // ARCHIVE TERMINAL 01");
 
-        title.setFont(
-                new Font(
-                        "Monospaced",
-                        Font.BOLD,
-                        14
-                )
-        );
+        title.setFont(new Font("Monospaced", Font.BOLD, 14));
 
         title.setForeground(TERMINAL_GREEN);
 
-        JLabel architecture = new JLabel(
-                "32-BIT ARCHITECTURE"
-        );
+        JLabel architecture = new JLabel("32-BIT ARCHITECTURE");
 
-        architecture.setFont(
-                new Font(
-                        "Monospaced",
-                        Font.PLAIN,
-                        11
-                )
-        );
+        architecture.setFont(new Font("Monospaced", Font.PLAIN, 11));
 
         architecture.setForeground(TERMINAL_DIM);
 
         header.add(title, BorderLayout.WEST);
         header.add(architecture, BorderLayout.EAST);
 
-        header.setBorder(
-                BorderFactory.createMatteBorder(
-                        0, 0, 1, 0,
-                        TERMINAL_BORDER
-                )
-        );
+        header.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, TERMINAL_BORDER));
 
         return header;
     }
@@ -396,7 +320,6 @@ public final class ArchitectDialog extends NoirDialog {
     // =====================================================
 
     private JScrollPane createTerminal() {
-
         terminal.setEditable(false);
 
         terminal.setFocusable(false);
@@ -405,9 +328,7 @@ public final class ArchitectDialog extends NoirDialog {
 
         terminal.setForeground(TERMINAL_GREEN);
 
-        terminal.setBackground(
-                TERMINAL_BACKGROUND
-        );
+        terminal.setBackground(TERMINAL_BACKGROUND);
 
         terminal.setCaretColor(TERMINAL_GREEN);
 
@@ -415,43 +336,25 @@ public final class ArchitectDialog extends NoirDialog {
 
         terminal.setWrapStyleWord(false);
 
-        terminal.setMargin(
-                new Insets(12, 12, 12, 12)
-        );
+        terminal.setMargin(new Insets(12, 12, 12, 12));
 
         terminal.setText("");
 
-        DefaultCaret caret =
-                (DefaultCaret) terminal.getCaret();
+        DefaultCaret caret = (DefaultCaret) terminal.getCaret();
 
-        caret.setUpdatePolicy(
-                DefaultCaret.ALWAYS_UPDATE
-        );
+        caret.setUpdatePolicy(DefaultCaret.ALWAYS_UPDATE);
 
-        JScrollPane scrollPane =
-                new JScrollPane(terminal);
+        JScrollPane scrollPane = new JScrollPane(terminal);
 
-        scrollPane.setBackground(
-                TERMINAL_BACKGROUND
-        );
+        scrollPane.setBackground(TERMINAL_BACKGROUND);
 
-        scrollPane.getViewport().setBackground(
-                TERMINAL_BACKGROUND
-        );
+        scrollPane.getViewport().setBackground(TERMINAL_BACKGROUND);
 
-        scrollPane.setBorder(
-                BorderFactory.createLineBorder(
-                        TERMINAL_BORDER
-                )
-        );
+        scrollPane.setBorder(BorderFactory.createLineBorder(TERMINAL_BORDER));
 
-        scrollPane.setHorizontalScrollBarPolicy(
-                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER
-        );
+        scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
 
-        scrollPane.setVerticalScrollBarPolicy(
-                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED
-        );
+        scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
 
         scrollPane.getVerticalScrollBar()
                 .setUnitIncrement(16);
@@ -464,15 +367,9 @@ public final class ArchitectDialog extends NoirDialog {
     // =====================================================
 
     private JPanel createFooter() {
-
         JPanel footer = new JPanel();
 
-        footer.setLayout(
-                new BoxLayout(
-                        footer,
-                        BoxLayout.Y_AXIS
-                )
-        );
+        footer.setLayout(new BoxLayout(footer, BoxLayout.Y_AXIS));
 
         footer.setOpaque(false);
 
@@ -482,29 +379,19 @@ public final class ArchitectDialog extends NoirDialog {
 
         JPanel buttons = createButtons();
 
-        inputPanel.setAlignmentX(
-                Component.LEFT_ALIGNMENT
-        );
+        inputPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        statusPanel.setAlignmentX(
-                Component.LEFT_ALIGNMENT
-        );
+        statusPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        buttons.setAlignmentX(
-                Component.LEFT_ALIGNMENT
-        );
+        buttons.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         footer.add(inputPanel);
 
-        footer.add(
-                Box.createVerticalStrut(10)
-        );
+        footer.add(Box.createVerticalStrut(10));
 
         footer.add(statusPanel);
 
-        footer.add(
-                Box.createVerticalStrut(12)
-        );
+        footer.add(Box.createVerticalStrut(12));
 
         footer.add(buttons);
 
@@ -516,51 +403,36 @@ public final class ArchitectDialog extends NoirDialog {
     // =====================================================
 
     private JPanel createInputPanel() {
-
         answer.setFont(TERMINAL_FONT);
 
         answer.setForeground(TERMINAL_GREEN);
 
-        answer.setBackground(
-                TERMINAL_BACKGROUND
-        );
+        answer.setBackground(TERMINAL_BACKGROUND);
 
         answer.setCaretColor(TERMINAL_GREEN);
 
-        answer.setSelectionColor(
-                TERMINAL_BORDER
-        );
+        answer.setSelectionColor(TERMINAL_BORDER);
 
-        answer.setSelectedTextColor(
-                Color.WHITE
-        );
+        answer.setSelectedTextColor(Color.WHITE);
 
-        answer.setDisabledTextColor(
-                TERMINAL_DIM
-        );
+        answer.setDisabledTextColor(TERMINAL_DIM);
 
         answer.setBorder(
                 BorderFactory.createCompoundBorder(
-
                         BorderFactory.createLineBorder(
                                 TERMINAL_BORDER
                         ),
-
                         BorderFactory.createEmptyBorder(
                                 10, 10, 10, 10
                         )
                 )
         );
 
-        answer.setToolTipText(
-                "Enter a hexadecimal register value."
-        );
+        answer.setToolTipText("Enter a hexadecimal register value.");
 
         answer.addActionListener(event -> {
-
             if (execute != null
                     && execute.isEnabled()) {
-
                 execute.doClick();
             }
         });
@@ -569,21 +441,13 @@ public final class ArchitectDialog extends NoirDialog {
 
         prompt.setForeground(TERMINAL_GREEN);
 
-        JPanel inputPanel = new JPanel(
-                new BorderLayout(5, 0)
-        );
+        JPanel inputPanel = new JPanel(new BorderLayout(5, 0));
 
         inputPanel.setOpaque(false);
 
-        inputPanel.add(
-                prompt,
-                BorderLayout.WEST
-        );
+        inputPanel.add(prompt, BorderLayout.WEST);
 
-        inputPanel.add(
-                answer,
-                BorderLayout.CENTER
-        );
+        inputPanel.add(answer, BorderLayout.CENTER);
 
         return inputPanel;
     }
@@ -593,7 +457,6 @@ public final class ArchitectDialog extends NoirDialog {
     // =====================================================
 
     private JPanel createStatusPanel() {
-
         status.setFont(TERMINAL_FONT);
 
         status.setForeground(TERMINAL_GREEN);
@@ -602,36 +465,21 @@ public final class ArchitectDialog extends NoirDialog {
 
         cursor.setForeground(TERMINAL_GREEN);
 
-        JPanel cursorSlot = new JPanel(
-                new BorderLayout()
-        );
+        JPanel cursorSlot = new JPanel(new BorderLayout());
 
         cursorSlot.setOpaque(false);
 
-        cursorSlot.setPreferredSize(
-                new Dimension(14, 18)
-        );
+        cursorSlot.setPreferredSize(new Dimension(14, 18));
 
-        cursorSlot.add(
-                cursor,
-                BorderLayout.CENTER
-        );
+        cursorSlot.add(cursor, BorderLayout.CENTER);
 
-        JPanel statusPanel = new JPanel(
-                new BorderLayout(10, 0)
-        );
+        JPanel statusPanel = new JPanel(new BorderLayout(10, 0));
 
         statusPanel.setOpaque(false);
 
-        statusPanel.add(
-                status,
-                BorderLayout.CENTER
-        );
+        statusPanel.add(status, BorderLayout.CENTER);
 
-        statusPanel.add(
-                cursorSlot,
-                BorderLayout.EAST
-        );
+        statusPanel.add(cursorSlot, BorderLayout.EAST);
 
         return statusPanel;
     }
@@ -641,40 +489,19 @@ public final class ArchitectDialog extends NoirDialog {
     // =====================================================
 
     private JPanel createButtons() {
+        terminate = new NoirActionButton("Terminate", "Close terminal session", NoirActionButton.Style.SECONDARY);
 
-        terminate = new NoirActionButton(
-                "Terminate",
-                "Close terminal session",
-                NoirActionButton.Style.SECONDARY
-        );
+        skip = new NoirActionButton("Skip", "Skip transmission", NoirActionButton.Style.SECONDARY);
 
-        skip = new NoirActionButton(
-                "Skip",
-                "Skip transmission",
-                NoirActionButton.Style.SECONDARY
-        );
+        execute = new NoirActionButton("Execute", "Verify register state", NoirActionButton.Style.PRIMARY);
 
-        execute = new NoirActionButton(
-                "Execute",
-                "Verify register state",
-                NoirActionButton.Style.PRIMARY
-        );
+        terminate.addActionListener(event -> dispose());
 
-        terminate.addActionListener(
-                event -> dispose()
-        );
+        skip.addActionListener(event -> typewriter.skip());
 
-        skip.addActionListener(
-                event -> typewriter.skip()
-        );
+        execute.addActionListener(event -> verifyAnswer());
 
-        execute.addActionListener(
-                event -> verifyAnswer()
-        );
-
-        JPanel buttons = new JPanel(
-                new GridLayout(1, 3, 10, 0)
-        );
+        JPanel buttons = new JPanel(new GridLayout(1, 3, 10, 0));
 
         buttons.setOpaque(false);
 
@@ -690,41 +517,25 @@ public final class ArchitectDialog extends NoirDialog {
     // =====================================================
 
     private void initializeKeyBindings() {
-
         answer.setFocusTraversalKeysEnabled(false);
 
-        InputMap inputMap =
-                answer.getInputMap(
-                        JComponent.WHEN_FOCUSED
-                );
+        InputMap inputMap = answer.getInputMap(JComponent.WHEN_FOCUSED);
 
-        ActionMap actionMap =
-                answer.getActionMap();
+        ActionMap actionMap = answer.getActionMap();
 
-        inputMap.put(
-                KeyStroke.getKeyStroke(KeyEvent.VK_UP, 0),
-                "previousCommand"
-        );
+        inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_UP, 0), "previousCommand");
 
-        inputMap.put(
-                KeyStroke.getKeyStroke(KeyEvent.VK_DOWN, 0),
-                "nextCommand"
-        );
+        inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_DOWN, 0), "nextCommand");
 
-        inputMap.put(
-                KeyStroke.getKeyStroke(KeyEvent.VK_TAB, 0),
-                "autocompleteCommand"
-        );
+        inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_TAB, 0), "autocompleteCommand");
 
         actionMap.put(
                 "previousCommand",
                 new AbstractAction() {
-
                     @Override
                     public void actionPerformed(
                             java.awt.event.ActionEvent event
                     ) {
-
                         previousCommand();
                     }
                 }
@@ -733,12 +544,10 @@ public final class ArchitectDialog extends NoirDialog {
         actionMap.put(
                 "nextCommand",
                 new AbstractAction() {
-
                     @Override
                     public void actionPerformed(
                             java.awt.event.ActionEvent event
                     ) {
-
                         nextCommand();
                     }
                 }
@@ -747,41 +556,29 @@ public final class ArchitectDialog extends NoirDialog {
         actionMap.put(
                 "autocompleteCommand",
                 new AbstractAction() {
-
                     @Override
                     public void actionPerformed(
                             java.awt.event.ActionEvent event
                     ) {
-
                         if (unlocked) {
-
                             autocompleteCommand();
 
                         } else {
-
                             answer.transferFocus();
                         }
                     }
                 }
         );
 
-        inputMap.put(
-                KeyStroke.getKeyStroke(
-                        KeyEvent.VK_TAB,
-                        KeyEvent.SHIFT_DOWN_MASK
-                ),
-                "previousFocus"
-        );
+        inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_TAB, KeyEvent.SHIFT_DOWN_MASK), "previousFocus");
 
         actionMap.put(
                 "previousFocus",
                 new AbstractAction() {
-
                     @Override
                     public void actionPerformed(
                             java.awt.event.ActionEvent event
                     ) {
-
                         answer.transferFocusBackward();
                     }
                 }
@@ -793,70 +590,51 @@ public final class ArchitectDialog extends NoirDialog {
     // =====================================================
 
     private void previousCommand() {
-
         if (!unlocked
                 || typewriter.isTyping()
                 || commandHistory.isEmpty()) {
-
             return;
         }
 
         if (historyIndex == commandHistory.size()) {
-
             pendingCommand = answer.getText();
         }
 
         if (historyIndex > 0) {
-
             historyIndex--;
         }
 
-        answer.setText(
-                commandHistory.get(historyIndex)
-        );
+        answer.setText(commandHistory.get(historyIndex));
 
-        answer.setCaretPosition(
-                answer.getText().length()
-        );
+        answer.setCaretPosition(answer.getText().length());
     }
 
     private void nextCommand() {
-
         if (!unlocked
                 || typewriter.isTyping()
                 || commandHistory.isEmpty()) {
-
             return;
         }
 
         if (historyIndex < commandHistory.size()) {
-
             historyIndex++;
         }
 
         if (historyIndex == commandHistory.size()) {
-
             answer.setText(pendingCommand);
 
         } else {
-
-            answer.setText(
-                    commandHistory.get(historyIndex)
-            );
+            answer.setText(commandHistory.get(historyIndex));
         }
 
-        answer.setCaretPosition(
-                answer.getText().length()
-        );
+        answer.setCaretPosition(answer.getText().length());
     }
 
     private void rememberCommand(String command) {
-
         if (commandHistory.isEmpty()
                 || !commandHistory
                 .get(commandHistory.size() - 1)
                 .equalsIgnoreCase(command)) {
-
             commandHistory.add(command);
         }
 
@@ -870,11 +648,9 @@ public final class ArchitectDialog extends NoirDialog {
     // =====================================================
 
     private void autocompleteCommand() {
-
         if (!unlocked
                 || typewriter.isTyping()
                 || !answer.isEnabled()) {
-
             return;
         }
 
@@ -883,25 +659,19 @@ public final class ArchitectDialog extends NoirDialog {
                 .toUpperCase(Locale.ROOT);
 
         if (input.isEmpty()) {
-
             return;
         }
 
-        List<String> matches =
-                loreCommands.getMatchingCommands(input);
+        List<String> matches = loreCommands.getMatchingCommands(input);
 
         if (matches.isEmpty()) {
-
             return;
         }
 
         if (matches.size() == 1) {
-
             answer.setText(matches.get(0));
 
-            answer.setCaretPosition(
-                    answer.getText().length()
-            );
+            answer.setCaretPosition(answer.getText().length());
 
             return;
         }
@@ -909,35 +679,21 @@ public final class ArchitectDialog extends NoirDialog {
         String commonPrefix = matches.get(0);
 
         for (String match : matches) {
-
             while (!match.startsWith(commonPrefix)) {
-
-                commonPrefix = commonPrefix.substring(
-                        0,
-                        commonPrefix.length() - 1
-                );
+                commonPrefix = commonPrefix.substring(0, commonPrefix.length() - 1);
             }
         }
 
         if (commonPrefix.length() > input.length()) {
-
             answer.setText(commonPrefix);
 
-            answer.setCaretPosition(
-                    answer.getText().length()
-            );
+            answer.setCaretPosition(answer.getText().length());
 
         } else {
-
-            terminal.append(
-                    "\nAVAILABLE COMPLETIONS:\n"
-            );
+            terminal.append("\nAVAILABLE COMPLETIONS:\n");
 
             for (String match : matches) {
-
-                terminal.append(
-                        "  " + match + "\n"
-                );
+                terminal.append("  " + match + "\n");
             }
 
             scrollToBottom();
@@ -949,7 +705,6 @@ public final class ArchitectDialog extends NoirDialog {
     // =====================================================
 
     private void initializeProcessor() {
-
         processor.reset();
 
         processor.setRegister(A, 0x15);
@@ -957,21 +712,11 @@ public final class ArchitectDialog extends NoirDialog {
         processor.setRegister(B, 0x2D);
 
         List<VirtualProcessor.Instruction> program =
-                List.of(
-
-                        register(XOR, A, B),
-
-                        immediate(SHL, A, 1),
-
-                        immediate(ADD, A, 0x02),
-
-                        halt()
-                );
+                List.of(register(XOR, A, B), immediate(SHL, A, 1), immediate(ADD, A, 0x02), halt());
 
         processor.run(program);
 
-        expectedAnswer =
-                processor.getRegister(A);
+        expectedAnswer = processor.getRegister(A);
     }
 
     // =====================================================
@@ -979,7 +724,6 @@ public final class ArchitectDialog extends NoirDialog {
     // =====================================================
 
     private void startBootSequence() {
-
         terminal.setText("");
 
         answer.setText("");
@@ -988,20 +732,13 @@ public final class ArchitectDialog extends NoirDialog {
 
         setInputEnabled(false);
 
-        setStatus(
-                "INITIALIZING SYSTEM...",
-                TERMINAL_GREEN
-        );
+        setStatus("INITIALIZING SYSTEM...", TERMINAL_GREEN);
 
         playTransmission(
                 BOOT_SEQUENCE,
                 BOOT_SPEED,
                 () -> {
-
-                    setStatus(
-                            "AWAITING AUTHENTICATION...",
-                            TERMINAL_GREEN
-                    );
+                    setStatus("AWAITING AUTHENTICATION...", TERMINAL_GREEN);
 
                     setInputEnabled(true);
 
@@ -1019,23 +756,17 @@ public final class ArchitectDialog extends NoirDialog {
             int speed,
             Runnable onFinished
     ) {
-
         skip.setEnabled(true);
 
         typewriter.type(
-
                 text,
-
                 speed,
-
                 () -> {
-
                     skip.setEnabled(false);
 
                     scrollToBottom();
 
                     if (onFinished != null) {
-
                         onFinished.run();
                     }
                 }
@@ -1047,71 +778,51 @@ public final class ArchitectDialog extends NoirDialog {
     // =====================================================
 
     private void verifyAnswer() {
-
         if (typewriter.isTyping()
                 || !execute.isEnabled()) {
-
             return;
         }
 
         // Once authenticated, input becomes a command.
 
         if (unlocked) {
-
             executeCommand();
 
             return;
         }
 
-        String input =
-                answer.getText().trim();
+        String input = answer.getText().trim();
 
         try {
-
             if (input.startsWith("0x")
                     || input.startsWith("0X")) {
-
                 input = input.substring(2);
             }
 
             if (!input.matches(
                     "[0-9a-fA-F]{1,8}"
             )) {
-
                 throw new NumberFormatException();
             }
 
-            int value = Integer.parseUnsignedInt(
-                    input,
-                    16
-            );
+            int value = Integer.parseUnsignedInt(input, 16);
 
             attempts++;
 
             setInputEnabled(false);
 
-            setStatus(
-                    "VERIFYING REGISTER STATE...",
-                    TERMINAL_GREEN
-            );
+            setStatus("VERIFYING REGISTER STATE...", TERMINAL_GREEN);
 
-            terminal.append(
-                    "\n> INPUT: "
-                            + VirtualProcessor.hexadecimal(value)
-                            + "\n"
-            );
+            terminal.append("\n> INPUT: " + VirtualProcessor.hexadecimal(value) + "\n");
 
             if (value == expectedAnswer) {
-
                 unlock();
 
             } else {
-
                 rejectAnswer();
             }
 
         } catch (NumberFormatException exception) {
-
             invalidInput();
         }
     }
@@ -1121,15 +832,11 @@ public final class ArchitectDialog extends NoirDialog {
     // =====================================================
 
     private void invalidInput() {
-
         SoundEffect.playError();
 
         setInputEnabled(false);
 
-        setStatus(
-                "INVALID HEXADECIMAL VALUE",
-                TERMINAL_RED
-        );
+        setStatus("INVALID HEXADECIMAL VALUE", TERMINAL_RED);
 
         playTransmission(
                 """
@@ -1149,15 +856,11 @@ public final class ArchitectDialog extends NoirDialog {
     // =====================================================
 
     private void rejectAnswer() {
-
         SoundEffect.playError();
 
         setInputEnabled(false);
 
-        setStatus(
-                "ACCESS DENIED / ATTEMPT " + attempts,
-                TERMINAL_RED
-        );
+        setStatus("ACCESS DENIED / ATTEMPT " + attempts, TERMINAL_RED);
 
         String failure = """
 
@@ -1174,19 +877,11 @@ public final class ArchitectDialog extends NoirDialog {
 
                 """.formatted(attempts);
 
-        playTransmission(
-                failure,
-                MESSAGE_SPEED,
-                this::enableAuthenticationInput
-        );
+        playTransmission(failure, MESSAGE_SPEED, this::enableAuthenticationInput);
     }
 
     private void enableAuthenticationInput() {
-
-        setStatus(
-                "AWAITING AUTHENTICATION...",
-                TERMINAL_GREEN
-        );
+        setStatus("AWAITING AUTHENTICATION...", TERMINAL_GREEN);
 
         setInputEnabled(true);
 
@@ -1199,39 +894,26 @@ public final class ArchitectDialog extends NoirDialog {
     // SUCCESSFUL AUTHENTICATION
     // =====================================================
 
-
-
     private void unlock() {
-
         setInputEnabled(false);
 
-        setStatus(
-                "AUTHORIZING ARCHIVE ACCESS...",
-                TERMINAL_GREEN
-        );
+        setStatus("AUTHORIZING ARCHIVE ACCESS...", TERMINAL_GREEN);
 
         new SwingWorker<Void, Void>() {
-
             @Override
             protected Void doInBackground() {
-
-                loreManager.discover(
-                        LoreDiscovery.ARCHIVE_ACCESS
-                );
+                loreManager.discover(LoreDiscovery.ARCHIVE_ACCESS);
 
                 return null;
             }
 
             @Override
             protected void done() {
-
                 if (!isDisplayable()) {
-
                     return;
                 }
 
                 try {
-
                     get();
 
                     unlocked = true;
@@ -1239,29 +921,20 @@ public final class ArchitectDialog extends NoirDialog {
                     SoundEffect.playSuccess();
 
                     playTransmission(
-
                             SUCCESS_TRANSMISSION,
-
                             TRANSMISSION_SPEED,
-
                             ArchitectDialog.this
                                     ::enableCommandInput
                     );
 
                 } catch (Exception exception) {
-
                     exception.printStackTrace();
 
                     unlocked = false;
 
                     SoundEffect.playError();
 
-                    setStatus(
-
-                            "AUTHORIZATION SAVE FAILED",
-
-                            TERMINAL_RED
-                    );
+                    setStatus("AUTHORIZATION SAVE FAILED", TERMINAL_RED);
 
                     playTransmission(
                             """
@@ -1276,7 +949,6 @@ public final class ArchitectDialog extends NoirDialog {
                             """,
 
                             MESSAGE_SPEED,
-
                             ArchitectDialog.this
                                     ::enableAuthenticationInput
                     );
@@ -1286,25 +958,20 @@ public final class ArchitectDialog extends NoirDialog {
         }.execute();
     }
 
-
-
     // =====================================================
     // COMMAND EXECUTION
     // =====================================================
 
     private void executeCommand() {
-
         if (!unlocked
                 || typewriter.isTyping()
                 || !execute.isEnabled()) {
-
             return;
         }
 
         String command = answer.getText().trim();
 
         if (command.isBlank()) {
-
             return;
         }
 
@@ -1312,15 +979,13 @@ public final class ArchitectDialog extends NoirDialog {
 
         answer.setText("");
 
-        String normalized =
-                command.toUpperCase(Locale.ROOT);
+        String normalized = command.toUpperCase(Locale.ROOT);
 
         setInputEnabled(false);
 
         // CLEAR COMMAND
 
         if (normalized.equals("CLEAR")) {
-
             clearTerminal();
 
             return;
@@ -1328,27 +993,19 @@ public final class ArchitectDialog extends NoirDialog {
 
         // DISPLAY COMMAND
 
-        terminal.append(
-                "\n"
-                        + ArchitectCommands.PROMPT
-                        + " "
-                        + command
-                        + "\n"
-        );
+        terminal.append("\n" + ArchitectCommands.PROMPT + " " + command + "\n");
 
         scrollToBottom();
 
         // EXIT COMMAND
 
         if (normalized.equals("EXIT")) {
-
             terminateSession();
 
             return;
         }
 
         if (normalized.equals("ROOT")) {
-
             openRootTerminal();
 
             return;
@@ -1356,30 +1013,21 @@ public final class ArchitectDialog extends NoirDialog {
 
         // STANDARD ARCHIVE COMMAND
 
-        setStatus(
-                "RETRIEVING ARCHIVE RECORD...",
-                TERMINAL_GREEN
-        );
-
+        setStatus("RETRIEVING ARCHIVE RECORD...", TERMINAL_GREEN);
 
         new SwingWorker<String, Void>() {
-
             @Override
             protected String doInBackground() {
-
                 return loreCommands.execute(command);
             }
 
             @Override
             protected void done() {
-
                 if (!isDisplayable()) {
-
                     return;
                 }
 
                 try {
-
                     String response = get();
 
                     int speed = response.length() > 1000
@@ -1388,26 +1036,14 @@ public final class ArchitectDialog extends NoirDialog {
 
                             : MESSAGE_SPEED;
 
-                    playTransmission(
-
-                            response + "\n",
-
-                            speed,
-
-                            ArchitectDialog.this
-                                    ::enableCommandInput
-                    );
+                    playTransmission(response + "\n", speed, ArchitectDialog.this ::enableCommandInput);
 
                 } catch (Exception exception) {
-
                     exception.printStackTrace();
 
                     SoundEffect.playError();
 
-                    setStatus(
-                            "ARCHIVE OPERATION FAILED",
-                            TERMINAL_RED
-                    );
+                    setStatus("ARCHIVE OPERATION FAILED", TERMINAL_RED);
 
                     playTransmission(
                             """
@@ -1422,7 +1058,6 @@ public final class ArchitectDialog extends NoirDialog {
                             """,
 
                             MESSAGE_SPEED,
-
                             ArchitectDialog.this
                                     ::enableCommandInput
                     );
@@ -1430,7 +1065,6 @@ public final class ArchitectDialog extends NoirDialog {
             }
 
         }.execute();
-
     }
 
     // =====================================================
@@ -1438,12 +1072,9 @@ public final class ArchitectDialog extends NoirDialog {
     // =====================================================
 
     private void enableCommandInput() {
-
         answer.setText("");
 
-        prompt.setText(
-                ArchitectCommands.PROMPT + " "
-        );
+        prompt.setText(ArchitectCommands.PROMPT + " ");
 
         answer.setToolTipText(
                 "Enter an archive command. "
@@ -1454,15 +1085,11 @@ public final class ArchitectDialog extends NoirDialog {
 
         execute.setText("Execute command");
 
-        setStatus(
-                "ARCHIVE ACCESS / AWAITING COMMAND",
-                TERMINAL_GREEN
-        );
+        setStatus("ARCHIVE ACCESS / AWAITING COMMAND", TERMINAL_GREEN);
 
         setInputEnabled(true);
 
         if (!cursorTimer.isRunning()) {
-
             cursorTimer.start();
         }
 
@@ -1476,7 +1103,6 @@ public final class ArchitectDialog extends NoirDialog {
     // =====================================================
 
     private void clearTerminal() {
-
         terminal.setText(
                 """
                 FINSE SYSTEMS
@@ -1501,13 +1127,9 @@ public final class ArchitectDialog extends NoirDialog {
     // =====================================================
 
     private void terminateSession() {
-
         setInputEnabled(false);
 
-        setStatus(
-                "TERMINATING SESSION...",
-                TERMINAL_GREEN
-        );
+        setStatus("TERMINATING SESSION...", TERMINAL_GREEN);
 
         playTransmission(
                 """
@@ -1533,13 +1155,11 @@ public final class ArchitectDialog extends NoirDialog {
     // =====================================================
 
     private void setInputEnabled(boolean enabled) {
-
         answer.setEnabled(enabled);
 
         answer.setEditable(enabled);
 
         if (execute != null) {
-
             execute.setEnabled(enabled);
         }
     }
@@ -1548,7 +1168,6 @@ public final class ArchitectDialog extends NoirDialog {
             String message,
             Color color
     ) {
-
         status.setText(message);
 
         status.setForeground(color);
@@ -1557,10 +1176,7 @@ public final class ArchitectDialog extends NoirDialog {
     }
 
     private void scrollToBottom() {
-
-        terminal.setCaretPosition(
-                terminal.getDocument().getLength()
-        );
+        terminal.setCaretPosition(terminal.getDocument().getLength());
     }
 
     // =====================================================
@@ -1569,27 +1185,21 @@ public final class ArchitectDialog extends NoirDialog {
 
     @Override
     public void dispose() {
-
         if (typewriter != null) {
-
             typewriter.close();
         }
 
         if (cursorTimer != null) {
-
             cursorTimer.stop();
         }
 
         super.dispose();
     }
 
-
     private void openRootTerminal() {
-
         if (!loreManager.hasDiscovered(
                 LoreDiscovery.PERSONNEL_000
         )) {
-
             SoundEffect.playError();
 
             playTransmission(
@@ -1605,8 +1215,7 @@ public final class ArchitectDialog extends NoirDialog {
             return;
         }
 
-        ApplicationContext context =
-                ApplicationContext.getInstance();
+        ApplicationContext context = ApplicationContext.getInstance();
 
         Optional<AdminService> adminService =
                 context.isInitialized()
@@ -1616,7 +1225,6 @@ public final class ArchitectDialog extends NoirDialog {
                         : Optional.empty();
 
         if (adminService.isEmpty()) {
-
             SoundEffect.playError();
 
             playTransmission(
@@ -1645,22 +1253,14 @@ public final class ArchitectDialog extends NoirDialog {
         }
 
         try {
-
-            RootTerminalDialog rootTerminal =
-                    new RootTerminalDialog(
-                            this,
-                            adminService.get()
-                    );
+            RootTerminalDialog rootTerminal = new RootTerminalDialog(this, adminService.get());
 
             rootTerminal.open();
 
         } finally {
-
             if (isDisplayable()) {
-
                 enableCommandInput();
             }
         }
     }
-
 }

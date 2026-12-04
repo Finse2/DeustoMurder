@@ -6,9 +6,7 @@ import java.awt.image.BufferedImage;
 import java.nio.file.Path;
 
 public sealed abstract class Card implements Serializable permits Room, Actor, Weapon{
-
     private static final long serialVersionUID = 1L;
-
     private Path aspectToRender;
     private Path circleImageToRender;
     private String nameToRender;
@@ -16,7 +14,6 @@ public sealed abstract class Card implements Serializable permits Room, Actor, W
     // Images are cached by AllPaths; do not serialize the pixel data.
     private transient BufferedImage mainBackgroundImage;
     private transient BufferedImage frontCircleImage;
-
     private Color CardBackGroundColor = Color.BLACK;
     private Color CardFrontCircleColor = Color.RED;
 

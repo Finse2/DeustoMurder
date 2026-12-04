@@ -1,4 +1,3 @@
-
 package Networking.packets;
 
 import Networking.Server;
@@ -9,14 +8,10 @@ import java.util.Objects;
 import java.util.UUID;
 
 public final class JoinPacket extends Packet {
-
-    private static final long serialVersionUID =
-            Server.serialVersionUID;
+    private static final long serialVersionUID = Server.serialVersionUID;
 
     private final String computerName;
-
     private final String userName;
-
     private final UUID profileId;
     private final boolean supportsLobbyState;
     private final int[] portrait;
@@ -26,7 +21,6 @@ public final class JoinPacket extends Packet {
             String userName,
             UUID profileId
     ) {
-
         this(computerName, userName, profileId, null, false);
     }
 
@@ -44,27 +38,21 @@ public final class JoinPacket extends Packet {
 
         this.userName = userName;
 
-        this.profileId = Objects.requireNonNull(
-                profileId,
-                "Profile ID cannot be null"
-        );
+        this.profileId = Objects.requireNonNull(profileId, "Profile ID cannot be null");
     }
 
     public boolean supportsLobbyState() { return supportsLobbyState; }
     public int[] portrait() { return LobbyPortraitPacket.copyPixels(portrait); }
 
     public String getComputerName() {
-
         return computerName;
     }
 
     public String getUserName() {
-
         return userName;
     }
 
     public UUID getProfileId() {
-
         return profileId;
     }
 }

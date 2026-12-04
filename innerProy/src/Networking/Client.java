@@ -1,4 +1,3 @@
-
 package Networking;
 
 import Networking.client.GameClient;
@@ -30,9 +29,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 public final class Client {
-
     public interface Listener {
-
         default void onConnected(int playerID) {}
 
         default void onConnected(int playerID, boolean supportsLobbyState) {
@@ -102,24 +99,25 @@ public final class Client {
     private final GameClient client;
     private final Listener listener;
 
-    private final List<BiConsumer<String, String>> chatListeners =
-            new CopyOnWriteArrayList<>();
+    private final List<BiConsumer<String, String>> chatListeners = new CopyOnWriteArrayList<>();
 
-    private final List<Consumer<ChatMessagePacket>> chatPacketListeners =
-            new CopyOnWriteArrayList<>();
+    private final List<Consumer<ChatMessagePacket>> chatPacketListeners = new CopyOnWriteArrayList<>();
 
     public Client(String host, int port) {
         this(host, port, null);
     }
 
     public Client(String host, int port, Listener listener) {
+        this(host, port, listener, null);
+    }
+
+    public Client(String host, int port, Listener listener, String localAddress) {
         this.listener = listener;
 
         this.client = new GameClient(
                 host,
                 port,
                 new GameClient.PacketListener() {
-
                     @Override
                     public void onPacket(Packet packet) {
                         dispatch(packet);
@@ -138,7 +136,7 @@ public final class Client {
                             Client.this.listener.onError(exception);
                         }
                     }
-                }
+                }, localAddress
         );
     }
 
@@ -154,21 +152,13 @@ public final class Client {
             String computerName,
             int[] portrait
     ) throws IOException {
-
         ApplicationContext context = ApplicationContext.getInstance();
 
         if (!context.isInitialized()) {
-            throw new IllegalStateException(
-                    "Application context is not initialized."
-            );
+            throw new IllegalStateException("Application context is not initialized.");
         }
 
-        connect(
-                userName,
-                computerName,
-                context.getLocalPlayerId(),
-                portrait
-        );
+        connect(userName, computerName, context.getLocalPlayerId(), portrait);
     }
 
     public void connect(
@@ -185,12 +175,7 @@ public final class Client {
             UUID profileId,
             int[] portrait
     ) throws IOException {
-        client.connect(
-                userName,
-                computerName,
-                Objects.requireNonNull(profileId),
-                portrait
-        );
+        client.connect(userName, computerName, Objects.requireNonNull(profileId), portrait);
     }
 
     public void updateLobbyPortrait(int[] pixels) {
@@ -204,14 +189,7 @@ public final class Client {
     }
 
     public void movePlayer(int x, int y, int distance) {
-        client.sendPacket(
-                new PlayerMovePacket(
-                        x,
-                        y,
-                        distance,
-                        client.getPlayerID()
-                )
-        );
+        client.sendPacket(new PlayerMovePacket(x, y, distance, client.getPlayerID()));
     }
 
     public void sendGameAction(
@@ -221,14 +199,7 @@ public final class Client {
     ) {
         requireConnection();
 
-        client.sendPacket(
-                new GameActionPacket(
-                        actionType,
-                        client.getPlayerID(),
-                        x,
-                        y
-                )
-        );
+        client.sendPacket(new GameActionPacket(actionType, client.getPlayerID(), x, y));
     }
 
     public void sendGameAction(
@@ -247,20 +218,10 @@ public final class Client {
         if (actorName == null || actorName.isBlank()
                 || weaponName == null || weaponName.isBlank()
                 || roomName == null || roomName.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Actor, weapon and room are required."
-            );
+            throw new IllegalArgumentException("Actor, weapon and room are required.");
         }
 
-        client.sendPacket(
-                new GameActionPacket(
-                        actionType,
-                        client.getPlayerID(),
-                        actorName,
-                        weaponName,
-                        roomName
-                )
-        );
+        client.sendPacket(new GameActionPacket(actionType, client.getPlayerID(), actorName, weaponName, roomName));
     }
 
     public void requestSecretPassage() {
@@ -272,12 +233,7 @@ public final class Client {
             String weaponName,
             String roomName
     ) {
-        sendGameAction(
-                GameActionType.MAKE_SUGGESTION,
-                actorName,
-                weaponName,
-                roomName
-        );
+        sendGameAction(GameActionType.MAKE_SUGGESTION, actorName, weaponName, roomName);
     }
 
     public void makeAccusation(
@@ -285,12 +241,7 @@ public final class Client {
             String weaponName,
             String roomName
     ) {
-        sendGameAction(
-                GameActionType.MAKE_ACCUSATION,
-                actorName,
-                weaponName,
-                roomName
-        );
+        sendGameAction(GameActionType.MAKE_ACCUSATION, actorName, weaponName, roomName);
     }
 
     private void requireConnection() {
@@ -300,9 +251,7 @@ public final class Client {
     }
 
     public void showCard(Serializable card, int targetPlayerID) {
-        client.sendPacket(
-                new CardShowPacket(card, null, null, targetPlayerID)
-        );
+        client.sendPacket(new CardShowPacket(card, null, null, targetPlayerID));
     }
 
     /** Return from the completed match without closing the connection. */
@@ -332,30 +281,17 @@ public final class Client {
             throw new IllegalStateException("There is no current match.");
         }
 
-        client.sendPacket(
-                new GameOverPacket(
-                        matchId,
-                        winnerID,
-                        winnerName,
-                        murderer,
-                        weapon,
-                        room
-                )
-        );
+        client.sendPacket(new GameOverPacket(matchId, winnerID, winnerName, murderer, weapon, room));
     }
 
     public void sendChatMessage(String message) {
         if (message == null
                 || message.isBlank()
                 || message.strip().length() > 500) {
-            throw new IllegalArgumentException(
-                    "Message must contain 1 to 500 characters"
-            );
+            throw new IllegalArgumentException("Message must contain 1 to 500 characters");
         }
 
-        client.sendPacket(
-                new ChatMessagePacket(-1, null, message.strip())
-        );
+        client.sendPacket(new ChatMessagePacket(-1, null, message.strip()));
     }
 
     public void sendPrivateMessage(String recipient, String message) {
@@ -366,20 +302,10 @@ public final class Client {
         if (message == null
                 || message.isBlank()
                 || message.strip().length() > 500) {
-            throw new IllegalArgumentException(
-                    "Message must contain 1 to 500 characters"
-            );
+            throw new IllegalArgumentException("Message must contain 1 to 500 characters");
         }
 
-        client.sendPacket(
-                new ChatMessagePacket(
-                        -1,
-                        null,
-                        message.strip(),
-                        ChatChannel.PRIVATE,
-                        recipient.trim()
-                )
-        );
+        client.sendPacket(new ChatMessagePacket(-1, null, message.strip(), ChatChannel.PRIVATE, recipient.trim()));
     }
 
     public void addChatPacketListener(Consumer<ChatMessagePacket> listener) {
@@ -419,15 +345,12 @@ public final class Client {
     }
 
     private void dispatch(Packet packet) {
-
         if (packet instanceof ChatMessagePacket chatPacket) {
-
             for (Consumer<ChatMessagePacket> chatListener : chatPacketListeners) {
                 chatListener.accept(chatPacket);
             }
 
             if (chatPacket.getChannel() == ChatChannel.GENERAL) {
-
                 if (listener != null) {
                     listener.onChatMessage(
                             chatPacket.getSenderID(),
@@ -437,10 +360,7 @@ public final class Client {
                 }
 
                 for (BiConsumer<String, String> chatListener : chatListeners) {
-                    chatListener.accept(
-                            chatPacket.getSenderName(),
-                            chatPacket.getMessage()
-                    );
+                    chatListener.accept(chatPacket.getSenderName(), chatPacket.getMessage());
                 }
             }
 
@@ -452,10 +372,7 @@ public final class Client {
         }
 
         if (packet instanceof JoinAcceptedPacket acceptedPacket) {
-            listener.onConnected(
-                    acceptedPacket.getPlayerID(),
-                    acceptedPacket.supportsLobbyState()
-            );
+            listener.onConnected(acceptedPacket.getPlayerID(), acceptedPacket.supportsLobbyState());
         } else if (packet instanceof LobbyStatePacket snapshot) {
             listener.onLobbyState(snapshot);
 

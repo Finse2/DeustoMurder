@@ -1,4 +1,3 @@
-
 package utils.JDBC.DAO;
 
 import utils.JDBC.DBManager;
@@ -13,13 +12,11 @@ import java.util.Optional;
 import java.util.UUID;
 
 public final class AchievementDAO {
-
     private final DatabaseService database;
 
     // ACHIEVEMENT PROGRESSION MODEL
 
     public record AchievementProgress(
-
             UUID playerId,
             AchievementDefinition definition,
             long progress,
@@ -28,7 +25,6 @@ public final class AchievementDAO {
             Long updatedAt
 
     ) {
-
         public boolean isUnlocked() {
             return !"LOCKED".equals(level);
         }
@@ -38,7 +34,6 @@ public final class AchievementDAO {
         }
 
         public String getNextLevel() {
-
             String[] levels = {
                     "BRONZE",
                     "GOLD",
@@ -47,10 +42,8 @@ public final class AchievementDAO {
             };
 
             for (String candidate : levels) {
-
                 if (rank(candidate) > rank(level)
                         && definition.getRequirement(candidate) != null) {
-
                     return candidate;
                 }
             }
@@ -59,7 +52,6 @@ public final class AchievementDAO {
         }
 
         public Long getNextRequirement() {
-
             String nextLevel = getNextLevel();
 
             if (nextLevel == null) {
@@ -70,17 +62,13 @@ public final class AchievementDAO {
         }
 
         public double getProgressPercentage() {
-
             Long requirement = getNextRequirement();
 
             if (requirement == null) {
                 return 100.0;
             }
 
-            return Math.min(
-                    100.0,
-                    100.0 * progress / requirement
-            );
+            return Math.min(100.0, 100.0 * progress / requirement);
         }
     }
 
@@ -91,10 +79,7 @@ public final class AchievementDAO {
     }
 
     public AchievementDAO(DatabaseService database) {
-
-        this.database = Objects.requireNonNull(
-                database, "database"
-        );
+        this.database = Objects.requireNonNull(database, "database");
     }
 
     // REGISTER ACHIEVEMENT
@@ -102,11 +87,9 @@ public final class AchievementDAO {
     public void registerAchievement(
             AchievementDefinition definition
     ) throws Exception {
-
         Objects.requireNonNull(definition);
 
         database.execute(db -> {
-
             db.executeUpdate("""
                     INSERT INTO achievements (
 
@@ -133,14 +116,11 @@ public final class AchievementDAO {
                     definition.code(),
                     definition.name(),
                     definition.description(),
-
                     definition.hidden() ? 1 : 0,
-
                     definition.bronzeRequirement(),
                     definition.goldRequirement(),
                     definition.diamondRequirement(),
                     definition.champRequirement(),
-
                     definition.iconPath()
             );
 
@@ -158,11 +138,7 @@ public final class AchievementDAO {
             // achievement's requirements.
 
             if (!existing.equals(definition)) {
-
-                throw new SQLException(
-                        "Conflicting achievement definition: "
-                                + definition.code()
-                );
+                throw new SQLException("Conflicting achievement definition: " + definition.code());
             }
 
             return null;
@@ -174,19 +150,15 @@ public final class AchievementDAO {
     public Optional<AchievementDefinition> getAchievement(
             String achievementCode
     ) throws Exception {
-
         Objects.requireNonNull(achievementCode);
 
-        return database.execute(db ->
-                findAchievement(db, achievementCode)
-        );
+        return database.execute(db -> findAchievement(db, achievementCode));
     }
 
     private Optional<AchievementDefinition> findAchievement(
             DBManager db,
             String achievementCode
     ) throws SQLException {
-
         try (ResultSet rs = db.executeQuery("""
                 SELECT *
                 FROM achievements
@@ -195,7 +167,6 @@ public final class AchievementDAO {
 
                 achievementCode
         )) {
-
             if (rs.next()) {
                 return Optional.of(mapDefinition(rs));
             }
@@ -208,11 +179,8 @@ public final class AchievementDAO {
 
     public List<AchievementDefinition> getAllAchievements()
             throws Exception {
-
         return database.execute(db -> {
-
-            List<AchievementDefinition> definitions =
-                    new ArrayList<>();
+            List<AchievementDefinition> definitions = new ArrayList<>();
 
             try (ResultSet rs = db.executeQuery("""
                     SELECT *
@@ -239,17 +207,10 @@ public final class AchievementDAO {
             UUID playerId,
             String achievementCode
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
         Objects.requireNonNull(achievementCode);
 
-        return database.execute(db ->
-                findProgress(
-                        db,
-                        playerId,
-                        achievementCode
-                )
-        );
+        return database.execute(db -> findProgress(db, playerId, achievementCode));
     }
 
     private Optional<AchievementProgress> findProgress(
@@ -257,7 +218,6 @@ public final class AchievementDAO {
             UUID playerId,
             String achievementCode
     ) throws SQLException {
-
         try (ResultSet rs = db.executeQuery("""
                 SELECT
 
@@ -293,7 +253,6 @@ public final class AchievementDAO {
                 playerId.toString(),
                 achievementCode
         )) {
-
             if (rs.next()) {
                 return Optional.of(mapProgress(rs));
             }
@@ -309,13 +268,7 @@ public final class AchievementDAO {
             String achievementCode,
             long progress
     ) throws Exception {
-
-        return saveProgress(
-                playerId,
-                achievementCode,
-                progress,
-                false
-        );
+        return saveProgress(playerId, achievementCode, progress, false);
     }
 
     // INCREMENT PROGRESS
@@ -325,13 +278,7 @@ public final class AchievementDAO {
             String achievementCode,
             long amount
     ) throws Exception {
-
-        return saveProgress(
-                playerId,
-                achievementCode,
-                amount,
-                true
-        );
+        return saveProgress(playerId, achievementCode, amount, true);
     }
 
     // SHARED PROGRESS UPDATE
@@ -342,19 +289,14 @@ public final class AchievementDAO {
             long amount,
             boolean increment
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
         Objects.requireNonNull(achievementCode);
 
         if (amount < 0) {
-
-            throw new IllegalArgumentException(
-                    "Achievement progress cannot be negative."
-            );
+            throw new IllegalArgumentException("Achievement progress cannot be negative.");
         }
 
         return database.execute(db -> {
-
             long now = System.currentTimeMillis();
 
             int affected = db.executeUpdate("""
@@ -413,25 +355,16 @@ public final class AchievementDAO {
 
                     amount,
                     now,
-
                     playerId.toString(),
                     achievementCode,
-
                     increment ? 1 : 0
             );
 
             if (affected != 1) {
-
-                throw new SQLException(
-                        "Unknown player or achievement."
-                );
+                throw new SQLException("Unknown player or achievement.");
             }
 
-            return requireProgress(
-                    db,
-                    playerId,
-                    achievementCode
-            );
+            return requireProgress(db, playerId, achievementCode);
         });
     }
 
@@ -441,31 +374,21 @@ public final class AchievementDAO {
             UUID playerId,
             String achievementCode
     ) throws Exception {
-
         AchievementProgress current =
                 getProgress(playerId, achievementCode)
-
                         .orElseThrow(() ->
                                 new SQLException(
                                         "Unknown player or achievement."
                                 )
                         );
 
-        String earnedLevel =
-                current.definition().evaluateLevel(
-                        current.progress()
-                );
+        String earnedLevel = current.definition().evaluateLevel(current.progress());
 
         if (rank(earnedLevel) <= rank(current.level())) {
-
             return current;
         }
 
-        return unlockLevel(
-                playerId,
-                achievementCode,
-                earnedLevel
-        );
+        return unlockLevel(playerId, achievementCode, earnedLevel);
     }
 
     // UNLOCK ACHIEVEMENT LEVEL
@@ -475,7 +398,6 @@ public final class AchievementDAO {
             String achievementCode,
             String level
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
         Objects.requireNonNull(achievementCode);
         Objects.requireNonNull(level);
@@ -483,31 +405,16 @@ public final class AchievementDAO {
         int targetRank = rank(level);
 
         if (targetRank == 0) {
-
-            throw new IllegalArgumentException(
-                    "Cannot unlock the LOCKED level."
-            );
+            throw new IllegalArgumentException("Cannot unlock the LOCKED level.");
         }
 
         return database.execute(db -> {
+            AchievementProgress current = requireProgress(db, playerId, achievementCode);
 
-            AchievementProgress current =
-                    requireProgress(
-                            db,
-                            playerId,
-                            achievementCode
-                    );
-
-            Long requirement =
-                    current.definition()
-                            .getRequirement(level);
+            Long requirement = current.definition().getRequirement(level);
 
             if (requirement == null) {
-
-                throw new IllegalArgumentException(
-                        "Achievement does not support level: "
-                                + level
-                );
+                throw new IllegalArgumentException("Achievement does not support level: " + level);
             }
 
             // Never downgrade an existing achievement.
@@ -517,10 +424,7 @@ public final class AchievementDAO {
             }
 
             if (current.progress() < requirement) {
-
-                throw new IllegalStateException(
-                        "Achievement requirement not satisfied."
-                );
+                throw new IllegalStateException("Achievement requirement not satisfied.");
             }
 
             long now = System.currentTimeMillis();
@@ -570,26 +474,16 @@ public final class AchievementDAO {
                     level,
                     now,
                     now,
-
                     playerId.toString(),
                     achievementCode,
-
                     requirement,
                     targetRank
             );
 
-            AchievementProgress updated =
-                    requireProgress(
-                            db,
-                            playerId,
-                            achievementCode
-                    );
+            AchievementProgress updated = requireProgress(db, playerId, achievementCode);
 
             if (rank(updated.level()) < targetRank) {
-
-                throw new SQLException(
-                        "Achievement level could not be unlocked."
-                );
+                throw new SQLException("Achievement level could not be unlocked.");
             }
 
             return updated;
@@ -603,14 +497,9 @@ public final class AchievementDAO {
             String achievementCode,
             Enum<?> level
     ) throws Exception {
-
         Objects.requireNonNull(level);
 
-        return unlockLevel(
-                playerId,
-                achievementCode,
-                level.name()
-        );
+        return unlockLevel(playerId, achievementCode, level.name());
     }
 
     // GET ALL PLAYER ACHIEVEMENTS
@@ -618,13 +507,10 @@ public final class AchievementDAO {
     public List<AchievementProgress> getPlayerAchievements(
             UUID playerId
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
 
         return database.execute(db -> {
-
-            List<AchievementProgress> achievements =
-                    new ArrayList<>();
+            List<AchievementProgress> achievements = new ArrayList<>();
 
             try (ResultSet rs = db.executeQuery("""
                     SELECT
@@ -666,7 +552,6 @@ public final class AchievementDAO {
 
                     playerId.toString()
             )) {
-
                 while (rs.next()) {
                     achievements.add(mapProgress(rs));
                 }
@@ -681,11 +566,7 @@ public final class AchievementDAO {
     public List<AchievementProgress> getUnlockedAchievements(
             UUID playerId
     ) throws Exception {
-
-        return getPlayerAchievements(playerId)
-                .stream()
-                .filter(AchievementProgress::isUnlocked)
-                .toList();
+        return getPlayerAchievements(playerId).stream().filter(AchievementProgress::isUnlocked).toList();
     }
 
     // GET VISIBLE ACHIEVEMENTS
@@ -693,7 +574,6 @@ public final class AchievementDAO {
     public List<AchievementProgress> getVisibleAchievements(
             UUID playerId
     ) throws Exception {
-
         return getPlayerAchievements(playerId)
                 .stream()
                 .filter(achievement ->
@@ -709,13 +589,7 @@ public final class AchievementDAO {
             UUID playerId,
             String achievementCode
     ) throws Exception {
-
-        return getProgress(
-                playerId,
-                achievementCode
-        )
-                .map(AchievementProgress::isUnlocked)
-                .orElse(false);
+        return getProgress(playerId, achievementCode).map(AchievementProgress::isUnlocked).orElse(false);
     }
 
     // ACHIEVEMENT COMPLETION
@@ -723,9 +597,7 @@ public final class AchievementDAO {
     public double getCompletionPercentage(
             UUID playerId
     ) throws Exception {
-
-        List<AchievementProgress> achievements =
-                getPlayerAchievements(playerId);
+        List<AchievementProgress> achievements = getPlayerAchievements(playerId);
 
         if (achievements.isEmpty()) {
             return 0.0;
@@ -743,9 +615,7 @@ public final class AchievementDAO {
     public double getMasteryPercentage(
             UUID playerId
     ) throws Exception {
-
-        List<AchievementProgress> achievements =
-                getPlayerAchievements(playerId);
+        List<AchievementProgress> achievements = getPlayerAchievements(playerId);
 
         if (achievements.isEmpty()) {
             return 0.0;
@@ -763,25 +633,15 @@ public final class AchievementDAO {
     private AchievementDefinition mapDefinition(
             ResultSet rs
     ) throws SQLException {
-
         return new AchievementDefinition(
-
                 rs.getString("achievement_code"),
-
                 rs.getString("name"),
-
                 rs.getString("description"),
-
                 rs.getInt("hidden") == 1,
-
                 nullableLong(rs, "bronze_requirement"),
-
                 nullableLong(rs, "gold_requirement"),
-
                 nullableLong(rs, "diamond_requirement"),
-
                 nullableLong(rs, "champ_requirement"),
-
                 rs.getString("icon_path")
         );
     }
@@ -789,21 +649,14 @@ public final class AchievementDAO {
     private AchievementProgress mapProgress(
             ResultSet rs
     ) throws SQLException {
-
         return new AchievementProgress(
-
                 UUID.fromString(
                         rs.getString("profile_id")
                 ),
-
                 mapDefinition(rs),
-
                 rs.getLong("player_progress"),
-
                 rs.getString("player_level"),
-
                 nullableLong(rs, "unlocked_at"),
-
                 nullableLong(rs, "updated_at")
         );
     }
@@ -812,7 +665,6 @@ public final class AchievementDAO {
             ResultSet rs,
             String column
     ) throws SQLException {
-
         long value = rs.getLong(column);
 
         return rs.wasNull() ? null : value;
@@ -825,7 +677,6 @@ public final class AchievementDAO {
             UUID playerId,
             String achievementCode
     ) throws SQLException {
-
         return findProgress(
                 db,
                 playerId,
@@ -840,18 +691,14 @@ public final class AchievementDAO {
     }
 
     private static int rank(String level) {
-
         return switch (level) {
-
             case "LOCKED" -> 0;
             case "BRONZE" -> 1;
             case "GOLD" -> 2;
             case "DIAMOND" -> 3;
             case "CHAMP" -> 4;
 
-            default -> throw new IllegalArgumentException(
-                    "Unknown achievement level: " + level
-            );
+            default -> throw new IllegalArgumentException("Unknown achievement level: " + level);
         };
     }
 }

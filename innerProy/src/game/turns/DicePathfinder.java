@@ -1,4 +1,3 @@
-
 package game.turns;
 
 import model.Piece;
@@ -17,7 +16,6 @@ import java.util.Map;
 import java.util.Set;
 
 public final class DicePathfinder {
-
     private static final int[][] DIRECTIONS = {
             {0, -1}, {1, 0}, {0, 1}, {-1, 0}
     };
@@ -47,8 +45,7 @@ public final class DicePathfinder {
             int y,
             int limit
     ) {
-        return distances(board, piece, limit)
-                .getOrDefault(new Point(x, y), -1);
+        return distances(board, piece, limit).getOrDefault(new Point(x, y), -1);
     }
 
     public static List<Point> findPath(
@@ -61,8 +58,7 @@ public final class DicePathfinder {
             return List.of();
         }
 
-        return searchPaths(board, piece, maxSteps)
-                .getOrDefault(destination, List.of());
+        return searchPaths(board, piece, maxSteps).getOrDefault(destination, List.of());
     }
 
     private static Map<Point, List<Point>> searchPaths(
@@ -108,10 +104,7 @@ public final class DicePathfinder {
                         continue;
                     }
 
-                    List<Point> path = List.of(
-                            new Point(start),
-                            new Point(exit)
-                    );
+                    List<Point> path = List.of(new Point(start), new Point(exit));
 
                     corridorPaths.put(exit, path);
                     paths.put(exit, path);
@@ -138,10 +131,7 @@ public final class DicePathfinder {
 
             if (availableRooms != null) {
                 for (Point destination : availableRooms) {
-                    Tile destinationTile = board.getTileAt(
-                            destination.x,
-                            destination.y
-                    );
+                    Tile destinationTile = board.getTileAt(destination.x, destination.y);
 
                     Piece occupyingPiece = destinationTile.getPieceOnThisTile();
 
@@ -149,19 +139,14 @@ public final class DicePathfinder {
                         continue;
                     }
 
-                    List<Point> roomPath = appendPoint(
-                            currentPath, destination
-                    );
+                    List<Point> roomPath = appendPoint(currentPath, destination);
 
                     saveShortestPath(paths, destination, roomPath);
                 }
             }
 
             for (int[] direction : DIRECTIONS) {
-                Point next = new Point(
-                        current.x + direction[0],
-                        current.y + direction[1]
-                );
+                Point next = new Point(current.x + direction[0], current.y + direction[1]);
 
                 if (!isAvailableCorridor(board, piece, next)
                         || !visited.add(next)) {
@@ -197,15 +182,9 @@ public final class DicePathfinder {
 
                 for (List<Room.Cell> entrance : room.getEntrances()) {
                     for (Room.Cell cell : entrance) {
-                        Point entrancePoint = new Point(
-                                cell.column(),
-                                cell.row()
-                        );
+                        Point entrancePoint = new Point(cell.column(), cell.row());
 
-                        destinations.computeIfAbsent(
-                                entrancePoint,
-                                key -> new ArrayList<>()
-                        ).add(roomPosition);
+                        destinations.computeIfAbsent(entrancePoint, key -> new ArrayList<>()).add(roomPosition);
                     }
                 }
             }
@@ -256,7 +235,6 @@ public final class DicePathfinder {
     }
 
     private static boolean inside(int x, int y) {
-        return x >= 0 && x < BoardLayout.GRID_COLUMNS
-                && y >= 0 && y < BoardLayout.GRID_ROWS;
+        return x >= 0 && x < BoardLayout.GRID_COLUMNS && y >= 0 && y < BoardLayout.GRID_ROWS;
     }
 }

@@ -12,13 +12,10 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 public final class SettingsDialog extends NoirDialog {
-    private static final Font LABEL_FONT =
-            new Font("Georgia", Font.BOLD, 14);
-    private static final Font DESCRIPTION_FONT =
-            new Font("Georgia", Font.PLAIN, 12);
+    private static final Font LABEL_FONT = new Font("Georgia", Font.BOLD, 14);
+    private static final Font DESCRIPTION_FONT = new Font("Georgia", Font.PLAIN, 12);
     private final GameSettings settings;
-    private final CardLayout cardLayout =
-            new CardLayout();
+    private final CardLayout cardLayout = new CardLayout();
     private String selectedCategory;
     private BufferedImage previousPage;
     private long slideStartedAt;
@@ -43,8 +40,7 @@ public final class SettingsDialog extends NoirDialog {
             super.removeNotify();
         }
     };
-    private final Map<String, JButton> navigationButtons =
-            new LinkedHashMap<>();
+    private final Map<String, JButton> navigationButtons = new LinkedHashMap<>();
     private final NoirSlider musicSlider;
     private final NoirSlider soundSlider;
     private final NoirSlider brightnessSlider;
@@ -75,39 +71,19 @@ public final class SettingsDialog extends NoirDialog {
         GameSettings initial = SettingsManager.getInstance().getSettings();
         this.onApplied = onApplied;
         // AUDIO
-        musicSlider = new NoirSlider(
-                0, 100, initial.getMusicVolume()
-        );
-        soundSlider = new NoirSlider(
-                0, 100, initial.getSoundVolume()
-        );
-        muteSwitch = new NoirToggleSwitch(
-                initial.isMuted()
-        );
+        musicSlider = new NoirSlider(0, 100, initial.getMusicVolume());
+        soundSlider = new NoirSlider(0, 100, initial.getSoundVolume());
+        muteSwitch = new NoirToggleSwitch(initial.isMuted());
         // DISPLAY
-        brightnessSlider = new NoirSlider(
-                20, 100, initial.getBrightness()
-        );
-        fullscreenSwitch = new NoirToggleSwitch(
-                initial.isFullscreen()
-        );
+        brightnessSlider = new NoirSlider(20, 100, initial.getBrightness());
+        fullscreenSwitch = new NoirToggleSwitch(initial.isFullscreen());
         // GAMEPLAY
-        highlightSwitch = new NoirToggleSwitch(
-                initial.isHighlightMoves()
-        );
-        animationsSwitch = new NoirToggleSwitch(
-                initial.isMovementAnimations()
-        );
+        highlightSwitch = new NoirToggleSwitch(initial.isHighlightMoves());
+        animationsSwitch = new NoirToggleSwitch(initial.isMovementAnimations());
         // NETWORK
-        playerNameField = new NoirTextField(
-                initial.getPlayerName()
-        );
-        serverAddressField = new NoirTextField(
-                initial.getServerAddress()
-        );
-        serverPortField = new NoirTextField(
-                String.valueOf(initial.getServerPort())
-        );
+        playerNameField = new NoirTextField(initial.getPlayerName());
+        serverAddressField = new NoirTextField(initial.getServerAddress());
+        serverPortField = new NoirTextField(String.valueOf(initial.getServerPort()));
         setBody(createBody());
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setSize(740, 540);
@@ -121,53 +97,27 @@ public final class SettingsDialog extends NoirDialog {
         scroll.getViewport().setOpaque(false);
         scroll.setBorder(null);
         scroll.setViewportBorder(null);
-        scroll.setHorizontalScrollBarPolicy(
-                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER
-        );
-        scroll.setVerticalScrollBarPolicy(
-                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED
-        );
-        scroll.getVerticalScrollBar().setUI(
-                new NoirScrollBarUI()
-        );
+        scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
+        scroll.getVerticalScrollBar().setUI(new NoirScrollBarUI());
         scroll.getVerticalScrollBar().setUnitIncrement(16);
-        scroll.getVerticalScrollBar().setPreferredSize(
-                new Dimension(8, 8)
-        );
+        scroll.getVerticalScrollBar().setPreferredSize(new Dimension(8, 8));
         return scroll;
     }
     // MAIN LAYOUT
     private JPanel createBody() {
-        JPanel body = new JPanel(
-                new BorderLayout(18, 18)
-        );
+        JPanel body = new JPanel(new BorderLayout(18, 18));
         body.setBackground(NoirTheme.PANEL);
-        body.setBorder(
-                BorderFactory.createEmptyBorder(
-                        16, 16, 16, 16
-                )
-        );
+        body.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
         contentPanel.setOpaque(false);
         contentPanel.addHierarchyListener(e -> {
             if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0
                     && !contentPanel.isShowing()) finishNavigationSlide();
         });
-        contentPanel.add(
-                createScrollableSection(createAudioPanel()),
-                "Audio"
-        );
-        contentPanel.add(
-                createScrollableSection(createDisplayPanel()),
-                "Display"
-        );
-        contentPanel.add(
-                createScrollableSection(createGameplayPanel()),
-                "Gameplay"
-        );
-        contentPanel.add(
-                createScrollableSection(createNetworkPanel()),
-                "Network"
-        );
+        contentPanel.add(createScrollableSection(createAudioPanel()), "Audio");
+        contentPanel.add(createScrollableSection(createDisplayPanel()), "Display");
+        contentPanel.add(createScrollableSection(createGameplayPanel()), "Gameplay");
+        contentPanel.add(createScrollableSection(createNetworkPanel()), "Network");
         body.add(createNavigation(), BorderLayout.WEST);
         body.add(contentPanel, BorderLayout.CENTER);
         body.add(createFooter(), BorderLayout.SOUTH);
@@ -176,19 +126,10 @@ public final class SettingsDialog extends NoirDialog {
     // NAVIGATION
     private JPanel createNavigation() {
         JPanel navigation = new JPanel();
-        navigation.setLayout(
-                new BoxLayout(navigation, BoxLayout.Y_AXIS)
-        );
+        navigation.setLayout(new BoxLayout(navigation, BoxLayout.Y_AXIS));
         navigation.setOpaque(false);
-        navigation.setPreferredSize(
-                new Dimension(155, 0)
-        );
-        navigation.setBorder(
-                BorderFactory.createMatteBorder(
-                        0, 0, 0, 1,
-                        NoirTheme.INNER_BORDER
-                )
-        );
+        navigation.setPreferredSize(new Dimension(155, 0));
+        navigation.setBorder(BorderFactory.createMatteBorder(0, 0, 0, 1, NoirTheme.INNER_BORDER));
         navigation.add(createNavigationButton("Audio"));
         navigation.add(Box.createVerticalStrut(8));
         navigation.add(createNavigationButton("Display"));
@@ -201,18 +142,10 @@ public final class SettingsDialog extends NoirDialog {
     }
     private JButton createNavigationButton(String name) {
         JButton button = createButton(name, false);
-        button.setHorizontalAlignment(
-                SwingConstants.LEFT
-        );
-        button.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 42)
-        );
-        button.setAlignmentX(
-                Component.LEFT_ALIGNMENT
-        );
-        button.addActionListener(
-                event -> selectCategory(name)
-        );
+        button.setHorizontalAlignment(SwingConstants.LEFT);
+        button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
+        button.setAlignmentX(Component.LEFT_ALIGNMENT);
+        button.addActionListener(event -> selectCategory(name));
         navigationButtons.put(name, button);
         return button;
     }
@@ -255,104 +188,52 @@ public final class SettingsDialog extends NoirDialog {
         contentPanel.repaint();
         for (Map.Entry<String, JButton> entry
                 : navigationButtons.entrySet()) {
-            boolean selected =
-                    entry.getKey().equals(category);
-            entry.getValue().putClientProperty(
-                    "selectedCategory",
-                    selected
-            );
+            boolean selected = entry.getKey().equals(category);
+            entry.getValue().putClientProperty("selectedCategory", selected);
             entry.getValue().repaint();
         }
     }
     // AUDIO SETTINGS
     private JPanel createAudioPanel() {
-        JPanel panel = createSection(
-                "AUDIO",
-                "Manage the sound of your investigation."
-        );
-        panel.add(createSliderRow(
-                "Music Volume",
-                "Adjust the background music.",
-                musicSlider
-        ));
+        JPanel panel = createSection("AUDIO", "Manage the sound of your investigation.");
+        panel.add(createSliderRow("Music Volume", "Adjust the background music.", musicSlider));
         panel.add(Box.createVerticalStrut(14));
-        panel.add(createSliderRow(
-                "Sound Effects",
-                "Adjust dice, movement and interface sounds.",
-                soundSlider
-        ));
+        panel.add(createSliderRow("Sound Effects", "Adjust dice, movement and interface sounds.", soundSlider));
         panel.add(Box.createVerticalStrut(14));
-        panel.add(createToggleRow(
-                "Mute all sounds",
-                "Disable music and sound effects.",
-                muteSwitch
-        ));
+        panel.add(createToggleRow("Mute all sounds", "Disable music and sound effects.", muteSwitch));
         panel.add(Box.createVerticalGlue());
         return panel;
     }
     // DISPLAY SETTINGS
     private JPanel createDisplayPanel() {
-        JPanel panel = createSection(
-                "DISPLAY",
-                "Customize the appearance of the game."
-        );
-        panel.add(createSliderRow(
-                "Brightness",
-                "Adjust the visual brightness.",
-                brightnessSlider
-        ));
+        JPanel panel = createSection("DISPLAY", "Customize the appearance of the game.");
+        panel.add(createSliderRow("Brightness", "Adjust the visual brightness.", brightnessSlider));
         panel.add(Box.createVerticalStrut(14));
-        panel.add(createToggleRow(
-                "Fullscreen Mode",
-                "Expand the investigation window.",
-                fullscreenSwitch
-        ));
+        panel.add(createToggleRow("Fullscreen Mode", "Expand the investigation window.", fullscreenSwitch));
         panel.add(Box.createVerticalGlue());
         return panel;
     }
     // GAMEPLAY SETTINGS
     private JPanel createGameplayPanel() {
-        JPanel panel = createSection(
-                "GAMEPLAY",
-                "Customize your investigation experience."
-        );
+        JPanel panel = createSection("GAMEPLAY", "Customize your investigation experience.");
         panel.add(createToggleRow(
                 "Highlight Possible Moves",
                 "Display reachable tiles on the board.",
                 highlightSwitch
         ));
         panel.add(Box.createVerticalStrut(14));
-        panel.add(createToggleRow(
-                "Movement Animations",
-                "Enable smooth investigator movement.",
-                animationsSwitch
-        ));
+        panel.add(createToggleRow("Movement Animations", "Enable smooth investigator movement.", animationsSwitch));
         panel.add(Box.createVerticalGlue());
         return panel;
     }
     // NETWORK SETTINGS
     private JPanel createNetworkPanel() {
-        JPanel panel = createSection(
-                "NETWORK",
-                "Manage your connection preferences."
-        );
-        panel.add(createTextRow(
-                "Player Name",
-                "Display name used in your next connection.",
-                playerNameField
-        ));
+        JPanel panel = createSection("NETWORK", "Manage your connection preferences.");
+        panel.add(createTextRow("Player Name", "Display name used in your next connection.", playerNameField));
         panel.add(Box.createVerticalStrut(10));
-        panel.add(createTextRow(
-                "Server Address",
-                "Default address for future connections.",
-                serverAddressField
-        ));
+        panel.add(createTextRow("Server Address", "Default address for future connections.", serverAddressField));
         panel.add(Box.createVerticalStrut(10));
-        panel.add(createTextRow(
-                "Server Port",
-                "Default port for future connections.",
-                serverPortField
-        ));
+        panel.add(createTextRow("Server Port", "Default port for future connections.", serverPortField));
         panel.add(Box.createVerticalGlue());
         return panel;
     }
@@ -362,18 +243,12 @@ public final class SettingsDialog extends NoirDialog {
             String description
     ) {
         JPanel panel = new JPanel();
-        panel.setLayout(
-                new BoxLayout(panel, BoxLayout.Y_AXIS)
-        );
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
         panel.setOpaque(false);
         JLabel heading = new JLabel(title);
-        heading.setFont(
-                new Font("Georgia", Font.BOLD, 20)
-        );
+        heading.setFont(new Font("Georgia", Font.BOLD, 20));
         heading.setForeground(NoirTheme.GOLD);
-        heading.setAlignmentX(
-                Component.LEFT_ALIGNMENT
-        );
+        heading.setAlignmentX(Component.LEFT_ALIGNMENT);
         JLabel subtitle = createDescription(description);
         panel.add(heading);
         panel.add(Box.createVerticalStrut(5));
@@ -381,9 +256,7 @@ public final class SettingsDialog extends NoirDialog {
         panel.add(Box.createVerticalStrut(18));
         JSeparator separator = new JSeparator();
         separator.setForeground(NoirTheme.BORDER);
-        separator.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 1)
-        );
+        separator.setMaximumSize(new Dimension(Integer.MAX_VALUE, 1));
         panel.add(separator);
         panel.add(Box.createVerticalStrut(18));
         return panel;
@@ -394,18 +267,12 @@ public final class SettingsDialog extends NoirDialog {
             String description,
             NoirSlider slider
     ) {
-        JPanel row = new JPanel(
-                new BorderLayout(0, 4)
-        );
+        JPanel row = new JPanel(new BorderLayout(0, 4));
         row.setOpaque(false);
-        JPanel header = new JPanel(
-                new BorderLayout()
-        );
+        JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
         JLabel label = createLabel(title);
-        JLabel value = new JLabel(
-                slider.getValue() + "%"
-        );
+        JLabel value = new JLabel(slider.getValue() + "%");
         value.setFont(LABEL_FONT);
         value.setForeground(NoirTheme.GOLD);
         slider.addChangeListener(event ->
@@ -425,13 +292,8 @@ public final class SettingsDialog extends NoirDialog {
         header.add(value, BorderLayout.EAST);
         row.add(header, BorderLayout.NORTH);
         row.add(slider, BorderLayout.CENTER);
-        row.add(
-                createDescription(description),
-                BorderLayout.SOUTH
-        );
-        row.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 78)
-        );
+        row.add(createDescription(description), BorderLayout.SOUTH);
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 78));
         row.setAlignmentX(Component.LEFT_ALIGNMENT);
         return row;
     }
@@ -531,9 +393,7 @@ public final class SettingsDialog extends NoirDialog {
             String description,
             NoirToggleSwitch toggle
     ) {
-        JPanel row = new JPanel(
-                new BorderLayout(12, 0)
-        );
+        JPanel row = new JPanel(new BorderLayout(12, 0));
         row.setOpaque(true);
         row.setBackground(NoirTheme.SURFACE);
         row.setBorder(
@@ -547,30 +407,19 @@ public final class SettingsDialog extends NoirDialog {
                 )
         );
         JPanel information = new JPanel();
-        information.setLayout(
-                new BoxLayout(
-                        information,
-                        BoxLayout.Y_AXIS
-                )
-        );
+        information.setLayout(new BoxLayout(information, BoxLayout.Y_AXIS));
         information.setOpaque(false);
         information.add(createLabel(title));
         information.add(Box.createVerticalStrut(5));
-        information.add(
-                createDescription(description)
-        );
+        information.add(createDescription(description));
         toggle.getAccessibleContext()
                 .setAccessibleName(title);
-        JPanel control = new JPanel(
-                new GridBagLayout()
-        );
+        JPanel control = new JPanel(new GridBagLayout());
         control.setOpaque(false);
         control.add(toggle);
         row.add(information, BorderLayout.CENTER);
         row.add(control, BorderLayout.EAST);
-        row.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 76)
-        );
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 76));
         row.setAlignmentX(Component.LEFT_ALIGNMENT);
         return row;
     }
@@ -581,9 +430,7 @@ public final class SettingsDialog extends NoirDialog {
             NoirTextField field
     ) {
         JPanel row = new JPanel();
-        row.setLayout(
-                new BoxLayout(row, BoxLayout.Y_AXIS)
-        );
+        row.setLayout(new BoxLayout(row, BoxLayout.Y_AXIS));
         row.setOpaque(false);
         JLabel label = createLabel(title);
         label.setLabelFor(field);
@@ -592,54 +439,27 @@ public final class SettingsDialog extends NoirDialog {
         row.add(field);
         row.add(Box.createVerticalStrut(4));
         row.add(createDescription(description));
-        field.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 38)
-        );
+        field.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
         field.setAlignmentX(Component.LEFT_ALIGNMENT);
-        row.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 85)
-        );
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 85));
         row.setAlignmentX(Component.LEFT_ALIGNMENT);
         return row;
     }
     // FOOTER
     private JPanel createFooter() {
-        JPanel footer = new JPanel(
-                new BorderLayout(0, 8)
-        );
+        JPanel footer = new JPanel(new BorderLayout(0, 8));
         footer.setOpaque(false);
-        footer.setBorder(
-                BorderFactory.createMatteBorder(
-                        1, 0, 0, 0,
-                        NoirTheme.BORDER
-                )
-        );
-        JPanel buttons = new JPanel(
-                new BorderLayout()
-        );
+        footer.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, NoirTheme.BORDER));
+        JPanel buttons = new JPanel(new BorderLayout());
         buttons.setOpaque(false);
-        JButton restore = createButton(
-                "Restore Defaults", false
-        );
-        restore.addActionListener(
-                event -> restoreDefaults()
-        );
-        JPanel right = new JPanel(
-                new FlowLayout(FlowLayout.RIGHT, 8, 0)
-        );
+        JButton restore = createButton("Restore Defaults", false);
+        restore.addActionListener(event -> restoreDefaults());
+        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         right.setOpaque(false);
-        JButton cancel = createButton(
-                "Cancel", false
-        );
-        JButton apply = createButton(
-                "Apply Settings", true
-        );
-        cancel.addActionListener(
-                event -> dispose()
-        );
-        apply.addActionListener(
-                event -> applySettings()
-        );
+        JButton cancel = createButton("Cancel", false);
+        JButton apply = createButton("Apply Settings", true);
+        cancel.addActionListener(event -> dispose());
+        apply.addActionListener(event -> applySettings());
         getRootPane().setDefaultButton(apply);
         right.add(cancel);
         right.add(apply);
@@ -661,35 +481,25 @@ public final class SettingsDialog extends NoirDialog {
         muteSwitch.setSelected(defaults.isMuted());
         fullscreenSwitch.setSelected(defaults.isFullscreen());
         highlightSwitch.setSelected(defaults.isHighlightMoves());
-        animationsSwitch.setSelected(
-                defaults.isMovementAnimations()
-        );
+        animationsSwitch.setSelected(defaults.isMovementAnimations());
         playerNameField.setText(defaults.getPlayerName());
         serverAddressField.setText(defaults.getServerAddress());
-        serverPortField.setText(
-                String.valueOf(defaults.getServerPort())
-        );
+        serverPortField.setText(String.valueOf(defaults.getServerPort()));
         statusLabel.setForeground(NoirTheme.GOLD);
-        statusLabel.setText(
-                "Defaults restored. Apply to save changes."
-        );
+        statusLabel.setText("Defaults restored. Apply to save changes.");
     }
     // VALIDATE AND SAVE
     private void applySettings() {
         String address = serverAddressField.getText().trim();
         int port;
         try {
-            port = Integer.parseInt(
-                    serverPortField.getText().trim()
-            );
+            port = Integer.parseInt(serverPortField.getText().trim());
         } catch (NumberFormatException exception) {
             showError("Enter a valid server port.");
             return;
         }
         if (port < 1 || port > 65535) {
-            showError(
-                    "Server port must be between 1 and 65535."
-            );
+            showError("Server port must be between 1 and 65535.");
             return;
         }
         if (address.isBlank()) {
@@ -697,36 +507,19 @@ public final class SettingsDialog extends NoirDialog {
             return;
         }
         // TEMPORARY SETTINGS
-        GameSettings updatedSettings =
-                SettingsManager.getInstance().getSettings();
+        GameSettings updatedSettings = SettingsManager.getInstance().getSettings();
         // AUDIO
-        updatedSettings.setMusicVolume(
-                musicSlider.getValue()
-        );
-        updatedSettings.setSoundVolume(
-                soundSlider.getValue()
-        );
-        updatedSettings.setMuted(
-                muteSwitch.isSelected()
-        );
+        updatedSettings.setMusicVolume(musicSlider.getValue());
+        updatedSettings.setSoundVolume(soundSlider.getValue());
+        updatedSettings.setMuted(muteSwitch.isSelected());
         // DISPLAY
-        updatedSettings.setBrightness(
-                brightnessSlider.getValue()
-        );
-        updatedSettings.setFullscreen(
-                fullscreenSwitch.isSelected()
-        );
+        updatedSettings.setBrightness(brightnessSlider.getValue());
+        updatedSettings.setFullscreen(fullscreenSwitch.isSelected());
         // GAMEPLAY
-        updatedSettings.setHighlightMoves(
-                highlightSwitch.isSelected()
-        );
-        updatedSettings.setMovementAnimations(
-                animationsSwitch.isSelected()
-        );
+        updatedSettings.setHighlightMoves(highlightSwitch.isSelected());
+        updatedSettings.setMovementAnimations(animationsSwitch.isSelected());
         // NETWORK
-        updatedSettings.setPlayerName(
-                playerNameField.getText()
-        );
+        updatedSettings.setPlayerName(playerNameField.getText());
         updatedSettings.setServerAddress(address);
         updatedSettings.setServerPort(port);
         // UPDATE ACTIVE SETTINGS
@@ -768,15 +561,9 @@ public final class SettingsDialog extends NoirDialog {
         JButton button = new JButton(text) {
             @Override
             protected void paintComponent(Graphics graphics) {
-                Graphics2D g2 =
-                        (Graphics2D) graphics.create();
-                g2.setRenderingHint(
-                        RenderingHints.KEY_ANTIALIASING,
-                        RenderingHints.VALUE_ANTIALIAS_ON
-                );
-                boolean selected = Boolean.TRUE.equals(
-                        getClientProperty("selectedCategory")
-                );
+                Graphics2D g2 = (Graphics2D) graphics.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                boolean selected = Boolean.TRUE.equals(getClientProperty("selectedCategory"));
                 boolean hovered = getModel().isRollover();
                 boolean pressed = getModel().isPressed();
                 Color background;
@@ -788,24 +575,9 @@ public final class SettingsDialog extends NoirDialog {
                     background = NoirTheme.SURFACE;
                 }
                 g2.setColor(background);
-                g2.fillRoundRect(
-                        1, 1,
-                        getWidth() - 3,
-                        getHeight() - 3,
-                        10, 10
-                );
-                g2.setColor(
-                        selected || hovered || primary
-                                || isFocusOwner()
-                                ? NoirTheme.GOLD
-                                : NoirTheme.BORDER
-                );
-                g2.drawRoundRect(
-                        1, 1,
-                        getWidth() - 3,
-                        getHeight() - 3,
-                        10, 10
-                );
+                g2.fillRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 10, 10);
+                g2.setColor(selected || hovered || primary || isFocusOwner() ? NoirTheme.GOLD : NoirTheme.BORDER);
+                g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 10, 10);
                 g2.dispose();
                 super.paintComponent(graphics);
             }
@@ -817,21 +589,9 @@ public final class SettingsDialog extends NoirDialog {
         button.setBorderPainted(false);
         button.setFocusPainted(false);
         button.setRolloverEnabled(true);
-        button.setBorder(
-                BorderFactory.createEmptyBorder(
-                        9, 14, 9, 14
-                )
-        );
-        button.setPreferredSize(
-                new Dimension(
-                        Math.max(100,
-                                button.getPreferredSize().width),
-                        40
-                )
-        );
-        button.setCursor(
-                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
-        );
+        button.setBorder(BorderFactory.createEmptyBorder(9, 14, 9, 14));
+        button.setPreferredSize(new Dimension(Math.max(100, button.getPreferredSize().width), 40));
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         return button;
     }
 }

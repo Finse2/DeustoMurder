@@ -1,4 +1,3 @@
-
 package ui.match.cardDisplayer;
 
 import model.Actor;
@@ -14,16 +13,11 @@ public record PlayersHandsRendererHeader(
         Class<? extends Card> header,
         Integer maxRotationDegrees
 ) {
-
     public PlayersHandsRendererHeader {
-
         Objects.requireNonNull(header);
 
         if (maxRotationDegrees != null) {
-
-            maxRotationDegrees = Math.max(
-                    0, Math.min(20, maxRotationDegrees)
-            );
+            maxRotationDegrees = Math.max(0, Math.min(20, maxRotationDegrees));
         }
     }
 
@@ -33,7 +27,6 @@ public record PlayersHandsRendererHeader(
             Class<? extends Card> header,
             int maxRotationDegrees
     ) {
-
         this(header, Integer.valueOf(maxRotationDegrees));
     }
 
@@ -42,7 +35,6 @@ public record PlayersHandsRendererHeader(
     public PlayersHandsRendererHeader(
             Class<? extends Card> header
     ) {
-
         this(header, 0);
     }
 
@@ -57,7 +49,6 @@ public record PlayersHandsRendererHeader(
     }
 
     public String getDisplayName() {
-
         if (Actor.class.isAssignableFrom(header)) {
             return "SUSPECTS";
         }
@@ -74,7 +65,6 @@ public record PlayersHandsRendererHeader(
     }
 
     public Color getAccentColor() {
-
         if (Actor.class.isAssignableFrom(header)) {
             return NoirTheme.SUSPECT_ACCENT;
         }
@@ -91,7 +81,6 @@ public record PlayersHandsRendererHeader(
     }
 
     public Color getBackgroundColor() {
-
         if (Actor.class.isAssignableFrom(header)) {
             return NoirTheme.SUSPECT_CARD;
         }

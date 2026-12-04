@@ -1,7 +1,6 @@
 package achievements;
 
 public enum AchievementLevel {
-
     LOCKED(0),
     BRONZE(1),
     GOLD(2),
@@ -47,9 +46,7 @@ public enum AchievementLevel {
             }
         }
 
-        throw new IllegalArgumentException(
-                "Invalid achievement rank: " + rank
-        );
+        throw new IllegalArgumentException("Invalid achievement rank: " + rank);
     }
 
     public String getDisplayName() {

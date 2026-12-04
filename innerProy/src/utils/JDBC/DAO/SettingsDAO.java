@@ -1,4 +1,3 @@
-
 package utils.JDBC.DAO;
 
 import utils.JDBC.DatabaseService;
@@ -14,21 +13,16 @@ import java.util.Optional;
 import java.util.UUID;
 
 public final class SettingsDAO {
-
     private final DatabaseService database;
 
     // CONSTRUCTORS
 
     public SettingsDAO() {
-
         this(DatabaseService.getInstance());
     }
 
     public SettingsDAO(DatabaseService database) {
-
-        this.database = Objects.requireNonNull(
-                database, "database"
-        );
+        this.database = Objects.requireNonNull(database, "database");
     }
 
     // SAVE OR UPDATE SETTING
@@ -38,14 +32,12 @@ public final class SettingsDAO {
             String key,
             String value
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
         Objects.requireNonNull(value);
 
         validateKey(key);
 
         database.execute(db -> {
-
             int affected = db.executeUpdate("""
                     INSERT INTO player_settings (
 
@@ -89,11 +81,7 @@ public final class SettingsDAO {
             );
 
             if (affected != 1) {
-
-                throw new SQLException(
-                        "Could not save setting for player: "
-                                + playerId
-                );
+                throw new SQLException("Could not save setting for player: " + playerId);
             }
 
             return null;
@@ -107,12 +95,7 @@ public final class SettingsDAO {
             String key,
             int value
     ) throws Exception {
-
-        setSetting(
-                playerId,
-                key,
-                Integer.toString(value)
-        );
+        setSetting(playerId, key, Integer.toString(value));
     }
 
     public void setLong(
@@ -120,12 +103,7 @@ public final class SettingsDAO {
             String key,
             long value
     ) throws Exception {
-
-        setSetting(
-                playerId,
-                key,
-                Long.toString(value)
-        );
+        setSetting(playerId, key, Long.toString(value));
     }
 
     public void setBoolean(
@@ -133,12 +111,7 @@ public final class SettingsDAO {
             String key,
             boolean value
     ) throws Exception {
-
-        setSetting(
-                playerId,
-                key,
-                Boolean.toString(value)
-        );
+        setSetting(playerId, key, Boolean.toString(value));
     }
 
     public void setDouble(
@@ -146,19 +119,11 @@ public final class SettingsDAO {
             String key,
             double value
     ) throws Exception {
-
         if (!Double.isFinite(value)) {
-
-            throw new IllegalArgumentException(
-                    "Setting must be a finite number."
-            );
+            throw new IllegalArgumentException("Setting must be a finite number.");
         }
 
-        setSetting(
-                playerId,
-                key,
-                Double.toString(value)
-        );
+        setSetting(playerId, key, Double.toString(value));
     }
 
     // GET SETTING
@@ -167,13 +132,11 @@ public final class SettingsDAO {
             UUID playerId,
             String key
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
 
         validateKey(key);
 
         return database.execute(db -> {
-
             try (ResultSet rs = db.executeQuery("""
                     SELECT setting_value
 
@@ -187,12 +150,8 @@ public final class SettingsDAO {
                     playerId.toString(),
                     key
             )) {
-
                 if (rs.next()) {
-
-                    return Optional.of(
-                            rs.getString("setting_value")
-                    );
+                    return Optional.of(rs.getString("setting_value"));
                 }
 
                 return Optional.empty();
@@ -207,9 +166,7 @@ public final class SettingsDAO {
             String key,
             String defaultValue
     ) throws Exception {
-
-        return getSetting(playerId, key)
-                .orElse(defaultValue);
+        return getSetting(playerId, key).orElse(defaultValue);
     }
 
     // GET INTEGER
@@ -219,24 +176,17 @@ public final class SettingsDAO {
             String key,
             int defaultValue
     ) throws Exception {
-
-        Optional<String> value =
-                getSetting(playerId, key);
+        Optional<String> value = getSetting(playerId, key);
 
         if (value.isEmpty()) {
             return defaultValue;
         }
 
         try {
-
             return Integer.parseInt(value.get());
 
         } catch (NumberFormatException e) {
-
-            throw new SQLException(
-                    "Invalid integer setting: " + key,
-                    e
-            );
+            throw new SQLException("Invalid integer setting: " + key, e);
         }
     }
 
@@ -247,24 +197,17 @@ public final class SettingsDAO {
             String key,
             long defaultValue
     ) throws Exception {
-
-        Optional<String> value =
-                getSetting(playerId, key);
+        Optional<String> value = getSetting(playerId, key);
 
         if (value.isEmpty()) {
             return defaultValue;
         }
 
         try {
-
             return Long.parseLong(value.get());
 
         } catch (NumberFormatException e) {
-
-            throw new SQLException(
-                    "Invalid long setting: " + key,
-                    e
-            );
+            throw new SQLException("Invalid long setting: " + key, e);
         }
     }
 
@@ -275,23 +218,18 @@ public final class SettingsDAO {
             String key,
             boolean defaultValue
     ) throws Exception {
-
-        Optional<String> value =
-                getSetting(playerId, key);
+        Optional<String> value = getSetting(playerId, key);
 
         if (value.isEmpty()) {
             return defaultValue;
         }
 
         return switch (value.get()) {
-
             case "true" -> true;
 
             case "false" -> false;
 
-            default -> throw new SQLException(
-                    "Invalid boolean setting: " + key
-            );
+            default -> throw new SQLException("Invalid boolean setting: " + key);
         };
     }
 
@@ -302,34 +240,23 @@ public final class SettingsDAO {
             String key,
             double defaultValue
     ) throws Exception {
-
-        Optional<String> value =
-                getSetting(playerId, key);
+        Optional<String> value = getSetting(playerId, key);
 
         if (value.isEmpty()) {
             return defaultValue;
         }
 
         try {
-
-            double result =
-                    Double.parseDouble(value.get());
+            double result = Double.parseDouble(value.get());
 
             if (!Double.isFinite(result)) {
-
-                throw new NumberFormatException(
-                        "Non-finite number."
-                );
+                throw new NumberFormatException("Non-finite number.");
             }
 
             return result;
 
         } catch (NumberFormatException e) {
-
-            throw new SQLException(
-                    "Invalid double setting: " + key,
-                    e
-            );
+            throw new SQLException("Invalid double setting: " + key, e);
         }
     }
 
@@ -338,13 +265,10 @@ public final class SettingsDAO {
     public Map<String, String> getAllSettings(
             UUID playerId
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
 
         return database.execute(db -> {
-
-            Map<String, String> settings =
-                    new LinkedHashMap<>();
+            Map<String, String> settings = new LinkedHashMap<>();
 
             try (ResultSet rs = db.executeQuery("""
                     SELECT
@@ -360,15 +284,8 @@ public final class SettingsDAO {
 
                     playerId.toString()
             )) {
-
                 while (rs.next()) {
-
-                    settings.put(
-
-                            rs.getString("setting_key"),
-
-                            rs.getString("setting_value")
-                    );
+                    settings.put(rs.getString("setting_key"), rs.getString("setting_value"));
                 }
             }
 
@@ -382,21 +299,17 @@ public final class SettingsDAO {
             UUID playerId,
             Map<String, String> defaults
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
 
-        Map<String, String> copy =
-                Map.copyOf(defaults);
+        Map<String, String> copy = Map.copyOf(defaults);
 
         // Validate every key before writing anything.
 
         for (String key : copy.keySet()) {
-
             validateKey(key);
         }
 
         database.execute(db -> {
-
             try (ResultSet rs = db.executeQuery("""
                     SELECT player_id
 
@@ -407,19 +320,14 @@ public final class SettingsDAO {
 
                     playerId.toString()
             )) {
-
                 if (!rs.next()) {
-
-                    throw new SQLException(
-                            "Unknown player: " + playerId
-                    );
+                    throw new SQLException("Unknown player: " + playerId);
                 }
             }
 
             long now = System.currentTimeMillis();
 
             for (var entry : copy.entrySet()) {
-
                 db.executeUpdate("""
                         INSERT INTO player_settings (
 
@@ -465,9 +373,7 @@ public final class SettingsDAO {
             UUID playerId,
             String key
     ) throws Exception {
-
-        return getSetting(playerId, key)
-                .isPresent();
+        return getSetting(playerId, key).isPresent();
     }
 
     // REMOVE INDIVIDUAL SETTING
@@ -476,7 +382,6 @@ public final class SettingsDAO {
             UUID playerId,
             String key
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
 
         validateKey(key);
@@ -503,7 +408,6 @@ public final class SettingsDAO {
     public int resetSettings(
             UUID playerId
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
 
         return database.execute(db ->
@@ -524,11 +428,9 @@ public final class SettingsDAO {
     public long getSettingCount(
             UUID playerId
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
 
         return database.execute(db -> {
-
             try (ResultSet rs = db.executeQuery("""
                     SELECT COUNT(*) AS total
 
@@ -539,10 +441,7 @@ public final class SettingsDAO {
 
                     playerId.toString()
             )) {
-
-                return rs.next()
-                        ? rs.getLong("total")
-                        : 0L;
+                return rs.next() ? rs.getLong("total") : 0L;
             }
         });
     }
@@ -550,28 +449,18 @@ public final class SettingsDAO {
     // VALIDATION
 
     private static void validateKey(String key) {
-
         Objects.requireNonNull(key, "key");
 
         if (key.isBlank()) {
-
-            throw new IllegalArgumentException(
-                    "Setting key cannot be empty."
-            );
+            throw new IllegalArgumentException("Setting key cannot be empty.");
         }
 
         if (key.length() > 128) {
-
-            throw new IllegalArgumentException(
-                    "Setting key is too long."
-            );
+            throw new IllegalArgumentException("Setting key is too long.");
         }
 
         if (!key.matches("[a-zA-Z0-9._-]+")) {
-
-            throw new IllegalArgumentException(
-                    "Invalid setting key: " + key
-            );
+            throw new IllegalArgumentException("Invalid setting key: " + key);
         }
     }
 }

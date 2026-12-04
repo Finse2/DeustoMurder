@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Random;
 
 public class GameRandomizer {
-
     // IMPLEMENTACIONES
 
     /*
@@ -54,10 +53,8 @@ public class GameRandomizer {
     //BARAJAR UNA LISTA
 
     public <T> void shuffle (List <T> elements) {
-
         if (elements == null || elements.isEmpty()) {throw new IllegalArgumentException("Cannot shuffle elements");
         }
         Collections.shuffle(elements);
     }
-
 }

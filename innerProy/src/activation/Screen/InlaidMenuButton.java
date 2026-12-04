@@ -12,7 +12,6 @@ import java.awt.event.MouseEvent;
  * THIS CLASS HAS BEEN CREATED WITH THE HELP OF CHAT-GPT.
  */
 public class InlaidMenuButton extends JPanel {
-
     private final String text;
     private final Runnable action;
     private boolean hovered = false;
@@ -55,7 +54,6 @@ public class InlaidMenuButton extends JPanel {
                     action.run();
                 }
             }
-
         };
 
         addMouseListener(mouse);
@@ -79,10 +77,7 @@ public class InlaidMenuButton extends JPanel {
 
         Graphics2D g2 = (Graphics2D) g.create();
 
-        g2.setRenderingHint(
-                RenderingHints.KEY_ANTIALIASING,
-                RenderingHints.VALUE_ANTIALIAS_ON
-        );
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
         int w = getWidth();
         int h = getHeight();
@@ -124,4 +119,3 @@ public class InlaidMenuButton extends JPanel {
         g2.dispose();
     }
 }
-

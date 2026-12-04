@@ -1,4 +1,3 @@
-
 package Networking.packets;
 
 import Networking.Server;
@@ -9,16 +8,11 @@ import java.util.Objects;
 import java.util.UUID;
 
 public final class PlayerJoinedPacket extends Packet {
-
-    private static final long serialVersionUID =
-            Server.serialVersionUID;
+    private static final long serialVersionUID = Server.serialVersionUID;
 
     private final int playerID;
-
     private final String playerName;
-
     private final String computerName;
-
     private final UUID profileId;
 
     public PlayerJoinedPacket(
@@ -27,7 +21,6 @@ public final class PlayerJoinedPacket extends Packet {
             String computerName,
             UUID profileId
     ) {
-
         super(PacketType.PLAYER_JOINED);
 
         this.playerID = playerID;
@@ -36,29 +29,22 @@ public final class PlayerJoinedPacket extends Packet {
 
         this.computerName = computerName;
 
-        this.profileId = Objects.requireNonNull(
-                profileId,
-                "Profile ID cannot be null"
-        );
+        this.profileId = Objects.requireNonNull(profileId, "Profile ID cannot be null");
     }
 
     public int getPlayerID() {
-
         return playerID;
     }
 
     public String getPlayerName() {
-
         return playerName;
     }
 
     public String getComputerName() {
-
         return computerName;
     }
 
     public UUID getProfileId() {
-
         return profileId;
     }
 }

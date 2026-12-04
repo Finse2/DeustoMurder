@@ -1,4 +1,3 @@
-
 package ui.noir;
 
 import javax.swing.*;
@@ -6,9 +5,7 @@ import java.awt.*;
 import java.awt.event.KeyEvent;
 
 public final class NoirImportDialog extends NoirDialog {
-
     public enum ImportResult {
-
         APPEND,
         REPLACE,
         CANCEL
@@ -17,13 +14,7 @@ public final class NoirImportDialog extends NoirDialog {
     private ImportResult result = ImportResult.CANCEL;
 
     public NoirImportDialog(Window owner) {
-
-        super(
-                owner,
-                "IMPORT RECORDS",
-                "Confidential investigation archive",
-                Dialog.ModalityType.APPLICATION_MODAL
-        );
+        super(owner, "IMPORT RECORDS", "Confidential investigation archive", Dialog.ModalityType.APPLICATION_MODAL);
 
         setBody(createBody());
 
@@ -43,27 +34,15 @@ public final class NoirImportDialog extends NoirDialog {
     // MAIN BODY
 
     private JPanel createBody() {
-
-        JPanel body = new JPanel(
-                new BorderLayout(0, 15)
-        );
+        JPanel body = new JPanel(new BorderLayout(0, 15));
 
         body.setBackground(NoirTheme.PANEL);
 
-        body.setBorder(
-                BorderFactory.createEmptyBorder(
-                        18, 18, 18, 18
-                )
-        );
+        body.setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
 
-        JLabel description = new JLabel(
-                "<html>How would you like to import "
-                        + "the investigation records?</html>"
-        );
+        JLabel description = new JLabel("<html>How would you like to import " + "the investigation records?</html>");
 
-        description.setFont(
-                new Font("Georgia", Font.PLAIN, 14)
-        );
+        description.setFont(new Font("Georgia", Font.PLAIN, 14));
 
         description.setForeground(NoirTheme.TEXT);
 
@@ -71,9 +50,7 @@ public final class NoirImportDialog extends NoirDialog {
 
         // OPTIONS
 
-        JPanel options = new JPanel(
-                new GridLayout(2, 1, 0, 10)
-        );
+        JPanel options = new JPanel(new GridLayout(2, 1, 0, 10));
 
         options.setOpaque(false);
 
@@ -109,26 +86,15 @@ public final class NoirImportDialog extends NoirDialog {
             Color accent,
             ImportResult option
     ) {
-
         JButton button = new JButton(title) {
-
             @Override
             protected void paintComponent(Graphics graphics) {
-
-                Graphics2D g2 =
-                        (Graphics2D) graphics.create();
+                Graphics2D g2 = (Graphics2D) graphics.create();
 
                 try {
+                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-                    g2.setRenderingHint(
-                            RenderingHints.KEY_ANTIALIASING,
-                            RenderingHints.VALUE_ANTIALIAS_ON
-                    );
-
-                    g2.setRenderingHint(
-                            RenderingHints.KEY_TEXT_ANTIALIASING,
-                            RenderingHints.VALUE_TEXT_ANTIALIAS_ON
-                    );
+                    g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
                     int width = getWidth() - 3;
                     int height = getHeight() - 3;
@@ -138,50 +104,30 @@ public final class NoirImportDialog extends NoirDialog {
                     Color color;
 
                     if (getModel().isPressed()) {
-
                         color = background.darker();
 
                     } else if (getModel().isRollover()) {
-
                         color = background.brighter();
 
                     } else {
-
                         color = background;
                     }
 
                     g2.setColor(color);
 
-                    g2.fillRoundRect(
-                            1, 1,
-                            width, height,
-                            12, 12
-                    );
+                    g2.fillRoundRect(1, 1, width, height, 12, 12);
 
                     // BORDER
 
                     g2.setColor(accent);
 
-                    g2.setStroke(
-                            new BasicStroke(
-                                    isFocusOwner() ? 2f : 1f
-                            )
-                    );
+                    g2.setStroke(new BasicStroke(isFocusOwner() ? 2f : 1f));
 
-                    g2.drawRoundRect(
-                            1, 1,
-                            width, height,
-                            12, 12
-                    );
+                    g2.drawRoundRect(1, 1, width, height, 12, 12);
 
                     // ACCENT STRIPE
 
-                    g2.fillRoundRect(
-                            7, 9,
-                            3,
-                            Math.max(0, getHeight() - 18),
-                            3, 3
-                    );
+                    g2.fillRoundRect(7, 9, 3, Math.max(0, getHeight() - 18), 3, 3);
 
                     // TEXT POSITION
 
@@ -189,34 +135,21 @@ public final class NoirImportDialog extends NoirDialog {
 
                     // TITLE
 
-                    g2.setFont(
-                            new Font("Georgia", Font.BOLD, 15)
-                    );
+                    g2.setFont(new Font("Georgia", Font.BOLD, 15));
 
                     g2.setColor(NoirTheme.TEXT);
 
-                    g2.drawString(
-                            title,
-                            23,
-                            centerY - 5
-                    );
+                    g2.drawString(title, 23, centerY - 5);
 
                     // DESCRIPTION
 
-                    g2.setFont(
-                            new Font("Georgia", Font.PLAIN, 11)
-                    );
+                    g2.setFont(new Font("Georgia", Font.PLAIN, 11));
 
                     g2.setColor(NoirTheme.SECONDARY_TEXT);
 
-                    g2.drawString(
-                            description,
-                            23,
-                            centerY + 13
-                    );
+                    g2.drawString(description, 23, centerY + 13);
 
                 } finally {
-
                     g2.dispose();
                 }
             }
@@ -242,24 +175,16 @@ public final class NoirImportDialog extends NoirDialog {
 
         button.setRolloverEnabled(true);
 
-        button.setCursor(
-                Cursor.getPredefinedCursor(
-                        Cursor.HAND_CURSOR
-                )
-        );
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
-        button.setPreferredSize(
-                new Dimension(400, 65)
-        );
+        button.setPreferredSize(new Dimension(400, 65));
 
         button.addFocusListener(
                 new java.awt.event.FocusAdapter() {
-
                     @Override
                     public void focusGained(
                             java.awt.event.FocusEvent event
                     ) {
-
                         button.repaint();
                     }
 
@@ -267,15 +192,12 @@ public final class NoirImportDialog extends NoirDialog {
                     public void focusLost(
                             java.awt.event.FocusEvent event
                     ) {
-
                         button.repaint();
                     }
                 }
         );
 
-        button.addActionListener(
-                event -> finish(option)
-        );
+        button.addActionListener(event -> finish(option));
 
         return button;
     }
@@ -283,18 +205,13 @@ public final class NoirImportDialog extends NoirDialog {
     // FOOTER
 
     private JPanel createFooter() {
-
-        JPanel footer = new JPanel(
-                new FlowLayout(FlowLayout.RIGHT, 0, 0)
-        );
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
 
         footer.setOpaque(false);
 
         JButton cancel = new JButton("Cancel");
 
-        cancel.setFont(
-                new Font("Georgia", Font.BOLD, 13)
-        );
+        cancel.setFont(new Font("Georgia", Font.BOLD, 13));
 
         cancel.setForeground(NoirTheme.TEXT);
 
@@ -306,26 +223,18 @@ public final class NoirImportDialog extends NoirDialog {
 
         cancel.setBorder(
                 BorderFactory.createCompoundBorder(
-
                         BorderFactory.createLineBorder(
                                 NoirTheme.BORDER
                         ),
-
                         BorderFactory.createEmptyBorder(
                                 8, 18, 8, 18
                         )
                 )
         );
 
-        cancel.setCursor(
-                Cursor.getPredefinedCursor(
-                        Cursor.HAND_CURSOR
-                )
-        );
+        cancel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
-        cancel.addActionListener(
-                event -> finish(ImportResult.CANCEL)
-        );
+        cancel.addActionListener(event -> finish(ImportResult.CANCEL));
 
         footer.add(cancel);
 
@@ -335,28 +244,19 @@ public final class NoirImportDialog extends NoirDialog {
     // KEYBOARD ACTIONS
 
     private void installKeyboardActions() {
-
         JRootPane rootPane = getRootPane();
 
         rootPane.getInputMap(
                 JComponent.WHEN_IN_FOCUSED_WINDOW
-        ).put(
-                KeyStroke.getKeyStroke(
-                        KeyEvent.VK_ESCAPE, 0
-                ),
-                "cancelImport"
-        );
+        ).put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "cancelImport");
 
         rootPane.getActionMap().put(
                 "cancelImport",
-
                 new AbstractAction() {
-
                     @Override
                     public void actionPerformed(
                             java.awt.event.ActionEvent event
                     ) {
-
                         finish(ImportResult.CANCEL);
                     }
                 }
@@ -366,7 +266,6 @@ public final class NoirImportDialog extends NoirDialog {
     // FINISH DIALOG
 
     private void finish(ImportResult option) {
-
         result = option;
 
         dispose();
@@ -375,7 +274,6 @@ public final class NoirImportDialog extends NoirDialog {
     // RESULT
 
     public ImportResult getResult() {
-
         return result;
     }
 
@@ -384,24 +282,19 @@ public final class NoirImportDialog extends NoirDialog {
     public static ImportResult showImportDialog(
             Component parent
     ) {
-
         Window owner;
 
         if (parent instanceof Window window) {
-
             owner = window;
 
         } else if (parent != null) {
-
             owner = SwingUtilities.getWindowAncestor(parent);
 
         } else {
-
             owner = null;
         }
 
-        NoirImportDialog dialog =
-                new NoirImportDialog(owner);
+        NoirImportDialog dialog = new NoirImportDialog(owner);
 
         dialog.setVisible(true);
 

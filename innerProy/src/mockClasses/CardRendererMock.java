@@ -1,4 +1,3 @@
-
 package mockClasses;
 
 import model.Actor;
@@ -17,7 +16,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class CardRendererMock {
-
     static Object[] createHand() {
         List<Card> cards = new ArrayList<>();
 
@@ -54,7 +52,6 @@ public final class CardRendererMock {
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
-
             PlayersHandsRendererHeader[] headers = {
                     new PlayersHandsRendererHeader(Actor.class, 15),
                     new PlayersHandsRendererHeader(Room.class, 0),
@@ -71,10 +68,7 @@ public final class CardRendererMock {
             background.setBackground(new Color(10, 25, 40));
             background.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
 
-            background.add(
-                    new PlayersCardsRenderer(headers, createHand()),
-                    BorderLayout.CENTER
-            );
+            background.add(new PlayersCardsRenderer(headers, createHand()), BorderLayout.CENTER);
 
             frame.setContentPane(background);
             frame.setVisible(true);

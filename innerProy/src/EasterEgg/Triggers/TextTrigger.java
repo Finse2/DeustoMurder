@@ -1,10 +1,8 @@
-
 package EasterEgg.Triggers;
 
 import java.util.Objects;
 
 public final class TextTrigger {
-
     private final String expected;
     private final Runnable action;
 
@@ -12,11 +10,8 @@ public final class TextTrigger {
             String expected,
             Runnable action
     ) {
-
         if (expected == null || expected.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Trigger cannot be empty."
-            );
+            throw new IllegalArgumentException("Trigger cannot be empty.");
         }
 
         this.expected = expected.trim();
@@ -25,7 +20,6 @@ public final class TextTrigger {
     }
 
     public boolean accept(String input) {
-
         if (input == null) {
             return false;
         }

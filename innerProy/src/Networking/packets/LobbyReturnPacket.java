@@ -8,9 +8,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 public final class LobbyReturnPacket extends Packet {
-
-    private static final long serialVersionUID =
-            Server.serialVersionUID;
+    private static final long serialVersionUID = Server.serialVersionUID;
 
     public enum Phase {
         REQUEST,
@@ -21,10 +19,8 @@ public final class LobbyReturnPacket extends Packet {
 
     private final UUID matchId;
     private final Phase phase;
-
     private final int returnedPlayers;
     private final int expectedPlayers;
-
     private final String message;
 
     private LobbyReturnPacket(
@@ -42,10 +38,7 @@ public final class LobbyReturnPacket extends Packet {
         if (returnedPlayers < 0
                 || expectedPlayers < 0
                 || returnedPlayers > expectedPlayers) {
-
-            throw new IllegalArgumentException(
-                    "Invalid lobby return status."
-            );
+            throw new IllegalArgumentException("Invalid lobby return status.");
         }
 
         this.returnedPlayers = returnedPlayers;
@@ -57,13 +50,7 @@ public final class LobbyReturnPacket extends Packet {
     }
 
     public static LobbyReturnPacket request(UUID matchId) {
-        return new LobbyReturnPacket(
-                matchId,
-                Phase.REQUEST,
-                0,
-                0,
-                ""
-        );
+        return new LobbyReturnPacket(matchId, Phase.REQUEST, 0, 0, "");
     }
 
     public static LobbyReturnPacket confirmed(
@@ -85,26 +72,14 @@ public final class LobbyReturnPacket extends Packet {
             int returnedPlayers,
             int expectedPlayers
     ) {
-        return new LobbyReturnPacket(
-                matchId,
-                Phase.STATUS,
-                returnedPlayers,
-                expectedPlayers,
-                ""
-        );
+        return new LobbyReturnPacket(matchId, Phase.STATUS, returnedPlayers, expectedPlayers, "");
     }
 
     public static LobbyReturnPacket rejected(
             UUID matchId,
             String reason
     ) {
-        return new LobbyReturnPacket(
-                matchId,
-                Phase.REJECTED,
-                0,
-                0,
-                reason
-        );
+        return new LobbyReturnPacket(matchId, Phase.REJECTED, 0, 0, reason);
     }
 
     public UUID getMatchId() {
@@ -148,8 +123,6 @@ public final class LobbyReturnPacket extends Packet {
     }
 
     public boolean areAllPlayersReturned() {
-        return (phase == Phase.CONFIRMED
-                || phase == Phase.STATUS)
-                && returnedPlayers == expectedPlayers;
+        return (phase == Phase.CONFIRMED || phase == Phase.STATUS) && returnedPlayers == expectedPlayers;
     }
 }

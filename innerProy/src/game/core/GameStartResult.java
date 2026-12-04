@@ -1,8 +1,6 @@
-
 package game.core;
 
 public class GameStartResult {
-
     private final boolean successful;
     private final String message;
 
@@ -12,10 +10,7 @@ public class GameStartResult {
     }
 
     public static GameStartResult success() {
-        return new GameStartResult(
-                true,
-                "The game was created successfully"
-        );
+        return new GameStartResult(true, "The game was created successfully");
     }
 
     public static GameStartResult failure(String message) {
@@ -42,4 +37,3 @@ public class GameStartResult {
                 '}';
     }
 }
-

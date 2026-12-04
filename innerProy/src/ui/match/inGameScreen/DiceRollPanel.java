@@ -33,7 +33,6 @@ import java.util.function.BiConsumer;
  * Si no se pulsa el raton en 5 s, la tirada se resuelve al instante.
  */
 public final class DiceRollPanel extends JPanel {
-
     private enum Phase { WAITING, HOLDING, FALLING, SETTLED }
 
     private static final int FRAME_MS = 15;
@@ -47,7 +46,6 @@ public final class DiceRollPanel extends JPanel {
     private static final Vec3 SCREEN_UP = CAMERA.cross(SCREEN_RIGHT).unit();
     private static final Vec3 LIGHT = new Vec3(-4, -5, 10).unit();
     private static final int DICE_IMPACT_MS = 680;
-
     private boolean diceSoundPlayed = false;
 
     // normas fijas para un dado real: las caras opuestas suman siete.
@@ -98,7 +96,6 @@ public final class DiceRollPanel extends JPanel {
                 if (SwingUtilities.isLeftMouseButton(event)) releaseAndRoll();
             }
         });
-
     }
 
     /** Prepara dos dados en el centro; aun no decide su resultado. */
@@ -124,9 +121,7 @@ public final class DiceRollPanel extends JPanel {
 
     /** Inicia la agitacion al presionar con el boton izquierdo. */
     public void beginHold() {
-
         if (!SwingUtilities.isEventDispatchThread()) {
-
             SwingUtilities.invokeLater(this::beginHold);
             return;
         }
@@ -148,9 +143,7 @@ public final class DiceRollPanel extends JPanel {
 
     public void playServerRoll(int first, int second) {
         if (!SwingUtilities.isEventDispatchThread()) {
-            SwingUtilities.invokeLater(
-                    () -> playServerRoll(first, second)
-            );
+            SwingUtilities.invokeLater(() -> playServerRoll(first, second));
             return;
         }
         if (first < 1 || first > 6 || second < 1 || second > 6) {
@@ -162,7 +155,6 @@ public final class DiceRollPanel extends JPanel {
         prepareRoll();
         animateRoll(first, second);
     }
-
 
     /** Soltar el raton o agotar el plazo produce exactamente una tirada. */
 
@@ -176,10 +168,7 @@ public final class DiceRollPanel extends JPanel {
             return;
         }
 
-        double heldSeconds = Math.min(
-                MAX_HOLD_MS / 1000.0,
-                elapsedMs() / 1000.0
-        );
+        double heldSeconds = Math.min(MAX_HOLD_MS / 1000.0, elapsedMs() / 1000.0);
 
         for (AnimatedDie animatedDie : animated) {
             updateHoldingDie(animatedDie, heldSeconds);
@@ -187,12 +176,8 @@ public final class DiceRollPanel extends JPanel {
 
         dice.roll();
 
-        animateRoll(
-                dice.getFirstDie(),
-                dice.getSecondDie()
-        );
+        animateRoll(dice.getFirstDie(), dice.getSecondDie());
     }
-
 
     private void animateRoll(int first, int second) {
         SoundEffect.stopDiceShake();
@@ -205,11 +190,7 @@ public final class DiceRollPanel extends JPanel {
             d.result = outcomes[i];
             d.releaseRotation = d.orientation;
 
-            d.axis = new Vec3(
-                    randomRange(-1, 1),
-                    randomRange(-1, 1),
-                    randomRange(0.3, 1)
-            ).unit();
+            d.axis = new Vec3(randomRange(-1, 1), randomRange(-1, 1), randomRange(0.3, 1)).unit();
 
             d.turns = 2.0 + random.nextInt(3);
             d.durationMs = 1950 + i * 250;
@@ -221,14 +202,9 @@ public final class DiceRollPanel extends JPanel {
 
             Face topFace = faceOf(outcomes[i]);
 
-            Quaternion align = Quaternion.fromTo(
-                    topFace.normal, WORLD_UP
-            );
+            Quaternion align = Quaternion.fromTo(topFace.normal, WORLD_UP);
 
-            Quaternion yaw = Quaternion.fromAxisAngle(
-                    WORLD_UP,
-                    randomRange(-Math.PI, Math.PI)
-            );
+            Quaternion yaw = Quaternion.fromAxisAngle(WORLD_UP, randomRange(-Math.PI, Math.PI));
 
             d.targetRotation = yaw.multiply(align).unit();
         }
@@ -240,7 +216,6 @@ public final class DiceRollPanel extends JPanel {
         timer.start();
         repaint();
     }
-
 
     public void setOnRollComplete(BiConsumer<Integer, Integer> listener) {
         onRollComplete = listener;
@@ -289,9 +264,7 @@ public final class DiceRollPanel extends JPanel {
     }
 
     private void tick() {
-
         if (phase == Phase.WAITING) {
-
             if (elapsedMs() >= MAX_WAIT_MS) {
                 phase = Phase.HOLDING;
                 phaseStart = System.nanoTime();
@@ -329,10 +302,7 @@ public final class DiceRollPanel extends JPanel {
                 }
             }
             if (bothStopped) {
-                completeRoll(
-                        animated[0].result,
-                        animated[1].result
-                );
+                completeRoll(animated[0].result, animated[1].result);
                 return;
             }
 
@@ -362,7 +332,6 @@ public final class DiceRollPanel extends JPanel {
 
     /** Publica el resultado una sola vez y libera el tablero de forma inmediata. */
     private void completeRoll(int first, int second) {
-
         if (phase == Phase.SETTLED) {
             return;
         }
@@ -374,11 +343,7 @@ public final class DiceRollPanel extends JPanel {
         setVisible(false);
 
         if (onRollComplete != null) {
-
-            onRollComplete.accept(
-                    firstResult,
-                    secondResult
-            );
+            onRollComplete.accept(firstResult, secondResult);
         }
     }
 

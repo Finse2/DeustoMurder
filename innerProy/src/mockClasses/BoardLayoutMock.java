@@ -13,7 +13,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class BoardLayoutMock {
-
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             List<Actor> actors = GameSetup.createActors();
@@ -27,15 +26,9 @@ public final class BoardLayoutMock {
             RawPiece[] mockPieces = new RawPiece[actors.size()];
 
             for (int i = 0; i < actors.size(); i++) {
-                Player player = new Player(
-                        actors.get(i), new ArrayList<>(), i
-                );
+                Player player = new Player(actors.get(i), new ArrayList<>(), i);
 
-                mockPieces[i] = new RawPiece(
-                        player.getPiece(),
-                        positions[i][0],
-                        positions[i][1]
-                );
+                mockPieces[i] = new RawPiece(player.getPiece(), positions[i][0], positions[i][1]);
             }
 
             BoardLayout board = new BoardLayout(

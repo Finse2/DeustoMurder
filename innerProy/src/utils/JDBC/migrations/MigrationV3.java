@@ -1,4 +1,3 @@
-
 package utils.JDBC.migrations;
 
 import utils.JDBC.DBManager;
@@ -11,7 +10,6 @@ import java.sql.PreparedStatement;
 
 public final class MigrationV3
         implements DatabaseMigrationManager.Migration {
-
     @Override
     public int version() {
         return 3;
@@ -19,15 +17,12 @@ public final class MigrationV3
 
     @Override
     public String description() {
-
-        return "Add duplicate-safe match completion "
-                + "and automatic statistics processing";
+        return "Add duplicate-safe match completion " + "and automatic statistics processing";
     }
 
     @Override
     public void apply(DBManager db)
             throws SQLException {
-
         createCompletionValidationTrigger(db);
 
         createStatisticsTrigger(db);
@@ -38,7 +33,6 @@ public final class MigrationV3
     private void createCompletionValidationTrigger(
             DBManager db
     ) throws SQLException {
-
         executeTrigger(db, """
                 CREATE TRIGGER IF NOT EXISTS
                 trg_validate_match_completion
@@ -156,7 +150,6 @@ public final class MigrationV3
     private void createStatisticsTrigger(
             DBManager db
     ) throws SQLException {
-
         executeTrigger(db, """
                 CREATE TRIGGER IF NOT EXISTS
                 trg_apply_match_statistics
@@ -318,26 +311,17 @@ public final class MigrationV3
     @Override
     public void verify(DBManager db)
             throws SQLException {
+        verifyTrigger(db, "trg_validate_match_completion");
 
-        verifyTrigger(
-                db,
-                "trg_validate_match_completion"
-        );
-
-        verifyTrigger(
-                db,
-                "trg_apply_match_statistics"
-        );
+        verifyTrigger(db, "trg_apply_match_statistics");
     }
 
     private void executeTrigger(
             DBManager db,
             String sql
     ) throws SQLException {
-
         try (PreparedStatement statement =
                      db.getConnection().prepareStatement(sql)) {
-
             statement.executeUpdate();
         }
     }
@@ -346,7 +330,6 @@ public final class MigrationV3
             DBManager db,
             String name
     ) throws SQLException {
-
         try (ResultSet rs = db.executeQuery("""
                 SELECT name
 
@@ -359,12 +342,8 @@ public final class MigrationV3
 
                 name
         )) {
-
             if (!rs.next()) {
-
-                throw new SQLException(
-                        "Missing database trigger: " + name
-                );
+                throw new SQLException("Missing database trigger: " + name);
             }
         }
     }

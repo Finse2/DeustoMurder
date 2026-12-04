@@ -22,7 +22,6 @@ import java.time.Duration;
 
 /** Vista Swing de un Chat. No guarda mensajes ni gestiona sockets. */
 public final class ChatRenderer extends JPanel {
-
     private static final Color BACKGROUND = NoirTheme.CHAT_BACKGROUND;
     private static final Color GOLD = NoirTheme.GOLD;
     private static final Color TEXT = NoirTheme.TEXT;
@@ -31,39 +30,32 @@ public final class ChatRenderer extends JPanel {
     private static final Color HOVER_BACKGROUND = NoirTheme.HOVER;
     private static final Color BORDER_COLOR = NoirTheme.BORDER;
     private static final Color ONLINE_COLOR = NoirTheme.CHAT_ONLINE;
-
     private static final int GROUPING_SECONDS = 120;
     private final Chat chat;
     private final DefaultListModel<ChatHistory.Message> messageModel = new DefaultListModel<>();
     private final SmoothMessageList<ChatHistory.Message> messageList = new SmoothMessageList<>(messageModel);
     private final JTextField input = createMessageInput();
     private final JLabel participantCount = new JLabel();
-
     private ChatChannel activeChannel = ChatChannel.GENERAL;
     private final Map<ChatChannel, Integer> unreadMessages = new java.util.EnumMap<>(ChatChannel.class);
     private final Map<String, Integer> privateUnreadMessages = new java.util.HashMap<>();
     private final CardLayout channelLayout = new CardLayout();
     private final JPanel channelsPanel = new JPanel(channelLayout);
-    private final Map<ChatChannel, JButton> channelButtons =
-            new java.util.EnumMap<>(ChatChannel.class);
+    private final Map<ChatChannel, JButton> channelButtons = new java.util.EnumMap<>(ChatChannel.class);
 
     // PRIVATE CHANNEL
-    private final DefaultListModel<ChatHistory.Message> privateModel =
-            new DefaultListModel<>();
+    private final DefaultListModel<ChatHistory.Message> privateModel = new DefaultListModel<>();
 
     private final SmoothMessageList<ChatHistory.Message> privateList = new SmoothMessageList<>(privateModel);
 
-    private final NoirComboBox<String> recipientSelector =
-            new NoirComboBox<>();
+    private final NoirComboBox<String> recipientSelector = new NoirComboBox<>();
 
     private final JTextField privateInput = createMessageInput();
-
     private boolean updatingRecipients;
     private Runnable updatePrivateSendButton = () -> {};
 
     // SYSTEM CHANNEL
-    private final DefaultListModel<ChatHistory.Message> systemModel =
-            new DefaultListModel<>();
+    private final DefaultListModel<ChatHistory.Message> systemModel = new DefaultListModel<>();
 
     private final SmoothMessageList<ChatHistory.Message> systemList = new SmoothMessageList<>(systemModel);
 
@@ -72,9 +64,8 @@ public final class ChatRenderer extends JPanel {
     private Timer activityTimer;
     private static final int SHINE_DURATION = 550;
     private final Map<ChatHistory.Message, Long> messageShines = new java.util.IdentityHashMap<>();
-    private final Timer messageShineTimer = new Timer(16, e -> updateMessageShines());
+    private final Timer notificationTimer = new Timer(16, e -> updateNotifications());
     private final Map<ChatChannel, Long> badgeAnimations = new java.util.EnumMap<>(ChatChannel.class);
-    private final Timer badgeTimer = new Timer(16, e -> updateBadgeAnimations());
     private JPanel channelTabs;
     private double tabPosition = ChatChannel.GENERAL.ordinal();
     private final Map<ChatChannel, Double> tabHover = new java.util.EnumMap<>(ChatChannel.class);
@@ -114,38 +105,46 @@ public final class ChatRenderer extends JPanel {
         if (!list.isShowing()) return;
         messageShines.put(message, System.nanoTime());
         list.putClientProperty("messageShines", messageShines);
-        messageShineTimer.start();
+        notificationTimer.start();
         list.repaint();
+    }
+
+    private void updateNotifications() {
+        if (!messageShines.isEmpty()) updateMessageShines();
+        if (!badgeAnimations.isEmpty()) updateBadgeAnimations();
+        if (messageShines.isEmpty() && badgeAnimations.isEmpty()) notificationTimer.stop();
     }
 
     private void updateMessageShines() {
         long now = System.nanoTime();
         messageShines.entrySet().removeIf(entry -> now - entry.getValue() >= SHINE_DURATION * 1_000_000L);
         if (!isShowing()) messageShines.clear();
-        if (messageShines.isEmpty()) messageShineTimer.stop();
-        messageList.repaint();
-        privateList.repaint();
+        if (messageList.isShowing()) messageList.repaint();
+        if (privateList.isShowing()) privateList.repaint();
     }
 
     private void clearMessageShines() {
-        messageShineTimer.stop();
         messageShines.clear();
-        messageList.repaint();
-        privateList.repaint();
+        if (badgeAnimations.isEmpty()) notificationTimer.stop();
+        if (messageList.isShowing()) messageList.repaint();
+        if (privateList.isShowing()) privateList.repaint();
     }
 
     private void animateBadge(ChatChannel channel) {
         if (!isShowing()) return;
         badgeAnimations.put(channel, System.nanoTime());
-        badgeTimer.start();
+        notificationTimer.start();
     }
 
     private void updateBadgeAnimations() {
         long now = System.nanoTime();
+        // Repaint only badges that were animated, including their final resting frame.
+        for (ChatChannel channel : badgeAnimations.keySet()) {
+            JButton button = channelButtons.get(channel);
+            if (button != null && button.isShowing()) button.repaint();
+        }
         badgeAnimations.entrySet().removeIf(entry -> now - entry.getValue() >= 320_000_000L);
         if (!isShowing()) badgeAnimations.clear();
-        for (JButton button : channelButtons.values()) button.repaint();
-        if (badgeAnimations.isEmpty()) badgeTimer.stop();
     }
 
     private double getBadgeScale(ChatChannel channel) {
@@ -195,7 +194,7 @@ public final class ChatRenderer extends JPanel {
 
     @Override public void removeNotify() {
         clearMessageShines();
-        badgeTimer.stop();
+        notificationTimer.stop();
         badgeAnimations.clear();
         tabTimer.stop();
         idleStartedAt = idleFrameAt = 0;
@@ -230,25 +229,18 @@ public final class ChatRenderer extends JPanel {
         messageList.setFixedCellHeight(-1);
         messageList.setFixedCellWidth(-1);
 
-        messageList.setCellRenderer(
-                new BubbleRenderer(
-                        chat.getLocalPlayer(), playerColors
-                )
-        );
+        messageList.setCellRenderer(new BubbleRenderer(chat.getLocalPlayer(), playerColors));
 
         messageList.addComponentListener(
                 new java.awt.event.ComponentAdapter() {
-
                     @Override
                     public void componentResized(
                             java.awt.event.ComponentEvent e
                     ) {
-
                         int width = messageList.getWidth();
 
                         if (width > 0
                                 && messageList.getFixedCellWidth() != width) {
-
                             messageList.setFixedCellWidth(width);
                             messageList.revalidate();
                             messageList.repaint();
@@ -266,9 +258,7 @@ public final class ChatRenderer extends JPanel {
         scroll.setBorder(BorderFactory.createEmptyBorder());
         scroll.setViewportBorder(null);
         scroll.setBackground(BACKGROUND);
-        messageList.setBorder(
-                BorderFactory.createEmptyBorder(3, 0, 3, 0)
-        );
+        messageList.setBorder(BorderFactory.createEmptyBorder(3, 0, 3, 0));
         scroll.setOpaque(true);
         scroll.getViewport().setBackground(BACKGROUND);
         styleScrollBar(scroll.getVerticalScrollBar());
@@ -287,12 +277,8 @@ public final class ChatRenderer extends JPanel {
 
         input.getDocument().addDocumentListener(
                 new DocumentListener() {
-
                     private void updateButton() {
-
-                        sendButton.setEnabled(
-                                !input.getText().isBlank()
-                        );
+                        sendButton.setEnabled(!input.getText().isBlank());
                     }
 
                     @Override
@@ -320,9 +306,7 @@ public final class ChatRenderer extends JPanel {
 
         JButton emojiButton = createEmojiButton(input);
 
-        JPanel actionButtons = new JPanel(
-                new GridLayout(1, 2, 6, 0)
-        );
+        JPanel actionButtons = new JPanel(new GridLayout(1, 2, 6, 0));
 
         actionButtons.setOpaque(false);
 
@@ -331,14 +315,9 @@ public final class ChatRenderer extends JPanel {
 
         bottom.add(input, BorderLayout.CENTER);
 
-        bottom.add(
-                actionButtons,
-                BorderLayout.EAST
-        );
+        bottom.add(actionButtons, BorderLayout.EAST);
         // GENERAL CHANNEL
-        JPanel generalPanel = new JPanel(
-                new BorderLayout(0, 4)
-        );
+        JPanel generalPanel = new JPanel(new BorderLayout(0, 4));
 
         generalPanel.setBackground(BACKGROUND);
 
@@ -348,20 +327,11 @@ public final class ChatRenderer extends JPanel {
         // CHANNEL CONTAINER
         channelsPanel.setBackground(BACKGROUND);
 
-        channelsPanel.add(
-                generalPanel,
-                ChatChannel.GENERAL.name()
-        );
+        channelsPanel.add(generalPanel, ChatChannel.GENERAL.name());
 
-        channelsPanel.add(
-                createPrivateChannelPanel(playerColors),
-                ChatChannel.PRIVATE.name()
-        );
+        channelsPanel.add(createPrivateChannelPanel(playerColors), ChatChannel.PRIVATE.name());
 
-        channelsPanel.add(
-                createSystemChannelPanel(),
-                ChatChannel.SYSTEM.name()
-        );
+        channelsPanel.add(createSystemChannelPanel(), ChatChannel.SYSTEM.name());
 
         // ADD CHANNELS TO CHAT
         add(channelsPanel, BorderLayout.CENTER);
@@ -376,23 +346,17 @@ public final class ChatRenderer extends JPanel {
     }
 
     private void incrementPrivateUnread(String player) {
-
         if (player == null || player.isBlank()) {
             return;
         }
 
-        privateUnreadMessages.merge(
-                player,
-                1,
-                Integer::sum
-        );
+        privateUnreadMessages.merge(player, 1, Integer::sum);
 
         refreshPrivateNotifications();
         animateBadge(ChatChannel.PRIVATE);
     }
 
     private void clearPrivateUnread(String player) {
-
         if (player == null) {
             return;
         }
@@ -403,29 +367,19 @@ public final class ChatRenderer extends JPanel {
     }
 
     private int getPrivateUnreadCount(String player) {
-
-        return privateUnreadMessages.getOrDefault(
-                player,
-                0
-        );
+        return privateUnreadMessages.getOrDefault(player, 0);
     }
 
     private void refreshPrivateNotifications() {
-
         int total = 0;
 
         for (int count : privateUnreadMessages.values()) {
-
             total += count;
         }
 
-        unreadMessages.put(
-                ChatChannel.PRIVATE,
-                total
-        );
+        unreadMessages.put(ChatChannel.PRIVATE, total);
 
-        JButton button =
-                channelButtons.get(ChatChannel.PRIVATE);
+        JButton button = channelButtons.get(ChatChannel.PRIVATE);
 
         if (button != null) {
             button.repaint();
@@ -435,18 +389,13 @@ public final class ChatRenderer extends JPanel {
     }
 
     private JPanel createChatHeader() {
-
         JPanel header = new JPanel();
 
-        header.setLayout(
-                new BoxLayout(header, BoxLayout.Y_AXIS)
-        );
+        header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
 
         header.setOpaque(false);
 
-        header.setBorder(
-                new EmptyBorder(8, 8, 6, 8)
-        );
+        header.setBorder(new EmptyBorder(8, 8, 6, 8));
 
         // MAIN TITLE
         JLabel title = new JLabel("COMMUNICATIONS");
@@ -456,9 +405,7 @@ public final class ChatRenderer extends JPanel {
         title.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         // SUBTITLE
-        JLabel subtitle = new JLabel(
-                "Secure investigation network"
-        );
+        JLabel subtitle = new JLabel("Secure investigation network");
 
         subtitle.setFont(new Font("Arial", Font.PLAIN, 10));
         subtitle.setForeground(SECONDARY_TEXT);
@@ -467,9 +414,7 @@ public final class ChatRenderer extends JPanel {
         // TITLE CONTAINER
         JPanel titleContent = new JPanel();
 
-        titleContent.setLayout(
-                new BoxLayout(titleContent, BoxLayout.Y_AXIS)
-        );
+        titleContent.setLayout(new BoxLayout(titleContent, BoxLayout.Y_AXIS));
 
         titleContent.setOpaque(false);
 
@@ -490,9 +435,7 @@ public final class ChatRenderer extends JPanel {
         titleRow.add(titleContent, BorderLayout.CENTER);
 
         // PARTICIPANT COUNTER
-        participantCount.setFont(
-                new Font("Arial", Font.PLAIN, 11)
-        );
+        participantCount.setFont(new Font("Arial", Font.PLAIN, 11));
 
         participantCount.setForeground(SECONDARY_TEXT);
 
@@ -503,9 +446,7 @@ public final class ChatRenderer extends JPanel {
         statusDot.setFont(new Font("Arial", Font.PLAIN, 10));
         statusDot.setForeground(ONLINE_COLOR);
 
-        JPanel statusRow = new JPanel(
-                new FlowLayout(FlowLayout.LEFT, 5, 0)
-        );
+        JPanel statusRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
 
         statusRow.setOpaque(false);
         statusRow.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -513,9 +454,7 @@ public final class ChatRenderer extends JPanel {
         statusRow.add(statusDot);
         statusRow.add(participantCount);
 
-        statusRow.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 18)
-        );
+        statusRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 18));
 
         // GOLD SEPARATOR
         JPanel separator = new JPanel();
@@ -525,9 +464,7 @@ public final class ChatRenderer extends JPanel {
 
         separator.setPreferredSize(new Dimension(1, 1));
 
-        separator.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 1)
-        );
+        separator.setMaximumSize(new Dimension(Integer.MAX_VALUE, 1));
 
         // ADD COMPONENTS
         header.add(titleRow);
@@ -541,23 +478,15 @@ public final class ChatRenderer extends JPanel {
 
         header.add(Box.createVerticalStrut(5));
 
-        activityLabel.setFont(
-                new Font("Arial", Font.ITALIC, 10)
-        );
+        activityLabel.setFont(new Font("Arial", Font.ITALIC, 10));
 
         activityLabel.setForeground(SECONDARY_TEXT);
 
-        activityLabel.setAlignmentX(
-                Component.LEFT_ALIGNMENT
-        );
+        activityLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        activityLabel.setPreferredSize(
-                new Dimension(150, 12)
-        );
+        activityLabel.setPreferredSize(new Dimension(150, 12));
 
-        activityLabel.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 12)
-        );
+        activityLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 12));
 
         activityLabel.setVisible(false);
 
@@ -567,18 +496,12 @@ public final class ChatRenderer extends JPanel {
     }
 
     private JComponent createChatIcon() {
-
         JComponent icon = new JComponent() {
-
             @Override
             protected void paintComponent(Graphics g) {
-
                 Graphics2D g2 = (Graphics2D) g.create();
 
-                g2.setRenderingHint(
-                        RenderingHints.KEY_ANTIALIASING,
-                        RenderingHints.VALUE_ANTIALIAS_ON
-                );
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
                 int x = (getWidth() - 28) / 2;
                 int y = (getHeight() - 28) / 2;
@@ -587,11 +510,7 @@ public final class ChatRenderer extends JPanel {
 
                 g2.setColor(GOLD);
 
-                g2.setStroke(new BasicStroke(
-                        1.7f,
-                        BasicStroke.CAP_ROUND,
-                        BasicStroke.JOIN_ROUND
-                ));
+                g2.setStroke(new BasicStroke(1.7f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 
                 // SECOND MESSAGE
                 g2.drawRoundRect(8, 10, 18, 12, 5, 5);
@@ -612,12 +531,7 @@ public final class ChatRenderer extends JPanel {
 
                 // MESSAGE DOTS
                 for (int i = 0; i < 3; i++) {
-
-                    g2.fillOval(
-                            7 + i * 4,
-                            8,
-                            2, 2
-                    );
+                    g2.fillOval(7 + i * 4, 8, 2, 2);
                 }
 
                 g2.dispose();
@@ -630,7 +544,6 @@ public final class ChatRenderer extends JPanel {
     }
 
     private JPanel createChannelTabs() {
-
         JPanel tabs = new JPanel(new GridLayout(1, 3, 4, 0)) {
             @Override protected void paintChildren(Graphics g) {
                 super.paintChildren(g);
@@ -671,12 +584,9 @@ public final class ChatRenderer extends JPanel {
 
         tabs.setPreferredSize(new Dimension(280, 46));
 
-        tabs.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 46)
-        );
+        tabs.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
 
         for (ChatChannel channel : ChatChannel.values()) {
-
             JButton button = createChannelButton(channel);
 
             channelButtons.put(channel, button);
@@ -688,7 +598,6 @@ public final class ChatRenderer extends JPanel {
     }
 
     private JButton createChannelButton(ChatChannel channel) {
-
         String label = switch (channel) {
             case GENERAL -> "General";
             case PRIVATE -> "Private";
@@ -696,21 +605,13 @@ public final class ChatRenderer extends JPanel {
         };
 
         JButton button = new JButton(label) {
-
             @Override
             protected void paintComponent(Graphics g) {
-
                 Graphics2D g2 = (Graphics2D) g.create();
 
-                g2.setRenderingHint(
-                        RenderingHints.KEY_ANTIALIASING,
-                        RenderingHints.VALUE_ANTIALIAS_ON
-                );
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-                g2.setRenderingHint(
-                        RenderingHints.KEY_TEXT_ANTIALIASING,
-                        RenderingHints.VALUE_TEXT_ANTIALIAS_ON
-                );
+                g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
                 boolean active = activeChannel == channel;
 
@@ -719,12 +620,7 @@ public final class ChatRenderer extends JPanel {
                 Color highlight = active ? blendTabColor(base, GOLD, .22) : HOVER_BACKGROUND;
                 g2.setColor(blendTabColor(base, highlight, hover));
 
-                g2.fillRoundRect(
-                        1, 1,
-                        getWidth() - 2,
-                        getHeight() - 2,
-                        8, 8
-                );
+                g2.fillRoundRect(1, 1, getWidth() - 2, getHeight() - 2, 8, 8);
 
                 if (hover > 0) {
                     g2.setColor(new Color(GOLD.getRed(), GOLD.getGreen(), GOLD.getBlue(),
@@ -752,9 +648,7 @@ public final class ChatRenderer extends JPanel {
 
                 FontMetrics fm = g2.getFontMetrics();
 
-                int textX = (
-                        getWidth() - fm.stringWidth(label)
-                ) / 2;
+                int textX = (getWidth() - fm.stringWidth(label)) / 2;
 
                 g2.drawString(label, textX, 37);
 
@@ -762,7 +656,6 @@ public final class ChatRenderer extends JPanel {
                 int unread = getUnreadCount(channel);
 
                 if (unread > 0) {
-
                     String notification = unread > 99
                             ? "99+"
                             : String.valueOf(unread);
@@ -773,10 +666,7 @@ public final class ChatRenderer extends JPanel {
 
                     int badgeHeight = 16;
 
-                    int badgeWidth = Math.max(
-                            16,
-                            metrics.stringWidth(notification) + 8
-                    );
+                    int badgeWidth = Math.max(16, metrics.stringWidth(notification) + 8);
 
                     int badgeX = getWidth() - badgeWidth - 4;
                     int badgeY = 3;
@@ -788,13 +678,7 @@ public final class ChatRenderer extends JPanel {
                     // BACKGROUND
                     g2.setColor(GOLD);
 
-                    g2.fillRoundRect(
-                            badgeX,
-                            badgeY,
-                            badgeWidth,
-                            badgeHeight,
-                            16, 16
-                    );
+                    g2.fillRoundRect(badgeX, badgeY, badgeWidth, badgeHeight, 16, 16);
 
                     // NUMBER
                     g2.setColor(BACKGROUND);
@@ -810,7 +694,6 @@ public final class ChatRenderer extends JPanel {
                 }
 
                 g2.dispose();
-
             }
         };
 
@@ -820,9 +703,7 @@ public final class ChatRenderer extends JPanel {
         button.setFocusPainted(false);
         button.setRolloverEnabled(true);
 
-        button.setCursor(
-                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
-        );
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
         button.getModel().addChangeListener(e -> {
             double goal = button.isEnabled() && button.getModel().isRollover() ? 1 : 0;
@@ -836,75 +717,43 @@ public final class ChatRenderer extends JPanel {
     }
 
     private JButton createEmojiButton(JTextField target) {
-
         JButton button = new JButton() {
-
             @Override
             protected void paintComponent(Graphics g) {
-
                 Graphics2D g2 = (Graphics2D) g.create();
 
-                g2.setRenderingHint(
-                        RenderingHints.KEY_ANTIALIASING,
-                        RenderingHints.VALUE_ANTIALIAS_ON
-                );
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
                 // BACKGROUND
 
                 if (getModel().isPressed()) {
-
                     g2.setColor(NoirTheme.DARK_CRIMSON);
 
                 } else if (getModel().isRollover()) {
-
                     g2.setColor(NoirTheme.HOVER);
 
                 } else {
-
                     g2.setColor(NoirTheme.SURFACE);
                 }
 
-                g2.fillRoundRect(
-                        1, 1,
-                        getWidth() - 3,
-                        getHeight() - 3,
-                        8, 8
-                );
+                g2.fillRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 8, 8);
 
                 // BORDER
 
-                g2.setColor(
-                        getModel().isRollover() || hasFocus()
-                                ? NoirTheme.GOLD
-                                : NoirTheme.INNER_BORDER
-                );
+                g2.setColor(getModel().isRollover() || hasFocus() ? NoirTheme.GOLD : NoirTheme.INNER_BORDER);
 
-                g2.drawRoundRect(
-                        1, 1,
-                        getWidth() - 3,
-                        getHeight() - 3,
-                        8, 8
-                );
+                g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 8, 8);
 
                 // SMILE ICON
 
                 g2.setColor(NoirTheme.GOLD);
 
-                g2.setStroke(
-                        new BasicStroke(
-                                1.7f,
-                                BasicStroke.CAP_ROUND,
-                                BasicStroke.JOIN_ROUND
-                        )
-                );
+                g2.setStroke(new BasicStroke(1.7f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 
                 int x = getWidth() / 2;
                 int y = getHeight() / 2;
 
-                g2.drawOval(
-                        x - 11, y - 11,
-                        22, 22
-                );
+                g2.drawOval(x - 11, y - 11, 22, 22);
 
                 // EYES
 
@@ -913,19 +762,13 @@ public final class ChatRenderer extends JPanel {
 
                 // SMILE
 
-                g2.drawArc(
-                        x - 6, y - 1,
-                        12, 8,
-                        180, 180
-                );
+                g2.drawArc(x - 6, y - 1, 12, 8, 180, 180);
 
                 g2.dispose();
             }
         };
 
-        button.setPreferredSize(
-                new Dimension(42, 42)
-        );
+        button.setPreferredSize(new Dimension(42, 42));
 
         button.setOpaque(false);
         button.setBorderPainted(false);
@@ -935,24 +778,17 @@ public final class ChatRenderer extends JPanel {
 
         button.setToolTipText("Insert emoji");
 
-        button.getAccessibleContext().setAccessibleName(
-                "Insert emoji"
-        );
+        button.getAccessibleContext().setAccessibleName("Insert emoji");
 
-        button.setCursor(
-                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
-        );
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
         NoirEmojiPicker picker = new NoirEmojiPicker(target);
 
         button.addActionListener(event -> {
-
             if (picker.isVisible()) {
-
                 picker.setVisible(false);
 
             } else {
-
                 picker.show(
                         button,
                         button.getWidth()
@@ -971,16 +807,11 @@ public final class ChatRenderer extends JPanel {
             int x,
             int y
     ) {
-
         Graphics2D g2 = (Graphics2D) graphics.create();
 
         g2.translate(x, y);
 
-        g2.setStroke(new BasicStroke(
-                1.5f,
-                BasicStroke.CAP_ROUND,
-                BasicStroke.JOIN_ROUND
-        ));
+        g2.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 
         double p = idleProgress(channel, 0);
         switch (channel) {
@@ -1169,31 +1000,21 @@ public final class ChatRenderer extends JPanel {
         if (channelTabs != null) channelTabs.repaint();
 
         if (channel != ChatChannel.PRIVATE) {
-
             clearUnread(channel);
         }
 
-        channelLayout.show(
-                channelsPanel,
-                channel.name()
-        );
+        channelLayout.show(channelsPanel, channel.name());
 
         switch (channel) {
-
             case GENERAL -> {
-
                 input.requestFocusInWindow();
 
                 if (!messageModel.isEmpty()) {
-
-                    messageList.ensureIndexIsVisible(
-                            messageModel.size() - 1
-                    );
+                    messageList.ensureIndexIsVisible(messageModel.size() - 1);
                 }
             }
 
             case PRIVATE -> {
-
                 refreshRecipients();
 
                 refreshPrivateConversation();
@@ -1207,12 +1028,8 @@ public final class ChatRenderer extends JPanel {
             }
 
             case SYSTEM -> {
-
                 if (!systemModel.isEmpty()) {
-
-                    systemList.ensureIndexIsVisible(
-                            systemModel.size() - 1
-                    );
+                    systemList.ensureIndexIsVisible(systemModel.size() - 1);
                 }
             }
         }
@@ -1226,7 +1043,6 @@ public final class ChatRenderer extends JPanel {
     }
 
     private void incrementUnread(ChatChannel channel) {
-
         int current = unreadMessages.getOrDefault(channel, 0);
 
         unreadMessages.put(channel, current + 1);
@@ -1240,7 +1056,6 @@ public final class ChatRenderer extends JPanel {
     }
 
     private void clearUnread(ChatChannel channel) {
-
         unreadMessages.put(channel, 0);
 
         JButton button = channelButtons.get(channel);
@@ -1255,42 +1070,24 @@ public final class ChatRenderer extends JPanel {
     }
 
     private JTextField createMessageInput() {
-
         JTextField field = new JTextField() {
-
             @Override
             protected void paintComponent(Graphics g) {
-
                 Graphics2D g2 = (Graphics2D) g.create();
 
-                g2.setRenderingHint(
-                        RenderingHints.KEY_ANTIALIASING,
-                        RenderingHints.VALUE_ANTIALIAS_ON
-                );
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
                 // BACKGROUND
                 g2.setColor(BACKGROUND);
 
-                g2.fillRoundRect(
-                        1, 1,
-                        getWidth() - 3,
-                        getHeight() - 3,
-                        14, 14
-                );
+                g2.fillRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 14, 14);
 
                 // BORDER
                 g2.setColor(hasFocus() ? GOLD : BORDER_COLOR);
 
-                g2.setStroke(
-                        new BasicStroke(hasFocus() ? 1.5f : 1f)
-                );
+                g2.setStroke(new BasicStroke(hasFocus() ? 1.5f : 1f));
 
-                g2.drawRoundRect(
-                        1, 1,
-                        getWidth() - 3,
-                        getHeight() - 3,
-                        14, 14
-                );
+                g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 14, 14);
 
                 g2.dispose();
 
@@ -1299,9 +1096,7 @@ public final class ChatRenderer extends JPanel {
 
                 // PLACEHOLDER
                 if (getText().isEmpty()) {
-
-                    Graphics2D placeholder =
-                            (Graphics2D) g.create();
+                    Graphics2D placeholder = (Graphics2D) g.create();
 
                     placeholder.setRenderingHint(
                             RenderingHints.KEY_TEXT_ANTIALIASING,
@@ -1311,17 +1106,12 @@ public final class ChatRenderer extends JPanel {
                     placeholder.setColor(SECONDARY_TEXT);
                     placeholder.setFont(getFont());
 
-                    FontMetrics fm =
-                            placeholder.getFontMetrics();
+                    FontMetrics fm = placeholder.getFontMetrics();
 
                     int y = (getHeight() - fm.getHeight()) / 2
                             + fm.getAscent();
 
-                    placeholder.drawString(
-                            "Write a message...",
-                            getInsets().left,
-                            y
-                    );
+                    placeholder.drawString("Write a message...", getInsets().left, y);
 
                     placeholder.dispose();
                 }
@@ -1340,15 +1130,12 @@ public final class ChatRenderer extends JPanel {
         field.setOpaque(false);
 
         // INTERNAL PADDING
-        field.setBorder(
-                BorderFactory.createEmptyBorder(8, 12, 8, 12)
-        );
+        field.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
 
         field.setPreferredSize(new Dimension(200, 38));
 
         // FOCUS EFFECT
         field.addFocusListener(new java.awt.event.FocusAdapter() {
-
             @Override
             public void focusGained(java.awt.event.FocusEvent e) {
                 field.repaint();
@@ -1490,7 +1277,6 @@ public final class ChatRenderer extends JPanel {
     }
 
     private void styleScrollBar(JScrollBar scrollBar) {
-
         scrollBar.setPreferredSize(new Dimension(9, 9));
         scrollBar.setOpaque(false);
         scrollBar.setUnitIncrement(16);
@@ -1511,13 +1297,11 @@ public final class ChatRenderer extends JPanel {
     }
 
     private void animateMessageReceived(ChatChannel channel) {
-
         if (activityTimer != null) {
             activityTimer.stop();
         }
 
         String notification = switch (channel) {
-
             case GENERAL -> "New message in General";
 
             case PRIVATE -> "New private message";
@@ -1535,38 +1319,19 @@ public final class ChatRenderer extends JPanel {
         final int[] frame = {0};
 
         activityTimer = new Timer(40, event -> {
-
             frame[0]++;
 
-            float progress = Math.min(
-                    1f,
-                    frame[0] / 50f
-            );
+            float progress = Math.min(1f, frame[0] / 50f);
 
-            int red = (int) (
-                    GOLD.getRed()
-                            + (SECONDARY_TEXT.getRed()
-                            - GOLD.getRed()) * progress
-            );
+            int red = (int) (GOLD.getRed() + (SECONDARY_TEXT.getRed() - GOLD.getRed()) * progress);
 
-            int green = (int) (
-                    GOLD.getGreen()
-                            + (SECONDARY_TEXT.getGreen()
-                            - GOLD.getGreen()) * progress
-            );
+            int green = (int) (GOLD.getGreen() + (SECONDARY_TEXT.getGreen() - GOLD.getGreen()) * progress);
 
-            int blue = (int) (
-                    GOLD.getBlue()
-                            + (SECONDARY_TEXT.getBlue()
-                            - GOLD.getBlue()) * progress
-            );
+            int blue = (int) (GOLD.getBlue() + (SECONDARY_TEXT.getBlue() - GOLD.getBlue()) * progress);
 
-            activityLabel.setForeground(
-                    new Color(red, green, blue)
-            );
+            activityLabel.setForeground(new Color(red, green, blue));
 
             if (progress >= 1f) {
-
                 ((Timer) event.getSource()).stop();
 
                 activityLabel.setText(" ");
@@ -1581,13 +1346,9 @@ public final class ChatRenderer extends JPanel {
     }
 
     private void showMessage(ChatHistory.Message message) {
-
         Runnable update = () -> {
-
             switch (message.channel()) {
-
                 case GENERAL -> {
-
                     messageList.appendMessage(message);
                     if (activeChannel == ChatChannel.GENERAL
                             && !Objects.equals(message.sender(), chat.getLocalPlayer())) {
@@ -1598,22 +1359,17 @@ public final class ChatRenderer extends JPanel {
                             message.sender(),
                             chat.getLocalPlayer()
                     )) {
-
                         incrementUnread(ChatChannel.GENERAL);
                     }
                 }
 
                 case PRIVATE -> {
-
                     String previous = (String) recipientSelector.getSelectedItem();
                     refreshRecipients();
 
                     String localPlayer = chat.getLocalPlayer();
 
-                    boolean mine = Objects.equals(
-                            message.sender(),
-                            localPlayer
-                    );
+                    boolean mine = Objects.equals(message.sender(), localPlayer);
 
                     String otherPlayer = mine
                             ? message.recipient()
@@ -1651,11 +1407,9 @@ public final class ChatRenderer extends JPanel {
                 }
 
                 case SYSTEM -> {
-
                     systemList.appendMessage(message);
 
                     if (activeChannel != ChatChannel.SYSTEM) {
-
                         incrementUnread(ChatChannel.SYSTEM);
                     }
                 }
@@ -1667,7 +1421,6 @@ public final class ChatRenderer extends JPanel {
                     message.sender(),
                     chat.getLocalPlayer()
             )) {
-
                 animateMessageReceived(message.channel());
             }
         };
@@ -1681,9 +1434,7 @@ public final class ChatRenderer extends JPanel {
 
     private void updateParticipantCount() {
         int participants = chat.getParticipants().size();
-        participantCount.setText(
-                participants + " participants"
-        );
+        participantCount.setText(participants + " participants");
     }
 
     public Chat getChat() {
@@ -1697,34 +1448,25 @@ public final class ChatRenderer extends JPanel {
     /** Las burbujas son parte de la vista, no necesitan otra clase pública. */
     private static final class BubbleRenderer extends JPanel
             implements ListCellRenderer<ChatHistory.Message> {
+        private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
 
-        private static final DateTimeFormatter TIME =
-                DateTimeFormatter.ofPattern("HH:mm");
+        private static final Color OTHER_BUBBLE = NoirTheme.CHAT_OTHER_BUBBLE;
 
-        private static final Color OTHER_BUBBLE =
-                NoirTheme.CHAT_OTHER_BUBBLE;
-
-        private static final Color MY_BUBBLE =
-                NoirTheme.CHAT_MY_BUBBLE;
+        private static final Color MY_BUBBLE = NoirTheme.CHAT_MY_BUBBLE;
 
         private final String localPlayer;
         private final Map<String, Color> playerColors;
-
         private final JLabel senderLabel = new JLabel();
         private final JLabel timeLabel = new JLabel();
-
         private final JTextPane messageLabel = new JTextPane();
 
-        private final JPanel messageContainer =
-                new JPanel(new BorderLayout(0, 4));
+        private final JPanel messageContainer = new JPanel(new BorderLayout(0, 4));
 
-        private final JPanel header =
-                new JPanel(new BorderLayout(6, 0));
+        private final JPanel header = new JPanel(new BorderLayout(6, 0));
 
         private boolean mine;
         private boolean grouped = false;
         private double shineProgress = 1.0;
-
         private String avatarName = "";
         private Color avatarColor = GOLD;
 
@@ -1732,38 +1474,23 @@ public final class ChatRenderer extends JPanel {
 
         private final JPanel bubble =
                 new JPanel(new BorderLayout()) {
-
                     @Override
                     protected void paintComponent(Graphics g) {
-
                         Graphics2D g2 = (Graphics2D) g.create();
 
-                        g2.setRenderingHint(
-                                RenderingHints.KEY_ANTIALIASING,
-                                RenderingHints.VALUE_ANTIALIAS_ON
-                        );
+                        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
                         // Background
                         g2.setColor(mine ? MY_BUBBLE : OTHER_BUBBLE);
 
-                        g2.fillRoundRect(
-                                0, 0,
-                                getWidth() - 1,
-                                getHeight() - 1,
-                                16, 16
-                        );
+                        g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 16, 16);
 
                         // Border
                         g2.setColor(mine
                                 ? NoirTheme.CHAT_MY_BORDER
                                 : NoirTheme.CHAT_OTHER_BORDER);
 
-                        g2.drawRoundRect(
-                                0, 0,
-                                getWidth() - 1,
-                                getHeight() - 1,
-                                16, 16
-                        );
+                        g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 16, 16);
 
                         if (shineProgress < 1.0 && getWidth() > 3 && getHeight() > 3) {
                             int w = getWidth(), h = getHeight();
@@ -1782,29 +1509,17 @@ public final class ChatRenderer extends JPanel {
         // PLAYER AVATAR
 
         private final JComponent avatar = new JComponent() {
-
             @Override
             protected void paintComponent(Graphics g) {
-
                 super.paintComponent(g);
 
-                int size = Math.min(
-                        getWidth(),
-                        getHeight()
-                ) - 4;
+                int size = Math.min(getWidth(), getHeight()) - 4;
 
                 int x = (getWidth() - size) / 2;
 
                 int y = 2;
 
-                NoirAvatarRenderer.paint(
-                        g,
-                        avatarName,
-                        avatarColor,
-                        x,
-                        y,
-                        size
-                );
+                NoirAvatarRenderer.paint(g, avatarName, avatarColor, x, y, size);
             }
         };
 
@@ -1814,7 +1529,6 @@ public final class ChatRenderer extends JPanel {
                 String localPlayer,
                 Map<String, Color> playerColors
         ) {
-
             super(new BorderLayout(7, 0));
 
             this.localPlayer = localPlayer;
@@ -1823,9 +1537,7 @@ public final class ChatRenderer extends JPanel {
             setOpaque(true);
             setBackground(BACKGROUND);
 
-            setBorder(
-                    BorderFactory.createEmptyBorder(5, 6, 5, 6)
-            );
+            setBorder(BorderFactory.createEmptyBorder(5, 6, 5, 6));
 
             // AVATAR
             avatar.setPreferredSize(new Dimension(36, 38));
@@ -1857,9 +1569,7 @@ public final class ChatRenderer extends JPanel {
             // MESSAGE BUBBLE
             bubble.setOpaque(false);
 
-            bubble.setBorder(
-                    BorderFactory.createEmptyBorder(8, 10, 8, 10)
-            );
+            bubble.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
 
             bubble.add(messageLabel, BorderLayout.CENTER);
 
@@ -1875,13 +1585,11 @@ public final class ChatRenderer extends JPanel {
                 ChatHistory.Message current,
                 int index
         ) {
-
             if (index <= 0) {
                 return false;
             }
 
-            ChatHistory.Message previous =
-                    list.getModel().getElementAt(index - 1);
+            ChatHistory.Message previous = list.getModel().getElementAt(index - 1);
 
             // SAME SENDER
 
@@ -1889,14 +1597,12 @@ public final class ChatRenderer extends JPanel {
                     previous.sender(),
                     current.sender()
             )) {
-
                 return false;
             }
 
             // SAME CHANNEL
 
             if (previous.channel() != current.channel()) {
-
                 return false;
             }
 
@@ -1906,16 +1612,12 @@ public final class ChatRenderer extends JPanel {
                     previous.recipient(),
                     current.recipient()
             )) {
-
                 return false;
             }
 
             // TIME BETWEEN MESSAGES
 
-            long seconds = Duration.between(
-                    previous.time(),
-                    current.time()
-            ).getSeconds();
+            long seconds = Duration.between(previous.time(), current.time()).getSeconds();
 
             if (seconds < 0) {
                 return false;
@@ -1927,21 +1629,13 @@ public final class ChatRenderer extends JPanel {
         // IMPROVE PLAYER COLOR CONTRAST
 
         private static Color readable(Color color) {
-
-            double brightness =
-                    0.2126 * color.getRed()
-                            + 0.7152 * color.getGreen()
-                            + 0.0722 * color.getBlue();
+            double brightness = 0.2126 * color.getRed() + 0.7152 * color.getGreen() + 0.0722 * color.getBlue();
 
             if (brightness >= 145) {
                 return color;
             }
 
-            return new Color(
-                    (color.getRed() + 255) / 2,
-                    (color.getGreen() + 255) / 2,
-                    (color.getBlue() + 255) / 2
-            );
+            return new Color((color.getRed() + 255) / 2, (color.getGreen() + 255) / 2, (color.getBlue() + 255) / 2);
         }
 
         // RENDER MESSAGE
@@ -1954,7 +1648,6 @@ public final class ChatRenderer extends JPanel {
                 boolean selected,
                 boolean focused
         ) {
-
             removeAll();
             shineProgress = 1.0;
             if (list.getClientProperty("messageShines") instanceof Map<?, ?> shines
@@ -1963,11 +1656,7 @@ public final class ChatRenderer extends JPanel {
             }
             mine = message.sender().equals(localPlayer);
 
-            grouped = shouldGroupMessage(
-                    list,
-                    message,
-                    index
-            );
+            grouped = shouldGroupMessage(list, message, index);
 
             // SHOW HEADER ONLY FOR NEW GROUPS
 
@@ -1979,52 +1668,29 @@ public final class ChatRenderer extends JPanel {
 
             // REDUCE VERTICAL SPACING
 
-            setBorder(
-                    BorderFactory.createEmptyBorder(
-                            grouped ? 1 : 7,
-                            6,
-                            grouped ? 1 : 5,
-                            6
-                    )
-            );
+            setBorder(BorderFactory.createEmptyBorder(grouped ? 1 : 7, 6, grouped ? 1 : 5, 6));
 
-            Color playerColor = readable(
-                    playerColors.getOrDefault(
-                            message.sender(), GOLD
-                    )
-            );
+            Color playerColor = readable(playerColors.getOrDefault(message.sender(), GOLD));
 
             avatarName = message.sender();
             avatarColor = playerColor;
 
             // Sender and timestamp
-            senderLabel.setText(
-                    mine ? "You" : message.sender()
-            );
+            senderLabel.setText(mine ? "You" : message.sender());
 
-            senderLabel.setForeground(
-                    mine ? GOLD : playerColor
-            );
+            senderLabel.setForeground(mine ? GOLD : playerColor);
 
-            timeLabel.setText(
-                    message.time().format(TIME)
-            );
+            timeLabel.setText(message.time().format(TIME));
 
             // Message content
-            NoirEmojiManager.renderMessage(
-                    messageLabel,
-                    message.text(),
-                    20
-            );
+            NoirEmojiManager.renderMessage(messageLabel, message.text(), 20);
 
             // Calculate available width
             int listWidth = list.getWidth() > 0
                     ? list.getWidth()
                     : 290;
 
-            int availableWidth = Math.max(
-                    80, listWidth - 12
-            );
+            int availableWidth = Math.max(80, listWidth - 12);
 
             int maxBubbleWidth = Math.max(
                     60,
@@ -2036,22 +1702,12 @@ public final class ChatRenderer extends JPanel {
 
             // Calculate dynamic bubble width
 
-            FontMetrics fm = messageLabel.getFontMetrics(
-                    messageLabel.getFont()
-            );
+            FontMetrics fm = messageLabel.getFontMetrics(messageLabel.getFont());
 
             int textLength = 0;
 
             for (String line : message.text().split("\n", -1)) {
-
-                textLength = Math.max(
-                        textLength,
-                        NoirEmojiManager.measureText(
-                                line,
-                                fm,
-                                20
-                        )
-                );
+                textLength = Math.max(textLength, NoirEmojiManager.measureText(line, fm, 20));
             }
 
             int headerWidth = grouped
@@ -2060,13 +1716,7 @@ public final class ChatRenderer extends JPanel {
                     + timeLabel.getPreferredSize().width
                     + 6;
 
-            int bubbleWidth = Math.min(
-                    maxBubbleWidth,
-                    Math.max(
-                            85,
-                            Math.max(textLength + 20, headerWidth)
-                    )
-            );
+            int bubbleWidth = Math.min(maxBubbleWidth, Math.max(85, Math.max(textLength + 20, headerWidth)));
 
             int textWidth = Math.max(40, bubbleWidth - 20);
 
@@ -2074,88 +1724,52 @@ public final class ChatRenderer extends JPanel {
 
             messageLabel.setPreferredSize(null);
 
-            messageLabel.setSize(
-                    textWidth,
-                    Short.MAX_VALUE
-            );
+            messageLabel.setSize(textWidth, Short.MAX_VALUE);
 
             messageLabel.getUI()
                     .getRootView(messageLabel)
                     .setSize(textWidth, Short.MAX_VALUE);
 
-            int textHeight = Math.max(
-                    16,
-                    messageLabel.getPreferredSize().height
-            );
+            int textHeight = Math.max(16, messageLabel.getPreferredSize().height);
 
-            messageLabel.setPreferredSize(
-                    new Dimension(textWidth, textHeight)
-            );
+            messageLabel.setPreferredSize(new Dimension(textWidth, textHeight));
 
-            bubble.setPreferredSize(
-                    new Dimension(bubbleWidth, textHeight + 16)
-            );
+            bubble.setPreferredSize(new Dimension(bubbleWidth, textHeight + 16));
 
             int containerHeight = textHeight
                     + (grouped ? 16 : 34);
 
-            messageContainer.setPreferredSize(
-                    new Dimension(bubbleWidth, containerHeight)
-            );
+            messageContainer.setPreferredSize(new Dimension(bubbleWidth, containerHeight));
 
             // Align messages
-            JPanel alignment = new JPanel(
-                    new BorderLayout(7, 0)
-            );
+            JPanel alignment = new JPanel(new BorderLayout(7, 0));
 
             alignment.setOpaque(false);
 
             if (mine) {
-
-                alignment.add(
-                        messageContainer,
-                        BorderLayout.EAST
-                );
+                alignment.add(messageContainer, BorderLayout.EAST);
 
             } else {
-
-                JPanel otherMessage =
-                        new JPanel(new BorderLayout(7, 0));
+                JPanel otherMessage = new JPanel(new BorderLayout(7, 0));
 
                 otherMessage.setOpaque(false);
 
                 if (grouped) {
-
                     JPanel avatarSpacer = new JPanel();
 
                     avatarSpacer.setOpaque(false);
 
-                    avatarSpacer.setPreferredSize(
-                            new Dimension(36, 1)
-                    );
+                    avatarSpacer.setPreferredSize(new Dimension(36, 1));
 
-                    otherMessage.add(
-                            avatarSpacer,
-                            BorderLayout.WEST
-                    );
+                    otherMessage.add(avatarSpacer, BorderLayout.WEST);
 
                 } else {
-
-                    otherMessage.add(
-                            avatar,
-                            BorderLayout.WEST
-                    );
+                    otherMessage.add(avatar, BorderLayout.WEST);
                 }
 
-                otherMessage.add(
-                        messageContainer,
-                        BorderLayout.CENTER
-                );
+                otherMessage.add(messageContainer, BorderLayout.CENTER);
 
-                alignment.add(
-                        otherMessage,
-                        BorderLayout.WEST
-                );
+                alignment.add(otherMessage, BorderLayout.WEST);
             }
 
             add(alignment, BorderLayout.CENTER);
@@ -2169,11 +1783,7 @@ public final class ChatRenderer extends JPanel {
                     )
             );
 
-            setToolTipText(
-                    message.sender()
-                            + " · "
-                            + message.time().format(TIME)
-            );
+            setToolTipText(message.sender() + " · " + message.time().format(TIME));
 
             return this;
         }
@@ -2182,20 +1792,15 @@ public final class ChatRenderer extends JPanel {
     private JPanel createPrivateChannelPanel(
             Map<String, Color> playerColors
     ) {
-
         JPanel panel = new JPanel(new BorderLayout(0, 6));
         panel.setBackground(BACKGROUND);
 
         // RECIPIENT SELECTOR
-        JPanel recipientPanel = new JPanel(
-                new BorderLayout(8, 0)
-        );
+        JPanel recipientPanel = new JPanel(new BorderLayout(8, 0));
 
         recipientPanel.setOpaque(false);
 
-        recipientPanel.setBorder(
-                new EmptyBorder(4, 6, 4, 6)
-        );
+        recipientPanel.setBorder(new EmptyBorder(4, 6, 4, 6));
 
         JLabel recipientLabel = new JLabel("Recipient:");
 
@@ -2205,13 +1810,9 @@ public final class ChatRenderer extends JPanel {
         styleRecipientSelector();
 
         recipientPanel.add(recipientLabel, BorderLayout.WEST);
-        recipientSelector.setRenderer(
-                new RecipientRenderer()
-        );
+        recipientSelector.setRenderer(new RecipientRenderer());
 
-        recipientSelector.setPreferredSize(
-                new Dimension(150, 38)
-        );
+        recipientSelector.setPreferredSize(new Dimension(150, 38));
 
         recipientSelector.setMaximumRowCount(6);
         recipientPanel.add(recipientSelector, BorderLayout.CENTER);
@@ -2227,11 +1828,7 @@ public final class ChatRenderer extends JPanel {
         AnimatedSendButton sendButton = createSendButton();
 
         Runnable updateButton = () -> {
-
-            sendButton.setEnabled(
-                    recipientSelector.getSelectedItem() != null
-                            && !privateInput.getText().isBlank()
-            );
+            sendButton.setEnabled(recipientSelector.getSelectedItem() != null && !privateInput.getText().isBlank());
         };
 
         updatePrivateSendButton = updateButton;
@@ -2242,7 +1839,6 @@ public final class ChatRenderer extends JPanel {
 
         privateInput.getDocument().addDocumentListener(
                 new DocumentListener() {
-
                     @Override
                     public void insertUpdate(DocumentEvent e) {
                         updateButton.run();
@@ -2260,13 +1856,10 @@ public final class ChatRenderer extends JPanel {
                 });
 
         recipientSelector.addActionListener(e -> {
-
             if (!updatingRecipients) {
-
                 refreshPrivateConversation();
 
                 if (activeChannel == ChatChannel.PRIVATE) {
-
                     String selected = (String)
                             recipientSelector.getSelectedItem();
 
@@ -2306,7 +1899,6 @@ public final class ChatRenderer extends JPanel {
             JList<ChatHistory.Message> list,
             Map<String, Color> playerColors
     ) {
-
         list.setBackground(BACKGROUND);
 
         list.setSelectionBackground(BACKGROUND);
@@ -2319,26 +1911,18 @@ public final class ChatRenderer extends JPanel {
 
         list.setBorder(new EmptyBorder(3, 0, 3, 0));
 
-        list.setCellRenderer(
-                new BubbleRenderer(
-                        chat.getLocalPlayer(),
-                        playerColors
-                )
-        );
+        list.setCellRenderer(new BubbleRenderer(chat.getLocalPlayer(), playerColors));
 
         list.addComponentListener(
                 new java.awt.event.ComponentAdapter() {
-
                     @Override
                     public void componentResized(
                             java.awt.event.ComponentEvent e
                     ) {
-
                         int width = list.getWidth();
 
                         if (width > 0
                                 && list.getFixedCellWidth() != width) {
-
                             list.setFixedCellWidth(width);
                             list.revalidate();
                             list.repaint();
@@ -2348,7 +1932,6 @@ public final class ChatRenderer extends JPanel {
     }
 
     private JScrollPane createChatScroll(JComponent component) {
-
         JScrollPane scroll = new JScrollPane(
                 component,
                 ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
@@ -2374,9 +1957,7 @@ public final class ChatRenderer extends JPanel {
     }
 
     private void refreshRecipients() {
-
-        String selected =
-                (String) recipientSelector.getSelectedItem();
+        String selected = (String) recipientSelector.getSelectedItem();
 
         java.util.List<String> recipients = chat.getParticipants().stream()
                 .filter(player -> !Objects.equals(player, chat.getLocalPlayer()))
@@ -2390,15 +1971,12 @@ public final class ChatRenderer extends JPanel {
         updatingRecipients = true;
 
         try {
-
             recipientSelector.removeAllItems();
 
             for (String player : chat.getParticipants()) {
-
                 if (!Objects.equals(
                         player, chat.getLocalPlayer()
                 )) {
-
                     recipientSelector.addItem(player);
                 }
             }
@@ -2409,18 +1987,14 @@ public final class ChatRenderer extends JPanel {
 
             if (recipientSelector.getSelectedIndex() == -1
                     && recipientSelector.getItemCount() > 0) {
-
                 recipientSelector.setSelectedIndex(0);
             }
 
         } finally {
-
             updatingRecipients = false;
         }
 
-        recipientSelector.setEnabled(
-                recipientSelector.getItemCount() > 0
-        );
+        recipientSelector.setEnabled(recipientSelector.getItemCount() > 0);
         updatePrivateSendButton.run();
     }
 
@@ -2441,8 +2015,7 @@ public final class ChatRenderer extends JPanel {
 
         privateModel.clear();
 
-        String recipient =
-                (String) recipientSelector.getSelectedItem();
+        String recipient = (String) recipientSelector.getSelectedItem();
 
         if (recipient == null) {
             return;
@@ -2453,22 +2026,16 @@ public final class ChatRenderer extends JPanel {
                         chat.getLocalPlayer(),
                         recipient
                 )) {
-
             privateModel.addElement(message);
         }
 
         if (!privateModel.isEmpty()) {
-
-            privateList.ensureIndexIsVisible(
-                    privateModel.size() - 1
-            );
+            privateList.ensureIndexIsVisible(privateModel.size() - 1);
         }
     }
 
     private void sendPrivateMessage(AnimatedSendButton sendButton) {
-
-        String recipient =
-                (String) recipientSelector.getSelectedItem();
+        String recipient = (String) recipientSelector.getSelectedItem();
 
         String text = privateInput.getText();
 
@@ -2477,7 +2044,6 @@ public final class ChatRenderer extends JPanel {
         }
 
         try {
-
             chat.sendPrivate(recipient, text);
 
             sendButton.playSendAnimation();
@@ -2485,7 +2051,6 @@ public final class ChatRenderer extends JPanel {
             privateInput.requestFocusInWindow();
 
         } catch (RuntimeException exception) {
-
             NoirMessageDialog.showMessage(this, "PRIVATE MESSAGE NOT SENT",
                     "No se pudo enviar: " + exception.getMessage(),
                     NoirMessageDialog.Type.ERROR);
@@ -2493,7 +2058,6 @@ public final class ChatRenderer extends JPanel {
     }
 
     private JPanel createSystemChannelPanel() {
-
         JPanel panel = new JPanel(new BorderLayout(0, 4));
 
         panel.setBackground(BACKGROUND);
@@ -2503,22 +2067,16 @@ public final class ChatRenderer extends JPanel {
 
         systemList.setFixedCellHeight(-1);
 
-        systemList.setCellRenderer(
-                new SystemMessageRenderer()
-        );
+        systemList.setCellRenderer(new SystemMessageRenderer());
 
         JScrollPane scroll = createChatScroll(systemList);
 
         for (ChatHistory.Message message :
                 chat.getHistory().getMessages(ChatChannel.SYSTEM)) {
-
             systemModel.addElement(message);
         }
 
-        JLabel readOnly = new JLabel(
-                "Read-only channel",
-                SwingConstants.CENTER
-        );
+        JLabel readOnly = new JLabel("Read-only channel", SwingConstants.CENTER);
 
         readOnly.setForeground(SECONDARY_TEXT);
         readOnly.setFont(new Font("Arial", Font.PLAIN, 10));
@@ -2534,25 +2092,19 @@ public final class ChatRenderer extends JPanel {
     private static final class SystemMessageRenderer
             extends JPanel
             implements ListCellRenderer<ChatHistory.Message> {
-
         private final JLabel title = new JLabel("SYSTEM");
-
         private final JLabel time = new JLabel();
-
         private final JTextArea content = new JTextArea();
 
         public SystemMessageRenderer() {
-
             super(new BorderLayout(0, 5));
 
             setBackground(NoirTheme.CHAT_SYSTEM_BUBBLE);
 
             setBorder(BorderFactory.createCompoundBorder(
-
                     BorderFactory.createMatteBorder(
                             0, 0, 4, 0, BACKGROUND
                     ),
-
                     BorderFactory.createCompoundBorder(
                             BorderFactory.createLineBorder(NoirTheme.CHAT_SYSTEM_BORDER),
                             new EmptyBorder(10, 10, 10, 10))
@@ -2593,12 +2145,7 @@ public final class ChatRenderer extends JPanel {
                 boolean selected,
                 boolean focused
         ) {
-
-            time.setText(
-                    message.time().format(
-                            DateTimeFormatter.ofPattern("HH:mm")
-                    )
-            );
+            time.setText(message.time().format(DateTimeFormatter.ofPattern("HH:mm")));
 
             content.setText(message.text());
 
@@ -2608,10 +2155,7 @@ public final class ChatRenderer extends JPanel {
 
             content.setPreferredSize(null);
 
-            content.setSize(
-                    Math.max(50, width - 24),
-                    Short.MAX_VALUE
-            );
+            content.setSize(Math.max(50, width - 24), Short.MAX_VALUE);
 
             setPreferredSize(null);
 
@@ -2622,52 +2166,31 @@ public final class ChatRenderer extends JPanel {
     private final class RecipientRenderer
             extends JPanel
             implements ListCellRenderer<String> {
-
         private final JLabel nameLabel = new JLabel();
-
         private final JLabel unreadLabel = new JLabel();
-
         private String playerName = "";
 
         private final JComponent avatar = new JComponent() {
-
             @Override
             protected void paintComponent(Graphics g) {
-
-                NoirAvatarRenderer.paint(
-                        g,
-                        playerName,
-                        GOLD,
-                        2,
-                        2,
-                        24
-                );
+                NoirAvatarRenderer.paint(g, playerName, GOLD, 2, 2, 24);
             }
         };
 
         private RecipientRenderer() {
-
             super(new BorderLayout(8, 0));
 
             setOpaque(true);
 
-            setBorder(
-                    new EmptyBorder(4, 6, 4, 6)
-            );
+            setBorder(new EmptyBorder(4, 6, 4, 6));
 
-            avatar.setPreferredSize(
-                    new Dimension(28, 28)
-            );
+            avatar.setPreferredSize(new Dimension(28, 28));
 
-            nameLabel.setFont(
-                    NoirTheme.CHAT_USERNAME_FONT
-            );
+            nameLabel.setFont(NoirTheme.CHAT_USERNAME_FONT);
 
             nameLabel.setForeground(TEXT);
 
-            unreadLabel.setFont(
-                    new Font("Arial", Font.BOLD, 10)
-            );
+            unreadLabel.setFont(new Font("Arial", Font.BOLD, 10));
 
             unreadLabel.setForeground(GOLD);
 
@@ -2686,37 +2209,21 @@ public final class ChatRenderer extends JPanel {
                 boolean selected,
                 boolean focused
         ) {
-
             playerName = value == null ? "" : value;
 
-            nameLabel.setText(
-                    value == null
-                            ? "Select investigator"
-                            : value
-            );
+            nameLabel.setText(value == null ? "Select investigator" : value);
 
             int unread = getPrivateUnreadCount(value);
 
-            unreadLabel.setText(
-                    unread == 0
-                            ? ""
-                            : unread > 99
-                            ? "99+"
-                            : String.valueOf(unread)
-            );
+            unreadLabel.setText(unread == 0 ? "" : unread > 99 ? "99+" : String.valueOf(unread));
 
             avatar.setVisible(value != null);
 
             unreadLabel.setVisible(unread > 0);
 
-            setBackground(
-                    selected
-                            ? NoirTheme.DARK_CRIMSON
-                            : NoirTheme.PANEL
-            );
+            setBackground(selected ? NoirTheme.DARK_CRIMSON : NoirTheme.PANEL);
 
             return this;
         }
     }
-
 }

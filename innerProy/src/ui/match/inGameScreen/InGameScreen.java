@@ -50,7 +50,6 @@ import ui.match.cardDisplayer.PlayersHandsRendererHeader;
  * JScrollPane y permite zoom y desplazamiento horizontal y vertical.
  */
 public final class InGameScreen extends JFrame {
-
     private JPanel rootPanel;
     private JPanel gameRowPanel;
     private JPanel playersColumnPanel;
@@ -66,8 +65,7 @@ public final class InGameScreen extends JFrame {
     private JScrollPane sidebarScrollPane;
     private final Timer responsiveTimer = new Timer(90, e -> applyResponsiveLayout());
     private final MusicManager musicManager = MusicManager.getInstance();
-    private final NoirBrightnessOverlay brightnessOverlay =
-            new NoirBrightnessOverlay();
+    private final NoirBrightnessOverlay brightnessOverlay = new NoirBrightnessOverlay();
 
     // Visible content of the named regions.
     private final BoardLayout board;
@@ -85,16 +83,13 @@ public final class InGameScreen extends JFrame {
     private NoirTitleBar titleBar;
     private NoirWindowResizer windowResizer;
     private NoirFullscreenManager fullscreenManager;
-
     private static final int GAP = 8;
     private static final int LEFT_COLUMN_WIDTH = 240;
     private static final int RIGHT_COLUMN_WIDTH = 360;
     private static final int HEADER_HEIGHT = 125;
     private static final int CONTROL_HEIGHT = 72;
     private static final int HAND_HEIGHT = 270;
-
     private final NoirConnectionPanel connectionPanel = new NoirConnectionPanel();
-
     private double zoom = 1.0;
     private final JLabel zoomLabel = new JLabel("100%");
     private int baseTileSize = 25;
@@ -102,25 +97,20 @@ public final class InGameScreen extends JFrame {
     private final GameSettings gameSettings = settingsManager.getSettings();
     private final Consumer<GameSettings> settingsListener = this::applyManagedSettings;
     private boolean settingsRegistered;
-
     private LobbyRoster roster;
     private JLabel playerCountLabel;
     private JLabel playersTitleLabel;
     private int connectedPlayers;
     private String activePlayerName;
-
     private JPanel playerListPanel;
     private final TurnHUD turnHUD = new TurnHUD();
 
-    private final JLabel evidenceCountLabel =
-            new JLabel("0 cards");
+    private final JLabel evidenceCountLabel = new JLabel("0 cards");
 
 // PUBLIC CLUES
 
     private List<Card> publicClues = List.of();
-
     private NoirDialog cluesDialog;
-
     private final JButton cluesButton = InvestigationSkin.action("PISTAS", "Evidencias públicas", "clues", false, false);
 
     public InGameScreen(BoardLayout board, List<Actor> actors,
@@ -143,17 +133,12 @@ public final class InGameScreen extends JFrame {
     public InGameScreen(BoardLayout board, List<Actor> actors,
                         JComponent hand, Chat chat,
                         GameHistory history, LobbyRoster roster) {
-
         this.board = Objects.requireNonNull(board);
         this.actors = Objects.requireNonNull(actors);
         this.roster = Objects.requireNonNull(roster);
 
         Map<String, Color> playerColors = actors.stream()
-                .collect(Collectors.toMap(
-                        Actor::getName,
-                        Actor::getColor,
-                        (left, right) -> left
-                ));
+                .collect(Collectors.toMap(Actor::getName, Actor::getColor, (left, right) -> left));
 
         this.chatRenderer = new ChatRenderer(chat, playerColors);
         this.historyPanel = new GameHistoryPanel(history, actors);
@@ -174,10 +159,7 @@ public final class InGameScreen extends JFrame {
 
         windowResizer = new NoirWindowResizer(this);
 
-        getRootPane().putClientProperty(
-                NoirFullscreenManager.BORDERLESS_PROPERTY,
-                Boolean.TRUE
-        );
+        getRootPane().putClientProperty(NoirFullscreenManager.BORDERLESS_PROPERTY, Boolean.TRUE);
 
         installFullscreenManager();
         installResponsiveLayout();
@@ -198,27 +180,19 @@ public final class InGameScreen extends JFrame {
             }
         });
 
-        SwingUtilities.invokeLater(
-                this::fitBoardToViewport
-        );
+        SwingUtilities.invokeLater(this::fitBoardToViewport);
     }
 
     private void applyDisplaySettings() {
-
         // BRIGHTNESS
 
-        brightnessOverlay.setBrightness(
-                gameSettings.getBrightness()
-        );
+        brightnessOverlay.setBrightness(gameSettings.getBrightness());
 
         // FULLSCREEN
 
         if (fullscreenManager != null
                 && fullscreenManager.isFullscreen() != gameSettings.isFullscreen()) {
-
-            fullscreenManager.setFullscreen(
-                    gameSettings.isFullscreen()
-            );
+            fullscreenManager.setFullscreen(gameSettings.isFullscreen());
         }
 
         revalidate();
@@ -226,18 +200,13 @@ public final class InGameScreen extends JFrame {
     }
 
     private void applyGameplaySettings() {
-
         // HIGHLIGHT POSSIBLE MOVES
 
-        board.setHighlightMovesEnabled(
-                gameSettings.isHighlightMoves()
-        );
+        board.setHighlightMovesEnabled(gameSettings.isHighlightMoves());
 
         // MOVEMENT ANIMATIONS
 
-        board.setMovementAnimationsEnabled(
-                gameSettings.isMovementAnimations()
-        );
+        board.setMovementAnimationsEnabled(gameSettings.isMovementAnimations());
 
         board.repaint();
     }
@@ -255,15 +224,9 @@ public final class InGameScreen extends JFrame {
     }
 
     private void installFullscreenManager() {
-
-        fullscreenManager = new NoirFullscreenManager(
-                this,
-                titleBar,
-                windowResizer
-        );
+        fullscreenManager = new NoirFullscreenManager(this, titleBar, windowResizer);
 
         fullscreenManager.setOnFullscreenChanged(enabled -> {
-
             gameSettings.setFullscreen(enabled);
             GameSettings current = settingsManager.getSettings();
             if (current.isFullscreen() != enabled) {
@@ -271,107 +234,64 @@ public final class InGameScreen extends JFrame {
                 settingsManager.applySettings(current);
             }
 
-            SwingUtilities.invokeLater(
-                    this::fitBoardToViewport
-            );
+            SwingUtilities.invokeLater(this::fitBoardToViewport);
 
             if (enabled) {
-
-                showNotification(
-                        NoirToastManager.Type.INFO,
-                        "FULLSCREEN ENABLED",
-                        "Press F11 or Escape to exit."
-                );
+                showNotification(NoirToastManager.Type.INFO, "FULLSCREEN ENABLED", "Press F11 or Escape to exit.");
             }
         });
-
     }
 
     private void installBrightnessOverlay() {
+        JLayeredPane layeredPane = getRootPane().getLayeredPane();
 
-        JLayeredPane layeredPane =
-                getRootPane().getLayeredPane();
+        layeredPane.add(brightnessOverlay, Integer.valueOf(500));
 
-        layeredPane.add(
-                brightnessOverlay,
-                Integer.valueOf(500)
-        );
-
-        brightnessOverlay.setBounds(
-                0,
-                0,
-                layeredPane.getWidth(),
-                layeredPane.getHeight()
-        );
+        brightnessOverlay.setBounds(0, 0, layeredPane.getWidth(), layeredPane.getHeight());
 
         layeredPane.addComponentListener(
                 new ComponentAdapter() {
-
                     @Override
                     public void componentResized(
                             ComponentEvent event
                     ) {
-
-                        brightnessOverlay.setBounds(
-                                0,
-                                0,
-                                layeredPane.getWidth(),
-                                layeredPane.getHeight()
-                        );
+                        brightnessOverlay.setBounds(0, 0, layeredPane.getWidth(), layeredPane.getHeight());
                     }
                 }
         );
 
-        brightnessOverlay.setBrightness(
-                gameSettings.getBrightness()
-        );
+        brightnessOverlay.setBrightness(gameSettings.getBrightness());
     }
 
     /** Window settings, independent of the screen's panel hierarchy. */
     private void configureWindow() {
-
         setUndecorated(true);
 
-        setDefaultCloseOperation(
-                JFrame.DO_NOTHING_ON_CLOSE
-        );
+        setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
 
         addWindowListener(
                 new java.awt.event.WindowAdapter() {
-
                     @Override
                     public void windowClosing(
                             java.awt.event.WindowEvent event
                     ) {
-
                         exitGame();
                     }
                 }
         );
 
-        UIManager.put(
-                "ToolTip.background",
-                NoirTheme.PANEL
-        );
+        UIManager.put("ToolTip.background", NoirTheme.PANEL);
 
-        UIManager.put(
-                "ToolTip.foreground",
-                NoirTheme.TEXT
-        );
+        UIManager.put("ToolTip.foreground", NoirTheme.TEXT);
 
-        UIManager.put(
-                "ToolTip.font",
-                new Font("Arial", Font.PLAIN, 12)
-        );
+        UIManager.put("ToolTip.font", new Font("Arial", Font.PLAIN, 12));
 
         UIManager.put(
                 "ToolTip.border",
                 BorderFactory.createCompoundBorder(
-
                         BorderFactory.createLineBorder(
                                 NoirTheme.GOLD
                         ),
-
                         BorderFactory.createEmptyBorder(
                                 6, 10, 6, 10
                         )
@@ -385,47 +305,27 @@ public final class InGameScreen extends JFrame {
     }
 
     private void installTitleBar() {
-
         Container originalContent = getContentPane();
 
         // NEW WINDOW CONTAINER
 
-        JPanel windowContainer = new JPanel(
-                new BorderLayout()
-        );
+        JPanel windowContainer = new JPanel(new BorderLayout());
 
-        windowContainer.setBackground(
-                NoirTheme.BACKGROUND
-        );
+        windowContainer.setBackground(NoirTheme.BACKGROUND);
 
-        windowContainer.setBorder(
-                BorderFactory.createLineBorder(
-                        NoirTheme.BORDER,
-                        1
-                )
-        );
+        windowContainer.setBorder(BorderFactory.createLineBorder(NoirTheme.BORDER, 1));
 
         // CUSTOM TITLE BAR
 
-        titleBar = new NoirTitleBar(
-                this,
-                "DeustoMurder | The Investigation",
-                this::exitGame
-        );
+        titleBar = new NoirTitleBar(this, "DeustoMurder | The Investigation", this::exitGame);
 
         setContentPane(windowContainer);
 
-        windowContainer.add(
-                titleBar,
-                BorderLayout.NORTH
-        );
+        windowContainer.add(titleBar, BorderLayout.NORTH);
 
         // EXISTING GAME INTERFACE
 
-        windowContainer.add(
-                originalContent,
-                BorderLayout.CENTER
-        );
+        windowContainer.add(originalContent, BorderLayout.CENTER);
 
         revalidate();
 
@@ -466,25 +366,15 @@ public final class InGameScreen extends JFrame {
         // CENTER: the board and its own scrollable viewport.
         boardScrollPane = createBoardScrollPane();
         boardLayer = new JLayeredPane() {
-
             @Override
             public void doLayout() {
+                boardScrollPane.setBounds(0, 0, getWidth(), getHeight());
 
-                boardScrollPane.setBounds(
-                        0, 0, getWidth(), getHeight()
-                );
+                curtainPanel.setBounds(0, 0, getWidth(), getHeight());
 
-                curtainPanel.setBounds(
-                        0, 0, getWidth(), getHeight()
-                );
+                diceRollPanel.setBounds(0, 0, getWidth(), getHeight());
 
-                diceRollPanel.setBounds(
-                        0, 0, getWidth(), getHeight()
-                );
-
-                turnTransitionOverlay.setBounds(
-                        0, 0, getWidth(), getHeight()
-                );
+                turnTransitionOverlay.setBounds(0, 0, getWidth(), getHeight());
             }
         };
 
@@ -492,25 +382,13 @@ public final class InGameScreen extends JFrame {
 
         boardLayer.setName("area.boardAndDice");
 
-        boardLayer.add(
-                boardScrollPane,
-                JLayeredPane.DEFAULT_LAYER
-        );
+        boardLayer.add(boardScrollPane, JLayeredPane.DEFAULT_LAYER);
 
-        boardLayer.add(
-                curtainPanel,
-                Integer.valueOf(50)
-        );
+        boardLayer.add(curtainPanel, Integer.valueOf(50));
 
-        boardLayer.add(
-                diceRollPanel,
-                JLayeredPane.PALETTE_LAYER
-        );
+        boardLayer.add(diceRollPanel, JLayeredPane.PALETTE_LAYER);
 
-        boardLayer.add(
-                turnTransitionOverlay,
-                JLayeredPane.MODAL_LAYER
-        );
+        boardLayer.add(turnTransitionOverlay, JLayeredPane.MODAL_LAYER);
 
         toastManager = new NoirToastManager(boardLayer);
         toastManager.setBlockedBy(diceRollPanel, turnTransitionOverlay);
@@ -532,29 +410,17 @@ public final class InGameScreen extends JFrame {
 
 // MINIMUM PANEL DIMENSIONS
 
-        historyPanel.setMinimumSize(
-                new Dimension(0, 170)
-        );
+        historyPanel.setMinimumSize(new Dimension(0, 170));
 
-        chatRenderer.setMinimumSize(
-                new Dimension(0, 200)
-        );
+        chatRenderer.setMinimumSize(new Dimension(0, 200));
 
         // ADJUSTABLE HISTORY AND CHAT
 
-        historyChatPanel = new NoirSplitPane(
-                JSplitPane.VERTICAL_SPLIT,
-                historyPanel,
-                chatRenderer
-        );
+        historyChatPanel = new NoirSplitPane(JSplitPane.VERTICAL_SPLIT, historyPanel, chatRenderer);
 
-        historyChatPanel.setName(
-                "area.historyAndChat"
-        );
+        historyChatPanel.setName("area.historyAndChat");
 
-        historyChatPanel.setMinimumSize(
-                new Dimension(0, 380)
-        );
+        historyChatPanel.setMinimumSize(new Dimension(0, 380));
 
         historyChatPanel.setResizeWeight(0.45);
 
@@ -573,22 +439,13 @@ public final class InGameScreen extends JFrame {
                 JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
         styleResponsiveScroll(evidenceScrollPane);
         handPanel.add(evidenceScrollPane, BorderLayout.CENTER);
-        handPanel.add(
-                createEvidenceHeader(),
-                BorderLayout.NORTH
-        );
-        handPanel.setBorder(
-                InvestigationSkin.frame(8)
-        );
+        handPanel.add(createEvidenceHeader(), BorderLayout.NORTH);
+        handPanel.setBorder(InvestigationSkin.frame(8));
 
         actionsPanel.setName("area.actions");
-        actionsPanel.setPreferredSize(
-                new Dimension(RIGHT_COLUMN_WIDTH, 254)
-        );
+        actionsPanel.setPreferredSize(new Dimension(RIGHT_COLUMN_WIDTH, 254));
 
-        actionsPanel.setMinimumSize(
-                new Dimension(260, 246)
-        );
+        actionsPanel.setMinimumSize(new Dimension(260, 246));
 
         styleSectionPanel(logoPanel);
         styleSectionPanel(playersPanel);
@@ -608,8 +465,7 @@ public final class InGameScreen extends JFrame {
         }
         public boolean getScrollableTracksViewportWidth() { return true; }
         public boolean getScrollableTracksViewportHeight() {
-            return getParent() instanceof JViewport viewport
-                    && viewport.getHeight() >= getPreferredSize().height;
+            return getParent() instanceof JViewport viewport && viewport.getHeight() >= getPreferredSize().height;
         }
     }
 
@@ -661,7 +517,6 @@ public final class InGameScreen extends JFrame {
     }
 
     private JPanel createEvidenceHeader() {
-
         JPanel header = new JPanel(new BorderLayout(8, 0));
 
         header.setOpaque(false);
@@ -693,9 +548,7 @@ public final class InGameScreen extends JFrame {
         cluesButton.setPreferredSize(new Dimension(155, 44)
         );
 
-        cluesButton.setToolTipText(
-                "Consultar las cartas públicas de la investigación"
-        );
+        cluesButton.setToolTipText("Consultar las cartas públicas de la investigación");
 
         cluesButton.setEnabled(false);
 
@@ -769,13 +622,11 @@ public final class InGameScreen extends JFrame {
     }
 
     private JPanel createCluesPanel() {
-
         JPanel panel = new JPanel(new BorderLayout(0, 15));
 
         panel.setOpaque(false);
 
-        panel.setBorder(
-                BorderFactory.createEmptyBorder(8, 5, 5, 5));
+        panel.setBorder(BorderFactory.createEmptyBorder(8, 5, 5, 5));
 
         // HEADER
 
@@ -793,9 +644,7 @@ public final class InGameScreen extends JFrame {
 
         count.setFont(NoirTheme.SUBTITLE_FONT);
 
-        count.setForeground(
-                NoirTheme.SECONDARY_TEXT
-        );
+        count.setForeground(NoirTheme.SECONDARY_TEXT);
 
         header.add(title, BorderLayout.WEST);
 
@@ -806,7 +655,6 @@ public final class InGameScreen extends JFrame {
         // EMPTY CLUES STATE
 
         if (publicClues.isEmpty()) {
-
             JLabel emptyLabel = new JLabel("No hay cartas sobrantes en esta partida.", SwingConstants.CENTER);
 
             emptyLabel.setFont(NoirTheme.BODY_FONT);
@@ -818,24 +666,17 @@ public final class InGameScreen extends JFrame {
             panel.add(emptyLabel, BorderLayout.CENTER);
 
         } else {
-
             // CARD CATEGORIES
 
             PlayersHandsRendererHeader[] headers = {
-
                     new PlayersHandsRendererHeader(Actor.class, 0),
-
                     new PlayersHandsRendererHeader(Weapon.class, 0),
-
                     new PlayersHandsRendererHeader(Room.class, 0)
             };
 
             // REUSE THE EXISTING CARD RENDERER
 
-            PlayersCardsRenderer cluesRenderer = new PlayersCardsRenderer(
-                    headers,
-                    publicClues.toArray()
-            );
+            PlayersCardsRenderer cluesRenderer = new PlayersCardsRenderer(headers, publicClues.toArray());
 
             cluesRenderer.setMinStep(NoirTheme.CARD_WIDTH);
 
@@ -897,20 +738,13 @@ public final class InGameScreen extends JFrame {
     }
 
     public void showTurnTransition(String playerName) {
-
         String localPlayer = chatRenderer
                 .getChat()
                 .getLocalPlayer();
 
-        boolean localTurn = Objects.equals(
-                playerName,
-                localPlayer
-        );
+        boolean localTurn = Objects.equals(playerName, localPlayer);
 
-        turnTransitionOverlay.showTurn(
-                playerName,
-                localTurn
-        );
+        turnTransitionOverlay.showTurn(playerName, localTurn);
     }
 
     public void stopTurnTransition() {
@@ -918,7 +752,6 @@ public final class InGameScreen extends JFrame {
     }
 
     public boolean isTurnTransitionActive() {
-
         return turnTransitionOverlay.isVisible();
     }
 
@@ -936,9 +769,7 @@ public final class InGameScreen extends JFrame {
 
         // MAIN ROW
         gameRowPanel.add(playersColumnPanel, BorderLayout.WEST);
-        JPanel boardSection = new JPanel(
-                new BorderLayout(0, 4)
-        );
+        JPanel boardSection = new JPanel(new BorderLayout(0, 4));
 
         boardSection.setOpaque(false);
 
@@ -958,9 +789,7 @@ public final class InGameScreen extends JFrame {
         footerPanel.add(handPanel, BorderLayout.CENTER);
 
         // WHOLE SCREEN
-        JPanel mainContent = new JPanel(
-                new BorderLayout(0, GAP)
-        );
+        JPanel mainContent = new JPanel(new BorderLayout(0, GAP));
 
         mainContent.setOpaque(false);
 
@@ -975,21 +804,15 @@ public final class InGameScreen extends JFrame {
         rootPanel.add(sidebarScrollPane, BorderLayout.EAST);
 
         setContentPane(rootPanel);
-
     }
 
     public void updateEvidenceCount(int count) {
-
         if (!SwingUtilities.isEventDispatchThread()) {
-            SwingUtilities.invokeLater(
-                    () -> updateEvidenceCount(count)
-            );
+            SwingUtilities.invokeLater(() -> updateEvidenceCount(count));
             return;
         }
 
-        evidenceCountLabel.setText(
-                count + (count == 1 ? " card" : " cards")
-        );
+        evidenceCountLabel.setText(count + (count == 1 ? " card" : " cards"));
     }
 
     private JButton createImageButton(
@@ -999,14 +822,10 @@ public final class InGameScreen extends JFrame {
             int imageWidth,
             int imageHeight
     ) {
-
         JButton button = new JButton();
 
         try {
-
-            BufferedImage original = ImageIO.read(
-                    Path.of(path).toFile()
-            );
+            BufferedImage original = ImageIO.read(Path.of(path).toFile());
 
             if (original == null) {
                 throw new IOException("Invalid image: " + path);
@@ -1023,23 +842,13 @@ public final class InGameScreen extends JFrame {
             int height = Math.max(1,
                     (int) Math.round(original.getHeight() * scale));
 
-            BufferedImage resized = new BufferedImage(
-                    width,
-                    height,
-                    BufferedImage.TYPE_INT_ARGB
-            );
+            BufferedImage resized = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
 
             Graphics2D g2 = resized.createGraphics();
 
-            g2.setRenderingHint(
-                    RenderingHints.KEY_INTERPOLATION,
-                    RenderingHints.VALUE_INTERPOLATION_BICUBIC
-            );
+            g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
 
-            g2.setRenderingHint(
-                    RenderingHints.KEY_RENDERING,
-                    RenderingHints.VALUE_RENDER_QUALITY
-            );
+            g2.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
 
             g2.drawImage(original, 0, 0, width, height, null);
             g2.dispose();
@@ -1051,9 +860,7 @@ public final class InGameScreen extends JFrame {
             button.setText("?");
         }
 
-        button.setPreferredSize(
-                new Dimension(buttonWidth, buttonHeight)
-        );
+        button.setPreferredSize(new Dimension(buttonWidth, buttonHeight));
 
         button.setMargin(new Insets(0, 0, 0, 0));
         button.setBorder(BorderFactory.createEmptyBorder());
@@ -1066,9 +873,7 @@ public final class InGameScreen extends JFrame {
         button.setContentAreaFilled(false);
         button.setFocusPainted(false);
 
-        button.setCursor(
-                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
-        );
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
         return button;
     }
@@ -1092,35 +897,24 @@ public final class InGameScreen extends JFrame {
             String title,
             String message
     ) {
-
         if (toastManager != null) {
-
-            toastManager.show(
-                    type,
-                    title,
-                    message
-            );
+            toastManager.show(type, title, message);
         }
     }
 
     public void clearNotifications() {
-
         if (toastManager != null) {
-
             toastManager.clear();
         }
     }
 
     /** Logo de Deusto en la esquina superior izquierda, adaptado al tamaño del panel. */
     private JPanel createDeustoLogoPanel() {
-
         Image logo = loadDeustoLogo();
 
         return new JPanel() {
-
             @Override
             protected void paintComponent(Graphics g) {
-
                 super.paintComponent(g);
 
                 if (logo == null) {
@@ -1130,20 +924,11 @@ public final class InGameScreen extends JFrame {
                 Graphics2D g2 = (Graphics2D) g.create();
 
                 // Rendering quality
-                g2.setRenderingHint(
-                        RenderingHints.KEY_ANTIALIASING,
-                        RenderingHints.VALUE_ANTIALIAS_ON
-                );
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-                g2.setRenderingHint(
-                        RenderingHints.KEY_INTERPOLATION,
-                        RenderingHints.VALUE_INTERPOLATION_BICUBIC
-                );
+                g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
 
-                g2.setRenderingHint(
-                        RenderingHints.KEY_RENDERING,
-                        RenderingHints.VALUE_RENDER_QUALITY
-                );
+                g2.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
 
                 // Original image dimensions
                 int imageWidth = logo.getWidth(null);
@@ -1164,10 +949,7 @@ public final class InGameScreen extends JFrame {
                         getHeight() - insets.top - insets.bottom - 8);
 
                 // Preserve aspect ratio
-                double scale = Math.min(
-                        (double) availableWidth / imageWidth,
-                        (double) availableHeight / imageHeight
-                );
+                double scale = Math.min((double) availableWidth / imageWidth, (double) availableHeight / imageHeight);
 
                 int width = Math.max(1,
                         (int) Math.round(imageWidth * scale));
@@ -1188,11 +970,8 @@ public final class InGameScreen extends JFrame {
     }
 
     private static Image loadDeustoLogo() {
-
         try {
-            return ImageIO.read(
-                    Path.of("innerProy/ressources/deustomurder_logo.png").toFile()
-            );
+            return ImageIO.read(Path.of("innerProy/ressources/deustomurder_logo.png").toFile());
 
         } catch (IOException e) {
             e.printStackTrace();
@@ -1201,7 +980,6 @@ public final class InGameScreen extends JFrame {
     }
     /** Botones de cabecera: esquinas redondeadas y contorno contrastado. */
     private static final class HeaderButton extends JButton {
-
         private final boolean exit;
         private boolean hovered;
 
@@ -1256,7 +1034,6 @@ public final class InGameScreen extends JFrame {
     }
 
     private JPanel createBoardControls() {
-
         JPanel controls = new JPanel(new FlowLayout(FlowLayout.CENTER, 7, 3));
 
         controls.setOpaque(false);
@@ -1289,31 +1066,18 @@ public final class InGameScreen extends JFrame {
     }
 
     private JComponent createLegendItem(String text, Color color) {
-
-        JPanel item = new JPanel(new FlowLayout(
-                FlowLayout.LEFT, 5, 0
-        ));
+        JPanel item = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
 
         item.setOpaque(false);
 
         JComponent indicator = new JComponent() {
-
             @Override
             protected void paintComponent(Graphics g) {
-
                 Graphics2D g2 = (Graphics2D) g.create();
 
-                g2.setRenderingHint(
-                        RenderingHints.KEY_ANTIALIASING,
-                        RenderingHints.VALUE_ANTIALIAS_ON
-                );
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-                g2.setColor(new Color(
-                        color.getRed(),
-                        color.getGreen(),
-                        color.getBlue(),
-                        75
-                ));
+                g2.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 75));
 
                 g2.fillRoundRect(1, 1, 12, 12, 4, 4);
 
@@ -1338,33 +1102,20 @@ public final class InGameScreen extends JFrame {
     }
 
     private JPanel createBoardLegend() {
-
-        JPanel legend = new JPanel(
-                new FlowLayout(FlowLayout.CENTER, 15, 3)
-        );
+        JPanel legend = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 3));
 
         legend.setOpaque(false);
 
-        legend.add(createLegendItem(
-                "Room entrance",
-                new Color(150, 65, 60)
-        ));
+        legend.add(createLegendItem("Room entrance", new Color(150, 65, 60)));
 
-        legend.add(createLegendItem(
-                "Room position",
-                new Color(55, 105, 125)
-        ));
+        legend.add(createLegendItem("Room position", new Color(55, 105, 125)));
 
-        legend.add(createLegendItem(
-                "Available move",
-                new Color(101, 187, 135)
-        ));
+        legend.add(createLegendItem("Available move", new Color(101, 187, 135)));
 
         return legend;
     }
 
     public void notifyAccusationMade(String playerName) {
-
         showNotification(
                 NoirToastManager.Type.WARNING,
                 "ACCUSATION MADE",
@@ -1375,11 +1126,7 @@ public final class InGameScreen extends JFrame {
     public void notifyAccusationCorrect(String playerName) {
         showVictory(playerName);
 
-        showNotification(
-                NoirToastManager.Type.SUCCESS,
-                "CASE SOLVED",
-                playerName + " has solved the murder."
-        );
+        showNotification(NoirToastManager.Type.SUCCESS, "CASE SOLVED", playerName + " has solved the murder.");
     }
 
     private void showVictory(String playerName) {
@@ -1415,7 +1162,6 @@ public final class InGameScreen extends JFrame {
     }
 
     public void notifyAccusationIncorrect(String playerName) {
-
         showNotification(
                 NoirToastManager.Type.ERROR,
                 "INCORRECT ACCUSATION",
@@ -1424,7 +1170,6 @@ public final class InGameScreen extends JFrame {
     }
 
     public void notifyPlayerJoined(String playerName) {
-
         showNotification(
                 NoirToastManager.Type.SUCCESS,
                 "INVESTIGATOR JOINED",
@@ -1433,16 +1178,10 @@ public final class InGameScreen extends JFrame {
     }
 
     public void notifyPlayerDisconnected(String playerName) {
-
-        showNotification(
-                NoirToastManager.Type.ERROR,
-                "CONNECTION LOST",
-                playerName + " has disconnected."
-        );
+        showNotification(NoirToastManager.Type.ERROR, "CONNECTION LOST", playerName + " has disconnected.");
     }
 
     public void notifyPlayerReconnected(String playerName) {
-
         showNotification(
                 NoirToastManager.Type.SUCCESS,
                 "CONNECTION RESTORED",
@@ -1451,7 +1190,6 @@ public final class InGameScreen extends JFrame {
     }
 
     public void notifyInvestigationReady(int playerCount) {
-
         showNotification(
                 NoirToastManager.Type.INFO,
                 "INVESTIGATION READY",
@@ -1464,16 +1202,13 @@ public final class InGameScreen extends JFrame {
 
         zoom = Math.max(0.50, Math.min(3.00, newZoom));
 
-        zoomLabel.setText(
-                Math.round(zoom * 100) + "%"
-        );
+        zoomLabel.setText(Math.round(zoom * 100) + "%");
 
         fitBoardToViewport();
 
         boardScrollPane.revalidate();
 
         SwingUtilities.invokeLater(() -> {
-
             boardScrollPane.doLayout();
 
             JViewport viewport = boardScrollPane.getViewport();
@@ -1484,10 +1219,7 @@ public final class InGameScreen extends JFrame {
             Dimension view = viewport.getViewSize();
             Dimension extent = viewport.getExtentSize();
 
-            moveViewport(
-                    (view.width - extent.width) / 2,
-                    (view.height - extent.height) / 2
-            );
+            moveViewport((view.width - extent.width) / 2, (view.height - extent.height) / 2);
         });
     }
 
@@ -1501,9 +1233,7 @@ public final class InGameScreen extends JFrame {
                 JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
                 JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED
         );
-        boardScrollPane.setBorder(
-                BorderFactory.createEmptyBorder(6, 6, 6, 6)
-        );
+        boardScrollPane.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
 
         boardScrollPane.setViewportBorder(null);
         boardScrollPane.setOpaque(false);
@@ -1515,21 +1245,13 @@ public final class InGameScreen extends JFrame {
 
         // NOIR SCROLLBARS
 
-        boardScrollPane.getVerticalScrollBar().setUI(
-                new NoirScrollBarUI()
-        );
+        boardScrollPane.getVerticalScrollBar().setUI(new NoirScrollBarUI());
 
-        boardScrollPane.getVerticalScrollBar().setPreferredSize(
-                new Dimension(12, 12)
-        );
+        boardScrollPane.getVerticalScrollBar().setPreferredSize(new Dimension(12, 12));
 
-        boardScrollPane.getHorizontalScrollBar().setUI(
-                new NoirScrollBarUI()
-        );
+        boardScrollPane.getHorizontalScrollBar().setUI(new NoirScrollBarUI());
 
-        boardScrollPane.getHorizontalScrollBar().setPreferredSize(
-                new Dimension(12, 12)
-        );
+        boardScrollPane.getHorizontalScrollBar().setPreferredSize(new Dimension(12, 12));
 
         boardScrollPane.setViewportBorder(null);
 
@@ -1644,10 +1366,7 @@ public final class InGameScreen extends JFrame {
                 - padding.top - padding.bottom - BoardLayout.FRAME_MARGIN * 2;
         if (width <= 0 || height <= 0) return;
 
-        baseTileSize = Math.max(3, Math.min(
-                width / BoardLayout.GRID_COLUMNS,
-                height / BoardLayout.GRID_ROWS
-        ));
+        baseTileSize = Math.max(3, Math.min(width / BoardLayout.GRID_COLUMNS, height / BoardLayout.GRID_ROWS));
         board.setTileSize(Math.max(3, (int) Math.round(baseTileSize * zoom)));
         boardCanvas.revalidate();
     }
@@ -1684,9 +1403,7 @@ public final class InGameScreen extends JFrame {
         double fractionY = Math.max(0, Math.min(1, mouseInBoard.y / (double) Math.max(1, board.getHeight())));
 
         zoom = nextZoom;
-        zoomLabel.setText(
-                Math.round(zoom * 100) + "%"
-        );
+        zoomLabel.setText(Math.round(zoom * 100) + "%");
         board.setTileSize(Math.max(3, (int) Math.round(baseTileSize * zoom)));
         boardCanvas.revalidate();
         boardScrollPane.revalidate();
@@ -1703,7 +1420,6 @@ public final class InGameScreen extends JFrame {
     }
 
     private JPanel createPlayersPanel() {
-
         panelJugadores = new JPanel(new BorderLayout(0, 10));
 
         panelJugadores.setBackground(InvestigationSkin.PANEL);
@@ -1711,14 +1427,10 @@ public final class InGameScreen extends JFrame {
         // HEADER
         JPanel header = new JPanel();
 
-        header.setLayout(
-                new BoxLayout(header, BoxLayout.Y_AXIS)
-        );
+        header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
 
         header.setOpaque(false);
-        header.setBorder(
-                BorderFactory.createEmptyBorder(12, 8, 8, 8)
-        );
+        header.setBorder(BorderFactory.createEmptyBorder(12, 8, 8, 8));
 
         // TITLE
         playersTitleLabel = new JLabel("INVESTIGATORS");
@@ -1741,24 +1453,18 @@ public final class InGameScreen extends JFrame {
 
         JSeparator separator = new JSeparator();
         separator.setForeground(InvestigationSkin.EDGE);
-        separator.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 2)
-        );
+        separator.setMaximumSize(new Dimension(Integer.MAX_VALUE, 2));
 
         header.add(separator);
 
         // PLAYER LIST
         playerListPanel = new JPanel();
 
-        playerListPanel.setLayout(
-                new BoxLayout(playerListPanel, BoxLayout.Y_AXIS)
-        );
+        playerListPanel.setLayout(new BoxLayout(playerListPanel, BoxLayout.Y_AXIS));
 
         playerListPanel.setOpaque(false);
 
-        playerListPanel.setBorder(
-                BorderFactory.createEmptyBorder(0, 8, 0, 8)
-        );
+        playerListPanel.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
 
         // SCROLL
         JScrollPane scrollPane = new JScrollPane(playerListPanel);
@@ -1767,23 +1473,15 @@ public final class InGameScreen extends JFrame {
         scrollPane.setOpaque(false);
         scrollPane.getViewport().setOpaque(false);
 
-        scrollPane.setHorizontalScrollBarPolicy(
-                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER
-        );
+        scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
 
-        scrollPane.setVerticalScrollBarPolicy(
-                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED
-        );
+        scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
 
         scrollPane.getVerticalScrollBar().setUnitIncrement(16);
 
-        scrollPane.getVerticalScrollBar().setUI(
-                new NoirScrollBarUI()
-        );
+        scrollPane.getVerticalScrollBar().setUI(new NoirScrollBarUI());
 
-        scrollPane.getVerticalScrollBar().setPreferredSize(
-                new Dimension(10, 10)
-        );
+        scrollPane.getVerticalScrollBar().setPreferredSize(new Dimension(10, 10));
 
         // ADD COMPONENTS
         panelJugadores.add(header, BorderLayout.NORTH);
@@ -1792,15 +1490,9 @@ public final class InGameScreen extends JFrame {
 
         bottomPanel.setOpaque(false);
 
-        bottomPanel.add(
-                turnHUD,
-                BorderLayout.CENTER
-        );
+        bottomPanel.add(turnHUD, BorderLayout.CENTER);
 
-        bottomPanel.add(
-                connectionPanel,
-                BorderLayout.SOUTH
-        );
+        bottomPanel.add(connectionPanel, BorderLayout.SOUTH);
 
         panelJugadores.add(bottomPanel, BorderLayout.SOUTH);
 
@@ -1814,22 +1506,18 @@ public final class InGameScreen extends JFrame {
     // NETWORK CONNECTION
 
     public void updatePing(long ping) {
-
         connectionPanel.setPing(ping);
     }
 
     public void showConnecting() {
-
         connectionPanel.setConnecting();
     }
 
     public void showDisconnected() {
-
         connectionPanel.setDisconnected();
     }
 
     public NoirConnectionPanel getConnectionPanel() {
-
         return connectionPanel;
     }
 
@@ -1841,7 +1529,6 @@ public final class InGameScreen extends JFrame {
             String name,
             Color playerColor
     ) {
-
         Image portrait = null;
         for (ActorsData data : ActorsData.values()) {
             if (data.getName().equalsIgnoreCase(name)) {
@@ -1861,17 +1548,13 @@ public final class InGameScreen extends JFrame {
             }
         };
 
-        avatar.setPreferredSize(
-                new Dimension(36, 36)
-        );
+        avatar.setPreferredSize(new Dimension(36, 36));
 
         return avatar;
     }
 
     private Icon createActiveTurnIcon() {
-
         return new Icon() {
-
             @Override
             public int getIconWidth() {
                 return 16;
@@ -1886,13 +1569,9 @@ public final class InGameScreen extends JFrame {
             public void paintIcon(
                     Component c, Graphics g, int x, int y
             ) {
-
                 Graphics2D g2 = (Graphics2D) g.create();
 
-                g2.setRenderingHint(
-                        RenderingHints.KEY_ANTIALIASING,
-                        RenderingHints.VALUE_ANTIALIAS_ON
-                );
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
                 g2.translate(x, y);
 
@@ -1916,18 +1595,12 @@ public final class InGameScreen extends JFrame {
             Color playerColor,
             boolean active
     ) {
-
         JPanel card = new JPanel(new BorderLayout(10, 0)) {
-
             @Override
             protected void paintComponent(Graphics g) {
-
                 Graphics2D g2 = (Graphics2D) g.create();
 
-                g2.setRenderingHint(
-                        RenderingHints.KEY_ANTIALIASING,
-                        RenderingHints.VALUE_ANTIALIAS_ON
-                );
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
                 InvestigationSkin.paintPlate(g2, 1, 1, getWidth() - 3, getHeight() - 3,
                         active, false, false);
@@ -1935,11 +1608,7 @@ public final class InGameScreen extends JFrame {
                 // PLAYER COLOR INDICATOR
                 g2.setColor(playerColor);
 
-                g2.fillRoundRect(
-                        5, 10,
-                        4, getHeight() - 20,
-                        4, 4
-                );
+                g2.fillRoundRect(5, 10, 4, getHeight() - 20, 4, 4);
 
                 g2.dispose();
             }
@@ -1951,29 +1620,19 @@ public final class InGameScreen extends JFrame {
 
         card.setMinimumSize(new Dimension(150, 48));
 
-        card.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 48)
-        );
+        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
 
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        card.setBorder(
-                BorderFactory.createEmptyBorder(
-                        5, 12, 5, 10
-                )
-        );
+        card.setBorder(BorderFactory.createEmptyBorder(5, 12, 5, 10));
 
         // AVATAR
-        JComponent avatar = createPlayerAvatar(
-                name, playerColor
-        );
+        JComponent avatar = createPlayerAvatar(name, playerColor);
 
         // PLAYER INFORMATION
         JPanel information = new JPanel();
 
-        information.setLayout(
-                new BoxLayout(information, BoxLayout.Y_AXIS)
-        );
+        information.setLayout(new BoxLayout(information, BoxLayout.Y_AXIS));
 
         information.setOpaque(false);
 
@@ -1982,9 +1641,7 @@ public final class InGameScreen extends JFrame {
         nameLabel.setFont(AllFonts.GEORGIA_BOLD_15);
         nameLabel.setForeground(NoirTheme.TEXT);
 
-        JLabel statusLabel = new JLabel(
-                active ? "Current turn" : "Connected"
-        );
+        JLabel statusLabel = new JLabel(active ? "Current turn" : "Connected");
 
         statusLabel.setFont(new Font("Arial", Font.PLAIN, 11));
 
@@ -2005,11 +1662,9 @@ public final class InGameScreen extends JFrame {
         statusIndicator.setFont(new Font("Arial", Font.BOLD, 14));
 
         if (active) {
-
             statusIndicator.setIcon(createActiveTurnIcon());
 
         } else {
-
             statusIndicator.setText("\u25CF");
             statusIndicator.setForeground(new Color(101, 187, 135));
         }
@@ -2060,7 +1715,6 @@ public final class InGameScreen extends JFrame {
     }
 
     public GameSettings getGameSettings() {
-
         return gameSettings;
     }
 
@@ -2106,24 +1760,15 @@ public final class InGameScreen extends JFrame {
     }
 
     public void openProfileStats() {
-
         String playerName = getChat().getLocalPlayer();
 
         BufferedImage portrait = null;
 
         try {
-
-            portrait = ImageIO.read(
-                    Path.of(
-                            "innerProy/ressources/DefaultProfile.jpg"
-                    ).toFile()
-            );
+            portrait = ImageIO.read(Path.of("innerProy/ressources/DefaultProfile.jpg").toFile());
 
         } catch (IOException exception) {
-
-            System.err.println(
-                    "Could not load profile picture."
-            );
+            System.err.println("Could not load profile picture.");
         }
 
         ProfileData data = new ProfileData(
@@ -2134,17 +1779,12 @@ public final class InGameScreen extends JFrame {
                 0   // Total points
         );
 
-        ProfileDialog dialog = new ProfileDialog(
-                this,
-                data,
-                portrait
-        );
+        ProfileDialog dialog = new ProfileDialog(this, data, portrait);
 
         dialog.setVisible(true);
     }
 
     private void exitGame() {
-
         boolean confirmed = NoirConfirmDialog.showConfirm(
                 this,
                 "LEAVE THE INVESTIGATION?",
@@ -2164,7 +1804,6 @@ public final class InGameScreen extends JFrame {
             }
             dispose();
         }
-
     }
 
     private BufferedImage resizeIfNecessary(BufferedImage source, int maxSide) {
@@ -2186,13 +1825,11 @@ public final class InGameScreen extends JFrame {
     }
 
     public void openAccusationCard(List<Weapon> weapons, List<Room> rooms) {
-
         AccusationCard.showCard(
                 actors,
                 weapons,
                 rooms,
                 selection -> {
-
                     Actor accused = selection.actor();
                     Weapon weapon = selection.weapon();
                     Room room = selection.room();
@@ -2201,7 +1838,6 @@ public final class InGameScreen extends JFrame {
                     System.out.println("Sospechoso: " + accused.getName());
                     System.out.println("Arma: " + weapon.getName());
                     System.out.println("Ubicación: " + room.getName());
-
                 }
         );
     }
@@ -2211,12 +1847,8 @@ public final class InGameScreen extends JFrame {
             List<Player> joined,
             Player active
     ) {
-
         if (!SwingUtilities.isEventDispatchThread()) {
-
-            SwingUtilities.invokeLater(
-                    () -> updateMockPlayers(joined, active)
-            );
+            SwingUtilities.invokeLater(() -> updateMockPlayers(joined, active));
 
             return;
         }
@@ -2234,7 +1866,6 @@ public final class InGameScreen extends JFrame {
                 previousPlayer,
                 activePlayerName
         )) {
-
             notifyTurnChange(activePlayerName);
         }
 
@@ -2242,19 +1873,12 @@ public final class InGameScreen extends JFrame {
 
         connectedPlayers = joined.size();
 
-        playerCountLabel.setText(
-                connectedPlayers + " Connected Players"
-        );
+        playerCountLabel.setText(connectedPlayers + " Connected Players");
 
         for (Player player : joined) {
-
             boolean current = player == active;
 
-            JPanel card = createPlayerCard(
-                    player.getName(),
-                    player.getPiece().getColor(),
-                    current
-            );
+            JPanel card = createPlayerCard(player.getName(), player.getPiece().getColor(), current);
 
             playerListPanel.add(card);
             playerListPanel.add(Box.createVerticalStrut(5));
@@ -2265,12 +1889,8 @@ public final class InGameScreen extends JFrame {
     }
 
     public void setActivePlayer(String playerName) {
-
         if (!SwingUtilities.isEventDispatchThread()) {
-
-            SwingUtilities.invokeLater(
-                    () -> setActivePlayer(playerName)
-            );
+            SwingUtilities.invokeLater(() -> setActivePlayer(playerName));
 
             return;
         }
@@ -2286,21 +1906,16 @@ public final class InGameScreen extends JFrame {
 
         if (playerName != null
                 && !Objects.equals(previousPlayer, playerName)) {
-
             notifyTurnChange(playerName);
         }
     }
 
     private void notifyTurnChange(String playerName) {
-
         String localPlayer = chatRenderer
                 .getChat()
                 .getLocalPlayer();
 
-        boolean myTurn = Objects.equals(
-                playerName,
-                localPlayer
-        );
+        boolean myTurn = Objects.equals(playerName, localPlayer);
 
         // CINEMATIC TRANSITION
 
@@ -2309,39 +1924,23 @@ public final class InGameScreen extends JFrame {
         // TOAST NOTIFICATION
 
         if (myTurn) {
-
-            showNotification(
-                    NoirToastManager.Type.TURN,
-                    "YOUR TURN",
-                    "It is your turn to investigate."
-            );
+            showNotification(NoirToastManager.Type.TURN, "YOUR TURN", "It is your turn to investigate.");
 
         } else {
-
-            showNotification(
-                    NoirToastManager.Type.INFO,
-                    "TURN CHANGED",
-                    playerName + " is now investigating."
-            );
+            showNotification(NoirToastManager.Type.INFO, "TURN CHANGED", playerName + " is now investigating.");
         }
     }
 
     public void bindRoundManager(RoundManager roundManager) {
-
         Objects.requireNonNull(roundManager);
 
         roundManager.setOnTurnChanged(player -> {
-
-            setActivePlayer(
-                    player != null ? player.getName() : null
-            );
+            setActivePlayer(player != null ? player.getName() : null);
         });
     }
 
     private void refreshPlayers() {
-
         if (!SwingUtilities.isEventDispatchThread()) {
-
             SwingUtilities.invokeLater(this::refreshPlayers);
             return;
         }
@@ -2352,12 +1951,9 @@ public final class InGameScreen extends JFrame {
 
         connectedPlayers = players.size();
 
-        playerCountLabel.setText(
-                "\u25CF  " + connectedPlayers + " Investigators"
-        );
+        playerCountLabel.setText("\u25CF  " + connectedPlayers + " Investigators");
 
         for (LobbyRoster.Entry player : players) {
-
             JPanel card = createPlayerCard(
                     player.name(),
                     AllThemes.DoradorDM,
@@ -2376,8 +1972,7 @@ public final class InGameScreen extends JFrame {
     private static final int PLAYER_FOCUS_MS = 650;
     private static final int PLAYER_PULSE_MS = 1800;
     private static final double PLAYER_FOCUS_ZOOM = 1.85;
-    private final javax.swing.Timer playerFocusTimer =
-            new javax.swing.Timer(16, e -> updatePlayerFocus());
+    private final javax.swing.Timer playerFocusTimer = new javax.swing.Timer(16, e -> updatePlayerFocus());
     private String focusedPlayer;
     private long playerFocusStarted;
     private double focusStartZoom, focusEndZoom;
@@ -2490,6 +2085,4 @@ public final class InGameScreen extends JFrame {
             board.clearPlayerFocusEffect();
         }
     }
-
 }
-

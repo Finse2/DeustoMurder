@@ -9,7 +9,6 @@ public class connectionValues {
     public static int port;
     public static String hostName;
 
-
     /**
      * Sets the connection values for the network connection.
      *

@@ -16,7 +16,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * and sends packets to the client. It also handles disconnection of the client.
  */
 final class ServersClientHandler implements Runnable {
-
     private volatile UUID profileId;
 
     private final Socket socket;    //connects to the Client
@@ -27,7 +26,6 @@ final class ServersClientHandler implements Runnable {
 
     /**the name the client chooses for itself*/
     private volatile String userName;
-
     private volatile String computerName;
 
     /**input for the socket*/

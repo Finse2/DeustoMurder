@@ -15,13 +15,10 @@ import java.util.List;
  * para cada grupo, gestionando su distribución y espacio disponible.<br>
  */
 public class PlayersCardsRenderer extends JPanel {
-
     private static final int GAP = NoirTheme.CARD_GAP;
-
     private final List<PlayersHandsRendererCategory> groups = new ArrayList<>();
     private final List<Card> cards = new ArrayList<>();
     private final PlayersHandsRendererHeader[] headers;
-
     private final int cardHeight;
     private final int cardWidth;
     private int minStep;
@@ -31,20 +28,11 @@ public class PlayersCardsRenderer extends JPanel {
             PlayersHandsRendererHeader[] headers,
             Object[] cards
     ) {
-
-        this(
-                headers,
-                cards,
-                NoirTheme.CARD_HEIGHT,
-                NoirTheme.CARD_WIDTH,
-                NoirTheme.CARD_WIDTH - 18,
-                1450
-        );
+        this(headers, cards, NoirTheme.CARD_HEIGHT, NoirTheme.CARD_WIDTH, NoirTheme.CARD_WIDTH - 18, 1450);
     }
 
     public PlayersCardsRenderer(PlayersHandsRendererHeader[] headers, Object[] cards,
                                 int cardHeight, int cardWidth, int minStep, int maxHandWidth) {
-
         this.headers = headers.clone();
         this.cardHeight = cardHeight;
         this.cardWidth = cardWidth;
@@ -138,11 +126,7 @@ public class PlayersCardsRenderer extends JPanel {
     private int stepFor(
             PlayersHandsRendererHeader header
     ) {
-
-        return Math.max(
-                minStep,
-                cardWidth - 18
-        );
+        return Math.max(minStep, cardWidth - 18);
     }
 
     public int getMinStep() {
@@ -190,9 +174,7 @@ public class PlayersCardsRenderer extends JPanel {
         }
 
         if (active == 0) {
-
             for (PlayersHandsRendererCategory group : groups) {
-
                 group.setBounds(0, 0, 0, 0);
             }
 

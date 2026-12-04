@@ -1,4 +1,3 @@
-
 package model;
 
 import java.util.ArrayList;
@@ -6,7 +5,6 @@ import java.util.Collections;
 import java.util.List;
 
 public class Player {
-
     final private Actor self;
     private final Piece piece;
     private static int nextPlayerID = 0;

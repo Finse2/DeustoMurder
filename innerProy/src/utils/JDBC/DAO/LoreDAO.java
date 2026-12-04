@@ -1,4 +1,3 @@
-
 package utils.JDBC.DAO;
 
 import EasterEgg.Lore.LoreDiscovery;
@@ -14,7 +13,6 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class LoreDAO {
-
     private final DatabaseService database;
 
     // =====================================================
@@ -22,14 +20,11 @@ public final class LoreDAO {
     // =====================================================
 
     public LoreDAO() {
-
         this(DatabaseService.getInstance());
     }
 
     public LoreDAO(DatabaseService database) {
-
-        this.database =
-                Objects.requireNonNull(database);
+        this.database = Objects.requireNonNull(database);
     }
 
     // =====================================================
@@ -40,13 +35,11 @@ public final class LoreDAO {
             UUID playerId,
             LoreDiscovery discovery
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
 
         validateDiscovery(discovery);
 
         database.execute(db -> {
-
             db.executeUpdate("""
 
                     INSERT INTO player_lore_discoveries (
@@ -74,9 +67,7 @@ public final class LoreDAO {
                     """,
 
                     discovery.name(),
-
                     System.currentTimeMillis(),
-
                     playerId.toString()
             );
 
@@ -96,15 +87,10 @@ public final class LoreDAO {
                     """,
 
                     playerId.toString(),
-
                     discovery.name()
             )) {
-
                 if (!rs.next()) {
-
-                    throw new SQLException(
-                            "Could not persist lore discovery."
-                    );
+                    throw new SQLException("Could not persist lore discovery.");
                 }
             }
 
@@ -119,15 +105,10 @@ public final class LoreDAO {
     public Set<LoreDiscovery> loadDiscoveries(
             UUID playerId
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
 
         return database.execute(db -> {
-
-            EnumSet<LoreDiscovery> discoveries =
-                    EnumSet.noneOf(
-                            LoreDiscovery.class
-                    );
+            EnumSet<LoreDiscovery> discoveries = EnumSet.noneOf(LoreDiscovery.class);
 
             try (ResultSet rs = db.executeQuery("""
 
@@ -143,34 +124,18 @@ public final class LoreDAO {
 
                     playerId.toString()
             )) {
-
                 while (rs.next()) {
-
-                    String identifier =
-                            rs.getString(
-                                    "discovery_id"
-                            );
+                    String identifier = rs.getString("discovery_id");
 
                     try {
-
-                        LoreDiscovery discovery =
-                                LoreDiscovery.valueOf(
-                                        identifier
-                                );
+                        LoreDiscovery discovery = LoreDiscovery.valueOf(identifier);
 
                         validateDiscovery(discovery);
 
                         discoveries.add(discovery);
 
                     } catch (IllegalArgumentException e) {
-
-                        throw new SQLException(
-
-                                "Invalid stored lore discovery: "
-                                        + identifier,
-
-                                e
-                        );
+                        throw new SQLException("Invalid stored lore discovery: " + identifier, e);
                     }
                 }
             }
@@ -187,13 +152,11 @@ public final class LoreDAO {
             UUID playerId,
             LoreDiscovery discovery
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
 
         validateDiscovery(discovery);
 
         return database.execute(db -> {
-
             try (ResultSet rs = db.executeQuery("""
 
                     SELECT 1
@@ -207,10 +170,8 @@ public final class LoreDAO {
                     """,
 
                     playerId.toString(),
-
                     discovery.name()
             )) {
-
                 return rs.next();
             }
         });
@@ -223,11 +184,9 @@ public final class LoreDAO {
     public int getDiscoveryCount(
             UUID playerId
     ) throws Exception {
-
         Objects.requireNonNull(playerId);
 
         return database.execute(db -> {
-
             try (ResultSet rs = db.executeQuery("""
 
                     SELECT COUNT(*) AS total
@@ -240,12 +199,8 @@ public final class LoreDAO {
 
                     playerId.toString()
             )) {
-
                 if (!rs.next()) {
-
-                    throw new SQLException(
-                            "Could not count lore discoveries."
-                    );
+                    throw new SQLException("Could not count lore discoveries.");
                 }
 
                 return rs.getInt("total");
@@ -260,24 +215,20 @@ public final class LoreDAO {
     private static void validateDiscovery(
             LoreDiscovery discovery
     ) {
-
         Objects.requireNonNull(discovery);
 
         switch (discovery) {
-
             case COUNCIL_DISCOVERED,
                  FINAL_DECISION,
                  FINAL_TRANSMISSION ->
 
                     throw new IllegalArgumentException(
-
                             "Discovery requires derived or "
                                     + "ending-specific persistence: "
                                     + discovery
                     );
 
             default -> {
-
                 // Ordinary discovery.
             }
         }

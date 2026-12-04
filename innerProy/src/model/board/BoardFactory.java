@@ -6,7 +6,6 @@ import utils.AllPaths.BoardRooms;
 
 /** Immutable blueprints for the room geometry and entrance locations. */
 public final class BoardFactory {
-
     private BoardFactory() {
     }
 
@@ -28,7 +27,6 @@ public final class BoardFactory {
                                 new Point(3, 2)
                         )
                 ),
-
                 new RawRoom(BoardRooms.NAME_BANOS, new int[]{9, 0, 5, 5},
                         List.of(),
                         List.<Point[]>of(
@@ -48,7 +46,6 @@ public final class BoardFactory {
                                 new Point(11, 3)
                         )
                 ),
-
                 new RawRoom(BoardRooms.NAME_CAFETERIA, new int[]{16, 0, 7, 5},
                         List.of(),
                         List.<Point[]>of(
@@ -64,7 +61,6 @@ public final class BoardFactory {
                                 new Point(19, 3)
                         )
                 ),
-
                 new RawRoom(BoardRooms.NAME_LABORATORIOS, new int[]{0, 6, 7, 4},
                         List.of(
                                 new Point(6, 6),
@@ -85,7 +81,6 @@ public final class BoardFactory {
                                 new Point(3, 8)
                         )
                 ),
-
                 new RawRoom(BoardRooms.NAME_SALA_ACUSACION, new int[]{9, 7, 5, 6},
                         List.of(),
                         List.<Point[]>of(
@@ -105,7 +100,6 @@ public final class BoardFactory {
                                 new Point(11, 10)
                         )
                 ),
-
                 new RawRoom(	BoardRooms.NAME_DEUSTOTECH, new int[]{16, 7, 7, 7},
                         List.of(
                                 new Point(16, 13),
@@ -124,7 +118,6 @@ public final class BoardFactory {
                                 new Point(19, 10)
                         )
                 ),
-
                 new RawRoom(BoardRooms.NAME_AULA_E208, new int[]{0, 11, 6, 4},
                         List.of(),
                         List.<Point[]>of(
@@ -140,7 +133,6 @@ public final class BoardFactory {
                                 new Point(3, 13)
                         )
                 ),
-
                 new RawRoom(BoardRooms.NAME_MAQUINAS, new int[]{0, 17, 6, 5},
                         List.of(
                                 new Point(0, 17),
@@ -160,7 +152,6 @@ public final class BoardFactory {
                                 new Point(3, 19)
                         )
                 ),
-
                 new RawRoom(BoardRooms.NAME_POLIDEPORTIVO, new int[]{8, 15, 7, 7},
                         List.of(
                                 new Point(8, 21),
@@ -180,7 +171,6 @@ public final class BoardFactory {
                                 new Point(11, 19)
                         )
                 ),
-
                 new RawRoom(BoardRooms.NAME_DECANATO, new int[]{17, 16, 6, 6},
                         List.of(),
                         List.<Point[]>of(

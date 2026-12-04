@@ -1,4 +1,3 @@
-
 package ui.profile;
 
 public record ProfileData(
@@ -8,16 +7,13 @@ public record ProfileData(
         int gamesLost,
         int totalPoints
 ) {
-
     private static final int XP_PER_LEVEL = 1000;
 
-    private static final String DEFAULT_PLAYER_NAME =
-            "Investigator";
+    private static final String DEFAULT_PLAYER_NAME = "Investigator";
 
     // CONSTRUCTOR
 
     public ProfileData {
-
         playerName = playerName == null || playerName.isBlank()
                 ? DEFAULT_PLAYER_NAME
                 : playerName.trim();
@@ -26,37 +22,23 @@ public record ProfileData(
                 || gamesWon < 0
                 || gamesLost < 0
                 || totalPoints < 0) {
-
-            throw new IllegalArgumentException(
-                    "Statistics cannot be negative"
-            );
+            throw new IllegalArgumentException("Statistics cannot be negative");
         }
 
         if ((long) gamesWon + gamesLost > gamesPlayed) {
-
-            throw new IllegalArgumentException(
-                    "Invalid game statistics"
-            );
+            throw new IllegalArgumentException("Invalid game statistics");
         }
     }
 
     // DEFAULT PROFILE
 
     public static ProfileData empty(String playerName) {
-
-        return new ProfileData(
-                playerName,
-                0,
-                0,
-                0,
-                0
-        );
+        return new ProfileData(playerName, 0, 0, 0, 0);
     }
 
     // STATISTICS
 
     public double getWinRate() {
-
         if (gamesPlayed == 0) {
             return 0.0;
         }
@@ -65,7 +47,6 @@ public record ProfileData(
     }
 
     public double getLossRate() {
-
         if (gamesPlayed == 0) {
             return 0.0;
         }
@@ -74,19 +55,16 @@ public record ProfileData(
     }
 
     public int getCompletedGames() {
-
         return gamesWon + gamesLost;
     }
 
     public int getUnresolvedGames() {
-
         return gamesPlayed - getCompletedGames();
     }
 
     // RANK SYSTEM
 
     public String getRank() {
-
         if (gamesWon >= 50) {
             return "Legendary Investigator";
         }
@@ -109,29 +87,23 @@ public record ProfileData(
     // LEVEL SYSTEM
 
     public int getLevel() {
-
         return 1 + totalPoints / XP_PER_LEVEL;
     }
 
     public int getLevelProgress() {
-
         return totalPoints % XP_PER_LEVEL;
     }
 
     public int getXpPerLevel() {
-
         return XP_PER_LEVEL;
     }
 
     public int getXpToNextLevel() {
-
         return XP_PER_LEVEL - getLevelProgress();
     }
 
     public double getLevelProgressPercentage() {
-
-        return (double) getLevelProgress()
-                / XP_PER_LEVEL * 100;
+        return (double) getLevelProgress() / XP_PER_LEVEL * 100;
     }
 
     // ACHIEVEMENTS
@@ -153,7 +125,6 @@ public record ProfileData(
     }
 
     public int getUnlockedAchievements() {
-
         int unlocked = 0;
 
         if (hasFirstCase()) unlocked++;
@@ -165,12 +136,8 @@ public record ProfileData(
     }
 
     public int getAchievementProgress(int requiredWins) {
-
         if (requiredWins <= 0) {
-
-            throw new IllegalArgumentException(
-                    "Required wins must be positive"
-            );
+            throw new IllegalArgumentException("Required wins must be positive");
         }
 
         return Math.min(gamesWon, requiredWins);
@@ -179,13 +146,6 @@ public record ProfileData(
     // PROFILE COPY
 
     public ProfileData withPlayerName(String newName) {
-
-        return new ProfileData(
-                newName,
-                gamesPlayed,
-                gamesWon,
-                gamesLost,
-                totalPoints
-        );
+        return new ProfileData(newName, gamesPlayed, gamesWon, gamesLost, totalPoints);
     }
 }

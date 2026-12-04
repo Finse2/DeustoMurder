@@ -10,39 +10,27 @@ import java.util.Locale;
 import java.util.Map;
 
 public final class NoirAvatarRenderer {
-
-    private static final Map<String, BufferedImage> CACHE =
-            new HashMap<>();
+    private static final Map<String, BufferedImage> CACHE = new HashMap<>();
 
     private NoirAvatarRenderer() {
     }
 
     private static BufferedImage getPortrait(String name) {
-
         if (name == null || name.isBlank()) {
             return null;
         }
 
         String key = name.toLowerCase(Locale.ROOT).trim();
 
-        return CACHE.computeIfAbsent(
-                key,
-                NoirAvatarRenderer::findPortrait
-        );
+        return CACHE.computeIfAbsent(key, NoirAvatarRenderer::findPortrait);
     }
 
     private static BufferedImage findPortrait(String name) {
-
         for (ActorsData actor : ActorsData.values()) {
-
             if (actor.getName().equalsIgnoreCase(name)) {
+                BufferedImage portrait = actor.getMainBackgroundImage();
 
-                BufferedImage portrait =
-                        actor.getMainBackgroundImage();
-
-                return portrait != null
-                        ? portrait
-                        : actor.getFrontCircleImage();
+                return portrait != null ? portrait : actor.getFrontCircleImage();
             }
         }
 
@@ -57,32 +45,20 @@ public final class NoirAvatarRenderer {
             int y,
             int size
     ) {
-
         if (size <= 6) return;
 
         if (accent == null) {
             accent = NoirTheme.GOLD;
         }
 
-        Graphics2D g2 =
-                (Graphics2D) graphics.create();
+        Graphics2D g2 = (Graphics2D) graphics.create();
 
         try {
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-            g2.setRenderingHint(
-                    RenderingHints.KEY_ANTIALIASING,
-                    RenderingHints.VALUE_ANTIALIAS_ON
-            );
+            g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
 
-            g2.setRenderingHint(
-                    RenderingHints.KEY_INTERPOLATION,
-                    RenderingHints.VALUE_INTERPOLATION_BICUBIC
-            );
-
-            g2.setRenderingHint(
-                    RenderingHints.KEY_TEXT_ANTIALIASING,
-                    RenderingHints.VALUE_TEXT_ANTIALIAS_ON
-            );
+            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
             // BACKGROUND
 
@@ -94,19 +70,13 @@ public final class NoirAvatarRenderer {
 
             int innerSize = size - padding * 2;
 
-            Shape circle = new Ellipse2D.Double(
-                    x + padding,
-                    y + padding,
-                    innerSize,
-                    innerSize
-            );
+            Shape circle = new Ellipse2D.Double(x + padding, y + padding, innerSize, innerSize);
 
             BufferedImage portrait = getPortrait(name);
 
             // PLAYER PORTRAIT
 
             if (portrait != null) {
-
                 Shape previousClip = g2.getClip();
 
                 g2.clip(circle);
@@ -116,13 +86,9 @@ public final class NoirAvatarRenderer {
                         (double) innerSize / portrait.getHeight()
                 );
 
-                int imageWidth = (int) Math.ceil(
-                        portrait.getWidth() * scale
-                );
+                int imageWidth = (int) Math.ceil(portrait.getWidth() * scale);
 
-                int imageHeight = (int) Math.ceil(
-                        portrait.getHeight() * scale
-                );
+                int imageHeight = (int) Math.ceil(portrait.getHeight() * scale);
 
                 g2.drawImage(
                         portrait,
@@ -136,10 +102,7 @@ public final class NoirAvatarRenderer {
                 g2.setClip(previousClip);
 
             } else {
-
-                paintInitial(
-                        g2, name, accent, x, y, size
-                );
+                paintInitial(g2, name, accent, x, y, size);
             }
 
             // OUTER FRAME
@@ -148,15 +111,9 @@ public final class NoirAvatarRenderer {
 
             g2.setStroke(new BasicStroke(1.5f));
 
-            g2.drawOval(
-                    x + 1,
-                    y + 1,
-                    size - 2,
-                    size - 2
-            );
+            g2.drawOval(x + 1, y + 1, size - 2, size - 2);
 
         } finally {
-
             g2.dispose();
         }
     }
@@ -169,17 +126,12 @@ public final class NoirAvatarRenderer {
             int y,
             int size
     ) {
-
         String initial = name == null || name.isBlank()
                 ? "?"
                 : name.substring(0, 1)
                 .toUpperCase(Locale.ROOT);
 
-        g2.setFont(new Font(
-                "Georgia",
-                Font.BOLD,
-                Math.max(10, size / 2)
-        ));
+        g2.setFont(new Font("Georgia", Font.BOLD, Math.max(10, size / 2)));
 
         g2.setColor(accent);
 

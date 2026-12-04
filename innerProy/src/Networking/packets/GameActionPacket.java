@@ -1,4 +1,3 @@
-
 package Networking.packets;
 
 import Networking.Server;
@@ -7,14 +6,11 @@ import Networking.common.PacketType;
 import Networking.common.GameActionType;
 
 public final class GameActionPacket extends Packet {
-
     private static final long serialVersionUID = Server.serialVersionUID;
-
     private final GameActionType actionType;
     private final int playerID;
     private final int x;
     private final int y;
-
     private final String actorName;
     private final String weaponName;
     private final String roomName;

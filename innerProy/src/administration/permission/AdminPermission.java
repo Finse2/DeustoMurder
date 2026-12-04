@@ -1,38 +1,25 @@
-
 package administration.permission;
 
 public enum AdminPermission {
-
     // ADMINISTRATIVE CONSOLE
 
     ACCESS_ADMIN_TERMINAL,
-
     VIEW_SERVER_STATUS,
-
     VIEW_AUDIT_LOG,
-
     // SESSION MANAGEMENT
 
     PAUSE_MATCH,
-
     RESUME_MATCH,
-
     // INVESTIGATION OVERRIDES
 
     INSPECT_PLAYER_HANDS,
-
     VIEW_SOLUTION,
-
     OVERRIDE_DICE,
-
     TELEPORT_PLAYER,
-
     // SYSTEM OVERRIDES
 
     RESET_MATCH,
-
     COLLAPSE_MATCH,
-
     // SPECIAL GAME MODE
 
     MANAGE_ARCHITECT_TRIAL,

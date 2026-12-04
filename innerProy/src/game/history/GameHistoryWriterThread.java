@@ -16,7 +16,6 @@ public class GameHistoryWriterThread extends Thread {
     }
 
     @Override
-
     public void run() {
         try {
             while (running) {
@@ -38,7 +37,6 @@ public class GameHistoryWriterThread extends Thread {
             }
         }
     }
-
 
     public void stopWriter() {
         running = false;

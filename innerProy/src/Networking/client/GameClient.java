@@ -1,4 +1,3 @@
-
 package Networking.client;
 
 import Networking.common.Packet;
@@ -10,7 +9,7 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 
 import java.net.Socket;
-import java.net.InetSocketAddress;
+import Networking.transport.TcpTransport;
 import java.net.SocketTimeoutException;
 
 import java.util.Objects;
@@ -19,43 +18,31 @@ import Networking.packets.GameStartPacket;
 import Networking.packets.LobbyReturnPacket;
 
 public final class GameClient {
-
     private static final int CONNECTION_TIMEOUT_MS = 5000;
     private static final int HANDSHAKE_TIMEOUT_MS = 5000;
 
     public interface PacketListener {
-
         void onPacket(Packet packet);
 
         default void onDisconnected() {}
 
         default void onError(Exception exception) {
-
             exception.printStackTrace();
         }
     }
 
     private final String host;
-
     private final int port;
-
+    private final String localAddress;
     private final PacketListener listener;
-
     private volatile boolean connected;
-
     private volatile int playerID = -1;
     private volatile boolean lobbyState;
-
     private volatile UUID profileId;
-
     private volatile UUID currentMatchId;
-
     private Socket socket;
-
     private ObjectInputStream input;
-
     private ObjectOutputStream output;
-
     private Thread receiveThread;
 
     // CONSTRUCTOR
@@ -65,19 +52,16 @@ public final class GameClient {
             int port,
             PacketListener listener
     ) {
+        this(host, port, listener, null);
+    }
 
+    public GameClient(String host, int port, PacketListener listener, String localAddress) {
         if (host == null || host.isBlank()) {
-
-            throw new IllegalArgumentException(
-                    "Host cannot be blank"
-            );
+            throw new IllegalArgumentException("Host cannot be blank");
         }
 
         if (port < 1 || port > 65535) {
-
-            throw new IllegalArgumentException(
-                    "Port must be between 1 and 65535"
-            );
+            throw new IllegalArgumentException("Port must be between 1 and 65535");
         }
 
         this.host = host;
@@ -85,6 +69,7 @@ public final class GameClient {
         this.port = port;
 
         this.listener = listener;
+        this.localAddress = localAddress;
     }
 
     // CONNECT TO SERVER
@@ -97,66 +82,48 @@ public final class GameClient {
         connect(userName, computerName, profileId, null);
     }
 
-
     public synchronized void connect(
             String userName,
             String computerName,
             UUID profileId,
             int[] portrait
     ) throws IOException {
-
         if (connected) {
-            throw new IllegalStateException(
-                    "Client is already connected"
-            );
+            throw new IllegalStateException("Client is already connected");
         }
 
-        Objects.requireNonNull(
-                profileId,
-                "Profile ID cannot be null"
-        );
+        Objects.requireNonNull(profileId, "Profile ID cannot be null");
 
-        Socket newSocket = new Socket();
+        // Connect before starting the existing packet handshake. An explicitly
+        // selected adapter is used as the TCP source address (e.g. Bluetooth PAN).
+        final Socket newSocket;
+        try {
+            newSocket = TcpTransport.connect(host, port, localAddress, CONNECTION_TIMEOUT_MS);
+        } catch (SocketTimeoutException e) {
+            throw new IOException("Connection timed out: " + host + ":" + port, e);
+        } catch (IOException e) {
+            if (localAddress != null) {
+                throw new IOException("Cannot connect from " + localAddress + " to "
+                        + host + ":" + port + ". Check the selected network: " + e.getMessage(), e);
+            }
+            throw e;
+        }
 
         try {
-
-            // TCP CONNECTION
-
-            try {
-                newSocket.connect(
-                        new InetSocketAddress(host, port),
-                        CONNECTION_TIMEOUT_MS
-                );
-            } catch (SocketTimeoutException e) {
-                throw new IOException(
-                        "Connection timed out: "
-                                + host + ":" + port,
-                        e
-                );
-            }
-
             // HANDSHAKE TIMEOUT
 
             newSocket.setSoTimeout(HANDSHAKE_TIMEOUT_MS);
 
-            ObjectOutputStream newOutput =
-                    new ObjectOutputStream(
-                            newSocket.getOutputStream()
-                    );
+            ObjectOutputStream newOutput = new ObjectOutputStream(newSocket.getOutputStream());
 
             newOutput.flush();
 
             ObjectInputStream newInput;
 
             try {
-                newInput = new ObjectInputStream(
-                        newSocket.getInputStream()
-                );
+                newInput = new ObjectInputStream(newSocket.getInputStream());
             } catch (SocketTimeoutException e) {
-                throw new IOException(
-                        "Server did not complete the handshake.",
-                        e
-                );
+                throw new IOException("Server did not complete the handshake.", e);
             }
 
             // DISABLE READ TIMEOUT FOR NORMAL GAMEPLAY
@@ -179,33 +146,20 @@ public final class GameClient {
 
             // START RECEIVER
 
-            receiveThread = new Thread(
-                    () -> receiveLoop(newSocket, newInput),
-                    "game-client-receiver"
-            );
+            receiveThread = new Thread(() -> receiveLoop(newSocket, newInput), "game-client-receiver");
 
             receiveThread.setDaemon(true);
             receiveThread.start();
 
             // SEND JOIN REQUEST
 
-            sendPacket(
-                    new JoinPacket(
-                            computerName,
-                            userName,
-                            profileId,
-                            portrait
-                    )
-            );
+            sendPacket(new JoinPacket(computerName, userName, profileId, portrait));
 
             if (!connected) {
-                throw new IOException(
-                        "Connection lost while sending join request."
-                );
+                throw new IOException("Connection lost while sending join request.");
             }
 
         } catch (IOException | RuntimeException e) {
-
             connected = false;
             this.profileId = null;
 
@@ -227,20 +181,14 @@ public final class GameClient {
         }
     }
 
-
     // SEND PACKET
 
     public synchronized void sendPacket(Packet packet) {
-
         if (!connected || output == null) {
-
-            throw new IllegalStateException(
-                    "Client is not connected"
-            );
+            throw new IllegalStateException("Client is not connected");
         }
 
         try {
-
             output.writeObject(packet);
 
             output.flush();
@@ -248,7 +196,6 @@ public final class GameClient {
             output.reset();
 
         } catch (IOException e) {
-
             notifyError(e);
 
             disconnect();
@@ -258,9 +205,7 @@ public final class GameClient {
     // DISCONNECT
 
     public synchronized void disconnect() {
-
         if (!connected && socket == null) {
-
             return;
         }
 
@@ -269,17 +214,13 @@ public final class GameClient {
         currentMatchId = null;
 
         if (socket != null) {
-
             try {
-
                 socket.close();
 
             } catch (IOException e) {
-
                 notifyError(e);
 
             } finally {
-
                 socket = null;
 
                 input = null;
@@ -289,7 +230,6 @@ public final class GameClient {
         }
 
         if (listener != null) {
-
             listener.onDisconnected();
         }
     }
@@ -297,33 +237,22 @@ public final class GameClient {
     // RECEIVE PACKETS
 
     private void receiveLoop(Socket owner, ObjectInputStream currentInput) {
-
         try {
-
             while (!owner.isClosed()) {
-
-                Object received =
-                        currentInput.readObject();
+                Object received = currentInput.readObject();
 
                 if (!(received instanceof Packet packet)) {
-
-                    notifyError(
-                            new IOException(
-                                    "Received non-packet data"
-                            )
-                    );
+                    notifyError(new IOException("Received non-packet data"));
 
                     continue;
                 }
 
                 if (packet instanceof JoinAcceptedPacket acceptedPacket) {
-
                     playerID = acceptedPacket.getPlayerID();
                     lobbyState = acceptedPacket.supportsLobbyState();
 
                 } else if (packet instanceof GameStartPacket startPacket
                         && startPacket.isConfirmed()) {
-
                     currentMatchId = startPacket.getMatchId();
                 }
                 if (listener != null) {
@@ -338,14 +267,11 @@ public final class GameClient {
                 }
             }
         } catch (ClassNotFoundException | IOException e) {
-
             if (!owner.isClosed()) {
-
                 notifyError(e);
             }
 
         } finally {
-
             synchronized (this) {
                 if (socket == owner) disconnect();
             }
@@ -355,9 +281,7 @@ public final class GameClient {
     // ERROR HANDLING
 
     private void notifyError(Exception exception) {
-
         if (listener != null) {
-
             listener.onError(exception);
         }
     }
@@ -365,19 +289,16 @@ public final class GameClient {
     // GETTERS
 
     public boolean isConnected() {
-
         return connected;
     }
 
     public int getPlayerID() {
-
         return playerID;
     }
 
     public boolean supportsLobbyState() { return lobbyState; }
 
     public UUID getProfileId() {
-
         return profileId;
     }
     public UUID getCurrentMatchId() {
