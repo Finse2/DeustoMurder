@@ -54,7 +54,7 @@ public class AnimatedBackGround extends JPanel {
     private Clip[] thunderClips;
     private boolean thunderLoading, thunderFailed;
     private static Path menuAudio(String file) {
-        Path resources = Path.of("innerProy", "ressources");
+        Path resources = utils.AppPaths.resolve("innerProy", "ressources");
         Path cinematic = resources.resolve("CinematicMenu").resolve("audio").resolve(file);
         return !Boolean.getBoolean("deusto.menu.legacyFrames") && Files.isRegularFile(cinematic)
                 ? cinematic : resources.resolve("audio").resolve(file);

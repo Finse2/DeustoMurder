@@ -17,7 +17,7 @@ public final class AudioManager implements AutoCloseable {
 
     private static final AudioManager INSTANCE = new AudioManager();
 
-    private static final Path AUDIO_DIRECTORY = Path.of("innerProy", "ressources", "audio");
+    private static final Path AUDIO_DIRECTORY = utils.AppPaths.resolve("innerProy", "ressources", "audio");
 
     private static final int MAX_SIMULTANEOUS_SOUNDS = 8;
 

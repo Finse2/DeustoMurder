@@ -19,6 +19,7 @@ public final class Main {
     private Main() {}
 
     public static void main(String[] args) {
+        utils.AppPaths.configureDatabase();
         if (Arrays.asList(args).contains("--offline")) {
             OfflineMatchScreen.main(args);
             return;

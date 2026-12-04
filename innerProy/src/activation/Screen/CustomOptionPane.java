@@ -788,7 +788,7 @@ public class CustomOptionPane extends JDialog {
         SwingUtilities.invokeLater(() -> {
 
             ImageIcon icon = new ImageIcon(
-                    "innerProy/ressources/settings.png"
+                    utils.AppPaths.resolve("innerProy/ressources/settings.png").toString()
             );
 
             showMessageDialog(

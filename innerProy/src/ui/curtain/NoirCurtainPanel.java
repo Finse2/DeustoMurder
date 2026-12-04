@@ -946,8 +946,8 @@ public final class NoirCurtainPanel extends JPanel {
 
         return loadResource(
                 "/curtain/" + fileName,
-                Path.of(ASSETS_PATH, fileName),
-                Path.of("ressources", "curtain", fileName)
+                utils.AppPaths.resolve(ASSETS_PATH, fileName),
+                utils.AppPaths.resolve("ressources", "curtain", fileName)
         );
     }
 
@@ -956,13 +956,13 @@ public final class NoirCurtainPanel extends JPanel {
         return loadResource(
                 "/deustomurder_logo.png",
 
-                Path.of(
+                utils.AppPaths.resolve(
                         "innerProy",
                         "ressources",
                         "deustomurder_logo.png"
                 ),
 
-                Path.of(
+                utils.AppPaths.resolve(
                         "ressources",
                         "deustomurder_logo.png"
                 )

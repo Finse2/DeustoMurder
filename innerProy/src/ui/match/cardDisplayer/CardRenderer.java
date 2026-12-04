@@ -523,7 +523,7 @@ public class CardRenderer extends JPanel {
                     "Missing card image path"
             );
         }
-        BufferedImage result = ImageIO.read(path.toFile());
+        BufferedImage result = ImageIO.read(utils.AppPaths.resolve(path).toFile());
         if (result == null) {
             throw new IOException("Unsupported card image: " + path
             );

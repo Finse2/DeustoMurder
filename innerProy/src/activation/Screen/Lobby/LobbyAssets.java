@@ -29,8 +29,8 @@ final class LobbyAssets {
             InputStream resource = LobbyAssets.class.getResourceAsStream(prefix + name);
             if (resource != null) return resource;
         }
-        Path project = Path.of("innerProy", "ressources", name);
-        return Files.newInputStream(Files.isRegularFile(project) ? project : Path.of("ressources", name));
+        Path project = utils.AppPaths.resolve("innerProy", "ressources", name);
+        return Files.newInputStream(Files.isRegularFile(project) ? project : utils.AppPaths.resolve("ressources", name));
     }
 
     BufferedImage readImage(String name) {

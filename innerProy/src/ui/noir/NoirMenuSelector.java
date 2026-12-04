@@ -395,8 +395,8 @@ public final class NoirMenuSelector extends JPanel {
 
     private static Clip load(String filename) {
         Clip clip = null;
-        Path[] paths = {Path.of("innerProy", "ressources", "CinematicMenu", "audio", filename),
-                Path.of("ressources", "CinematicMenu", "audio", filename)};
+        Path[] paths = {utils.AppPaths.resolve("innerProy", "ressources", "CinematicMenu", "audio", filename),
+                utils.AppPaths.resolve("ressources", "CinematicMenu", "audio", filename)};
         try {
             InputStream raw = null;
             for (Path path : paths) if (Files.isRegularFile(path)) { raw = Files.newInputStream(path); break; }

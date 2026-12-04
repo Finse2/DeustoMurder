@@ -11,7 +11,7 @@ import java.util.logging.Logger;
 public final class MusicManager implements AutoCloseable {
     private static final Logger LOGGER = Logger.getLogger(MusicManager.class.getName());
     private static final MusicManager INSTANCE = new MusicManager(MusicManager::loadClip);
-    private static final Path MUSIC_DIRECTORY = Path.of("innerProy", "ressources", "audio", "music");
+    private static final Path MUSIC_DIRECTORY = utils.AppPaths.resolve("innerProy", "ressources", "audio", "music");
     private static final long FADE_NANOS = 1_200_000_000L;
     private static final long INTENSITY_NANOS = 900_000_000L;
 
@@ -236,7 +236,7 @@ public final class MusicManager implements AutoCloseable {
     private static InputStream openMusicResource(String fileName) throws IOException {
         InputStream resource = MusicManager.class.getResourceAsStream("/audio/music/" + fileName);
         if (resource != null) return resource;
-        for (Path dir : new Path[]{MUSIC_DIRECTORY, Path.of("ressources", "audio", "music")}) {
+        for (Path dir : new Path[]{MUSIC_DIRECTORY, utils.AppPaths.resolve("ressources", "audio", "music")}) {
             Path file = dir.resolve(fileName);
             if (Files.isRegularFile(file)) return Files.newInputStream(file);
         }

@@ -22,7 +22,7 @@ public final class LoreContentLoader {
     public LoreContentLoader() {
 
         this(
-                Path.of(
+                utils.AppPaths.resolve(
                         "innerProy",
                         "ressources",
                         "lore"

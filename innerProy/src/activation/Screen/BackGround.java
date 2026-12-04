@@ -17,7 +17,7 @@ BackGround extends JPanel {
      * @param imagePath The path to the image file to be used as the background.
      */
     public BackGround(String imagePath) {
-        backgroundImage = new ImageIcon(imagePath).getImage();
+        backgroundImage = new ImageIcon(utils.AppPaths.resolve(imagePath).toString()).getImage();
         setLayout(new BorderLayout());
     }
     @Override

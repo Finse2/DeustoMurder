@@ -436,7 +436,7 @@ public final class AllPaths {
                     throw new IllegalStateException("Cannot read " + classpathPath, e);
                 }
 
-                Path cwd = Path.of("").toAbsolutePath().normalize();
+                Path cwd = AppPaths.root();
                 for (Path directory = cwd; directory != null; directory = directory.getParent()) {
                     for (Path candidate : new Path[] {
                             directory.resolve("ressources/cardAspects").resolve(relativePath),

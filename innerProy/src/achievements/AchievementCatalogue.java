@@ -118,9 +118,9 @@ public final class AchievementCatalogue {
 
         Path[] candidates = {
 
-                Path.of("innerProy", CATALOGUE_PATH),
+                utils.AppPaths.resolve("innerProy", CATALOGUE_PATH),
 
-                Path.of(CATALOGUE_PATH)
+                utils.AppPaths.resolve(CATALOGUE_PATH)
         };
 
         for (Path candidate : candidates) {
@@ -364,12 +364,12 @@ public final class AchievementCatalogue {
                         + filename;
 
         if (Files.isRegularFile(
-                Path.of("innerProy", relativePath)
+                utils.AppPaths.resolve("innerProy", relativePath)
         )) {
             return relativePath;
         }
 
-        if (Files.isRegularFile(Path.of(relativePath))) {
+        if (Files.isRegularFile(utils.AppPaths.resolve(relativePath))) {
             return relativePath;
         }
 

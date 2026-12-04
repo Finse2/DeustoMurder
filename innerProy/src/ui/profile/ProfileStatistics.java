@@ -86,7 +86,7 @@ public final class ProfileStatistics {
     }
 
     public static BufferedImage loadPortrait() {
-        for (Path path : new Path[]{HOME.resolve("profile.png"), Path.of("innerProy", "ressources", "DefaultProfile.jpg"), Path.of("ressources", "DefaultProfile.jpg")}) {
+        for (Path path : new Path[]{HOME.resolve("profile.png"), utils.AppPaths.resolve("innerProy", "ressources", "DefaultProfile.jpg"), utils.AppPaths.resolve("ressources", "DefaultProfile.jpg")}) {
             try {
                 if (Files.isRegularFile(path)) {
                     BufferedImage image = ImageIO.read(path.toFile());

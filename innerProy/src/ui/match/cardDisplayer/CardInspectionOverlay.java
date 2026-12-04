@@ -1664,12 +1664,12 @@ public final class CardInspectionOverlay extends JComponent {
 
             Path[] possiblePaths = {
 
-                    Path.of(
+                    utils.AppPaths.resolve(
                             "innerProy",
                             "ressources",
                             name
                     ),
-                    Path.of(
+                    utils.AppPaths.resolve(
                             "ressources",
                             name)
             };

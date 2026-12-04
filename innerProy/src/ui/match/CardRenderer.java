@@ -44,7 +44,7 @@ public class CardRenderer extends JPanel {
         this.rotationDegrees = rotationDegrees;
 
         this.image = ImageIO.read(
-                card.getAspectToRender().toFile()
+                utils.AppPaths.resolve(card.getAspectToRender()).toFile()
         );
 
         if (image == null) {

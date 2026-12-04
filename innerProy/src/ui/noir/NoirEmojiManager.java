@@ -12,7 +12,7 @@ import java.util.StringJoiner;
 public final class NoirEmojiManager {
 
     private static final Path EMOJI_DIRECTORY =
-            Path.of("innerProy", "ressources", "emojis");
+            utils.AppPaths.resolve("innerProy", "ressources", "emojis");
 
     private static final String[] CATEGORIES = {
             "faces",

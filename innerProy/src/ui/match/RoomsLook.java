@@ -101,7 +101,7 @@ class RoomsLook extends JComponent {
             }
         }
 
-        Path current = Path.of("").toAbsolutePath().normalize();
+        Path current = utils.AppPaths.root();
         for (Path directory = current; directory != null; directory = directory.getParent()) {
             for (Path file : new Path[]{
                     directory.resolve(relativePath),

@@ -97,7 +97,7 @@ import java.awt.event.KeyEvent;
 
 public class MainScreen extends JFrame {
     private static final Path PROFILE_PATH = Path.of(System.getProperty("user.home"), ".deustoCluedo", "profile.png");
-    private static final Path DEFAULT_PROFILE_PATH = Path.of("innerProy", "ressources", "DefaultProfile.jpg");
+    private static final Path DEFAULT_PROFILE_PATH = utils.AppPaths.resolve("innerProy", "ressources", "DefaultProfile.jpg");
     private NoirInvestigatorTools.Tool profileButton;
     private NoirInvestigatorTools investigatorTools;
     private final SettingsManager menuSettings = SettingsManager.getInstance();
@@ -144,7 +144,7 @@ public class MainScreen extends JFrame {
     private GameStartPacket pendingStartPacket;
     private final List<GameActionPacket> entranceActions = new ArrayList<>();
 
-    private static final Path NORMAL_BACKGROUND = Path.of("innerProy", "ressources", "MainMenuBackground.png");
+    private static final Path NORMAL_BACKGROUND = utils.AppPaths.resolve("innerProy", "ressources", "CinematicMenu", "MainMenuBackground.png");
 
     /**
      * Constructor for the MainScreen class.

@@ -1039,7 +1039,7 @@ public final class InGameScreen extends JFrame {
         try {
 
             BufferedImage original = ImageIO.read(
-                    Path.of(path).toFile()
+                    utils.AppPaths.resolve(path).toFile()
             );
 
             if (original == null) {
@@ -1112,7 +1112,7 @@ public final class InGameScreen extends JFrame {
         JPanel header = new JPanel(new GridLayout(1, 3, 6, 0));
         BufferedImage portrait = null;
         try {
-            portrait = ImageIO.read(Path.of("innerProy/ressources/DefaultProfile.jpg").toFile());
+            portrait = ImageIO.read(utils.AppPaths.resolve("innerProy/ressources/DefaultProfile.jpg").toFile());
             if (portrait != null) portrait = resizeIfNecessary(portrait, 160);
         } catch (IOException ignored) { }
         header.add(InvestigationSkin.command("PROFILE", "Case file", "profile", portrait, this::openProfileStats));
@@ -1225,7 +1225,7 @@ public final class InGameScreen extends JFrame {
 
         try {
             return ImageIO.read(
-                    Path.of("innerProy/ressources/deustomurder_logo.png").toFile()
+                    utils.AppPaths.resolve("innerProy/ressources/deustomurder_logo.png").toFile()
             );
 
         } catch (IOException e) {

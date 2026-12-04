@@ -288,7 +288,7 @@ public final class StartupIntro {
         InputStream input = StartupIntro.class.getResourceAsStream("/" + AUDIO);
         if (input != null) return input;
         for (String root : new String[]{"innerProy/ressources", "ressources"}) {
-            Path p = Path.of(root, AUDIO);
+            Path p = utils.AppPaths.resolve(root, AUDIO);
             if (Files.isRegularFile(p)) return Files.newInputStream(p);
         }
         return null;

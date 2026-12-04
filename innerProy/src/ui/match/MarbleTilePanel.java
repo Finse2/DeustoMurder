@@ -60,7 +60,7 @@ public final class MarbleTilePanel extends JPanel {
             String path = "innerProy/ressources/hallwayTileAspects/marble_"
                     + (i + 1) + ".png";
 
-            File file = new File(path);
+            File file = utils.AppPaths.resolve(path).toFile();
 
             System.out.println("Loading: " + file.getAbsolutePath());
 

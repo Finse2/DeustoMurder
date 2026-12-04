@@ -63,7 +63,7 @@ public record AchievementViewModel(
     }
 
     private static BufferedImage loadImage(String resource) {
-        for (Path path : List.of(Path.of("innerProy", resource), Path.of(resource))) {
+        for (Path path : List.of(utils.AppPaths.resolve("innerProy", resource), utils.AppPaths.resolve(resource))) {
             if (!Files.isRegularFile(path)) continue;
             try {
                 BufferedImage original = ImageIO.read(path.toFile());

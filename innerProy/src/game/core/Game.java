@@ -1023,7 +1023,7 @@ public class Game {
 
         historyWriter = new GameHistoryWriterThread(
                 gameHistory,
-                java.nio.file.Path.of(
+                utils.AppPaths.writable(
                         "data/history/game-history.csv"
                 )
         );
