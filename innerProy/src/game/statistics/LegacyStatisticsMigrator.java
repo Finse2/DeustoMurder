@@ -18,48 +18,71 @@ import java.util.UUID;
 import java.util.logging.Logger;
 
 public final class LegacyStatisticsMigrator {
-    private static final Logger LOGGER = Logger.getLogger(LegacyStatisticsMigrator.class.getName());
+
+    private static final Logger LOGGER =
+            Logger.getLogger(
+                    LegacyStatisticsMigrator.class.getName()
+            );
 
     private static final Path DEFAULT_PATH = Path.of(
+
             System.getProperty("user.home"),
+
             ".deustoCluedo",
+
             "statistics.properties"
     );
 
     public enum MigrationResult {
+
         IMPORTED,
+
         ALREADY_IMPORTED,
+
         NO_LEGACY_FILE
     }
 
     private final StatisticsDAO statisticsDAO;
+
     private final AchievementManager achievementManager;
+
     private final Path legacyFile;
 
     // CONSTRUCTORS
 
     public LegacyStatisticsMigrator() {
-        this(DatabaseService.getInstance(), DEFAULT_PATH);
+
+        this(
+                DatabaseService.getInstance(),
+                DEFAULT_PATH
+        );
     }
 
     public LegacyStatisticsMigrator(
             DatabaseService database
     ) {
+
         this(database, DEFAULT_PATH);
     }
 
     public LegacyStatisticsMigrator(
+
             DatabaseService database,
+
             Path legacyFile
 
     ) {
+
         Objects.requireNonNull(database);
 
-        this.legacyFile = Objects.requireNonNull(legacyFile);
+        this.legacyFile =
+                Objects.requireNonNull(legacyFile);
 
-        this.statisticsDAO = new StatisticsDAO(database);
+        this.statisticsDAO =
+                new StatisticsDAO(database);
 
-        this.achievementManager = new AchievementManager(database);
+        this.achievementManager =
+                new AchievementManager(database);
     }
 
     // MIGRATE EXISTING STATISTICS
@@ -67,31 +90,48 @@ public final class LegacyStatisticsMigrator {
     public MigrationResult migrate(
             UUID playerId
     ) throws Exception {
+
         Objects.requireNonNull(playerId);
 
         if (statisticsDAO.hasImportedLegacyStatistics(
                 playerId
         )) {
+
             achievementManager.initializeAchievements();
 
-            achievementManager.synchronizeStatistics(playerId);
+            achievementManager.synchronizeStatistics(
+                    playerId
+            );
 
             return MigrationResult.ALREADY_IMPORTED;
         }
 
         if (Files.notExists(legacyFile)) {
-            LOGGER.info("No legacy statistics file found.");
+
+            LOGGER.info(
+                    "No legacy statistics file found."
+            );
 
             return MigrationResult.NO_LEGACY_FILE;
         }
 
         if (!Files.isRegularFile(legacyFile)) {
-            throw new IOException("Legacy statistics path is not a file.");
+
+            throw new IOException(
+                    "Legacy statistics path is not a file."
+            );
         }
 
-        LegacyStatisticsSnapshot legacy = readLegacyStatistics();
+        LegacyStatisticsSnapshot legacy =
+                readLegacyStatistics();
 
-        boolean imported = statisticsDAO.importLegacyStatistics(playerId, legacy);
+        boolean imported =
+                statisticsDAO.importLegacyStatistics(
+
+                        playerId,
+
+                        legacy
+                );
 
         // Achievement synchronization is repeatable.
         // If it fails, the statistics will not be
@@ -99,10 +139,15 @@ public final class LegacyStatisticsMigrator {
 
         achievementManager.initializeAchievements();
 
-        achievementManager.synchronizeStatistics(playerId);
+        achievementManager.synchronizeStatistics(
+                playerId
+        );
 
         if (imported) {
-            LOGGER.info("Legacy statistics imported successfully.");
+
+            LOGGER.info(
+                    "Legacy statistics imported successfully."
+            );
 
             return MigrationResult.IMPORTED;
         }
@@ -114,43 +159,54 @@ public final class LegacyStatisticsMigrator {
 
     public LegacyStatisticsSnapshot readLegacyStatistics()
             throws IOException {
+
         Properties properties = new Properties();
 
         try (InputStream input =
                      Files.newInputStream(legacyFile)) {
+
             properties.load(input);
         }
 
         try {
+
             return new LegacyStatisticsSnapshot(
+
                     properties.getProperty(
                             "playerName",
                             "Player"
                     ),
+
                     readLong(
                             properties,
                             "gamesPlayed"
                     ),
+
                     readLong(
                             properties,
                             "wins"
                     ),
+
                     readLong(
                             properties,
                             "losses"
                     ),
+
                     readLong(
                             properties,
                             "accusationsMade"
                     ),
+
                     readLong(
                             properties,
                             "correctAccusations"
                     ),
+
                     readLong(
                             properties,
                             "incorrectAccusations"
                     ),
+
                     readLong(
                             properties,
                             "totalGameDurationMillis"
@@ -158,30 +214,40 @@ public final class LegacyStatisticsMigrator {
             );
 
         } catch (IllegalArgumentException e) {
+
             throw new IOException(
+
                     "Invalid legacy statistics file: "
 
                             + legacyFile,
+
                     e
             );
         }
     }
 
     private static long readLong(
+
             Properties properties,
+
             String key
 
     ) {
+
         String value = properties.getProperty(key);
 
         if (value == null) {
-            throw new IllegalArgumentException("Missing legacy statistic: " + key);
+
+            throw new IllegalArgumentException(
+                    "Missing legacy statistic: " + key
+            );
         }
 
         return Long.parseLong(value.trim());
     }
 
     public Path getLegacyFile() {
+
         return legacyFile;
     }
 }

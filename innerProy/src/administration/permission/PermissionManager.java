@@ -1,3 +1,4 @@
+
 package administration.permission;
 
 import administration.AdminIdentity;
@@ -9,51 +10,86 @@ import java.util.Set;
 import static administration.permission.AdminPermission.*;
 
 public final class PermissionManager {
+
     private static final Map<AdminRole, Set<AdminPermission>>
             ROLE_PERMISSIONS = Map.of(
+
             // INVESTIGATOR
 
             AdminRole.INVESTIGATOR,
+
             Set.of(),
+
             // MODERATOR
 
             AdminRole.MODERATOR,
+
             Set.of(
+
                     ACCESS_ADMIN_TERMINAL,
+
                     VIEW_SERVER_STATUS,
+
                     PAUSE_MATCH,
+
                     RESUME_MATCH
             ),
+
             // ARCHITECT
 
             AdminRole.ARCHITECT,
+
             Set.of(
+
                     ACCESS_ADMIN_TERMINAL,
+
                     VIEW_SERVER_STATUS,
+
                     VIEW_AUDIT_LOG,
+
                     PAUSE_MATCH,
+
                     RESUME_MATCH,
+
                     INSPECT_PLAYER_HANDS,
+
                     VIEW_SOLUTION,
+
                     OVERRIDE_DICE,
+
                     TELEPORT_PLAYER
             ),
+
             // SYSTEM ARCHITECT
 
             AdminRole.ROOT,
+
             Set.of(
+
                     ACCESS_ADMIN_TERMINAL,
+
                     VIEW_SERVER_STATUS,
+
                     VIEW_AUDIT_LOG,
+
                     PAUSE_MATCH,
+
                     RESUME_MATCH,
+
                     INSPECT_PLAYER_HANDS,
+
                     VIEW_SOLUTION,
+
                     OVERRIDE_DICE,
+
                     TELEPORT_PLAYER,
+
                     RESET_MATCH,
+
                     COLLAPSE_MATCH,
+
                     MANAGE_ARCHITECT_TRIAL,
+
                     GRANT_ACHIEVEMENTS
             )
     );
@@ -65,9 +101,15 @@ public final class PermissionManager {
     public Set<AdminPermission> getPermissions(
             AdminRole role
     ) {
+
         Objects.requireNonNull(role);
 
-        return ROLE_PERMISSIONS.getOrDefault(role, Set.of());
+        return ROLE_PERMISSIONS.getOrDefault(
+
+                role,
+
+                Set.of()
+        );
     }
 
     // =====================================================
@@ -77,9 +119,11 @@ public final class PermissionManager {
     public Set<AdminPermission> getPermissions(
             AdminIdentity identity
     ) {
+
         Objects.requireNonNull(identity);
 
         if (!identity.enabled()) {
+
             return Set.of();
         }
 
@@ -94,13 +138,16 @@ public final class PermissionManager {
             AdminIdentity identity,
             AdminPermission permission
     ) {
+
         Objects.requireNonNull(permission);
 
         if (identity == null || !identity.enabled()) {
+
             return false;
         }
 
-        return getPermissions(identity).contains(permission);
+        return getPermissions(identity)
+                .contains(permission);
     }
 
     // =====================================================
@@ -111,8 +158,14 @@ public final class PermissionManager {
             AdminIdentity identity,
             AdminPermission permission
     ) {
+
         if (!hasPermission(identity, permission)) {
-            throw new SecurityException("Permission denied: " + permission.name());
+
+            throw new SecurityException(
+
+                    "Permission denied: "
+                            + permission.name()
+            );
         }
     }
 
@@ -123,9 +176,11 @@ public final class PermissionManager {
     public String getPermissionReport(
             AdminIdentity identity
     ) {
+
         Objects.requireNonNull(identity);
 
-        StringBuilder report = new StringBuilder();
+        StringBuilder report =
+                new StringBuilder();
 
         report.append("""
 
@@ -136,16 +191,22 @@ public final class PermissionManager {
                 """);
 
         report.append("ACCOUNT: ")
+
                 .append(identity.accountId())
+
                 .append("\n");
 
         report.append("ROLE: ")
+
                 .append(identity.role().name())
+
                 .append("\n\n");
 
         for (AdminPermission permission :
                 AdminPermission.values()) {
+
             report.append(
+
                     hasPermission(identity, permission)
 
                             ? "[GRANTED] "
@@ -154,6 +215,7 @@ public final class PermissionManager {
             );
 
             report.append(permission.name())
+
                     .append("\n");
         }
 

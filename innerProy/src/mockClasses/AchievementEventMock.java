@@ -7,15 +7,21 @@ import java.util.UUID;
 import static achievements.AchievementEvent.*;
 
 public final class AchievementEventMock {
+
     public static void main(String[] args) {
-        System.out.println("=== ACHIEVEMENT EVENT TEST ===");
+
+        System.out.println(
+                "=== ACHIEVEMENT EVENT TEST ==="
+        );
 
         UUID playerId = UUID.randomUUID();
         UUID matchId = UUID.randomUUID();
 
         // TEST 1: DOUBLE SIXES
 
-        DiceRolled sixes = new DiceRolled(playerId, 6, 6);
+        DiceRolled sixes = new DiceRolled(
+                playerId, 6, 6
+        );
 
         check(sixes.isDouble(), "Double detected");
         check(sixes.isDoubleSix(), "Double six detected");
@@ -23,25 +29,35 @@ public final class AchievementEventMock {
 
         // TEST 2: DOUBLE ONES
 
-        DiceRolled ones = new DiceRolled(playerId, 1, 1);
+        DiceRolled ones = new DiceRolled(
+                playerId, 1, 1
+        );
 
         check(ones.isDoubleOne(), "Double one detected");
         check(ones.total() == 2, "Minimum dice total");
 
         // TEST 3: TOTAL SEVEN
 
-        DiceRolled seven = new DiceRolled(playerId, 3, 4);
+        DiceRolled seven = new DiceRolled(
+                playerId, 3, 4
+        );
 
         check(seven.total() == 7, "Seven detected");
         check(!seven.isDouble(), "Non-double detected");
 
         // TEST 4: ACCUSATION ACCURACY
 
-        Combination solution = new Combination("Garaizar", "Teclado", "Library");
+        Combination solution = new Combination(
+                "Garaizar", "Teclado", "Library"
+        );
 
-        Combination partial = new Combination("Garaizar", "Teclado", "Office");
+        Combination partial = new Combination(
+                "Garaizar", "Teclado", "Office"
+        );
 
-        Combination wrong = new Combination("Luka", "Tiza", "Office");
+        Combination wrong = new Combination(
+                "Luka", "Tiza", "Office"
+        );
 
         check(solution.countMatches(solution) == 3,
                 "Correct accusation");
@@ -57,7 +73,11 @@ public final class AchievementEventMock {
 
         // TEST 5: EVENT IDENTITY
 
-        AchievementEvent event = new AchievementEvent(matchId, 1, sixes);
+        AchievementEvent event = new AchievementEvent(
+                matchId,
+                1,
+                sixes
+        );
 
         check(event.matchId().equals(matchId),
                 "Match identity preserved");
@@ -70,18 +90,30 @@ public final class AchievementEventMock {
 
         // TEST 6: MATCH WITHOUT WINNER
 
-        MatchCompleted completed = new MatchCompleted(null, 35);
+        MatchCompleted completed =
+                new MatchCompleted(null, 35);
 
         check(!completed.hasWinner(),
                 "Match without winner supported");
 
         // TEST 7: INVALID DATA
 
-        expectFailure(() -> new DiceRolled(playerId, 7, 2), "Invalid dice rejected");
+        expectFailure(
+                () -> new DiceRolled(playerId, 7, 2),
+                "Invalid dice rejected"
+        );
 
-        expectFailure(() -> new PlayerMoved(playerId, -1), "Negative movement rejected");
+        expectFailure(
+                () -> new PlayerMoved(playerId, -1),
+                "Negative movement rejected"
+        );
 
-        expectFailure(() -> new AchievementEvent(matchId, 0, sixes), "Invalid sequence rejected");
+        expectFailure(
+                () -> new AchievementEvent(
+                        matchId, 0, sixes
+                ),
+                "Invalid sequence rejected"
+        );
 
         expectFailure(
                 () -> new CardRevealed(
@@ -94,13 +126,16 @@ public final class AchievementEventMock {
                 "Self-reveal rejected"
         );
 
-        System.out.println("\nALL ACHIEVEMENT EVENT TESTS PASSED");
+        System.out.println(
+                "\nALL ACHIEVEMENT EVENT TESTS PASSED"
+        );
     }
 
     private static void check(
             boolean condition,
             String message
     ) {
+
         if (!condition) {
             throw new AssertionError("[FAIL] " + message);
         }
@@ -112,10 +147,13 @@ public final class AchievementEventMock {
             Runnable action,
             String message
     ) {
+
         try {
+
             action.run();
 
         } catch (IllegalArgumentException e) {
+
             System.out.println("[PASS] " + message);
             return;
         }

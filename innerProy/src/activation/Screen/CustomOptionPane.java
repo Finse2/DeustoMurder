@@ -6,6 +6,7 @@ import java.awt.event.*;
 import java.awt.geom.RoundRectangle2D;
 
 public class CustomOptionPane extends JDialog {
+
     // Color themes
 
     public static final Color DEFAULT = new Color(53, 48, 63);
@@ -33,15 +34,20 @@ public class CustomOptionPane extends JDialog {
     private static final int RADIUS = 24;
     private static final int BORDER_SIZE = 3;
     private static final int IMAGE_SIZE = 64;
+
     private final Color backgroundColor;
     private final Color borderColor;
     private final Color textColor;
+
     private final JPanel buttonPanel;
     private final JPanel contentPanel;
     private final JPanel messagePanel;
+
     private JTextField inputField;
+
     private String inputResult = null;
     private int selectedOption = CLOSED_OPTION;
+
     private Point mousePosition;
 
     // Constructors
@@ -64,6 +70,7 @@ public class CustomOptionPane extends JDialog {
             String text,
             Color background
     ) {
+
         super(
                 parent == null
                         ? null
@@ -72,7 +79,8 @@ public class CustomOptionPane extends JDialog {
                 ModalityType.APPLICATION_MODAL
         );
 
-        this.backgroundColor = background == null ? DEFAULT : background;
+        this.backgroundColor =
+                background == null ? DEFAULT : background;
 
         this.borderColor = backgroundColor.darker();
 
@@ -86,17 +94,29 @@ public class CustomOptionPane extends JDialog {
         // MAIN PANEL
 
         JPanel mainPanel = new JPanel(new BorderLayout()) {
+
             @Override
             protected void paintComponent(Graphics g) {
+
                 Graphics2D g2 = (Graphics2D) g.create();
 
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setRenderingHint(
+                        RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON
+                );
 
                 // Outer border
 
                 g2.setColor(borderColor);
 
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), RADIUS, RADIUS);
+                g2.fillRoundRect(
+                        0,
+                        0,
+                        getWidth(),
+                        getHeight(),
+                        RADIUS,
+                        RADIUS
+                );
 
                 // Inner background
 
@@ -117,7 +137,14 @@ public class CustomOptionPane extends JDialog {
 
         mainPanel.setOpaque(false);
 
-        mainPanel.setBorder(BorderFactory.createEmptyBorder(BORDER_SIZE, BORDER_SIZE, BORDER_SIZE, BORDER_SIZE));
+        mainPanel.setBorder(
+                BorderFactory.createEmptyBorder(
+                        BORDER_SIZE,
+                        BORDER_SIZE,
+                        BORDER_SIZE,
+                        BORDER_SIZE
+                )
+        );
 
         // TITLE BAR
 
@@ -129,21 +156,35 @@ public class CustomOptionPane extends JDialog {
 
         contentPanel.setOpaque(false);
 
-        contentPanel.setBorder(BorderFactory.createEmptyBorder(25, 25, 15, 25));
+        contentPanel.setBorder(
+                BorderFactory.createEmptyBorder(25, 25, 15, 25)
+        );
 
         // IMAGE
 
         if (image != null) {
+
             if (image.getIconWidth() > 0
                     && image.getIconHeight() > 0) {
-                JLabel imageLabel = new JLabel(scaleImage(image));
 
-                imageLabel.setVerticalAlignment(SwingConstants.CENTER);
+                JLabel imageLabel = new JLabel(
+                        scaleImage(image)
+                );
 
-                contentPanel.add(imageLabel, BorderLayout.WEST);
+                imageLabel.setVerticalAlignment(
+                        SwingConstants.CENTER
+                );
+
+                contentPanel.add(
+                        imageLabel,
+                        BorderLayout.WEST
+                );
 
             } else {
-                System.err.println("CustomOptionPane: Invalid image.");
+
+                System.err.println(
+                        "CustomOptionPane: Invalid image."
+                );
             }
         }
 
@@ -166,13 +207,18 @@ public class CustomOptionPane extends JDialog {
 
         // Calculate the message height
 
-        message.setSize(message.getPreferredSize().width, Short.MAX_VALUE);
+        message.setSize(
+                message.getPreferredSize().width,
+                Short.MAX_VALUE
+        );
 
         Dimension preferred = message.getPreferredSize();
 
         int height = Math.min(preferred.height + 4, 250);
 
-        message.setPreferredSize(new Dimension(preferred.width, height));
+        message.setPreferredSize(
+                new Dimension(preferred.width, height)
+        );
 
         JScrollPane scrollPane = new JScrollPane(message);
 
@@ -180,7 +226,9 @@ public class CustomOptionPane extends JDialog {
         scrollPane.getViewport().setOpaque(false);
         scrollPane.setBorder(null);
 
-        scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scrollPane.setHorizontalScrollBarPolicy(
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER
+        );
 
         messagePanel.add(scrollPane, BorderLayout.CENTER);
 
@@ -190,7 +238,9 @@ public class CustomOptionPane extends JDialog {
 
         // BUTTON PANEL
 
-        buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 12));
+        buttonPanel = new JPanel(
+                new FlowLayout(FlowLayout.RIGHT, 10, 12)
+        );
 
         buttonPanel.setOpaque(false);
 
@@ -216,18 +266,34 @@ public class CustomOptionPane extends JDialog {
     // TITLE BAR
 
     private JPanel createTitleBar() {
+
         JPanel titleBar = new JPanel(new BorderLayout()) {
+
             @Override
             protected void paintComponent(Graphics g) {
+
                 Graphics2D g2 = (Graphics2D) g.create();
 
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setRenderingHint(
+                        RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON
+                );
 
                 g2.setColor(borderColor);
 
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), RADIUS - BORDER_SIZE * 2, RADIUS - BORDER_SIZE * 2);
+                g2.fillRoundRect(
+                        0, 0,
+                        getWidth(), getHeight(),
+                        RADIUS - BORDER_SIZE * 2,
+                        RADIUS - BORDER_SIZE * 2
+                );
 
-                g2.fillRect(0, getHeight() / 2, getWidth(), getHeight() / 2);
+                g2.fillRect(
+                        0,
+                        getHeight() / 2,
+                        getWidth(),
+                        getHeight() / 2
+                );
 
                 g2.dispose();
             }
@@ -241,26 +307,43 @@ public class CustomOptionPane extends JDialog {
         title.setForeground(getContrastColor(borderColor));
         title.setFont(new Font("Arial", Font.BOLD, 14));
 
-        title.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 0));
+        title.setBorder(
+                BorderFactory.createEmptyBorder(0, 12, 0, 0)
+        );
 
         // Custom painted close button
 
         JButton closeButton = new JButton() {
+
             @Override
             protected void paintComponent(Graphics g) {
+
                 Graphics2D g2 = (Graphics2D) g.create();
 
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setRenderingHint(
+                        RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON
+                );
 
                 if (getModel().isRollover()) {
+
                     g2.setColor(new Color(180, 50, 50));
 
-                    g2.fillRoundRect(4, 4, getWidth() - 8, getHeight() - 8, 8, 8);
+                    g2.fillRoundRect(
+                            4, 4,
+                            getWidth() - 8,
+                            getHeight() - 8,
+                            8, 8
+                    );
                 }
 
                 g2.setColor(getContrastColor(borderColor));
 
-                g2.setStroke(new BasicStroke(2, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g2.setStroke(new BasicStroke(
+                        2,
+                        BasicStroke.CAP_ROUND,
+                        BasicStroke.JOIN_ROUND
+                ));
 
                 int x = getWidth() / 2;
                 int y = getHeight() / 2;
@@ -282,7 +365,9 @@ public class CustomOptionPane extends JDialog {
         closeButton.getAccessibleContext()
                 .setAccessibleName("Close");
 
-        closeButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        closeButton.setCursor(
+                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+        );
 
         closeButton.addActionListener(e -> dispose());
 
@@ -292,6 +377,7 @@ public class CustomOptionPane extends JDialog {
         // Draggable title bar
 
         MouseAdapter dragListener = new MouseAdapter() {
+
             @Override
             public void mousePressed(MouseEvent e) {
                 mousePosition = e.getLocationOnScreen();
@@ -299,9 +385,13 @@ public class CustomOptionPane extends JDialog {
 
             @Override
             public void mouseDragged(MouseEvent e) {
+
                 Point current = e.getLocationOnScreen();
 
-                setLocation(getX() + current.x - mousePosition.x, getY() + current.y - mousePosition.y);
+                setLocation(
+                        getX() + current.x - mousePosition.x,
+                        getY() + current.y - mousePosition.y
+                );
 
                 mousePosition = current;
             }
@@ -322,25 +412,38 @@ public class CustomOptionPane extends JDialog {
             String text,
             Runnable action
     ) {
+
         JButton button = new JButton(text) {
+
             @Override
             protected void paintComponent(Graphics g) {
+
                 Graphics2D g2 = (Graphics2D) g.create();
 
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setRenderingHint(
+                        RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON
+                );
 
                 Color color = borderColor;
 
                 if (getModel().isPressed()) {
+
                     color = borderColor.darker();
 
                 } else if (getModel().isRollover()) {
+
                     color = borderColor.brighter();
                 }
 
                 g2.setColor(color);
 
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 12, 12);
+                g2.fillRoundRect(
+                        0, 0,
+                        getWidth(),
+                        getHeight(),
+                        12, 12
+                );
 
                 g2.dispose();
 
@@ -359,7 +462,9 @@ public class CustomOptionPane extends JDialog {
         button.setRolloverEnabled(true);
         button.setOpaque(false);
 
-        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        button.setCursor(
+                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+        );
 
         button.addActionListener(e -> action.run());
 
@@ -369,9 +474,11 @@ public class CustomOptionPane extends JDialog {
     // MESSAGE DIALOG
 
     private void configureMessageDialog() {
+
         buttonPanel.removeAll();
 
         JButton ok = createButton("OK", () -> {
+
             selectedOption = OK_OPTION;
 
             dispose();
@@ -385,11 +492,14 @@ public class CustomOptionPane extends JDialog {
     // INPUT DIALOG
 
     private void configureInputDialog() {
+
         buttonPanel.removeAll();
 
         inputField = new JTextField();
 
-        inputField.setFont(new Font("Arial", Font.PLAIN, 15));
+        inputField.setFont(
+                new Font("Arial", Font.PLAIN, 15)
+        );
 
         inputField.setBackground(borderColor);
         inputField.setForeground(getContrastColor(borderColor));
@@ -411,6 +521,7 @@ public class CustomOptionPane extends JDialog {
         messagePanel.add(inputField, BorderLayout.SOUTH);
 
         JButton cancel = createButton("Cancel", () -> {
+
             inputResult = null;
             selectedOption = CANCEL_OPTION;
 
@@ -418,6 +529,7 @@ public class CustomOptionPane extends JDialog {
         });
 
         JButton ok = createButton("OK", () -> {
+
             inputResult = inputField.getText().trim();
             selectedOption = OK_OPTION;
 
@@ -430,8 +542,10 @@ public class CustomOptionPane extends JDialog {
         getRootPane().setDefaultButton(ok);
 
         addWindowListener(new WindowAdapter() {
+
             @Override
             public void windowOpened(WindowEvent e) {
+
                 inputField.requestFocusInWindow();
             }
         });
@@ -440,34 +554,41 @@ public class CustomOptionPane extends JDialog {
     // CONFIRMATION DIALOG
 
     private void configureConfirmDialog(int optionType) {
+
         buttonPanel.removeAll();
 
         JButton yes = createButton("Yes", () -> {
+
             selectedOption = YES_OPTION;
 
             dispose();
         });
 
         JButton no = createButton("No", () -> {
+
             selectedOption = NO_OPTION;
 
             dispose();
         });
 
         JButton cancel = createButton("Cancel", () -> {
+
             selectedOption = CANCEL_OPTION;
 
             dispose();
         });
 
         JButton ok = createButton("OK", () -> {
+
             selectedOption = OK_OPTION;
 
             dispose();
         });
 
         switch (optionType) {
+
             case YES_NO_OPTION -> {
+
                 buttonPanel.add(no);
                 buttonPanel.add(yes);
 
@@ -475,6 +596,7 @@ public class CustomOptionPane extends JDialog {
             }
 
             case YES_NO_CANCEL_OPTION -> {
+
                 buttonPanel.add(cancel);
                 buttonPanel.add(no);
                 buttonPanel.add(yes);
@@ -483,41 +605,61 @@ public class CustomOptionPane extends JDialog {
             }
 
             case OK_CANCEL_OPTION -> {
+
                 buttonPanel.add(cancel);
                 buttonPanel.add(ok);
 
                 getRootPane().setDefaultButton(cancel);
             }
 
-            default -> throw new IllegalArgumentException("Invalid option type: " + optionType);
+            default -> throw new IllegalArgumentException(
+                    "Invalid option type: " + optionType
+            );
         }
     }
 
     // IMAGE SCALING
 
     private ImageIcon scaleImage(ImageIcon image) {
+
         int width = image.getIconWidth();
         int height = image.getIconHeight();
 
-        double scale = Math.min((double) IMAGE_SIZE / width, (double) IMAGE_SIZE / height);
+        double scale = Math.min(
+                (double) IMAGE_SIZE / width,
+                (double) IMAGE_SIZE / height
+        );
 
         int newWidth = Math.max(1, (int) (width * scale));
         int newHeight = Math.max(1, (int) (height * scale));
 
-        return new ImageIcon(image.getImage().getScaledInstance(newWidth, newHeight, Image.SCALE_SMOOTH));
+        return new ImageIcon(
+                image.getImage().getScaledInstance(
+                        newWidth,
+                        newHeight,
+                        Image.SCALE_SMOOTH
+                )
+        );
     }
 
     // AUTOMATIC TEXT COLOR
 
     private static Color getContrastColor(Color color) {
-        double brightness = color.getRed() * 0.299 + color.getGreen() * 0.587 + color.getBlue() * 0.114;
 
-        return brightness > 150 ? Color.BLACK : Color.WHITE;
+        double brightness =
+                color.getRed() * 0.299
+                        + color.getGreen() * 0.587
+                        + color.getBlue() * 0.114;
+
+        return brightness > 150
+                ? Color.BLACK
+                : Color.WHITE;
     }
 
     // SHOW DIALOG
 
     public void showDialog() {
+
         pack();
 
         setLocationRelativeTo(getOwner());
@@ -531,6 +673,7 @@ public class CustomOptionPane extends JDialog {
             ImageIcon image,
             String text
     ) {
+
         showMessageDialog(null, image, text, DEFAULT);
     }
 
@@ -539,6 +682,7 @@ public class CustomOptionPane extends JDialog {
             String text,
             Color background
     ) {
+
         showMessageDialog(null, image, text, background);
     }
 
@@ -548,7 +692,10 @@ public class CustomOptionPane extends JDialog {
             String text,
             Color background
     ) {
-        CustomOptionPane dialog = new CustomOptionPane(parent, image, text, background);
+
+        CustomOptionPane dialog = new CustomOptionPane(
+                parent, image, text, background
+        );
 
         dialog.showDialog();
     }
@@ -559,6 +706,7 @@ public class CustomOptionPane extends JDialog {
             ImageIcon image,
             String text
     ) {
+
         return showInputDialog(null, image, text, DEFAULT);
     }
 
@@ -567,6 +715,7 @@ public class CustomOptionPane extends JDialog {
             String text,
             Color background
     ) {
+
         return showInputDialog(null, image, text, background);
     }
 
@@ -576,7 +725,10 @@ public class CustomOptionPane extends JDialog {
             String text,
             Color background
     ) {
-        CustomOptionPane dialog = new CustomOptionPane(parent, image, text, background);
+
+        CustomOptionPane dialog = new CustomOptionPane(
+                parent, image, text, background
+        );
 
         dialog.configureInputDialog();
 
@@ -592,7 +744,10 @@ public class CustomOptionPane extends JDialog {
             String text,
             int optionType
     ) {
-        return showConfirmDialog(null, image, text, DEFAULT, optionType);
+
+        return showConfirmDialog(
+                null, image, text, DEFAULT, optionType
+        );
     }
 
     public static int showConfirmDialog(
@@ -601,7 +756,10 @@ public class CustomOptionPane extends JDialog {
             Color background,
             int optionType
     ) {
-        return showConfirmDialog(null, image, text, background, optionType);
+
+        return showConfirmDialog(
+                null, image, text, background, optionType
+        );
     }
 
     public static int showConfirmDialog(
@@ -611,7 +769,10 @@ public class CustomOptionPane extends JDialog {
             Color background,
             int optionType
     ) {
-        CustomOptionPane dialog = new CustomOptionPane(parent, image, text, background);
+
+        CustomOptionPane dialog = new CustomOptionPane(
+                parent, image, text, background
+        );
 
         dialog.configureConfirmDialog(optionType);
 
@@ -623,12 +784,24 @@ public class CustomOptionPane extends JDialog {
     // TEST
 
     public static void main(String[] args) {
+
         SwingUtilities.invokeLater(() -> {
-            ImageIcon icon = new ImageIcon("innerProy/ressources/settings.png");
 
-            showMessageDialog(icon, "Welcome to Deusto Cluedo!", SUCCESS);
+            ImageIcon icon = new ImageIcon(
+                    "innerProy/ressources/settings.png"
+            );
 
-            String username = showInputDialog(icon, "What is your username?", DEFAULT);
+            showMessageDialog(
+                    icon,
+                    "Welcome to Deusto Cluedo!",
+                    SUCCESS
+            );
+
+            String username = showInputDialog(
+                    icon,
+                    "What is your username?",
+                    DEFAULT
+            );
 
             System.out.println("Username: " + username);
 
@@ -640,6 +813,7 @@ public class CustomOptionPane extends JDialog {
             );
 
             System.out.println("Selected option: " + answer);
+
         });
     }
 }

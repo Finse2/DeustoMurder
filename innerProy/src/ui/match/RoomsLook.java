@@ -22,12 +22,14 @@ import java.text.Normalizer;
 import java.util.Locale;
 
 class RoomsLook extends JComponent {
+
     private final Room room;
     private final BufferedImage image;
     private final int minColumn;
     private final int minRow;
     private final int maxColumn;
     private final int maxRow;
+
     private int tileWidth = 1;
     private int tileHeight = 1;
     private Area localRoomShape = new Area();
@@ -60,6 +62,8 @@ class RoomsLook extends JComponent {
         setOpaque(false);
     }
 
+
+
     private static String getImagePath(String roomName) {
         String normalized = Normalizer.normalize(
                         roomName, Normalizer.Form.NFD)
@@ -81,6 +85,8 @@ class RoomsLook extends JComponent {
             default -> null;
         };
     }
+
+
 
     private static BufferedImage loadImage(String relativePath) {
         if (relativePath == null) return null;

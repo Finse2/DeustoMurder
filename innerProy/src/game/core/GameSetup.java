@@ -1,3 +1,4 @@
+
 package game.core;
 
 import model.Actor;
@@ -9,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class GameSetup {
+
     private GameSetup() {
     }
 
@@ -83,7 +85,10 @@ public final class GameSetup {
         List<Actor> actors = new ArrayList<>();
 
         for (int i = 0; i < GameConfig.ACTOR_NAMES.size(); i++) {
-            actors.add(new Actor(GameConfig.ACTOR_NAMES.get(i), GameConfig.PLAYER_COLORS.get(i)));
+            actors.add(new Actor(
+                    GameConfig.ACTOR_NAMES.get(i),
+                    GameConfig.PLAYER_COLORS.get(i)
+            ));
         }
         return actors;
     }

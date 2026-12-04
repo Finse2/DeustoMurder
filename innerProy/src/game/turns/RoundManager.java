@@ -1,3 +1,4 @@
+
 package game.turns;
 
 import model.Player;
@@ -8,6 +9,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 public class RoundManager {
+
     private final List<Player> players;
     private int currentPlayerIndex;
     private boolean turnsActive;
@@ -58,7 +60,10 @@ public class RoundManager {
     }
 
     public boolean isPlayerTurn(Player player) {
-        return turnsActive && player != null && !player.isEliminated() && getCurrentPlayer() == player;
+        return turnsActive
+                && player != null
+                && !player.isEliminated()
+                && getCurrentPlayer() == player;
     }
 
     public void nextTurn() {

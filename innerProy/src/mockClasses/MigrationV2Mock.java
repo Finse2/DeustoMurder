@@ -1,3 +1,4 @@
+
 package mockClasses;
 
 import utils.JDBC.DBManager;
@@ -12,30 +13,45 @@ import java.sql.SQLException;
 import java.util.UUID;
 
 public class MigrationV2Mock {
+
     public static void main(String[] args)
             throws Exception {
-        System.out.println("=== ACHIEVEMENT MIGRATION V2 TEST ===");
+
+        System.out.println(
+                "=== ACHIEVEMENT MIGRATION V2 TEST ==="
+        );
 
         UUID playerId = UUID.randomUUID();
 
-        String achievementCode = "TEST_ACHIEVEMENT_" + UUID.randomUUID();
+        String achievementCode =
+                "TEST_ACHIEVEMENT_" + UUID.randomUUID();
 
         long now = System.currentTimeMillis();
 
         try (DBManager db = new DBManager()) {
-            DatabaseMigrationManager manager = new DatabaseMigrationManager(db);
+
+            DatabaseMigrationManager manager =
+                    new DatabaseMigrationManager(db);
 
             // Require a fresh isolated database.
 
-            check(manager.getCurrentVersion() == 0, "Use a fresh isolated test database.");
+            check(
+                    manager.getCurrentVersion() == 0,
+                    "Use a fresh isolated test database."
+            );
 
             // TEST 1: CREATE BASELINE
 
-            DatabaseInitializer initializer = new DatabaseInitializer(db);
+            DatabaseInitializer initializer =
+                    new DatabaseInitializer(db);
 
             initializer.initialize();
 
-            check(manager.getCurrentVersion() == 1 && manager.getLatestVersion() == 2, "Baseline schema");
+            check(
+                    manager.getCurrentVersion() == 1
+                            && manager.getLatestVersion() == 2,
+                    "Baseline schema"
+            );
 
             pass("Baseline schema version 1");
 
@@ -92,20 +108,27 @@ public class MigrationV2Mock {
             boolean rejected = false;
 
             try {
+
                 manager.migrate();
 
             } catch (SQLException e) {
+
                 if (e.getMessage() == null
                         || !e.getMessage().contains(
                         "Migration requires empty"
                 )) {
+
                     throw e;
                 }
 
                 rejected = true;
             }
 
-            check(rejected && manager.getCurrentVersion() == 1, "Existing achievement protection");
+            check(
+                    rejected
+                            && manager.getCurrentVersion() == 1,
+                    "Existing achievement protection"
+            );
 
             try (ResultSet rs = db.executeQuery("""
                     SELECT achievement_code
@@ -113,7 +136,10 @@ public class MigrationV2Mock {
                     WHERE achievement_code = ?
                     """, achievementCode)) {
 
-                check(rs.next(), "Existing achievement was removed");
+                check(
+                        rs.next(),
+                        "Existing achievement was removed"
+                );
             }
 
             db.executeUpdate("""
@@ -128,11 +154,17 @@ public class MigrationV2Mock {
 
             // TEST 3: APPLY MIGRATION
 
-            check(manager.needsMigration(), "Migration should be required");
+            check(
+                    manager.needsMigration(),
+                    "Migration should be required"
+            );
 
             manager.migrate();
 
-            check(manager.getCurrentVersion() == 2, "Migration version");
+            check(
+                    manager.getCurrentVersion() == 2,
+                    "Migration version"
+            );
 
             pass("Migration from V1 to V2");
 
@@ -159,11 +191,13 @@ public class MigrationV2Mock {
 
                     playerId.toString()
             )) {
+
                 check(
                         rs.next()
                                 && rs.getInt("games_played") == 20
                                 && rs.getInt("wins") == 15
                                 && rs.getInt("losses") == 5,
+
                         "Existing statistics were modified"
                 );
             }
@@ -206,12 +240,14 @@ public class MigrationV2Mock {
 
                     achievementCode
             )) {
+
                 check(
                         rs.next()
                                 && rs.getInt("bronze_requirement") == 10
                                 && rs.getInt("gold_requirement") == 25
                                 && rs.getInt("diamond_requirement") == 50
                                 && rs.getInt("champ_requirement") == 100,
+
                         "Achievement requirements"
                 );
             }
@@ -243,6 +279,7 @@ public class MigrationV2Mock {
             // TEST 7: ALL VALID LEVELS
 
             String[] levels = {
+
                     "LOCKED",
                     "BRONZE",
                     "GOLD",
@@ -251,6 +288,7 @@ public class MigrationV2Mock {
             };
 
             for (String level : levels) {
+
                 db.executeUpdate("""
                         UPDATE player_achievements
 
@@ -265,7 +303,15 @@ public class MigrationV2Mock {
                         achievementCode
                 );
 
-                check(getLevel(db, playerId, achievementCode).equals(level), "Level rejected: " + level);
+                check(
+                        getLevel(
+                                db,
+                                playerId,
+                                achievementCode
+                        ).equals(level),
+
+                        "Level rejected: " + level
+                );
 
                 pass("Valid level: " + level);
             }
@@ -273,15 +319,18 @@ public class MigrationV2Mock {
             // TEST 8: INVALID LEVELS
 
             String[] invalidLevels = {
+
                     "SILVER",
                     "PLATINUM",
                     "UNKNOWN"
             };
 
             for (String level : invalidLevels) {
+
                 rejected = false;
 
                 try {
+
                     db.executeUpdate("""
                             UPDATE player_achievements
 
@@ -297,12 +346,24 @@ public class MigrationV2Mock {
                     );
 
                 } catch (SQLException e) {
+
                     rejected = true;
                 }
 
-                check(rejected, "Invalid level accepted: " + level);
+                check(
+                        rejected,
+                        "Invalid level accepted: " + level
+                );
 
-                check(getLevel(db, playerId, achievementCode).equals("CHAMP"), "Invalid update changed player level");
+                check(
+                        getLevel(
+                                db,
+                                playerId,
+                                achievementCode
+                        ).equals("CHAMP"),
+
+                        "Invalid update changed player level"
+                );
 
                 pass("Invalid level rejected: " + level);
             }
@@ -312,9 +373,22 @@ public class MigrationV2Mock {
             manager.migrate();
             manager.migrate();
 
-            check(manager.getCurrentVersion() == 2 && !manager.needsMigration(), "Repeated migration");
+            check(
+                    manager.getCurrentVersion() == 2
+                            && !manager.needsMigration(),
 
-            check(getLevel(db, playerId, achievementCode).equals("CHAMP"), "Repeated migration removed progression");
+                    "Repeated migration"
+            );
+
+            check(
+                    getLevel(
+                            db,
+                            playerId,
+                            achievementCode
+                    ).equals("CHAMP"),
+
+                    "Repeated migration removed progression"
+            );
 
             pass("Repeated migration preserves progress");
 
@@ -354,9 +428,12 @@ public class MigrationV2Mock {
 
             pass("Test record cleanup");
 
-            System.out.println("All assertions passed.");
+            System.out.println(
+                    "All assertions passed."
+            );
 
         } finally {
+
             JDBCDependencyHandler.stopServer();
         }
     }
@@ -368,6 +445,7 @@ public class MigrationV2Mock {
             UUID playerId,
             String achievementCode
     ) throws SQLException {
+
         try (ResultSet rs = db.executeQuery("""
                 SELECT level
 
@@ -380,8 +458,12 @@ public class MigrationV2Mock {
                 playerId.toString(),
                 achievementCode
         )) {
+
             if (!rs.next()) {
-                throw new AssertionError("Player achievement not found.");
+
+                throw new AssertionError(
+                        "Player achievement not found."
+                );
             }
 
             return rs.getString("level");
@@ -392,12 +474,15 @@ public class MigrationV2Mock {
             boolean condition,
             String message
     ) {
+
         if (!condition) {
+
             throw new AssertionError(message);
         }
     }
 
     private static void pass(String message) {
+
         System.out.println("[PASS] " + message);
     }
 }

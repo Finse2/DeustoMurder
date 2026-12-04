@@ -1,7 +1,9 @@
 package app;
 
+
 import java.io.PrintStream;
 import java.util.logging.*;
+
 
 final class StartupConsole implements AutoCloseable {
     private static final Object LOCK = new Object();
@@ -13,6 +15,7 @@ final class StartupConsole implements AutoCloseable {
     private volatile String stage = "Preparing application context";
     private final Thread animation;
     private boolean closed;
+
 
     StartupConsole() {
         booting = true;
@@ -29,10 +32,12 @@ final class StartupConsole implements AutoCloseable {
         if (ANIMATE) animation.start();
     }
 
+
     void stage(String next) {
         stage = next;
         if (!ANIMATE) synchronized (LOCK) { OUT.println("  [ ... ] " + next); }
     }
+
 
     void done(String message) {
         synchronized (LOCK) {
@@ -40,6 +45,7 @@ final class StartupConsole implements AutoCloseable {
             OUT.println("  [ OK  ] " + message);
         }
     }
+
 
     private void animate() {
         String[] glyphs = {"|", "/", "-", "\\"};
@@ -55,9 +61,11 @@ final class StartupConsole implements AutoCloseable {
         }
     }
 
+
     private static void clearLine() {
         if (ANIMATE && booting) OUT.print("\r" + " ".repeat(75) + "\r");
     }
+
 
     void welcome() {
         close();
@@ -78,6 +86,7 @@ final class StartupConsole implements AutoCloseable {
         }
     }
 
+
     @Override public void close() {
         synchronized (LOCK) {
             if (closed) return;
@@ -89,6 +98,7 @@ final class StartupConsole implements AutoCloseable {
             OUT.flush();
         }
     }
+
 
     private static void configureLogging() {
         Logger root = Logger.getLogger("");
@@ -102,6 +112,7 @@ final class StartupConsole implements AutoCloseable {
         }
         if (!installed) root.addHandler(new StartupHandler());
     }
+
 
     private static final class StartupHandler extends Handler {
         private final SimpleFormatter formatter = new SimpleFormatter();

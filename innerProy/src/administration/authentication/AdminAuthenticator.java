@@ -1,3 +1,4 @@
+
 package administration.authentication;
 
 import administration.AdminIdentity;
@@ -22,35 +23,48 @@ import java.util.Optional;
 import java.util.UUID;
 
 public final class AdminAuthenticator {
+
     // =====================================================
     // SECURITY CONFIGURATION
     // =====================================================
 
-    private static final String HASH_ALGORITHM = "PBKDF2WithHmacSHA256";
+    private static final String HASH_ALGORITHM =
+            "PBKDF2WithHmacSHA256";
 
-    private static final int HASH_ITERATIONS = 600_000;
+    private static final int HASH_ITERATIONS =
+            600_000;
 
-    private static final int HASH_LENGTH = 256;
+    private static final int HASH_LENGTH =
+            256;
 
-    private static final int SALT_LENGTH = 32;
+    private static final int SALT_LENGTH =
+            32;
 
-    private static final int MIN_PASSWORD_LENGTH = 16;
+    private static final int MIN_PASSWORD_LENGTH =
+            16;
 
-    private static final int MAX_PASSWORD_LENGTH = 256;
+    private static final int MAX_PASSWORD_LENGTH =
+            256;
 
-    private static final int MAX_FAILED_ATTEMPTS = 5;
+    private static final int MAX_FAILED_ATTEMPTS =
+            5;
 
-    private static final Duration LOCKOUT_DURATION = Duration.ofSeconds(30);
+    private static final Duration LOCKOUT_DURATION =
+            Duration.ofSeconds(30);
 
-    private static final Duration SESSION_DURATION = Duration.ofMinutes(15);
+    private static final Duration SESSION_DURATION =
+            Duration.ofMinutes(15);
 
     // =====================================================
     // INTERNAL ACCOUNT REPRESENTATION
     // =====================================================
 
     private record Credential(
+
             AdminIdentity identity,
+
             byte[] salt,
+
             byte[] passwordHash
 
     ) {}
@@ -59,31 +73,38 @@ public final class AdminAuthenticator {
     // AUTHENTICATION STATE
     // =====================================================
 
-    private final SecureRandom random = new SecureRandom();
+    private final SecureRandom random =
+            new SecureRandom();
 
     private final Clock clock;
 
-    private final Map<String, Credential> accounts = new HashMap<>();
+    private final Map<String, Credential> accounts =
+            new HashMap<>();
 
-    private final Map<UUID, AdminSession> sessions = new HashMap<>();
+    private final Map<UUID, AdminSession> sessions =
+            new HashMap<>();
 
     private final byte[] dummySalt;
 
-    private final byte[] dummyHash = new byte[HASH_LENGTH / 8];
+    private final byte[] dummyHash =
+            new byte[HASH_LENGTH / 8];
 
     private int failedAttempts;
 
-    private Instant lockedUntil = Instant.MIN;
+    private Instant lockedUntil =
+            Instant.MIN;
 
     // =====================================================
     // CONSTRUCTORS
     // =====================================================
 
     public AdminAuthenticator() {
+
         this(Clock.systemUTC());
     }
 
     public AdminAuthenticator(Clock clock) {
+
         this.clock = Objects.requireNonNull(clock);
 
         this.dummySalt = new byte[SALT_LENGTH];
@@ -99,27 +120,45 @@ public final class AdminAuthenticator {
             AdminIdentity identity,
             char[] password
     ) {
+
         Objects.requireNonNull(identity);
 
         validateNewPassword(password);
 
         if (!identity.role().isAdministrative()) {
-            throw new IllegalArgumentException("An investigator cannot register " + "as an administrative account.");
+
+            throw new IllegalArgumentException(
+                    "An investigator cannot register "
+                            + "as an administrative account."
+            );
         }
 
         if (accounts.containsKey(
                 identity.accountId()
         )) {
-            throw new IllegalArgumentException("Administrative account already exists.");
+
+            throw new IllegalArgumentException(
+                    "Administrative account already exists."
+            );
         }
 
         byte[] salt = new byte[SALT_LENGTH];
 
         random.nextBytes(salt);
 
-        byte[] passwordHash = hashPassword(password, salt);
+        byte[] passwordHash =
+                hashPassword(password, salt);
 
-        accounts.put(identity.accountId(), new Credential(identity, salt, passwordHash));
+        accounts.put(
+
+                identity.accountId(),
+
+                new Credential(
+                        identity,
+                        salt,
+                        passwordHash
+                )
+        );
     }
 
     // =====================================================
@@ -127,28 +166,36 @@ public final class AdminAuthenticator {
     // =====================================================
 
     public synchronized Optional<AdminSession> authenticate(
+
             String accountId,
+
             char[] password,
+
             UUID contextId
 
     ) {
+
         Objects.requireNonNull(contextId);
 
         if (isLoginLocked()) {
+
             return Optional.empty();
         }
 
         if (password == null
                 || password.length == 0
                 || password.length > MAX_PASSWORD_LENGTH) {
+
             registerFailedAttempt();
 
             return Optional.empty();
         }
 
-        String normalizedId = normalizeAccountId(accountId);
+        String normalizedId =
+                normalizeAccountId(accountId);
 
-        Credential credential = accounts.get(normalizedId);
+        Credential credential =
+                accounts.get(normalizedId);
 
         // Perform password hashing even when the account
         // does not exist.
@@ -165,20 +212,35 @@ public final class AdminAuthenticator {
 
                 : credential.passwordHash();
 
-        byte[] suppliedHash = hashPassword(password, salt);
+        byte[] suppliedHash =
+                hashPassword(password, salt);
 
         boolean passwordMatches;
 
         try {
-            passwordMatches = MessageDigest.isEqual(expectedHash, suppliedHash);
+
+            passwordMatches = MessageDigest.isEqual(
+
+                    expectedHash,
+
+                    suppliedHash
+            );
 
         } finally {
+
             Arrays.fill(suppliedHash, (byte) 0);
         }
 
-        boolean valid = credential != null && credential.identity().enabled() && passwordMatches;
+        boolean valid =
+
+                credential != null
+
+                        && credential.identity().enabled()
+
+                        && passwordMatches;
 
         if (!valid) {
+
             registerFailedAttempt();
 
             return Optional.empty();
@@ -199,14 +261,22 @@ public final class AdminAuthenticator {
         Instant now = clock.instant();
 
         AdminSession session = new AdminSession(
+
                 UUID.randomUUID(),
+
                 normalizedId,
+
                 contextId,
+
                 now,
+
                 now.plus(SESSION_DURATION)
         );
 
-        sessions.put(session.getToken(), session);
+        sessions.put(
+                session.getToken(),
+                session
+        );
 
         return Optional.of(session);
     }
@@ -216,40 +286,52 @@ public final class AdminAuthenticator {
     // =====================================================
 
     public synchronized Optional<AdminIdentity> validateSession(
+
             UUID token,
+
             UUID contextId
 
     ) {
+
         if (token == null || contextId == null) {
+
             return Optional.empty();
         }
 
-        AdminSession session = sessions.get(token);
+        AdminSession session =
+                sessions.get(token);
 
         if (session == null) {
+
             return Optional.empty();
         }
 
         if (session.isExpired(clock.instant())) {
+
             sessions.remove(token);
 
             return Optional.empty();
         }
 
         if (!session.belongsTo(contextId)) {
+
             return Optional.empty();
         }
 
-        Credential credential = accounts.get(session.getAccountId());
+        Credential credential =
+                accounts.get(session.getAccountId());
 
         if (credential == null
                 || !credential.identity().isAdministrative()) {
+
             sessions.remove(token);
 
             return Optional.empty();
         }
 
-        return Optional.of(credential.identity());
+        return Optional.of(
+                credential.identity()
+        );
     }
 
     // =====================================================
@@ -260,10 +342,12 @@ public final class AdminAuthenticator {
             UUID token,
             UUID contextId
     ) {
+
         AdminSession session = sessions.get(token);
 
         if (session == null
                 || !session.belongsTo(contextId)) {
+
             return false;
         }
 
@@ -279,24 +363,41 @@ public final class AdminAuthenticator {
     public synchronized void revokeContext(
             UUID contextId
     ) {
+
         Objects.requireNonNull(contextId);
 
-        sessions.values().removeIf(session -> session.belongsTo(contextId));
+        sessions.values().removeIf(
+
+                session ->
+                        session.belongsTo(contextId)
+        );
     }
 
     private void revokeAccountSessions(
             String accountId
     ) {
-        sessions.values().removeIf(session -> session.getAccountId().equals(accountId));
+
+        sessions.values().removeIf(
+
+                session ->
+                        session.getAccountId()
+                                .equals(accountId)
+        );
     }
 
     private void purgeExpiredSessions() {
+
         Instant now = clock.instant();
 
-        sessions.values().removeIf(session -> session.isExpired(now));
+        sessions.values().removeIf(
+
+                session ->
+                        session.isExpired(now)
+        );
     }
 
     public synchronized int getActiveSessionCount() {
+
         purgeExpiredSessions();
 
         return sessions.size();
@@ -307,23 +408,43 @@ public final class AdminAuthenticator {
     // =====================================================
 
     public synchronized boolean setAccountEnabled(
+
             String accountId,
+
             boolean enabled
 
     ) {
-        String normalizedId = normalizeAccountId(accountId);
 
-        Credential existing = accounts.get(normalizedId);
+        String normalizedId =
+                normalizeAccountId(accountId);
+
+        Credential existing =
+                accounts.get(normalizedId);
 
         if (existing == null) {
+
             return false;
         }
 
-        AdminIdentity updatedIdentity = existing.identity().withEnabled(enabled);
+        AdminIdentity updatedIdentity =
+                existing.identity().withEnabled(enabled);
 
-        accounts.put(normalizedId, new Credential(updatedIdentity, existing.salt(), existing.passwordHash()));
+        accounts.put(
+
+                normalizedId,
+
+                new Credential(
+
+                        updatedIdentity,
+
+                        existing.salt(),
+
+                        existing.passwordHash()
+                )
+        );
 
         if (!enabled) {
+
             revokeAccountSessions(normalizedId);
         }
 
@@ -335,13 +456,16 @@ public final class AdminAuthenticator {
     // =====================================================
 
     public synchronized boolean isLoginLocked() {
+
         Instant now = clock.instant();
 
         if (now.isBefore(lockedUntil)) {
+
             return true;
         }
 
         if (!lockedUntil.equals(Instant.MIN)) {
+
             failedAttempts = 0;
 
             lockedUntil = Instant.MIN;
@@ -351,9 +475,11 @@ public final class AdminAuthenticator {
     }
 
     private void registerFailedAttempt() {
+
         failedAttempts++;
 
         if (failedAttempts >= MAX_FAILED_ATTEMPTS) {
+
             lockedUntil = clock.instant()
                     .plus(LOCKOUT_DURATION);
 
@@ -362,14 +488,18 @@ public final class AdminAuthenticator {
     }
 
     public synchronized long getLockoutSecondsRemaining() {
+
         Instant now = clock.instant();
 
         if (!now.isBefore(lockedUntil)) {
+
             return 0;
         }
 
         long milliseconds = Duration.between(
+
                 now,
+
                 lockedUntil
 
         ).toMillis();
@@ -385,17 +515,40 @@ public final class AdminAuthenticator {
             char[] password,
             byte[] salt
     ) {
-        PBEKeySpec specification = new PBEKeySpec(password, salt, HASH_ITERATIONS, HASH_LENGTH);
+
+        PBEKeySpec specification = new PBEKeySpec(
+
+                password,
+
+                salt,
+
+                HASH_ITERATIONS,
+
+                HASH_LENGTH
+        );
 
         try {
-            SecretKeyFactory factory = SecretKeyFactory.getInstance(HASH_ALGORITHM);
 
-            return factory.generateSecret(specification).getEncoded();
+            SecretKeyFactory factory =
+                    SecretKeyFactory.getInstance(
+                            HASH_ALGORITHM
+                    );
+
+            return factory.generateSecret(
+                    specification
+            ).getEncoded();
 
         } catch (GeneralSecurityException exception) {
-            throw new IllegalStateException("Password hashing unavailable.", exception);
+
+            throw new IllegalStateException(
+
+                    "Password hashing unavailable.",
+
+                    exception
+            );
 
         } finally {
+
             specification.clearPassword();
         }
     }
@@ -407,11 +560,15 @@ public final class AdminAuthenticator {
     private static void validateNewPassword(
             char[] password
     ) {
+
         Objects.requireNonNull(password);
 
         if (password.length < MIN_PASSWORD_LENGTH
+
                 || password.length > MAX_PASSWORD_LENGTH) {
+
             throw new IllegalArgumentException(
+
                     "Password length must be between "
 
                             + MIN_PASSWORD_LENGTH
@@ -428,11 +585,14 @@ public final class AdminAuthenticator {
     private static String normalizeAccountId(
             String accountId
     ) {
+
         if (accountId == null
                 || accountId.length() > 128) {
+
             return "";
         }
 
-        return accountId.strip().toUpperCase(Locale.ROOT);
+        return accountId.strip()
+                .toUpperCase(Locale.ROOT);
     }
 }

@@ -3,6 +3,7 @@ package model;
 import java.awt.Color;
 
 public class Piece {
+
     private final Player owner;
     private int x;
     private int y;

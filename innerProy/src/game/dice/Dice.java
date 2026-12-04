@@ -4,6 +4,7 @@ import game.core.Game;
 import game.core.GameConfig;
 
 public class Dice {
+
     // IMPLEMENTACIONES:
 
     /*
@@ -16,7 +17,9 @@ public class Dice {
      */
 
     private final GameRandomizer randomizer;
+
     private int lastRoll;
+
     private int firstDie;
     private int secondDie;
 
@@ -25,6 +28,7 @@ public class Dice {
     }
 
     public Dice (GameRandomizer randomizer) {
+
         if (randomizer == null) {
             throw new IllegalArgumentException("Randomizer cannot be null");
         }

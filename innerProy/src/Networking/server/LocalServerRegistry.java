@@ -1,3 +1,4 @@
+
 package Networking.server;
 
 import java.util.List;
@@ -7,7 +8,9 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class LocalServerRegistry {
-    private static final Set<GameServer> SERVERS = ConcurrentHashMap.newKeySet();
+
+    private static final Set<GameServer> SERVERS =
+            ConcurrentHashMap.newKeySet();
 
     private LocalServerRegistry() {
     }
@@ -15,6 +18,7 @@ public final class LocalServerRegistry {
     // READ-ONLY DATA REPRESENTATIONS
 
     public record PlayerSnapshot(
+
             int sessionId,
             String name,
             boolean host
@@ -22,6 +26,7 @@ public final class LocalServerRegistry {
     ) {}
 
     public record ServerSnapshot(
+
             int port,
             int connectionCount,
             List<PlayerSnapshot> players,
@@ -30,7 +35,9 @@ public final class LocalServerRegistry {
             int matchPlayerCount
 
     ) {
+
         public ServerSnapshot {
+
             players = List.copyOf(players);
         }
     }
@@ -38,27 +45,34 @@ public final class LocalServerRegistry {
     // SERVER LIFECYCLE
 
     static void register(GameServer server) {
+
         SERVERS.add(server);
     }
 
     static void unregister(GameServer server) {
+
         SERVERS.remove(server);
     }
 
     // SERVER DISCOVERY
 
     public static Optional<ServerSnapshot> snapshot() {
+
         List<GameServer> running = SERVERS.stream()
+
                 .filter(GameServer::isRunning)
+
                 .toList();
 
         // Never select an arbitrary server if several
         // servers are running in the same process.
 
         if (running.size() != 1) {
+
             return Optional.empty();
         }
 
-        return running.getFirst().getAdministrativeSnapshot();
+        return running.getFirst()
+                .getAdministrativeSnapshot();
     }
 }

@@ -3,9 +3,12 @@ package utils;
 import java.awt.Font;
 
 public final class AllFonts {
+
     private AllFonts() {}
 
+
     // Georgia
+
 
     // plain
     public static final Font GEORGIA_PLAIN_14 = new Font("Georgia", Font.PLAIN, 14);
@@ -23,7 +26,9 @@ public final class AllFonts {
     public static final Font GEORGIA_BOLD_24 = new Font("Georgia", Font.BOLD, 24);
     public static final Font GEORGIA_BOLD_28 = new Font("Georgia", Font.BOLD, 28);
 
+
     // Sans serif
+
 
     // plain
     public static final Font SANS_SERIF_PLAIN_10 = new Font("SansSerif", Font.PLAIN, 10);
@@ -41,7 +46,9 @@ public final class AllFonts {
     public static final Font SANS_SERIF_BOLD_23 = new Font("SansSerif", Font.BOLD, 23);
     public static final Font SANS_SERIF_BOLD_54 = new Font("SansSerif", Font.BOLD, 54);
 
+
     // Arial
+
 
     // plain
     public static final Font ARIAL_PLAIN_10 = new Font("Arial", Font.PLAIN, 10);
@@ -56,6 +63,7 @@ public final class AllFonts {
     public static final Font ARIAL_BOLD_25 = new Font("Arial", Font.BOLD, 25);
     public static final Font ARIAL_BOLD_32 = new Font("Arial", Font.BOLD, 32);
 
+
     // Serif
 
     // plain
@@ -66,9 +74,12 @@ public final class AllFonts {
     public static final Font SERIF_BOLD_25 = new Font("Serif", Font.BOLD, 25);
 
     // bold italic
-    public static final Font SERIF_BOLD_ITALIC_20 = new Font("Serif", Font.BOLD | Font.ITALIC, 20);
+    public static final Font SERIF_BOLD_ITALIC_20 =
+            new Font("Serif", Font.BOLD | Font.ITALIC, 20);
+
 
     // Dinamicos
+
 
     public static Font georgiaBold(int size) {
         return new Font("Georgia", Font.BOLD, size);

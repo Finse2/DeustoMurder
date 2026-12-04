@@ -1,6 +1,7 @@
 package model;
 
 final public class Weapon extends Card {
+
     final private String name;
 
     public Weapon(String name) {

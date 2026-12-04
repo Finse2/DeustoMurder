@@ -10,6 +10,7 @@ import Networking.common.PacketType;
  */
 public final class JoinAcceptedPacket extends Packet {
     private static final long serialVersionUID = 1L;
+
     private final int playerID;
     private final boolean supportsLobbyState;
 

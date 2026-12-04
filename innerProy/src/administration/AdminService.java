@@ -1,3 +1,4 @@
+
 package administration;
 
 import administration.authentication.AdminAuthenticator;
@@ -17,11 +18,15 @@ import Networking.server.LocalServerRegistry.ServerSnapshot;
 import Networking.server.LocalServerRegistry.PlayerSnapshot;
 
 public final class AdminService {
+
     private final AdminAuthenticator authenticator;
+
     private final PermissionManager permissionManager;
+
     private final AdminAuditLog auditLog;
 
-    private final Set<UUID> activeContexts = new HashSet<>();
+    private final Set<UUID> activeContexts =
+            new HashSet<>();
 
     private boolean closed;
 
@@ -30,15 +35,22 @@ public final class AdminService {
     // =====================================================
 
     public AdminService(
+
             AdminAuthenticator authenticator,
+
             PermissionManager permissionManager,
+
             AdminAuditLog auditLog
     ) {
-        this.authenticator = Objects.requireNonNull(authenticator);
 
-        this.permissionManager = Objects.requireNonNull(permissionManager);
+        this.authenticator =
+                Objects.requireNonNull(authenticator);
 
-        this.auditLog = Objects.requireNonNull(auditLog);
+        this.permissionManager =
+                Objects.requireNonNull(permissionManager);
+
+        this.auditLog =
+                Objects.requireNonNull(auditLog);
     }
 
     // =====================================================
@@ -46,15 +58,25 @@ public final class AdminService {
     // =====================================================
 
     public synchronized UUID openContext() {
+
         if (closed) {
-            throw new IllegalStateException("Administrative service is closed.");
+            throw new IllegalStateException(
+                    "Administrative service is closed."
+            );
         }
 
         UUID contextId = UUID.randomUUID();
 
         activeContexts.add(contextId);
 
-        auditLog.record(AdminAuditLog.Event.CONTEXT_OPENED, null, null);
+        auditLog.record(
+
+                AdminAuditLog.Event.CONTEXT_OPENED,
+
+                null,
+
+                null
+        );
 
         return contextId;
     }
@@ -62,13 +84,22 @@ public final class AdminService {
     public synchronized boolean closeContext(
             UUID contextId
     ) {
+
         if (!activeContexts.remove(contextId)) {
+
             return false;
         }
 
         authenticator.revokeContext(contextId);
 
-        auditLog.record(AdminAuditLog.Event.CONTEXT_CLOSED, null, null);
+        auditLog.record(
+
+                AdminAuditLog.Event.CONTEXT_CLOSED,
+
+                null,
+
+                null
+        );
 
         return true;
     }
@@ -78,20 +109,48 @@ public final class AdminService {
     // =====================================================
 
     public synchronized Optional<AdminSession> login(
+
             String accountId,
+
             char[] password,
+
             UUID contextId
     ) {
+
         if (!activeContexts.contains(contextId)) {
-            auditLog.record(AdminAuditLog.Event.LOGIN_DENIED, null, null);
+
+            auditLog.record(
+
+                    AdminAuditLog.Event.LOGIN_DENIED,
+
+                    null,
+
+                    null
+            );
 
             return Optional.empty();
         }
 
-        Optional<AdminSession> result = authenticator.authenticate(accountId, password, contextId);
+        Optional<AdminSession> result =
+                authenticator.authenticate(
+
+                        accountId,
+
+                        password,
+
+                        contextId
+                );
 
         if (result.isEmpty()) {
-            auditLog.record(AdminAuditLog.Event.LOGIN_DENIED, null, null);
+
+            auditLog.record(
+
+                    AdminAuditLog.Event.LOGIN_DENIED,
+
+                    null,
+
+                    null
+            );
 
             return Optional.empty();
         }
@@ -100,23 +159,47 @@ public final class AdminService {
 
         AdminIdentity identity =
                 authenticator.validateSession(
+
                         session.getToken(),
+
                         contextId
 
                 ).orElse(null);
 
         if (!permissionManager.hasPermission(
+
                 identity,
+
                 AdminPermission.ACCESS_ADMIN_TERMINAL
         )) {
-            authenticator.logout(session.getToken(), contextId);
 
-            auditLog.record(AdminAuditLog.Event.LOGIN_DENIED, identity, AdminPermission.ACCESS_ADMIN_TERMINAL);
+            authenticator.logout(
+
+                    session.getToken(),
+
+                    contextId
+            );
+
+            auditLog.record(
+
+                    AdminAuditLog.Event.LOGIN_DENIED,
+
+                    identity,
+
+                    AdminPermission.ACCESS_ADMIN_TERMINAL
+            );
 
             return Optional.empty();
         }
 
-        auditLog.record(AdminAuditLog.Event.LOGIN_GRANTED, identity, null);
+        auditLog.record(
+
+                AdminAuditLog.Event.LOGIN_GRANTED,
+
+                identity,
+
+                null
+        );
 
         return result;
     }
@@ -126,26 +209,48 @@ public final class AdminService {
     // =====================================================
 
     public synchronized boolean logout(
+
             UUID token,
+
             UUID contextId
     ) {
-        AdminIdentity identity = findIdentity(token, contextId).orElse(null);
+
+        AdminIdentity identity =
+                findIdentity(token, contextId)
+                        .orElse(null);
 
         if (identity == null) {
-            auditLog.record(AdminAuditLog.Event.LOGOUT_DENIED, null, null);
+
+            auditLog.record(
+
+                    AdminAuditLog.Event.LOGOUT_DENIED,
+
+                    null,
+
+                    null
+            );
 
             return false;
         }
 
-        boolean loggedOut = authenticator.logout(token, contextId);
+        boolean loggedOut =
+                authenticator.logout(
+
+                        token,
+
+                        contextId
+                );
 
         auditLog.record(
+
                 loggedOut
 
                         ? AdminAuditLog.Event.LOGOUT_GRANTED
 
                         : AdminAuditLog.Event.LOGOUT_DENIED,
+
                 identity,
+
                 null
         );
 
@@ -157,28 +262,44 @@ public final class AdminService {
     // =====================================================
 
     private Optional<AdminIdentity> findIdentity(
+
             UUID token,
+
             UUID contextId
     ) {
+
         if (!activeContexts.contains(contextId)) {
+
             return Optional.empty();
         }
 
-        return authenticator.validateSession(token, contextId);
+        return authenticator.validateSession(
+
+                token,
+
+                contextId
+        );
     }
 
     public synchronized boolean isSessionValid(
+
             UUID token,
+
             UUID contextId
     ) {
+
         return findIdentity(token, contextId)
+
                 .filter(identity ->
 
                         permissionManager.hasPermission(
+
                                 identity,
+
                                 AdminPermission.ACCESS_ADMIN_TERMINAL
                         )
                 )
+
                 .isPresent();
     }
 
@@ -187,32 +308,66 @@ public final class AdminService {
     // =====================================================
 
     private AdminIdentity requirePermission(
+
             UUID token,
+
             UUID contextId,
+
             AdminPermission permission
     ) {
-        AdminIdentity identity = findIdentity(token, contextId).orElse(null);
+
+        AdminIdentity identity =
+                findIdentity(token, contextId)
+                        .orElse(null);
 
         if (identity == null) {
-            auditLog.record(AdminAuditLog.Event.SESSION_REJECTED, null, permission);
 
-            throw new SecurityException("Invalid or expired administrative session.");
+            auditLog.record(
+
+                    AdminAuditLog.Event.SESSION_REJECTED,
+
+                    null,
+
+                    permission
+            );
+
+            throw new SecurityException(
+                    "Invalid or expired administrative session."
+            );
         }
 
         if (!permissionManager.hasPermission(
+
                 identity,
+
                 permission
         )) {
-            auditLog.record(AdminAuditLog.Event.PERMISSION_DENIED, identity, permission);
+
+            auditLog.record(
+
+                    AdminAuditLog.Event.PERMISSION_DENIED,
+
+                    identity,
+
+                    permission
+            );
 
             throw new SecurityException(
+
                     "Permission denied: "
 
                             + permission.name()
             );
         }
 
-        auditLog.record(AdminAuditLog.Event.PERMISSION_GRANTED, identity, permission);
+        auditLog.record(
+
+                AdminAuditLog.Event.PERMISSION_GRANTED,
+
+                identity,
+
+                permission
+        );
 
         return identity;
     }
@@ -222,10 +377,20 @@ public final class AdminService {
     // =====================================================
 
     public synchronized String getIdentityReport(
+
             UUID token,
+
             UUID contextId
     ) {
-        AdminIdentity identity = requirePermission(token, contextId, AdminPermission.ACCESS_ADMIN_TERMINAL);
+
+        AdminIdentity identity = requirePermission(
+
+                token,
+
+                contextId,
+
+                AdminPermission.ACCESS_ADMIN_TERMINAL
+        );
 
         return identity.getIdentityReport();
     }
@@ -235,12 +400,24 @@ public final class AdminService {
     // =====================================================
 
     public synchronized String getPermissionReport(
+
             UUID token,
+
             UUID contextId
     ) {
-        AdminIdentity identity = requirePermission(token, contextId, AdminPermission.ACCESS_ADMIN_TERMINAL);
 
-        return permissionManager.getPermissionReport(identity);
+        AdminIdentity identity = requirePermission(
+
+                token,
+
+                contextId,
+
+                AdminPermission.ACCESS_ADMIN_TERMINAL
+        );
+
+        return permissionManager.getPermissionReport(
+                identity
+        );
     }
 
     // =====================================================
@@ -248,10 +425,20 @@ public final class AdminService {
     // =====================================================
 
     public synchronized String getStatus(
+
             UUID token,
+
             UUID contextId
     ) {
-        requirePermission(token, contextId, AdminPermission.VIEW_SERVER_STATUS);
+
+        requirePermission(
+
+                token,
+
+                contextId,
+
+                AdminPermission.VIEW_SERVER_STATUS
+        );
 
         return """
 
@@ -275,8 +462,11 @@ public final class AdminService {
                 """.formatted(
 
                 activeContexts.size(),
+
                 authenticator.getActiveSessionCount(),
+
                 auditLog.size(),
+
                 auditLog.getCapacity()
         );
     }
@@ -287,40 +477,75 @@ public final class AdminService {
 
     public synchronized List<AdminAuditLog.Entry>
     getAuditEntries(
+
             UUID token,
+
             UUID contextId
     ) {
-        requirePermission(token, contextId, AdminPermission.VIEW_AUDIT_LOG);
+
+        requirePermission(
+
+                token,
+
+                contextId,
+
+                AdminPermission.VIEW_AUDIT_LOG
+        );
 
         return auditLog.snapshot();
     }
 
     public synchronized String getAuditReport(
+
             UUID token,
+
             UUID contextId
     ) {
-        requirePermission(token, contextId, AdminPermission.VIEW_AUDIT_LOG);
+
+        requirePermission(
+
+                token,
+
+                contextId,
+
+                AdminPermission.VIEW_AUDIT_LOG
+        );
 
         return auditLog.getReport();
     }
 
+
     public synchronized Set<AdminPermission> getAvailablePermissions(
+
             UUID token,
+
             UUID contextId
     ) {
-        AdminIdentity identity = requirePermission(token, contextId, AdminPermission.ACCESS_ADMIN_TERMINAL);
+
+        AdminIdentity identity = requirePermission(
+
+                token,
+
+                contextId,
+
+                AdminPermission.ACCESS_ADMIN_TERMINAL
+        );
 
         return permissionManager.getPermissions(identity);
     }
 
+
     public synchronized void shutdown() {
+
         if (closed) {
+
             return;
         }
 
         closed = true;
 
         for (UUID contextId : activeContexts) {
+
             authenticator.revokeContext(contextId);
         }
 
@@ -328,26 +553,49 @@ public final class AdminService {
     }
 
     private Optional<ServerSnapshot> readServerSnapshot(
+
             UUID token,
+
             UUID contextId
     ) {
+
         synchronized (this) {
-            requirePermission(token, contextId, AdminPermission.VIEW_SERVER_STATUS);
+
+            requirePermission(
+
+                    token,
+
+                    contextId,
+
+                    AdminPermission.VIEW_SERVER_STATUS
+            );
         }
 
         // Do not hold the AdminService monitor while
         // acquiring the GameServer monitor.
 
-        Optional<ServerSnapshot> snapshot = LocalServerRegistry.snapshot();
+        Optional<ServerSnapshot> snapshot =
+                LocalServerRegistry.snapshot();
 
         synchronized (this) {
+
             // Authentication may have expired or been revoked
             // while the snapshot was being retrieved.
 
             if (!isSessionValid(token, contextId)) {
-                auditLog.record(AdminAuditLog.Event.SESSION_REJECTED, null, AdminPermission.VIEW_SERVER_STATUS);
 
-                throw new SecurityException("Administrative session unavailable.");
+                auditLog.record(
+
+                        AdminAuditLog.Event.SESSION_REJECTED,
+
+                        null,
+
+                        AdminPermission.VIEW_SERVER_STATUS
+                );
+
+                throw new SecurityException(
+                        "Administrative session unavailable."
+                );
             }
         }
 
@@ -359,12 +607,17 @@ public final class AdminService {
 // =====================================================
 
     public String getServerReport(
+
             UUID token,
+
             UUID contextId
     ) {
-        Optional<ServerSnapshot> result = readServerSnapshot(token, contextId);
+
+        Optional<ServerSnapshot> result =
+                readServerSnapshot(token, contextId);
 
         if (result.isEmpty()) {
+
             return """
 
                 ========================================
@@ -399,8 +652,11 @@ public final class AdminService {
             """.formatted(
 
                 server.port(),
+
                 server.connectionCount(),
+
                 server.players().size(),
+
                 server.matchStatus()
         );
     }
@@ -410,18 +666,25 @@ public final class AdminService {
 // =====================================================
 
     public String getPlayersReport(
+
             UUID token,
+
             UUID contextId
     ) {
-        Optional<ServerSnapshot> result = readServerSnapshot(token, contextId);
+
+        Optional<ServerSnapshot> result =
+                readServerSnapshot(token, contextId);
 
         if (result.isEmpty()) {
+
             return "NO UNIQUE LOCAL SERVER AVAILABLE.\n";
         }
 
-        List<PlayerSnapshot> players = result.get().players();
+        List<PlayerSnapshot> players =
+                result.get().players();
 
         StringBuilder output = new StringBuilder(
+
                 """
     
                 ========================================
@@ -432,14 +695,30 @@ public final class AdminService {
         );
 
         output.append("REGISTERED PLAYERS: ")
+
                 .append(players.size())
+
                 .append("\n\n");
 
         for (PlayerSnapshot player : players) {
-            output.append("[%03d] %s%s%n".formatted(player.sessionId(), player.name(), player.host() ? " [HOST]" : ""));
+
+            output.append(
+
+                    "[%03d] %s%s%n".formatted(
+
+                            player.sessionId(),
+
+                            player.name(),
+
+                            player.host() ? " [HOST]" : ""
+                    )
+            );
         }
 
-        output.append("\n========================================\n");
+        output.append(
+
+                "\n========================================\n"
+        );
 
         return output.toString();
     }
@@ -449,12 +728,17 @@ public final class AdminService {
 // =====================================================
 
     public String getMatchReport(
+
             UUID token,
+
             UUID contextId
     ) {
-        Optional<ServerSnapshot> result = readServerSnapshot(token, contextId);
+
+        Optional<ServerSnapshot> result =
+                readServerSnapshot(token, contextId);
 
         if (result.isEmpty()) {
+
             return "NO UNIQUE LOCAL SERVER AVAILABLE.\n";
         }
 
@@ -482,8 +766,11 @@ public final class AdminService {
                         ? "NONE"
 
                         : server.matchId().toString(),
+
                 server.matchStatus(),
+
                 server.matchPlayerCount(),
+
                 server.players().size()
         );
     }
@@ -492,6 +779,13 @@ public final class AdminService {
             UUID token,
             UUID contextId
     ) {
-        requirePermission(token, contextId, AdminPermission.GRANT_ACHIEVEMENTS);
+        requirePermission(
+                token,
+                contextId,
+                AdminPermission.GRANT_ACHIEVEMENTS
+        );
     }
+
+
+
 }

@@ -1,29 +1,40 @@
+
 package utils.JDBC.DAO;
 
 import java.util.Objects;
 
 public record AchievementDefinition(
+
         String code,
         String name,
         String description,
+
         boolean hidden,
+
         Long bronzeRequirement,
         Long goldRequirement,
         Long diamondRequirement,
         Long champRequirement,
+
         String iconPath
 
 ) {
+
     public AchievementDefinition {
+
         Objects.requireNonNull(code, "code");
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(description, "description");
 
         if (code.isBlank() || name.isBlank()) {
-            throw new IllegalArgumentException("Achievement code and name cannot be empty.");
+
+            throw new IllegalArgumentException(
+                    "Achievement code and name cannot be empty."
+            );
         }
 
         Long[] requirements = {
+
                 bronzeRequirement,
                 goldRequirement,
                 diamondRequirement,
@@ -35,12 +46,17 @@ public record AchievementDefinition(
         boolean hasRequirement = false;
 
         for (Long requirement : requirements) {
+
             if (requirement == null) {
                 continue;
             }
 
             if (requirement <= previous) {
-                throw new IllegalArgumentException("Achievement requirements must " + "be positive and increasing.");
+
+                throw new IllegalArgumentException(
+                        "Achievement requirements must "
+                                + "be positive and increasing."
+                );
             }
 
             previous = requirement;
@@ -48,13 +64,17 @@ public record AchievementDefinition(
         }
 
         if (!hasRequirement) {
-            throw new IllegalArgumentException("Achievement must have at least one level.");
+
+            throw new IllegalArgumentException(
+                    "Achievement must have at least one level."
+            );
         }
     }
 
     // HIGHEST AVAILABLE LEVEL
 
     public String getHighestLevel() {
+
         if (champRequirement != null) {
             return "CHAMP";
         }
@@ -73,7 +93,9 @@ public record AchievementDefinition(
     // LEVEL REQUIREMENTS
 
     public Long getRequirement(String level) {
+
         return switch (level) {
+
             case "LOCKED" -> 0L;
 
             case "BRONZE" -> bronzeRequirement;
@@ -84,34 +106,44 @@ public record AchievementDefinition(
 
             case "CHAMP" -> champRequirement;
 
-            default -> throw new IllegalArgumentException("Unknown achievement level: " + level);
+            default -> throw new IllegalArgumentException(
+                    "Unknown achievement level: " + level
+            );
         };
     }
 
     // EVALUATE LEVEL
 
     public String evaluateLevel(long progress) {
+
         if (progress < 0) {
-            throw new IllegalArgumentException("Progress cannot be negative.");
+
+            throw new IllegalArgumentException(
+                    "Progress cannot be negative."
+            );
         }
 
         if (champRequirement != null
                 && progress >= champRequirement) {
+
             return "CHAMP";
         }
 
         if (diamondRequirement != null
                 && progress >= diamondRequirement) {
+
             return "DIAMOND";
         }
 
         if (goldRequirement != null
                 && progress >= goldRequirement) {
+
             return "GOLD";
         }
 
         if (bronzeRequirement != null
                 && progress >= bronzeRequirement) {
+
             return "BRONZE";
         }
 
@@ -121,6 +153,7 @@ public record AchievementDefinition(
     // SINGLE LEVEL ACHIEVEMENTS
 
     public boolean isSingleLevel() {
+
         int levels = 0;
 
         if (bronzeRequirement != null) levels++;

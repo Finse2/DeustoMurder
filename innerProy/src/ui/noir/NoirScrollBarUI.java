@@ -77,6 +77,7 @@ public class NoirScrollBarUI extends BasicScrollBarUI {
 
     @Override protected JButton createDecreaseButton(int orientation) { return createInvisibleButton(); }
     @Override protected JButton createIncreaseButton(int orientation) { return createInvisibleButton(); }
+
     private JButton createInvisibleButton() {
         JButton button = new JButton();
         Dimension size = new Dimension(0, 0);

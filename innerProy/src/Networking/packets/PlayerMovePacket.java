@@ -10,6 +10,7 @@ import Networking.common.PacketType;
  */
 public final class PlayerMovePacket extends Packet {
     private static final long serialVersionUID = Server.serialVersionUID;
+
     private final int playerPosX;
     private final int playerPosY;
     private final int moveDistance;

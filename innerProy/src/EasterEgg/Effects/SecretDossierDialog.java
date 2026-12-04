@@ -1,3 +1,4 @@
+
 package EasterEgg.Effects;
 
 import ui.noir.NoirDialog;
@@ -9,7 +10,9 @@ import java.awt.*;
 
 public final class SecretDossierDialog
         extends NoirDialog {
+
     public SecretDossierDialog(Window owner) {
+
         super(
                 owner,
                 "THE CLASSIFIED FILES",
@@ -19,19 +22,28 @@ public final class SecretDossierDialog
 
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
-        JPanel body = new JPanel(new BorderLayout(0, 15));
+        JPanel body = new JPanel(
+                new BorderLayout(0, 15)
+        );
 
         body.setOpaque(false);
 
         // CLASSIFIED STAMP
 
-        JLabel stamp = new JLabel("ACCESS GRANTED", SwingConstants.CENTER);
+        JLabel stamp = new JLabel(
+                "ACCESS GRANTED",
+                SwingConstants.CENTER
+        );
 
-        stamp.setFont(new Font("Monospaced", Font.BOLD, 28));
+        stamp.setFont(
+                new Font("Monospaced", Font.BOLD, 28)
+        );
 
         stamp.setForeground(NoirTheme.DANGER);
 
-        JPanel stampPanel = new JPanel(new BorderLayout());
+        JPanel stampPanel = new JPanel(
+                new BorderLayout()
+        );
 
         stampPanel.setOpaque(false);
 
@@ -48,12 +60,17 @@ public final class SecretDossierDialog
 
         stampPanel.add(stamp, BorderLayout.CENTER);
 
-        JLabel fileNumber = new JLabel("FILE NO. 030-K / SECURITY OVERRIDE", SwingConstants.CENTER);
+        JLabel fileNumber = new JLabel(
+                "FILE NO. 030-K / SECURITY OVERRIDE",
+                SwingConstants.CENTER
+        );
 
         fileNumber.setFont(NoirTheme.SUBTITLE_FONT);
         fileNumber.setForeground(NoirTheme.GOLD);
 
-        JPanel header = new JPanel(new BorderLayout(0, 8));
+        JPanel header = new JPanel(
+                new BorderLayout(0, 8)
+        );
 
         header.setOpaque(false);
         header.add(stampPanel, BorderLayout.CENTER);
@@ -87,7 +104,9 @@ public final class SecretDossierDialog
         report.setLineWrap(true);
         report.setWrapStyleWord(true);
 
-        report.setFont(new Font("Georgia", Font.PLAIN, 14));
+        report.setFont(
+                new Font("Georgia", Font.PLAIN, 14)
+        );
 
         report.setForeground(NoirTheme.TEXT);
         report.setBackground(NoirTheme.PANEL);
@@ -107,7 +126,9 @@ public final class SecretDossierDialog
 
         // SECRET DISCOVERED
 
-        JLabel discovery = new JLabel("Secret discovered: The Classified Files");
+        JLabel discovery = new JLabel(
+                "Secret discovered: The Classified Files"
+        );
 
         discovery.setFont(NoirTheme.BODY_FONT);
         discovery.setForeground(NoirTheme.SUCCESS);
@@ -119,9 +140,13 @@ public final class SecretDossierDialog
                         NoirActionButton.Style.PRIMARY
                 );
 
-        close.addActionListener(event -> dispose());
+        close.addActionListener(
+                event -> dispose()
+        );
 
-        JPanel footer = new JPanel(new BorderLayout(0, 12));
+        JPanel footer = new JPanel(
+                new BorderLayout(0, 12)
+        );
 
         footer.setOpaque(false);
         footer.add(discovery, BorderLayout.NORTH);

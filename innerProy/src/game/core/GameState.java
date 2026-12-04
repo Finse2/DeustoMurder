@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class GameState {
+
     // IMPLEMENTACIONES
 
     /*
@@ -105,4 +106,5 @@ public class GameState {
     public List<Player> getPlayers() {
         return new ArrayList<>(players);
     }
+
 }

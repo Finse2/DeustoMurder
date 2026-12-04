@@ -1,3 +1,4 @@
+
 package mockClasses;
 
 import utils.JDBC.DBManager;
@@ -10,15 +11,23 @@ import java.sql.SQLException;
 import java.util.UUID;
 
 public class DatabaseInitializerMock {
+
     public static void main(String[] args)
             throws Exception {
-        System.out.println("=== DATABASE INITIALIZER TEST ===");
 
-        String playerId = UUID.randomUUID().toString();
+        System.out.println(
+                "=== DATABASE INITIALIZER TEST ==="
+        );
+
+        String playerId =
+                UUID.randomUUID().toString();
 
         try {
+
             try (DBManager db = new DBManager()) {
-                DatabaseInitializer initializer = new DatabaseInitializer(db);
+
+                DatabaseInitializer initializer =
+                        new DatabaseInitializer(db);
 
                 // TEST 1: INITIALIZATION
 
@@ -26,16 +35,23 @@ public class DatabaseInitializerMock {
 
                 initializer.verifySchema();
 
-                System.out.println("[PASS] Database initialization");
+                System.out.println(
+                        "[PASS] Database initialization"
+                );
 
                 // TEST 2: SCHEMA VERSION
 
                 if (initializer.getSchemaVersion()
                         != DatabaseInitializer.SCHEMA_VERSION) {
-                    throw new AssertionError("Incorrect schema version.");
+
+                    throw new AssertionError(
+                            "Incorrect schema version."
+                    );
                 }
 
-                System.out.println("[PASS] Schema version");
+                System.out.println(
+                        "[PASS] Schema version"
+                );
 
                 // TEST 3: INSERT PLAYER
 
@@ -71,7 +87,9 @@ public class DatabaseInitializerMock {
                         3
                 );
 
-                System.out.println("[PASS] Player and statistics insertion");
+                System.out.println(
+                        "[PASS] Player and statistics insertion"
+                );
 
                 // TEST 4: IDEMPOTENCE
 
@@ -80,13 +98,16 @@ public class DatabaseInitializerMock {
 
                 assertPlayerStatistics(db, playerId);
 
-                System.out.println("[PASS] Repeated initialization");
+                System.out.println(
+                        "[PASS] Repeated initialization"
+                );
 
                 // TEST 5: DATABASE CONSTRAINTS
 
                 boolean rejected = false;
 
                 try {
+
                     db.executeUpdate("""
                             UPDATE player_statistics
                             SET wins = -1
@@ -96,31 +117,43 @@ public class DatabaseInitializerMock {
                     );
 
                 } catch (SQLException e) {
+
                     rejected = true;
                 }
 
                 if (!rejected) {
-                    throw new AssertionError("Negative wins were accepted.");
+
+                    throw new AssertionError(
+                            "Negative wins were accepted."
+                    );
                 }
 
                 assertPlayerStatistics(db, playerId);
 
-                System.out.println("[PASS] Database constraints");
+                System.out.println(
+                        "[PASS] Database constraints"
+                );
             }
 
             // TEST 6: CONNECTION PERSISTENCE
 
             try (DBManager db = new DBManager()) {
+
                 assertPlayerStatistics(db, playerId);
 
-                System.out.println("[PASS] Persistence after reconnecting");
+                System.out.println(
+                        "[PASS] Persistence after reconnecting"
+                );
             }
 
         } finally {
+
             // Remove only the test player's records.
 
             try (DBManager db = new DBManager()) {
+
                 if (db.tableExists("player_statistics")) {
+
                     db.executeUpdate("""
                             DELETE FROM player_statistics
                             WHERE player_id = ?
@@ -130,6 +163,7 @@ public class DatabaseInitializerMock {
                 }
 
                 if (db.tableExists("players")) {
+
                     db.executeUpdate("""
                             DELETE FROM players
                             WHERE player_id = ?
@@ -139,20 +173,25 @@ public class DatabaseInitializerMock {
                 }
 
             } finally {
+
                 if (DatabaseConfig.getInstance()
                         .isManagedRqlite()) {
+
                     JDBCDependencyHandler.stopServer();
                 }
             }
         }
 
-        System.out.println("All assertions passed.");
+        System.out.println(
+                "All assertions passed."
+        );
     }
 
     private static void assertPlayerStatistics(
             DBManager db,
             String playerId
     ) throws SQLException {
+
         try (ResultSet rs = db.executeQuery("""
                 SELECT
                     games_played,
@@ -163,18 +202,28 @@ public class DatabaseInitializerMock {
                 """,
                 playerId
         )) {
+
             if (!rs.next()) {
-                throw new AssertionError("Player statistics not found.");
+
+                throw new AssertionError(
+                        "Player statistics not found."
+                );
             }
 
             if (rs.getInt("games_played") != 10
                     || rs.getInt("wins") != 7
                     || rs.getInt("losses") != 3) {
-                throw new AssertionError("Player statistics were modified.");
+
+                throw new AssertionError(
+                        "Player statistics were modified."
+                );
             }
 
             if (rs.next()) {
-                throw new AssertionError("Duplicate player statistics.");
+
+                throw new AssertionError(
+                        "Duplicate player statistics."
+                );
             }
         }
     }

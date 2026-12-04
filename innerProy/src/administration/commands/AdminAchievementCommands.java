@@ -14,7 +14,8 @@ import java.util.UUID;
 
 /** Local-profile achievement operations. The terminal authorizes ROOT before invoking these. */
 public final class AdminAchievementCommands {
-    private static final String COLLECTOR = AchievementType.TOTAL_ACHIEVEMENT_MILESTONES_UNLOCKED.getCode();
+    private static final String COLLECTOR =
+            AchievementType.TOTAL_ACHIEVEMENT_MILESTONES_UNLOCKED.getCode();
 
     private final AchievementManager manager;
     private final UUID playerId;
@@ -26,7 +27,8 @@ public final class AdminAchievementCommands {
 
     public static AdminAchievementCommands forLocalProfile() {
         ApplicationContext context = ApplicationContext.getInstance();
-        return new AdminAchievementCommands(context.getAchievementManager(), context.getLocalPlayerId());
+        return new AdminAchievementCommands(
+                context.getAchievementManager(), context.getLocalPlayerId());
     }
 
     public UUID playerId() {

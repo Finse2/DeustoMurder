@@ -1,3 +1,4 @@
+
 package game.settings;
 
 import utils.JDBC.DatabaseService;
@@ -13,18 +14,22 @@ import java.util.Objects;
 import java.util.UUID;
 
 public final class SettingsService {
+
     private final SettingsDAO settingsDAO;
 
     // CONSTRUCTORS
 
     public SettingsService() {
+
         this(DatabaseService.getInstance());
     }
 
     public SettingsService(DatabaseService database) {
+
         Objects.requireNonNull(database);
 
-        this.settingsDAO = new SettingsDAO(database);
+        this.settingsDAO =
+                new SettingsDAO(database);
     }
 
     // INITIALIZE PLAYER SETTINGS
@@ -32,15 +37,30 @@ public final class SettingsService {
     public void initialize(
             UUID playerId
     ) throws Exception {
-        Map<String, String> defaults = new LinkedHashMap<>();
+
+        Map<String, String> defaults =
+                new LinkedHashMap<>();
 
         for (SettingKey key : SettingKey.values()) {
-            key.validate(key.getDefaultValue());
 
-            defaults.put(key.getKey(), key.getDefaultValue());
+            key.validate(
+                    key.getDefaultValue()
+            );
+
+            defaults.put(
+
+                    key.getKey(),
+
+                    key.getDefaultValue()
+            );
         }
 
-        settingsDAO.initializeDefaults(playerId, defaults);
+        settingsDAO.initializeDefaults(
+
+                playerId,
+
+                defaults
+        );
     }
 
     // GENERIC SETTER
@@ -50,12 +70,20 @@ public final class SettingsService {
             SettingKey key,
             String value
     ) throws Exception {
+
         Objects.requireNonNull(playerId);
         Objects.requireNonNull(key);
 
         key.validate(value);
 
-        settingsDAO.setSetting(playerId, key.getKey(), value);
+        settingsDAO.setSetting(
+
+                playerId,
+
+                key.getKey(),
+
+                value
+        );
     }
 
     // SET STRING
@@ -65,7 +93,11 @@ public final class SettingsService {
             SettingKey key,
             String value
     ) throws Exception {
-        requireType(key, SettingKey.Type.STRING);
+
+        requireType(
+                key,
+                SettingKey.Type.STRING
+        );
 
         save(playerId, key, value);
     }
@@ -77,9 +109,17 @@ public final class SettingsService {
             SettingKey key,
             int value
     ) throws Exception {
-        requireType(key, SettingKey.Type.INTEGER);
 
-        save(playerId, key, Integer.toString(value));
+        requireType(
+                key,
+                SettingKey.Type.INTEGER
+        );
+
+        save(
+                playerId,
+                key,
+                Integer.toString(value)
+        );
     }
 
     // SET BOOLEAN
@@ -89,9 +129,17 @@ public final class SettingsService {
             SettingKey key,
             boolean value
     ) throws Exception {
-        requireType(key, SettingKey.Type.BOOLEAN);
 
-        save(playerId, key, Boolean.toString(value));
+        requireType(
+                key,
+                SettingKey.Type.BOOLEAN
+        );
+
+        save(
+                playerId,
+                key,
+                Boolean.toString(value)
+        );
     }
 
     // SET DOUBLE
@@ -101,9 +149,17 @@ public final class SettingsService {
             SettingKey key,
             double value
     ) throws Exception {
-        requireType(key, SettingKey.Type.DOUBLE);
 
-        save(playerId, key, Double.toString(value));
+        requireType(
+                key,
+                SettingKey.Type.DOUBLE
+        );
+
+        save(
+                playerId,
+                key,
+                Double.toString(value)
+        );
     }
 
     // LOAD VALIDATED VALUE
@@ -112,16 +168,30 @@ public final class SettingsService {
             UUID playerId,
             SettingKey key
     ) throws Exception {
+
         Objects.requireNonNull(playerId);
         Objects.requireNonNull(key);
 
-        String value = settingsDAO.getString(playerId, key.getKey(), key.getDefaultValue());
+        String value = settingsDAO.getString(
+
+                playerId,
+
+                key.getKey(),
+
+                key.getDefaultValue()
+        );
 
         try {
+
             key.validate(value);
 
         } catch (IllegalArgumentException e) {
-            throw new SQLException("Invalid stored setting: " + key.getKey(), e);
+
+            throw new SQLException(
+                    "Invalid stored setting: "
+                            + key.getKey(),
+                    e
+            );
         }
 
         return value;
@@ -133,7 +203,11 @@ public final class SettingsService {
             UUID playerId,
             SettingKey key
     ) throws Exception {
-        requireType(key, SettingKey.Type.STRING);
+
+        requireType(
+                key,
+                SettingKey.Type.STRING
+        );
 
         return load(playerId, key);
     }
@@ -144,9 +218,15 @@ public final class SettingsService {
             UUID playerId,
             SettingKey key
     ) throws Exception {
-        requireType(key, SettingKey.Type.INTEGER);
 
-        return Integer.parseInt(load(playerId, key));
+        requireType(
+                key,
+                SettingKey.Type.INTEGER
+        );
+
+        return Integer.parseInt(
+                load(playerId, key)
+        );
     }
 
     // GET BOOLEAN
@@ -155,9 +235,15 @@ public final class SettingsService {
             UUID playerId,
             SettingKey key
     ) throws Exception {
-        requireType(key, SettingKey.Type.BOOLEAN);
 
-        return Boolean.parseBoolean(load(playerId, key));
+        requireType(
+                key,
+                SettingKey.Type.BOOLEAN
+        );
+
+        return Boolean.parseBoolean(
+                load(playerId, key)
+        );
     }
 
     // GET DOUBLE
@@ -166,9 +252,15 @@ public final class SettingsService {
             UUID playerId,
             SettingKey key
     ) throws Exception {
-        requireType(key, SettingKey.Type.DOUBLE);
 
-        return Double.parseDouble(load(playerId, key));
+        requireType(
+                key,
+                SettingKey.Type.DOUBLE
+        );
+
+        return Double.parseDouble(
+                load(playerId, key)
+        );
     }
 
     // GET ALL EFFECTIVE SETTINGS
@@ -176,18 +268,33 @@ public final class SettingsService {
     public Map<SettingKey, String> getAllSettings(
             UUID playerId
     ) throws Exception {
-        Map<String, String> saved = settingsDAO.getAllSettings(playerId);
 
-        Map<SettingKey, String> result = new EnumMap<>(SettingKey.class);
+        Map<String, String> saved =
+                settingsDAO.getAllSettings(playerId);
+
+        Map<SettingKey, String> result =
+                new EnumMap<>(SettingKey.class);
 
         for (SettingKey key : SettingKey.values()) {
-            String value = saved.getOrDefault(key.getKey(), key.getDefaultValue());
+
+            String value = saved.getOrDefault(
+
+                    key.getKey(),
+
+                    key.getDefaultValue()
+            );
 
             try {
+
                 key.validate(value);
 
             } catch (IllegalArgumentException e) {
-                throw new SQLException("Invalid stored setting: " + key.getKey(), e);
+
+                throw new SQLException(
+                        "Invalid stored setting: "
+                                + key.getKey(),
+                        e
+                );
             }
 
             result.put(key, value);
@@ -202,9 +309,15 @@ public final class SettingsService {
             UUID playerId,
             SettingKey key
     ) throws Exception {
+
         Objects.requireNonNull(key);
 
-        settingsDAO.removeSetting(playerId, key.getKey());
+        settingsDAO.removeSetting(
+
+                playerId,
+
+                key.getKey()
+        );
     }
 
     // RESET ALL SETTINGS
@@ -212,6 +325,7 @@ public final class SettingsService {
     public void resetAllSettings(
             UUID playerId
     ) throws Exception {
+
         settingsDAO.resetSettings(playerId);
     }
 
@@ -220,17 +334,24 @@ public final class SettingsService {
     public double getEffectiveMusicVolume(
             UUID playerId
     ) throws Exception {
-        Map<SettingKey, String> settings = getAllSettings(playerId);
+
+        Map<SettingKey, String> settings =
+                getAllSettings(playerId);
 
         if (Boolean.parseBoolean(
                 settings.get(SettingKey.MUTE_AUDIO)
         )) {
+
             return 0.0;
         }
 
-        double master = Integer.parseInt(settings.get(SettingKey.MASTER_VOLUME)) / 100.0;
+        double master = Integer.parseInt(
+                settings.get(SettingKey.MASTER_VOLUME)
+        ) / 100.0;
 
-        double music = Integer.parseInt(settings.get(SettingKey.MUSIC_VOLUME)) / 100.0;
+        double music = Integer.parseInt(
+                settings.get(SettingKey.MUSIC_VOLUME)
+        ) / 100.0;
 
         return master * music;
     }
@@ -238,17 +359,26 @@ public final class SettingsService {
     public double getEffectiveSoundEffectsVolume(
             UUID playerId
     ) throws Exception {
-        Map<SettingKey, String> settings = getAllSettings(playerId);
+
+        Map<SettingKey, String> settings =
+                getAllSettings(playerId);
 
         if (Boolean.parseBoolean(
                 settings.get(SettingKey.MUTE_AUDIO)
         )) {
+
             return 0.0;
         }
 
-        double master = Integer.parseInt(settings.get(SettingKey.MASTER_VOLUME)) / 100.0;
+        double master = Integer.parseInt(
+                settings.get(SettingKey.MASTER_VOLUME)
+        ) / 100.0;
 
-        double effects = Integer.parseInt(settings.get(SettingKey.SOUND_EFFECTS_VOLUME)) / 100.0;
+        double effects = Integer.parseInt(
+                settings.get(
+                        SettingKey.SOUND_EFFECTS_VOLUME
+                )
+        ) / 100.0;
 
         return master * effects;
     }
@@ -259,10 +389,13 @@ public final class SettingsService {
             SettingKey key,
             SettingKey.Type expected
     ) {
+
         Objects.requireNonNull(key);
 
         if (key.getType() != expected) {
+
             throw new IllegalArgumentException(
+
                     key.getKey()
 
                             + " requires type "

@@ -1,3 +1,4 @@
+
 package game.core;
 
 import game.accusations.AccusationValidator;
@@ -13,6 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class GameInitializer {
+
     private final GameStartValidator startValidator;
     private final GameRandomizer randomizer;
 
@@ -32,7 +34,9 @@ public class GameInitializer {
         List<Actor> actors = GameSetup.createActors();
         List<Weapon> weapons = GameSetup.createWeapons();
 
-        String error = startValidator.validate(players, roomCards, actors, weapons, game.isInitialized());
+        String error = startValidator.validate(
+                players, roomCards, actors, weapons, game.isInitialized()
+        );
 
         if (error != null) {
             return GameStartResult.failure(error);
@@ -61,7 +65,8 @@ public class GameInitializer {
 
             GameState gameState = new GameState(players);
             RoundManager roundManager = new RoundManager(players);
-            AccusationValidator accusationValidator = new AccusationValidator();
+            AccusationValidator accusationValidator =
+                    new AccusationValidator();
 
             BoardLayout board = game.getBoard();
 
@@ -77,12 +82,19 @@ public class GameInitializer {
                     gameState, roundManager, moveValidator, accusationValidator
             );
 
-            game.getGameHistory().record(GameEvent.Type.GAME_STARTED, null, null, "The game has started");
+            game.getGameHistory().record(
+                    GameEvent.Type.GAME_STARTED,
+                    null,
+                    null,
+                    "The game has started"
+            );
 
             return GameStartResult.success();
 
         } catch (RuntimeException exception) {
-            return GameStartResult.failure("Game initialization failed: " + exception.getMessage());
+            return GameStartResult.failure(
+                    "Game initialization failed: " + exception.getMessage()
+            );
         }
     }
 }

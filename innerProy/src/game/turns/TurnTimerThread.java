@@ -11,7 +11,9 @@ import java.util.function.Consumer;
  * Espera sin consumir CPU, admite pausa/reanudación y solo avisa una vez al expirar.
  */
 public class TurnTimerThread extends Thread {
+
     private static final long SECOND_NANOS = TimeUnit.SECONDS.toNanos(1);
+
     private final Consumer<Integer> onTick;
     private final Runnable onExpired;
     private int remainingSeconds;
@@ -77,6 +79,7 @@ public class TurnTimerThread extends Thread {
 
     private void notifyTick(int seconds) {
         onTick.accept(seconds);
+
     }
 
     public synchronized void pauseTimer() {

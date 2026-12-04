@@ -5,6 +5,7 @@ import model.Player;
 import ui.match.BoardLayout;
 
 public class MoveValidator {
+
     // IMPLEMENTACIONES:
 
     /*
@@ -22,12 +23,14 @@ public class MoveValidator {
     private final RoundManager roundManager;
 
     public MoveValidator (BoardLayout board, RoundManager roundManager) {
+
         if (board == null || roundManager == null) {
             throw new IllegalArgumentException("Board and round manager cannot be null");
         }
 
         this.board = board;
         this.roundManager = roundManager;
+
     }
 
     // COMPREUBA SI EL MOVIMIENTO ES VÁLIDO
@@ -55,6 +58,7 @@ public class MoveValidator {
                 destinationX >= BoardLayout.GRID_COLUMNS ||
                 destinationY < 0 ||
                 destinationY >= BoardLayout.GRID_ROWS) {
+
             return false;
         }
 
@@ -73,4 +77,5 @@ public class MoveValidator {
 
         return board.canMovePiece(piece, destinationX, destinationY);
     }
+
 }

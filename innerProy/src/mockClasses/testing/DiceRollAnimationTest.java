@@ -13,6 +13,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /** Comprueba pulsar/soltar, timeout sin interaccion y timeout manteniendo pulsado. */
 public final class DiceRollAnimationTest {
+
     public static void main(String[] args) throws Exception {
         CountingDice model = new CountingDice(new GameRandomizer(456789L));
         DiceRollPanel[] holder = new DiceRollPanel[1];

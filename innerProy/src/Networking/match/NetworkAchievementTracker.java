@@ -16,14 +16,18 @@ import java.util.*;
 import static achievements.AchievementEvent.*;
 
 public final class NetworkAchievementTracker {
+
     private final UUID matchId;
 
-    private final MatchAchievementTracker tracker = new MatchAchievementTracker();
+    private final MatchAchievementTracker tracker =
+            new MatchAchievementTracker();
 
     private final Map<Integer, UUID> profiles;
     private final List<Integer> turnOrder;
     private final Set<String> availableRooms;
+
     private final Game authoritativeGame;
+
     private long sequence;
     private int currentRound;
     private int previousTurnIndex = -1;
@@ -34,7 +38,13 @@ public final class NetworkAchievementTracker {
             Map<Integer, UUID> profiles,
             List<Integer> turnOrder
     ) {
-        this(matchId, initial, profiles, turnOrder, null);
+        this(
+                matchId,
+                initial,
+                profiles,
+                turnOrder,
+                null
+        );
     }
 
     private NetworkAchievementTracker(
@@ -60,12 +70,16 @@ public final class NetworkAchievementTracker {
                 || !expectedProfiles.equals(
                 new HashSet<>(profiles.values())
         )) {
-            throw new IllegalArgumentException("Invalid session/profile mapping.");
+            throw new IllegalArgumentException(
+                    "Invalid session/profile mapping."
+            );
         }
 
         if (turnOrder.size() != profiles.size()
                 || !new HashSet<>(turnOrder).equals(profiles.keySet())) {
-            throw new IllegalArgumentException("Invalid player turn order.");
+            throw new IllegalArgumentException(
+                    "Invalid player turn order."
+            );
         }
 
         emit(initial);
@@ -80,11 +94,15 @@ public final class NetworkAchievementTracker {
         Objects.requireNonNull(game);
 
         if (!matchManager.isInProgress()) {
-            throw new IllegalStateException("Network match has not started.");
+            throw new IllegalStateException(
+                    "Network match has not started."
+            );
         }
 
         if (!game.isInitialized() || game.isGameOver()) {
-            throw new IllegalStateException("The authoritative game is not running.");
+            throw new IllegalStateException(
+                    "The authoritative game is not running."
+            );
         }
 
         Map<Integer, UUID> profiles = new LinkedHashMap<>();
@@ -92,17 +110,29 @@ public final class NetworkAchievementTracker {
         List<PlayerStart> players = new ArrayList<>();
 
         for (Player player : game.getPlayers()) {
-            gamePlayers.put(player.getPlayerID(), player);
+            gamePlayers.put(
+                    player.getPlayerID(),
+                    player
+            );
         }
 
         for (var participant : matchManager.getParticipants()) {
-            Player player = gamePlayers.get(participant.sessionId());
+
+            Player player = gamePlayers.get(
+                    participant.sessionId()
+            );
 
             if (player == null) {
-                throw new IllegalStateException("Missing game participant: " + participant.sessionId());
+                throw new IllegalStateException(
+                        "Missing game participant: "
+                                + participant.sessionId()
+                );
             }
 
-            profiles.put(participant.sessionId(), participant.profileId());
+            profiles.put(
+                    participant.sessionId(),
+                    participant.profileId()
+            );
 
             Set<CardKey> startingHand = new HashSet<>();
 
@@ -110,7 +140,13 @@ public final class NetworkAchievementTracker {
                 startingHand.add(toCardKey(card));
             }
 
-            players.add(new PlayerStart(participant.profileId(), participant.characterName(), startingHand));
+            players.add(
+                    new PlayerStart(
+                            participant.profileId(),
+                            participant.characterName(),
+                            startingHand
+                    )
+            );
         }
 
         Set<String> rooms = new HashSet<>();
@@ -119,7 +155,9 @@ public final class NetworkAchievementTracker {
             rooms.add(room.getName());
         }
 
-        Combination solution = toCombination(game.getSolutionCards());
+        Combination solution = toCombination(
+                game.getSolutionCards()
+        );
 
         List<Integer> turnOrder = game.getRoundManager()
                 .getPlayers()
@@ -127,9 +165,21 @@ public final class NetworkAchievementTracker {
                 .map(Player::getPlayerID)
                 .toList();
 
-        MatchStarted initial = new MatchStarted(matchManager.getHostId(), players, solution, rooms, maximumPlayers);
+        MatchStarted initial = new MatchStarted(
+                matchManager.getHostId(),
+                players,
+                solution,
+                rooms,
+                maximumPlayers
+        );
 
-        return new NetworkAchievementTracker(matchManager.getMatchId(), initial, profiles, turnOrder, game);
+        return new NetworkAchievementTracker(
+                matchManager.getMatchId(),
+                initial,
+                profiles,
+                turnOrder,
+                game
+        );
     }
 
     public synchronized void recordTurn(int sessionId) {
@@ -138,7 +188,9 @@ public final class NetworkAchievementTracker {
         int turnIndex = turnOrder.indexOf(sessionId);
 
         if (turnIndex < 0) {
-            throw new IllegalArgumentException("Player is not part of the turn order.");
+            throw new IllegalArgumentException(
+                    "Player is not part of the turn order."
+            );
         }
 
         int nextRound = currentRound;
@@ -149,7 +201,12 @@ public final class NetworkAchievementTracker {
             nextRound++;
         }
 
-        emit(new TurnStarted(playerId, nextRound));
+        emit(
+                new TurnStarted(
+                        playerId,
+                        nextRound
+                )
+        );
 
         currentRound = nextRound;
         previousTurnIndex = turnIndex;
@@ -160,7 +217,13 @@ public final class NetworkAchievementTracker {
             int firstDie,
             int secondDie
     ) {
-        emit(new DiceRolled(requireProfile(sessionId), firstDie, secondDie));
+        emit(
+                new DiceRolled(
+                        requireProfile(sessionId),
+                        firstDie,
+                        secondDie
+                )
+        );
     }
 
     public synchronized void recordMovement(
@@ -172,19 +235,34 @@ public final class NetworkAchievementTracker {
         UUID playerId = requireProfile(sessionId);
 
         if (tilesMoved < 0) {
-            throw new IllegalArgumentException("Movement distance cannot be negative.");
+            throw new IllegalArgumentException(
+                    "Movement distance cannot be negative."
+            );
         }
 
         if (destinationRoom != null
                 && !availableRooms.contains(destinationRoom)) {
-            throw new IllegalArgumentException("Unknown destination room.");
+            throw new IllegalArgumentException(
+                    "Unknown destination room."
+            );
         }
 
-        emit(new PlayerMoved(playerId, tilesMoved));
+        emit(
+                new PlayerMoved(
+                        playerId,
+                        tilesMoved
+                )
+        );
 
         if (destinationRoom != null
                 && !Objects.equals(previousRoom, destinationRoom)) {
-            emit(new RoomEntered(playerId, destinationRoom));
+
+            emit(
+                    new RoomEntered(
+                            playerId,
+                            destinationRoom
+                    )
+            );
         }
     }
 
@@ -194,7 +272,16 @@ public final class NetworkAchievementTracker {
             String weapon,
             String room
     ) {
-        emit(new SuggestionMade(requireProfile(sessionId), new Combination(actor, weapon, room)));
+        emit(
+                new SuggestionMade(
+                        requireProfile(sessionId),
+                        new Combination(
+                                actor,
+                                weapon,
+                                room
+                        )
+                )
+        );
     }
 
     public synchronized void recordCardRevealed(
@@ -203,10 +290,18 @@ public final class NetworkAchievementTracker {
             Card card
     ) {
         if (senderSessionId == receiverSessionId) {
-            throw new IllegalArgumentException("A player cannot reveal a card to themselves.");
+            throw new IllegalArgumentException(
+                    "A player cannot reveal a card to themselves."
+            );
         }
 
-        emit(new CardRevealed(requireProfile(senderSessionId), requireProfile(receiverSessionId), toCardKey(card)));
+        emit(
+                new CardRevealed(
+                        requireProfile(senderSessionId),
+                        requireProfile(receiverSessionId),
+                        toCardKey(card)
+                )
+        );
     }
 
     public synchronized void recordAccusation(
@@ -215,7 +310,16 @@ public final class NetworkAchievementTracker {
             String weapon,
             String room
     ) {
-        emit(new AccusationMade(requireProfile(sessionId), new Combination(actor, weapon, room)));
+        emit(
+                new AccusationMade(
+                        requireProfile(sessionId),
+                        new Combination(
+                                actor,
+                                weapon,
+                                room
+                        )
+                )
+        );
     }
 
     public synchronized MatchAchievementTracker.MatchSnapshot completeMatch(
@@ -229,7 +333,9 @@ public final class NetworkAchievementTracker {
             var completed = tracker.requireCompletedSnapshot();
 
             if (!Objects.equals(completed.winnerId(), winnerId)) {
-                throw new IllegalStateException("Conflicting match winner.");
+                throw new IllegalStateException(
+                        "Conflicting match winner."
+                );
             }
 
             return completed;
@@ -237,7 +343,9 @@ public final class NetworkAchievementTracker {
 
         if (tracker.getState()
                 != MatchAchievementTracker.State.IN_PROGRESS) {
-            throw new IllegalStateException("There is no active achievement match.");
+            throw new IllegalStateException(
+                    "There is no active achievement match."
+            );
         }
 
         validateAuthoritativeResult(winnerSessionId);
@@ -248,13 +356,20 @@ public final class NetworkAchievementTracker {
                     .orElseThrow();
 
             if (winner.correctAccusations() == 0) {
-                throw new IllegalStateException("Winner has no verified correct accusation.");
+                throw new IllegalStateException(
+                        "Winner has no verified correct accusation."
+                );
             }
         } else {
             validateMatchWithoutWinner();
         }
 
-        emit(new MatchCompleted(winnerId, currentRound));
+        emit(
+                new MatchCompleted(
+                        winnerId,
+                        currentRound
+                )
+        );
 
         return tracker.requireCompletedSnapshot();
     }
@@ -267,7 +382,9 @@ public final class NetworkAchievementTracker {
         }
 
         if (!authoritativeGame.isGameOver()) {
-            throw new IllegalStateException("The authoritative game has not finished.");
+            throw new IllegalStateException(
+                    "The authoritative game has not finished."
+            );
         }
 
         Player winner = authoritativeGame.getWinner();
@@ -280,18 +397,25 @@ public final class NetworkAchievementTracker {
                 actualWinnerSessionId,
                 winnerSessionId
         )) {
-            throw new IllegalStateException("Winner does not match the authoritative game.");
+            throw new IllegalStateException(
+                    "Winner does not match the authoritative game."
+            );
         }
 
         if (winner != null && winner.isEliminated()) {
-            throw new IllegalStateException("An eliminated player cannot win the match.");
+            throw new IllegalStateException(
+                    "An eliminated player cannot win the match."
+            );
         }
     }
 
     private void validateMatchWithoutWinner() {
         if (authoritativeGame != null) {
+
             if (authoritativeGame.getActivePlayerCount() != 0) {
-                throw new IllegalStateException("Unsolved match has remaining active participants.");
+                throw new IllegalStateException(
+                        "Unsolved match has remaining active participants."
+                );
             }
 
             return;
@@ -305,7 +429,9 @@ public final class NetworkAchievementTracker {
                     .orElseThrow();
 
             if (player.incorrectAccusations() == 0) {
-                throw new IllegalStateException("Unsolved match has remaining participants.");
+                throw new IllegalStateException(
+                        "Unsolved match has remaining participants."
+                );
             }
         }
     }
@@ -313,14 +439,26 @@ public final class NetworkAchievementTracker {
     public synchronized void cancelMatch(String reason) {
         if (tracker.getState()
                 == MatchAchievementTracker.State.IN_PROGRESS) {
-            String cancellationReason = reason == null || reason.isBlank() ? "Match cancelled." : reason;
 
-            emit(new MatchCancelled(cancellationReason));
+            String cancellationReason =
+                    reason == null || reason.isBlank()
+                            ? "Match cancelled."
+                            : reason;
+
+            emit(
+                    new MatchCancelled(
+                            cancellationReason
+                    )
+            );
         }
     }
 
     private void emit(Payload payload) {
-        AchievementEvent event = new AchievementEvent(matchId, sequence + 1, payload);
+        AchievementEvent event = new AchievementEvent(
+                matchId,
+                sequence + 1,
+                payload
+        );
 
         tracker.accept(event);
 
@@ -331,7 +469,9 @@ public final class NetworkAchievementTracker {
         UUID profile = profiles.get(sessionId);
 
         if (profile == null) {
-            throw new IllegalArgumentException("Unknown session: " + sessionId);
+            throw new IllegalArgumentException(
+                    "Unknown session: " + sessionId
+            );
         }
 
         return profile;
@@ -342,13 +482,22 @@ public final class NetworkAchievementTracker {
 
         return switch (card) {
             case Actor actor ->
-                    new CardKey(CardType.ACTOR, actor.getName());
+                    new CardKey(
+                            CardType.ACTOR,
+                            actor.getName()
+                    );
 
             case Weapon weapon ->
-                    new CardKey(CardType.WEAPON, weapon.getName());
+                    new CardKey(
+                            CardType.WEAPON,
+                            weapon.getName()
+                    );
 
             case Room room ->
-                    new CardKey(CardType.ROOM, room.getName());
+                    new CardKey(
+                            CardType.ROOM,
+                            room.getName()
+                    );
         };
     }
 
@@ -356,7 +505,9 @@ public final class NetworkAchievementTracker {
         Objects.requireNonNull(cards);
 
         if (cards.size() != 3) {
-            throw new IllegalArgumentException("The solution must contain exactly three cards.");
+            throw new IllegalArgumentException(
+                    "The solution must contain exactly three cards."
+            );
         }
 
         String actor = null;
@@ -369,7 +520,9 @@ public final class NetworkAchievementTracker {
             switch (card) {
                 case Actor value -> {
                     if (actor != null) {
-                        throw new IllegalArgumentException("Duplicate actor in solution.");
+                        throw new IllegalArgumentException(
+                                "Duplicate actor in solution."
+                        );
                     }
 
                     actor = value.getName();
@@ -377,7 +530,9 @@ public final class NetworkAchievementTracker {
 
                 case Weapon value -> {
                     if (weapon != null) {
-                        throw new IllegalArgumentException("Duplicate weapon in solution.");
+                        throw new IllegalArgumentException(
+                                "Duplicate weapon in solution."
+                        );
                     }
 
                     weapon = value.getName();
@@ -385,7 +540,9 @@ public final class NetworkAchievementTracker {
 
                 case Room value -> {
                     if (room != null) {
-                        throw new IllegalArgumentException("Duplicate room in solution.");
+                        throw new IllegalArgumentException(
+                                "Duplicate room in solution."
+                        );
                     }
 
                     room = value.getName();
@@ -394,10 +551,16 @@ public final class NetworkAchievementTracker {
         }
 
         if (actor == null || weapon == null || room == null) {
-            throw new IllegalArgumentException("Incomplete solution.");
+            throw new IllegalArgumentException(
+                    "Incomplete solution."
+            );
         }
 
-        return new Combination(actor, weapon, room);
+        return new Combination(
+                actor,
+                weapon,
+                room
+        );
     }
 
     public UUID getMatchId() {
@@ -418,11 +581,15 @@ public final class NetworkAchievementTracker {
 
     public synchronized Optional<MatchAchievementTracker.PlayerSnapshot>
     getPlayerSnapshot(int sessionId) {
-        return tracker.getPlayerSnapshot(requireProfile(sessionId));
+
+        return tracker.getPlayerSnapshot(
+                requireProfile(sessionId)
+        );
     }
 
     public synchronized Optional<MatchAchievementTracker.MatchSnapshot>
     getCompletedSnapshot() {
+
         return tracker.getCompletedSnapshot();
     }
 }

@@ -1,3 +1,4 @@
+
 package game.statistics;
 
 import java.io.*;
@@ -6,6 +7,7 @@ import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 public final class LocalProfileStatistics {
+
     private static final int LOCAL_PROFILE_ID = 0;
 
     private static final Path DEFAULT_PATH = Path.of(
@@ -14,12 +16,14 @@ public final class LocalProfileStatistics {
             "statistics.properties"
     );
 
-    private static final LocalProfileStatistics INSTANCE = new LocalProfileStatistics(DEFAULT_PATH);
+    private static final LocalProfileStatistics INSTANCE =
+            new LocalProfileStatistics(DEFAULT_PATH);
 
     private final StatisticsManager manager = new StatisticsManager();
     private final Path file;
 
-    private final List<Runnable> listeners = new CopyOnWriteArrayList<>();
+    private final List<Runnable> listeners =
+            new CopyOnWriteArrayList<>();
 
     public static LocalProfileStatistics getInstance() {
         return INSTANCE;
@@ -31,7 +35,9 @@ public final class LocalProfileStatistics {
     }
 
     public synchronized PlayerStatistics snapshot() {
-        PlayerStatistics stats = manager.getOrCreate(LOCAL_PROFILE_ID, null);
+
+        PlayerStatistics stats =
+                manager.getOrCreate(LOCAL_PROFILE_ID, null);
 
         return PlayerStatistics.fromPersisted(
                 stats.getPlayerId(),
@@ -52,16 +58,26 @@ public final class LocalProfileStatistics {
             long durationMillis
     ) {
         synchronized (this) {
+
             String name = playerName == null ||
                     playerName.isBlank()
                     ? "Local Player"
                     : playerName.trim();
 
-            manager.recordGameFinished(LOCAL_PROFILE_ID, name, won, durationMillis);
+            manager.recordGameFinished(
+                    LOCAL_PROFILE_ID,
+                    name,
+                    won,
+                    durationMillis
+            );
 
             // Winning a Cluedo game means a correct accusation.
             if (won) {
-                manager.recordAccusation(LOCAL_PROFILE_ID, name, true);
+                manager.recordAccusation(
+                        LOCAL_PROFILE_ID,
+                        name,
+                        true
+                );
             }
 
             save();
@@ -81,6 +97,7 @@ public final class LocalProfileStatistics {
     }
 
     private synchronized void load() {
+
         if (!Files.isRegularFile(file)) {
             return;
         }
@@ -88,6 +105,7 @@ public final class LocalProfileStatistics {
         Properties properties = new Properties();
 
         try (InputStream input = Files.newInputStream(file)) {
+
             properties.load(input);
 
             PlayerStatistics stats = PlayerStatistics.fromPersisted(
@@ -105,12 +123,17 @@ public final class LocalProfileStatistics {
             manager.restoreStatistics(stats);
 
         } catch (IOException | IllegalArgumentException exception) {
-            System.err.println("Cannot load profile statistics: " + exception.getMessage());
+            System.err.println(
+                    "Cannot load profile statistics: " +
+                            exception.getMessage()
+            );
         }
     }
 
     private synchronized void save() {
-        PlayerStatistics stats = manager.getOrCreate(LOCAL_PROFILE_ID, null);
+
+        PlayerStatistics stats =
+                manager.getOrCreate(LOCAL_PROFILE_ID, null);
 
         Properties properties = new Properties();
 
@@ -136,20 +159,39 @@ public final class LocalProfileStatistics {
             Path parent = file.toAbsolutePath().getParent();
             Files.createDirectories(parent);
 
-            temp = Files.createTempFile(parent, "deusto-stats-", ".tmp");
+            temp = Files.createTempFile(
+                    parent,
+                    "deusto-stats-",
+                    ".tmp"
+            );
 
             try (OutputStream output = Files.newOutputStream(temp)) {
-                properties.store(output, "Deusto Cluedo player statistics");
+                properties.store(
+                        output,
+                        "Deusto Cluedo player statistics"
+                );
             }
 
             try {
-                Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                Files.move(
+                        temp,
+                        file,
+                        StandardCopyOption.ATOMIC_MOVE,
+                        StandardCopyOption.REPLACE_EXISTING
+                );
             } catch (AtomicMoveNotSupportedException exception) {
-                Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
+                Files.move(
+                        temp,
+                        file,
+                        StandardCopyOption.REPLACE_EXISTING
+                );
             }
 
         } catch (IOException exception) {
-            System.err.println("Cannot save profile statistics: " + exception.getMessage());
+            System.err.println(
+                    "Cannot save profile statistics: " +
+                            exception.getMessage()
+            );
         } finally {
             if (temp != null) {
                 try {

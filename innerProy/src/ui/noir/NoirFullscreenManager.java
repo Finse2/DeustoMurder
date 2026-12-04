@@ -1,11 +1,13 @@
 package ui.noir;
 
+
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.util.Objects;
 import java.util.function.Consumer;
+
 
 public final class NoirFullscreenManager {
     public static final String BORDERLESS_PROPERTY = "deusto.fullscreen.borderless";
@@ -19,12 +21,14 @@ public final class NoirFullscreenManager {
     private GraphicsDevice fullscreenDevice;
     private Consumer<Boolean> onFullscreenChanged = value -> {};
 
+
     public NoirFullscreenManager(JFrame window, NoirTitleBar titleBar, NoirWindowResizer windowResizer) {
         this.window = Objects.requireNonNull(window);
         this.titleBar = Objects.requireNonNull(titleBar);
         this.windowResizer = Objects.requireNonNull(windowResizer);
         installKeyboardActions();
     }
+
 
     private void installKeyboardActions() {
         JRootPane root = window.getRootPane();
@@ -41,7 +45,9 @@ public final class NoirFullscreenManager {
         });
     }
 
+
     public void toggleFullscreen() { setFullscreen(!fullscreen); }
+
 
     public void setFullscreen(boolean enabled) {
         if (!SwingUtilities.isEventDispatchThread()) {
@@ -51,6 +57,7 @@ public final class NoirFullscreenManager {
         if (enabled == fullscreen) return;
         if (enabled) enterFullscreen(); else exitFullscreen();
     }
+
 
     private void enterFullscreen() {
         GraphicsConfiguration configuration = window.getGraphicsConfiguration();
@@ -75,6 +82,7 @@ public final class NoirFullscreenManager {
         onFullscreenChanged.accept(true);
     }
 
+
     private void exitFullscreen() {
         if (!fullscreen) return;
         if (fullscreenDevice != null && fullscreenDevice.getFullScreenWindow() == window) {
@@ -92,13 +100,16 @@ public final class NoirFullscreenManager {
         onFullscreenChanged.accept(false);
     }
 
+
     private void refreshWindow() {
         window.revalidate();
         window.validate();
         window.repaint();
     }
 
+
     public boolean isFullscreen() { return fullscreen; }
+
 
     public void setOnFullscreenChanged(Consumer<Boolean> listener) {
         onFullscreenChanged = Objects.requireNonNull(listener);

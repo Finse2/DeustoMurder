@@ -1,3 +1,4 @@
+
 package utils.JDBC;
 
 import java.io.IOException;
@@ -17,25 +18,59 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 public final class JDBCDependencyHandler {
+
     // LOGGING
 
-    private static final Logger LOGGER = Logger.getLogger(JDBCDependencyHandler.class.getName());
+    private static final Logger LOGGER =
+            Logger.getLogger(
+                    JDBCDependencyHandler.class.getName()
+            );
+
 
 // CONFIGURATION
 
-    private static final DatabaseConfig CONFIG = DatabaseConfig.getInstance();
-    private static final String VERSION =  CONFIG.getRqliteVersion();
-    private static final int HTTP_PORT =  CONFIG.getHttpPort();
-    private static final int RAFT_PORT = CONFIG.getRaftPort();
-    private static final Path DIRECTORY = CONFIG.getRqliteDirectory();
-    private static final Path DATA = CONFIG.getRqliteDataDirectory();
-    private static final Path LOG_FILE = CONFIG.getRqliteLogFile();
-    private static final Path WINDOWS_EXECUTABLE = CONFIG.getWindowsExecutable();
-    private static final String DOWNLOAD_URL = CONFIG.getWindowsDownloadUrl();
-    private static final String EXPECTED_SHA256 = CONFIG.getDownloadChecksum();
-    private static final String SERVER_URL = CONFIG.getManagedServerUrl();
-    private static final Duration STARTUP_TIMEOUT = CONFIG.getStartupTimeout();
-    private static final HttpClient CLIENT = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).followRedirects(HttpClient.Redirect.NORMAL).build();
+    private static final DatabaseConfig CONFIG =
+            DatabaseConfig.getInstance();
+
+    private static final String VERSION =
+            CONFIG.getRqliteVersion();
+
+    private static final int HTTP_PORT =
+            CONFIG.getHttpPort();
+
+    private static final int RAFT_PORT =
+            CONFIG.getRaftPort();
+
+    private static final Path DIRECTORY =
+            CONFIG.getRqliteDirectory();
+
+    private static final Path DATA =
+            CONFIG.getRqliteDataDirectory();
+
+    private static final Path LOG_FILE =
+            CONFIG.getRqliteLogFile();
+
+    private static final Path WINDOWS_EXECUTABLE =
+            CONFIG.getWindowsExecutable();
+
+    private static final String DOWNLOAD_URL =
+            CONFIG.getWindowsDownloadUrl();
+
+    private static final String EXPECTED_SHA256 =
+            CONFIG.getDownloadChecksum();
+
+    private static final String SERVER_URL =
+            CONFIG.getManagedServerUrl();
+
+    private static final Duration STARTUP_TIMEOUT =
+            CONFIG.getStartupTimeout();
+
+    private static final HttpClient CLIENT =
+            HttpClient.newBuilder()
+                    .connectTimeout(Duration.ofSeconds(2))
+                    .followRedirects(HttpClient.Redirect.NORMAL)
+                    .build();
+
 
     // PROCESS MANAGEMENT
 
@@ -47,9 +82,13 @@ public final class JDBCDependencyHandler {
 
     // SERVER STARTUP
 
-    public static synchronized Process startServer() throws Exception {
+    public static synchronized Process startServer()
+            throws Exception {
+
         if (serverProcess != null) {
+
             if (serverProcess.isAlive()) {
+
                 waitUntilReady(serverProcess);
 
                 return serverProcess;
@@ -62,13 +101,20 @@ public final class JDBCDependencyHandler {
         // Reuse an existing external server.
 
         if (isReady()) {
-            LOGGER.info("Using existing rqlite server at " + SERVER_URL);
+
+            LOGGER.info(
+                    "Using existing rqlite server at "
+                            + SERVER_URL
+            );
 
             return null;
         }
 
         if (isResponding()) {
-            LOGGER.info("Waiting for existing rqlite server.");
+
+            LOGGER.info(
+                    "Waiting for existing rqlite server."
+            );
 
             waitUntilReady(null);
 
@@ -83,10 +129,15 @@ public final class JDBCDependencyHandler {
         registerShutdownHook();
 
         ProcessBuilder builder = new ProcessBuilder(
+
                 executable.toString(),
+
                 "-node-id=1",
+
                 "-http-addr=127.0.0.1:" + HTTP_PORT,
+
                 "-raft-addr=127.0.0.1:" + RAFT_PORT,
+
                 DATA.toString()
         );
 
@@ -94,7 +145,11 @@ public final class JDBCDependencyHandler {
 
         builder.redirectErrorStream(true);
 
-        builder.redirectOutput(ProcessBuilder.Redirect.appendTo(LOG_FILE.toFile()));
+        builder.redirectOutput(
+                ProcessBuilder.Redirect.appendTo(
+                        LOG_FILE.toFile()
+                )
+        );
 
         LOGGER.info("Starting rqlite server...");
 
@@ -102,13 +157,17 @@ public final class JDBCDependencyHandler {
         ownsProcess = true;
 
         try {
+
             waitUntilReady(serverProcess);
 
-            LOGGER.info("rqlite is ready at " + SERVER_URL);
+            LOGGER.info(
+                    "rqlite is ready at " + SERVER_URL
+            );
 
             return serverProcess;
 
         } catch (Exception e) {
+
             stopServer();
 
             throw e;
@@ -118,6 +177,7 @@ public final class JDBCDependencyHandler {
     // SERVER SHUTDOWN
 
     public static synchronized void stopServer() {
+
         if (!ownsProcess || serverProcess == null) {
             return;
         }
@@ -125,44 +185,67 @@ public final class JDBCDependencyHandler {
         Process process = serverProcess;
 
         try {
+
             if (process.isAlive()) {
-                LOGGER.info("Stopping managed rqlite server...");
+
+                LOGGER.info(
+                        "Stopping managed rqlite server..."
+                );
 
                 process.destroy();
 
-                if (!process.waitFor(5, TimeUnit.SECONDS)) {
-                    LOGGER.warning("Graceful shutdown timed out.");
+                if (!process.waitFor(
+                        5, TimeUnit.SECONDS
+                )) {
+
+                    LOGGER.warning(
+                            "Graceful shutdown timed out."
+                    );
 
                     process.destroyForcibly();
 
-                    process.waitFor(5, TimeUnit.SECONDS);
+                    process.waitFor(
+                            5, TimeUnit.SECONDS
+                    );
                 }
             }
 
         } catch (InterruptedException e) {
+
             process.destroyForcibly();
 
             Thread.currentThread().interrupt();
 
         } finally {
+
             if (!process.isAlive()) {
+
                 serverProcess = null;
                 ownsProcess = false;
 
                 LOGGER.info("rqlite server stopped.");
 
             } else {
-                LOGGER.warning("rqlite process has not exited.");
+
+                LOGGER.warning(
+                        "rqlite process has not exited."
+                );
             }
         }
     }
 
     private static synchronized void registerShutdownHook() {
+
         if (shutdownHookRegistered) {
             return;
         }
 
-        Runtime.getRuntime().addShutdownHook(new Thread(JDBCDependencyHandler::stopServer, "Rqlite-Shutdown"));
+        Runtime.getRuntime().addShutdownHook(
+                new Thread(
+                        JDBCDependencyHandler::stopServer,
+                        "Rqlite-Shutdown"
+                )
+        );
 
         shutdownHookRegistered = true;
     }
@@ -170,14 +253,20 @@ public final class JDBCDependencyHandler {
     // SERVER STATUS
 
     public static synchronized boolean isManagedServer() {
-        return ownsProcess && serverProcess != null && serverProcess.isAlive();
+
+        return ownsProcess
+                && serverProcess != null
+                && serverProcess.isAlive();
     }
 
     public static boolean isRunning() {
+
         try {
+
             return isReady();
 
         } catch (InterruptedException e) {
+
             Thread.currentThread().interrupt();
 
             return false;
@@ -185,7 +274,10 @@ public final class JDBCDependencyHandler {
     }
 
     public static synchronized long getProcessId() {
-        if (serverProcess == null || !serverProcess.isAlive()) {
+
+        if (serverProcess == null
+                || !serverProcess.isAlive()) {
+
             return -1;
         }
 
@@ -211,36 +303,58 @@ public final class JDBCDependencyHandler {
     // CONFIGURATION VALIDATION
 
     private static void validateConfiguration() {
-        if (HTTP_PORT < 1 || HTTP_PORT > 65535 || RAFT_PORT < 1 || RAFT_PORT > 65535) {
-            throw new IllegalArgumentException("Invalid rqlite port configuration.");
+
+        if (HTTP_PORT < 1 || HTTP_PORT > 65535
+                || RAFT_PORT < 1 || RAFT_PORT > 65535) {
+
+            throw new IllegalArgumentException(
+                    "Invalid rqlite port configuration."
+            );
         }
 
         if (HTTP_PORT == RAFT_PORT) {
-            throw new IllegalArgumentException("HTTP and Raft ports must be different.");
+
+            throw new IllegalArgumentException(
+                    "HTTP and Raft ports must be different."
+            );
         }
 
-        if (STARTUP_TIMEOUT.isZero() || STARTUP_TIMEOUT.isNegative()) {
-            throw new IllegalArgumentException("Startup timeout must be positive.");
+        if (STARTUP_TIMEOUT.isZero()
+                || STARTUP_TIMEOUT.isNegative()) {
+
+            throw new IllegalArgumentException(
+                    "Startup timeout must be positive."
+            );
         }
     }
 
     // OPERATING SYSTEM HANDLING
 
     private static Path resolveExecutable() throws Exception {
-        Path executableOverride = CONFIG.getRqliteExecutable();
+        Path executableOverride =
+                CONFIG.getRqliteExecutable();
 
         if (executableOverride != null) {
-            if (!Files.isRegularFile(executableOverride) || !Files.isExecutable(executableOverride)) {
-                throw new IOException("Invalid rqlite executable: " + executableOverride);
+
+            if (!Files.isRegularFile(executableOverride)
+                    || !Files.isExecutable(executableOverride)) {
+
+                throw new IOException(
+                        "Invalid rqlite executable: "
+                                + executableOverride
+                );
             }
 
             return executableOverride;
         }
 
-        String os = System.getProperty("os.name").toLowerCase(Locale.ROOT);
+        String os = System.getProperty("os.name")
+                .toLowerCase(Locale.ROOT);
 
         if (os.startsWith("windows")) {
-            Path installed = findExecutable("rqlited.exe");
+
+            Path installed =
+                    findExecutable("rqlited.exe");
 
             if (installed != null) {
                 return installed;
@@ -261,12 +375,16 @@ public final class JDBCDependencyHandler {
             return resolveLinuxExecutable();
         }
 
-        throw new UnsupportedOperationException("Unsupported operating system: " + os);
+        throw new UnsupportedOperationException(
+                "Unsupported operating system: " + os
+        );
     }
 
     // MACOS
 
-    private static Path resolveMacExecutable() throws Exception {
+    private static Path resolveMacExecutable()
+            throws Exception {
+
         Path executable = findMacExecutable();
 
         if (executable != null) {
@@ -276,66 +394,103 @@ public final class JDBCDependencyHandler {
         Path brew = findExecutable("brew");
 
         if (brew == null) {
-            brew = firstExecutable(Path.of("/opt/homebrew/bin/brew"), Path.of("/usr/local/bin/brew")
+
+            brew = firstExecutable(
+                    Path.of("/opt/homebrew/bin/brew"),
+                    Path.of("/usr/local/bin/brew")
             );
         }
 
         if (brew == null) {
-            throw new IOException("Homebrew is not installed. " + "Install Homebrew from " + "https://brew.sh and run: " + "brew install rqlite");
+
+            throw new IOException(
+                    "Homebrew is not installed. "
+                            + "Install Homebrew from "
+                            + "https://brew.sh and run: "
+                            + "brew install rqlite"
+            );
         }
 
-        LOGGER.info("Installing rqlite using Homebrew...");
+        LOGGER.info(
+                "Installing rqlite using Homebrew..."
+        );
 
-        Process install = new ProcessBuilder(brew.toString(), "install", "rqlite"
+        Process install = new ProcessBuilder(
+                brew.toString(),
+                "install",
+                "rqlite"
         ).inheritIO().start();
 
         if (install.waitFor() != 0) {
-            throw new IOException("Homebrew could not install rqlite.");
+
+            throw new IOException(
+                    "Homebrew could not install rqlite."
+            );
         }
 
         executable = findMacExecutable();
 
         if (executable == null) {
-            throw new IOException("rqlited was not found after installation.");
+
+            throw new IOException(
+                    "rqlited was not found after installation."
+            );
         }
 
         return executable;
     }
 
     private static Path findMacExecutable() {
+
         Path executable = findExecutable("rqlited");
 
         if (executable != null) {
             return executable;
         }
 
-        return firstExecutable(Path.of("/opt/homebrew/bin/rqlited"), Path.of("/usr/local/bin/rqlited"));
+        return firstExecutable(
+                Path.of("/opt/homebrew/bin/rqlited"),
+                Path.of("/usr/local/bin/rqlited")
+        );
     }
 
     // LINUX
 
     private static Path resolveLinuxExecutable()
             throws IOException {
+
         Path executable = findExecutable("rqlited");
 
         if (executable != null) {
             return executable;
         }
 
-        executable = firstExecutable(DIRECTORY.resolve("rqlited"), Path.of("/usr/local/bin/rqlited"), Path.of("/usr/bin/rqlited"));
+        executable = firstExecutable(
+                DIRECTORY.resolve("rqlited"),
+                Path.of("/usr/local/bin/rqlited"),
+                Path.of("/usr/bin/rqlited")
+        );
 
         if (executable != null) {
             return executable;
         }
 
-        throw new IOException("rqlited was not found. " + "Install rqlite or configure " + "-Drqlite.executable=/path/to/rqlited");
+        throw new IOException(
+                "rqlited was not found. "
+                        + "Install rqlite or configure "
+                        + "-Drqlite.executable=/path/to/rqlited"
+        );
     }
 
     // EXECUTABLE DISCOVERY
 
     private static Path firstExecutable(Path... paths) {
+
         for (Path path : paths) {
-            if (Files.isRegularFile(path) && Files.isExecutable(path)) {
+
+            if (Files.isRegularFile(path)
+                    && Files.isExecutable(path)) {
+
                 return path.toAbsolutePath();
             }
         }
@@ -344,13 +499,17 @@ public final class JDBCDependencyHandler {
     }
 
     private static Path findExecutable(String name) {
+
         String pathEnvironment = System.getenv("PATH");
 
         if (pathEnvironment == null) {
             return null;
         }
 
-        for (String path : pathEnvironment.split(java.io.File.pathSeparator)) {
+        for (String path : pathEnvironment.split(
+                java.io.File.pathSeparator
+        )) {
+
             if (path.isBlank()) {
                 continue;
             }
@@ -359,6 +518,7 @@ public final class JDBCDependencyHandler {
 
             if (Files.isRegularFile(candidate)
                     && Files.isExecutable(candidate)) {
+
                 return candidate.toAbsolutePath();
             }
         }
@@ -368,37 +528,61 @@ public final class JDBCDependencyHandler {
 
     // HEALTH CHECKS
 
-    private static boolean isReady() throws InterruptedException {
+    private static boolean isReady()
+            throws InterruptedException {
+
         return checkEndpoint("/readyz");
     }
 
-    private static boolean isResponding() throws InterruptedException {
+    private static boolean isResponding()
+            throws InterruptedException {
+
         return checkEndpoint("/readyz?noleader");
     }
 
-    private static boolean checkEndpoint(String endpoint) throws InterruptedException {
+    private static boolean checkEndpoint(String endpoint)
+            throws InterruptedException {
+
         HttpRequest request = HttpRequest.newBuilder()
+
                 .uri(URI.create(SERVER_URL + endpoint))
+
                 .timeout(Duration.ofSeconds(2))
+
                 .GET()
+
                 .build();
 
         try {
-            HttpResponse<Void> response = CLIENT.send(request, HttpResponse.BodyHandlers.discarding());
+
+            HttpResponse<Void> response = CLIENT.send(
+                    request,
+                    HttpResponse.BodyHandlers.discarding()
+            );
 
             return response.statusCode() == 200;
 
         } catch (IOException e) {
+
             return false;
         }
     }
 
-    private static void waitUntilReady(Process process) throws Exception {
-        long deadline = System.nanoTime() + STARTUP_TIMEOUT.toNanos();
+    private static void waitUntilReady(Process process)
+            throws Exception {
+
+        long deadline = System.nanoTime()
+                + STARTUP_TIMEOUT.toNanos();
 
         while (System.nanoTime() < deadline) {
+
             if (process != null && !process.isAlive()) {
-                throw new IOException("rqlited exited with code " + process.exitValue() + ". Check " + LOG_FILE);
+
+                throw new IOException(
+                        "rqlited exited with code "
+                                + process.exitValue()
+                                + ". Check " + LOG_FILE
+                );
             }
 
             if (isReady()) {
@@ -408,29 +592,52 @@ public final class JDBCDependencyHandler {
             Thread.sleep(250);
         }
 
-        throw new IOException("rqlite did not become ready within " + STARTUP_TIMEOUT.toSeconds() + " seconds. Check " + LOG_FILE
+        throw new IOException(
+                "rqlite did not become ready within "
+                        + STARTUP_TIMEOUT.toSeconds()
+                        + " seconds. Check " + LOG_FILE
         );
     }
 
     // WINDOWS INSTALLATION
 
-    private static void installWindows() throws Exception {
-        LOGGER.info("Downloading rqlite " + VERSION);
+    private static void installWindows()
+            throws Exception {
 
-        Path archive = Files.createTempFile(DIRECTORY, "rqlite-", ".zip");
+        LOGGER.info(
+                "Downloading rqlite " + VERSION
+        );
 
-        Path temporaryExecutable = Files.createTempFile(DIRECTORY, "rqlited-", ".part");
+        Path archive = Files.createTempFile(
+                DIRECTORY,
+                "rqlite-",
+                ".zip"
+        );
+
+        Path temporaryExecutable =
+                Files.createTempFile(
+                        DIRECTORY,
+                        "rqlited-",
+                        ".part"
+                );
 
         try {
+
             HttpRequest request =
                     HttpRequest.newBuilder()
+
                             .uri(URI.create(DOWNLOAD_URL))
+
                             .timeout(Duration.ofMinutes(3))
+
                             .GET()
+
                             .build();
 
             HttpResponse<Path> response = CLIENT.send(
+
                     request,
+
                     HttpResponse.BodyHandlers.ofFile(
                             archive,
                             StandardOpenOption.WRITE,
@@ -439,18 +646,29 @@ public final class JDBCDependencyHandler {
             );
 
             if (response.statusCode() != 200) {
-                throw new IOException("Download failed: HTTP " + response.statusCode());
+
+                throw new IOException(
+                        "Download failed: HTTP "
+                                + response.statusCode()
+                );
             }
 
             verifyChecksum(archive);
 
-            extractExecutable(archive, temporaryExecutable);
+            extractExecutable(
+                    archive,
+                    temporaryExecutable
+            );
 
             if (Files.size(temporaryExecutable) == 0) {
-                throw new IOException("Extracted executable is empty.");
+
+                throw new IOException(
+                        "Extracted executable is empty."
+                );
             }
 
             try {
+
                 Files.move(
                         temporaryExecutable,
                         WINDOWS_EXECUTABLE,
@@ -461,12 +679,20 @@ public final class JDBCDependencyHandler {
             } catch (
                     AtomicMoveNotSupportedException e
             ) {
-                Files.move(temporaryExecutable, WINDOWS_EXECUTABLE, StandardCopyOption.REPLACE_EXISTING);
+
+                Files.move(
+                        temporaryExecutable,
+                        WINDOWS_EXECUTABLE,
+                        StandardCopyOption.REPLACE_EXISTING
+                );
             }
 
-            LOGGER.info("rqlite installed successfully.");
+            LOGGER.info(
+                    "rqlite installed successfully."
+            );
 
         } finally {
+
             Files.deleteIfExists(archive);
             Files.deleteIfExists(temporaryExecutable);
         }
@@ -476,12 +702,15 @@ public final class JDBCDependencyHandler {
             Path archive,
             Path destination
     ) throws IOException {
+
         try (ZipInputStream zip = new ZipInputStream(
                 Files.newInputStream(archive)
         )) {
+
             ZipEntry entry;
 
             while ((entry = zip.getNextEntry()) != null) {
+
                 String name = entry.getName()
                         .replace('\\', '/');
 
@@ -490,7 +719,12 @@ public final class JDBCDependencyHandler {
                         name.equals("rqlited.exe")
                                 || name.endsWith("/rqlited.exe")
                 )) {
-                    Files.copy(zip, destination, StandardCopyOption.REPLACE_EXISTING);
+
+                    Files.copy(
+                            zip,
+                            destination,
+                            StandardCopyOption.REPLACE_EXISTING
+                    );
 
                     return;
                 }
@@ -499,15 +733,22 @@ public final class JDBCDependencyHandler {
             }
         }
 
-        throw new IOException("rqlited.exe was not found in the ZIP.");
+        throw new IOException(
+                "rqlited.exe was not found in the ZIP."
+        );
     }
 
     // DOWNLOAD INTEGRITY
 
     private static void verifyChecksum(Path archive)
             throws Exception {
+
         if (EXPECTED_SHA256.isBlank()) {
-            LOGGER.warning("No trusted SHA-256 checksum configured. " + "Download integrity was not verified.");
+
+            LOGGER.warning(
+                    "No trusted SHA-256 checksum configured. "
+                            + "Download integrity was not verified."
+            );
 
             return;
         }
@@ -515,32 +756,48 @@ public final class JDBCDependencyHandler {
         if (!EXPECTED_SHA256.matches(
                 "(?i)[0-9a-f]{64}"
         )) {
-            throw new IllegalArgumentException("Invalid SHA-256 checksum.");
+
+            throw new IllegalArgumentException(
+                    "Invalid SHA-256 checksum."
+            );
         }
 
-        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        MessageDigest digest =
+                MessageDigest.getInstance("SHA-256");
 
         try (InputStream input =
                      Files.newInputStream(archive)) {
+
             byte[] buffer = new byte[8192];
 
             int bytesRead;
 
             while ((bytesRead = input.read(buffer)) != -1) {
-                digest.update(buffer, 0, bytesRead);
+
+                digest.update(
+                        buffer,
+                        0,
+                        bytesRead
+                );
             }
         }
 
-        byte[] expected = HexFormat.of().parseHex(EXPECTED_SHA256);
+        byte[] expected =
+                HexFormat.of().parseHex(EXPECTED_SHA256);
 
         if (!MessageDigest.isEqual(
                 expected,
                 digest.digest()
         )) {
-            throw new SecurityException("rqlite download checksum mismatch.");
+
+            throw new SecurityException(
+                    "rqlite download checksum mismatch."
+            );
         }
 
-        LOGGER.info("Download checksum verified successfully.");
+        LOGGER.info(
+                "Download checksum verified successfully."
+        );
     }
 
     public static int getHttpPort() {

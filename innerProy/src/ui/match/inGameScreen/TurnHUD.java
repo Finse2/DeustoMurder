@@ -9,11 +9,13 @@ import java.util.Objects;
 public final class TurnHUD extends JPanel {
     private static final int MOVE_MS = 220;
     private static final int TEXT_MS = 180;
+
     private final FadeLabel playerLabel = new FadeLabel("Waiting for turn");
     private final JLabel diceLabel = new JLabel("DICE RESULT");
     private final JLabel movesLabel = new JLabel("Moves: —");
     private final FadeLabel phaseLabel = new FadeLabel("WAITING FOR TURN");
     private final NoirCircularProgress timer = new NoirCircularProgress();
+
     private int firstDice, secondDice, totalMoves, remainingMoves;
     private double displayedMoves, startMoves;
     private long moveStartedAt;

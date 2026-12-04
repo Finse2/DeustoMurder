@@ -3,6 +3,7 @@ package model;
 public class PlayerActivity {
     private static final int MAX_INACTIVE_TURNS = 5;
     private static final long MAX_INACTIVE_TIME = 10 * 60 * 1000;
+
     private int inactiveTurns;
     private long lastActivityTime;
 
@@ -36,4 +37,7 @@ public class PlayerActivity {
         long currentTime = System.currentTimeMillis();
         return currentTime - lastActivityTime == MAX_INACTIVE_TIME;
     }
+
+
+
 }

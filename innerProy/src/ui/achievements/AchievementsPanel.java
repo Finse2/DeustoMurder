@@ -123,6 +123,7 @@ public final class AchievementsPanel extends JPanel {
         JLabel label = new JLabel(text); label.setFont(font); label.setForeground(color); return label;
     }
     @Override public void removeNotify() { searchDelay.stop(); super.removeNotify(); }
+
     private static final class Cards extends JPanel implements Scrollable {
         Cards() { setOpaque(false); setLayout(new BoxLayout(this, BoxLayout.Y_AXIS)); setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 5)); }
         @Override public Dimension getPreferredScrollableViewportSize() { return new Dimension(720, 440); }

@@ -13,38 +13,74 @@ import static achievements.AchievementEvent.*;
 import static achievements.AchievementType.*;
 
 public final class AchievementMatchDAOMock {
-    private static final UUID PLAYER = UUID.randomUUID();
 
-    private static final UUID OPPONENT = UUID.randomUUID();
+    private static final UUID PLAYER =
+            UUID.randomUUID();
 
-    private static final Combination SOLUTION = new Combination("Luka", "Teclado", "Library");
+    private static final UUID OPPONENT =
+            UUID.randomUUID();
+
+    private static final Combination SOLUTION =
+            new Combination(
+
+                    "Luka",
+
+                    "Teclado",
+
+                    "Library"
+            );
 
     public static void main(String[] args)
             throws Exception {
-        System.out.println("=== ACHIEVEMENT MATCH DAO TEST ===");
 
-        DatabaseService database = DatabaseService.getInstance();
+        System.out.println(
+                "=== ACHIEVEMENT MATCH DAO TEST ==="
+        );
+
+        DatabaseService database =
+                DatabaseService.getInstance();
 
         try {
+
             database.initialize();
 
-            AchievementManager manager = new AchievementManager(database);
+            AchievementManager manager =
+                    new AchievementManager(database);
 
-            AchievementMatchDAO matchDAO = new AchievementMatchDAO(database);
+            AchievementMatchDAO matchDAO =
+                    new AchievementMatchDAO(database);
 
-            AchievementDAO achievementDAO = new AchievementDAO(database);
+            AchievementDAO achievementDAO =
+                    new AchievementDAO(database);
 
-            PlayerDAO playerDAO = new PlayerDAO(database);
+            PlayerDAO playerDAO =
+                    new PlayerDAO(database);
 
             manager.initializeAchievements();
 
-            check(database.getSchemaVersion() >= 7, "Achievement match schema available");
+            check(
 
-            playerDAO.createPlayer(PLAYER, "Achievement Match Test Player");
+                    database.getSchemaVersion() >= 7,
 
-            playerDAO.createPlayer(OPPONENT, "Achievement Match Test Opponent");
+                    "Achievement match schema available"
+            );
 
-            check(matchDAO.getCareerHistory(PLAYER).isEmpty(), "Initial career history empty");
+            playerDAO.createPlayer(
+                    PLAYER,
+                    "Achievement Match Test Player"
+            );
+
+            playerDAO.createPlayer(
+                    OPPONENT,
+                    "Achievement Match Test Opponent"
+            );
+
+            check(
+
+                    matchDAO.getCareerHistory(PLAYER).isEmpty(),
+
+                    "Initial career history empty"
+            );
 
             // ==============================
             // FIRST COMPLETED MATCH
@@ -52,34 +88,86 @@ public final class AchievementMatchDAOMock {
 
             UUID firstMatchId = UUID.randomUUID();
 
-            long finishedAt = System.currentTimeMillis();
+            long finishedAt =
+                    System.currentTimeMillis();
 
-            var firstMatch = createMatch(firstMatchId, 12);
+            var firstMatch = createMatch(
 
-            var firstAward = matchDAO.applyCompletedMatch(firstMatch, PLAYER, finishedAt);
+                    firstMatchId,
+
+                    12
+            );
+
+            var firstAward =
+                    matchDAO.applyCompletedMatch(
+
+                            firstMatch,
+
+                            PLAYER,
+
+                            finishedAt
+                    );
 
             check(firstAward.applied(),
                     "First match processed");
 
-            check(matchDAO.hasProcessedMatch(firstMatchId, PLAYER), "Persistent processing marker");
+            check(
 
-            check(progress(achievementDAO, ROLL_DOUBLE_SIXES) == 1, "Dice achievement persisted");
+                    matchDAO.hasProcessedMatch(
+                            firstMatchId,
+                            PLAYER
+                    ),
 
-            check(progress(achievementDAO, TOTAL_TILES_MOVES) == 12, "Movement achievement persisted");
-
-            check(progress(achievementDAO, FIRST_ROUND_WIN) == 1, "Blind victory persisted");
+                    "Persistent processing marker"
+            );
 
             check(
+
+                    progress(
+                            achievementDAO,
+                            ROLL_DOUBLE_SIXES
+                    ) == 1,
+
+                    "Dice achievement persisted"
+            );
+
+            check(
+
+                    progress(
+                            achievementDAO,
+                            TOTAL_TILES_MOVES
+                    ) == 12,
+
+                    "Movement achievement persisted"
+            );
+
+            check(
+
+                    progress(
+                            achievementDAO,
+                            FIRST_ROUND_WIN
+                    ) == 1,
+
+                    "Blind victory persisted"
+            );
+
+            check(
+
                     achievementDAO.getProgress(
+
                             PLAYER,
+
                             ROLL_DOUBLE_SIXES.getCode()
 
                     ).orElseThrow().level().equals("BRONZE"),
+
                     "Automatic Bronze unlock"
             );
 
             check(
+
                     firstAward.unlocks().stream()
+
                             .anyMatch(unlock ->
 
                                     unlock.achievementCode()
@@ -87,9 +175,11 @@ public final class AchievementMatchDAOMock {
                                                     ROLL_DOUBLE_SIXES
                                                             .getCode()
                                             )
+
                                             && unlock.newLevel()
                                             .equals("BRONZE")
                             ),
+
                     "Unlock event detected"
             );
 
@@ -97,7 +187,15 @@ public final class AchievementMatchDAOMock {
             // DUPLICATE SUBMISSION
             // ==============================
 
-            var duplicate = matchDAO.applyCompletedMatch(firstMatch, PLAYER, finishedAt);
+            var duplicate =
+                    matchDAO.applyCompletedMatch(
+
+                            firstMatch,
+
+                            PLAYER,
+
+                            finishedAt
+                    );
 
             check(duplicate.isDuplicate(),
                     "Duplicate match detected");
@@ -105,20 +203,46 @@ public final class AchievementMatchDAOMock {
             check(duplicate.unlocks().isEmpty(),
                     "Duplicate unlocks prevented");
 
-            check(progress(achievementDAO, TOTAL_TILES_MOVES) == 12, "Duplicate progress prevented");
+            check(
 
-            check(matchDAO.getProcessedMatchCount(PLAYER) == 1, "Single persistent award record");
+                    progress(
+                            achievementDAO,
+                            TOTAL_TILES_MOVES
+                    ) == 12,
+
+                    "Duplicate progress prevented"
+            );
+
+            check(
+
+                    matchDAO.getProcessedMatchCount(
+                            PLAYER
+                    ) == 1,
+
+                    "Single persistent award record"
+            );
 
             // ==============================
             // CONFLICTING DUPLICATE
             // ==============================
 
             try {
-                matchDAO.applyCompletedMatch(createMatch(firstMatchId, 20), PLAYER, finishedAt);
 
-                throw new AssertionError("Conflicting duplicate accepted");
+                matchDAO.applyCompletedMatch(
+
+                        createMatch(firstMatchId, 20),
+
+                        PLAYER,
+
+                        finishedAt
+                );
+
+                throw new AssertionError(
+                        "Conflicting duplicate accepted"
+                );
 
             } catch (IllegalStateException expected) {
+
                 pass("Conflicting duplicate rejected");
             }
 
@@ -126,31 +250,90 @@ public final class AchievementMatchDAOMock {
             // OTHER MATCH PARTICIPANT
             // ==============================
 
-            var opponentAward = matchDAO.applyCompletedMatch(firstMatch, OPPONENT, finishedAt);
+            var opponentAward =
+                    matchDAO.applyCompletedMatch(
+
+                            firstMatch,
+
+                            OPPONENT,
+
+                            finishedAt
+                    );
 
             check(opponentAward.applied(),
                     "Second participant processed");
 
-            check(matchDAO.getProcessedMatchCount(OPPONENT) == 1, "Independent participant history");
+            check(
+
+                    matchDAO.getProcessedMatchCount(
+                            OPPONENT
+                    ) == 1,
+
+                    "Independent participant history"
+            );
 
             // ==============================
             // FIVE BLIND VICTORIES
             // ==============================
 
             for (int i = 1; i <= 4; i++) {
-                matchDAO.applyCompletedMatch(createMatch(UUID.randomUUID(), 12), PLAYER, finishedAt + i);
+
+                matchDAO.applyCompletedMatch(
+
+                        createMatch(
+                                UUID.randomUUID(),
+                                12
+                        ),
+
+                        PLAYER,
+
+                        finishedAt + i
+                );
             }
 
-            check(matchDAO.getProcessedMatchCount(PLAYER) == 5, "Five completed matches persisted");
+            check(
 
-            check(progress(achievementDAO, TOTAL_TILES_MOVES) == 60, "Cumulative progression");
+                    matchDAO.getProcessedMatchCount(
+                            PLAYER
+                    ) == 5,
 
-            check(progress(achievementDAO, ROLL_DOUBLE_SIXES) == 5, "Cumulative dice progression");
+                    "Five completed matches persisted"
+            );
 
-            check(progress(achievementDAO, DEFEAT_THE_SAME_OPPONENT) == 5, "Persistent rival progression");
+            check(
+
+                    progress(
+                            achievementDAO,
+                            TOTAL_TILES_MOVES
+                    ) == 60,
+
+                    "Cumulative progression"
+            );
+
+            check(
+
+                    progress(
+                            achievementDAO,
+                            ROLL_DOUBLE_SIXES
+                    ) == 5,
+
+                    "Cumulative dice progression"
+            );
+
+            check(
+
+                    progress(
+                            achievementDAO,
+                            DEFEAT_THE_SAME_OPPONENT
+                    ) == 5,
+
+                    "Persistent rival progression"
+            );
 
             var luck = achievementDAO.getProgress(
+
                     PLAYER,
+
                     AchievementCatalogue.LUCK_OF_THE_GODS
 
             ).orElseThrow();
@@ -165,18 +348,29 @@ public final class AchievementMatchDAOMock {
             // RETRIEVE CAREER HISTORY
             // ==============================
 
-            var history = matchDAO.getCareerHistory(PLAYER);
+            var history =
+                    matchDAO.getCareerHistory(PLAYER);
 
             check(history.size() == 5,
                     "Career history retrieved");
 
-            check(history.getFirst().matchId().equals(firstMatchId), "Career history chronological");
+            check(
+
+                    history.getFirst()
+                            .matchId()
+                            .equals(firstMatchId),
+
+                    "Career history chronological"
+            );
 
             check(
+
                     history.stream().allMatch(
+
                             AchievementEvaluator.CareerMatch
                                     ::firstTurnBlindVictory
                     ),
+
                     "Blind victory metadata preserved"
             );
 
@@ -184,36 +378,81 @@ public final class AchievementMatchDAOMock {
             // NEW DAO INSTANCE
             // ==============================
 
-            AchievementMatchDAO reopened = new AchievementMatchDAO(database);
+            AchievementMatchDAO reopened =
+                    new AchievementMatchDAO(database);
 
-            check(reopened.getProcessedMatchCount(PLAYER) == 5, "History survives DAO recreation");
+            check(
 
-            var oldDuplicate = reopened.applyCompletedMatch(firstMatch, PLAYER, finishedAt);
+                    reopened.getProcessedMatchCount(
+                            PLAYER
+                    ) == 5,
+
+                    "History survives DAO recreation"
+            );
+
+            var oldDuplicate =
+                    reopened.applyCompletedMatch(
+
+                            firstMatch,
+
+                            PLAYER,
+
+                            finishedAt
+                    );
 
             check(oldDuplicate.isDuplicate(),
                     "Historical duplicate detected");
 
-            check(progress(achievementDAO, TOTAL_TILES_MOVES) == 60, "Historical duplicate does not add progress");
+            check(
+
+                    progress(
+                            achievementDAO,
+                            TOTAL_TILES_MOVES
+                    ) == 60,
+
+                    "Historical duplicate does not add progress"
+            );
 
             // ==============================
             // STATISTICS SEPARATION
             // ==============================
 
-            check(progress(achievementDAO, WIN_GAMES) == 0, "Statistics achievements not double-counted");
+            check(
 
-            check(progress(achievementDAO, TOTAL_COMPLETED_MATCHES) == 0, "Match statistics remain independent");
+                    progress(
+                            achievementDAO,
+                            WIN_GAMES
+                    ) == 0,
+
+                    "Statistics achievements not double-counted"
+            );
+
+            check(
+
+                    progress(
+                            achievementDAO,
+                            TOTAL_COMPLETED_MATCHES
+                    ) == 0,
+
+                    "Match statistics remain independent"
+            );
 
             // ==============================
             // ACHIEVEMENT COLLECTOR
             // ==============================
 
-            long collector = manager.calculateCollectorProgress(PLAYER);
+            long collector =
+                    manager.calculateCollectorProgress(
+                            PLAYER
+                    );
 
             check(
+
                     progress(
                             achievementDAO,
                             TOTAL_ACHIEVEMENT_MILESTONES_UNLOCKED
                     ) == collector,
+
                     "Achievement Collector synchronized"
             );
 
@@ -222,17 +461,34 @@ public final class AchievementMatchDAOMock {
             // ==============================
 
             try {
-                matchDAO.applyCompletedMatch(createMatch(UUID.randomUUID(), 12), PLAYER, finishedAt - 1);
 
-                throw new AssertionError("Out-of-order match accepted");
+                matchDAO.applyCompletedMatch(
+
+                        createMatch(
+                                UUID.randomUUID(),
+                                12
+                        ),
+
+                        PLAYER,
+
+                        finishedAt - 1
+                );
+
+                throw new AssertionError(
+                        "Out-of-order match accepted"
+                );
 
             } catch (IllegalStateException expected) {
+
                 pass("Out-of-order match rejected");
             }
 
-            System.out.println("\nALL ACHIEVEMENT MATCH DAO TESTS PASSED");
+            System.out.println(
+                    "\nALL ACHIEVEMENT MATCH DAO TESTS PASSED"
+            );
 
         } finally {
+
             database.shutdown();
         }
     }
@@ -243,43 +499,72 @@ public final class AchievementMatchDAOMock {
 
     private static MatchAchievementTracker.MatchSnapshot
     createMatch(
+
             UUID matchId,
+
             long tilesMoved
 
     ) {
-        MatchAchievementTracker tracker = new MatchAchievementTracker();
+
+        MatchAchievementTracker tracker =
+                new MatchAchievementTracker();
 
         List<Payload> events = List.of(
+
                 new MatchStarted(
+
                         PLAYER,
+
                         List.of(
+
                                 new PlayerStart(
                                         PLAYER,
                                         "Luka",
                                         Set.of()
                                 ),
+
                                 new PlayerStart(
                                         OPPONENT,
                                         "David",
                                         Set.of()
                                 )
                         ),
+
                         SOLUTION,
+
                         Set.of("Library", "Office"),
+
                         2
                 ),
+
                 new TurnStarted(PLAYER, 1),
+
                 new DiceRolled(PLAYER, 6, 6),
+
                 new PlayerMoved(PLAYER, tilesMoved),
+
                 new RoomEntered(PLAYER, "Library"),
+
                 new AccusationMade(PLAYER, SOLUTION),
+
                 new MatchCompleted(PLAYER, 1)
         );
 
         long sequence = 0;
 
         for (Payload payload : events) {
-            tracker.accept(new AchievementEvent(matchId, ++sequence, payload));
+
+            tracker.accept(
+
+                    new AchievementEvent(
+
+                            matchId,
+
+                            ++sequence,
+
+                            payload
+                    )
+            );
         }
 
         return tracker.requireCompletedSnapshot();
@@ -290,12 +575,17 @@ public final class AchievementMatchDAOMock {
     // ==============================
 
     private static long progress(
+
             AchievementDAO dao,
+
             AchievementType type
 
     ) throws Exception {
+
         return dao.getProgress(
+
                 PLAYER,
+
                 type.getCode()
 
         ).orElseThrow().progress();
@@ -305,14 +595,21 @@ public final class AchievementMatchDAOMock {
             boolean condition,
             String message
     ) {
+
         if (!condition) {
-            throw new AssertionError("[FAIL] " + message);
+
+            throw new AssertionError(
+                    "[FAIL] " + message
+            );
         }
 
         pass(message);
     }
 
     private static void pass(String message) {
-        System.out.println("[PASS] " + message);
+
+        System.out.println(
+                "[PASS] " + message
+        );
     }
 }

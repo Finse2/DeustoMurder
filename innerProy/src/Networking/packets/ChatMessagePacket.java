@@ -7,10 +7,13 @@ import Networking.common.ChatChannel;
 import java.util.Objects;
 
 public final class ChatMessagePacket extends Packet {
+
     private static final long serialVersionUID = 1L;
+
     private final int senderID;
     private final String senderName;
     private final String message;
+
     private final ChatChannel channel;
     private final String recipient;
 
@@ -21,7 +24,14 @@ public final class ChatMessagePacket extends Packet {
             String senderName,
             String message
     ) {
-        this(senderID, senderName, message, ChatChannel.GENERAL, null);
+
+        this(
+                senderID,
+                senderName,
+                message,
+                ChatChannel.GENERAL,
+                null
+        );
     }
 
     // COMPLETE CONSTRUCTOR
@@ -33,6 +43,7 @@ public final class ChatMessagePacket extends Packet {
             ChatChannel channel,
             String recipient
     ) {
+
         super(PacketType.CHAT_MESSAGE);
 
         this.senderID = senderID;

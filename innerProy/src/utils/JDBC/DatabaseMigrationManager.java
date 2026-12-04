@@ -1,3 +1,4 @@
+
 package utils.JDBC;
 
 import java.sql.ResultSet;
@@ -11,15 +12,22 @@ import java.util.logging.Logger;
 import utils.JDBC.migrations.*;
 
 public final class DatabaseMigrationManager {
-    private static final Logger LOGGER = Logger.getLogger(DatabaseMigrationManager.class.getName());
+
+    private static final Logger LOGGER =
+            Logger.getLogger(
+                    DatabaseMigrationManager.class.getName()
+            );
 
     private static final int BASE_VERSION = 1;
+
     private final DBManager db;
+
     private final List<Migration> migrations;
 
     // MIGRATION INTERFACE
 
     public interface Migration {
+
         int version();
 
         String description();
@@ -32,6 +40,7 @@ public final class DatabaseMigrationManager {
     // CONSTRUCTORS
 
     public DatabaseMigrationManager(DBManager db) {
+
         this(db, registeredMigrations());
     }
 
@@ -39,11 +48,17 @@ public final class DatabaseMigrationManager {
             DBManager db,
             List<Migration> migrations
     ) {
+
         this.db = Objects.requireNonNull(db, "db");
 
-        List<Migration> sorted = new ArrayList<>(Objects.requireNonNull(migrations));
+        List<Migration> sorted =
+                new ArrayList<>(
+                        Objects.requireNonNull(migrations)
+                );
 
-        sorted.sort(Comparator.comparingInt(Migration::version));
+        sorted.sort(
+                Comparator.comparingInt(Migration::version)
+        );
 
         this.migrations = List.copyOf(sorted);
 
@@ -53,6 +68,7 @@ public final class DatabaseMigrationManager {
     // REGISTERED MIGRATIONS
 
     private static List<Migration> registeredMigrations() {
+
         return List.of(
                 new MigrationV2(),
                 new MigrationV3(),
@@ -65,10 +81,13 @@ public final class DatabaseMigrationManager {
     }
 
     private void validateMigrations() {
+
         int expectedVersion = BASE_VERSION + 1;
 
         for (Migration migration : migrations) {
+
             if (migration.version() != expectedVersion) {
+
                 throw new IllegalArgumentException(
                         "Expected migration version "
                                 + expectedVersion
@@ -84,6 +103,7 @@ public final class DatabaseMigrationManager {
     // VERSION MANAGEMENT
 
     public int getLatestVersion() {
+
         if (migrations.isEmpty()) {
             return BASE_VERSION;
         }
@@ -93,6 +113,7 @@ public final class DatabaseMigrationManager {
 
     public int getCurrentVersion()
             throws SQLException {
+
         if (!db.tableExists("schema_version")) {
             return 0;
         }
@@ -103,12 +124,15 @@ public final class DatabaseMigrationManager {
                 WHERE id = 1
                 """)) {
 
-            return rs.next() ? rs.getInt("version") : 0;
+            return rs.next()
+                    ? rs.getInt("version")
+                    : 0;
         }
     }
 
     public boolean needsMigration()
             throws SQLException {
+
         return getCurrentVersion() < getLatestVersion();
     }
 
@@ -116,15 +140,21 @@ public final class DatabaseMigrationManager {
 
     public synchronized void migrate()
             throws SQLException {
+
         int currentVersion = getCurrentVersion();
 
         int latestVersion = getLatestVersion();
 
         if (currentVersion == 0) {
-            throw new SQLException("Database must be initialized " + "before applying migrations.");
+
+            throw new SQLException(
+                    "Database must be initialized "
+                            + "before applying migrations."
+            );
         }
 
         if (currentVersion > latestVersion) {
+
             throw new SQLException(
                     "Database version " + currentVersion
                             + " is newer than supported version "
@@ -133,29 +163,46 @@ public final class DatabaseMigrationManager {
         }
 
         if (currentVersion == latestVersion) {
-            LOGGER.info("Database schema is up to date. Version: " + currentVersion);
+
+            LOGGER.info(
+                    "Database schema is up to date. Version: "
+                            + currentVersion
+            );
 
             return;
         }
 
         for (Migration migration : migrations) {
+
             if (migration.version() <= currentVersion) {
                 continue;
             }
 
-            applyMigration(migration, currentVersion);
+            applyMigration(
+                    migration,
+                    currentVersion
+            );
 
             currentVersion = migration.version();
         }
 
-        LOGGER.info("All migrations completed. Schema version: " + currentVersion);
+        LOGGER.info(
+                "All migrations completed. Schema version: "
+                        + currentVersion
+        );
     }
 
     private void applyMigration(
             Migration migration,
             int previousVersion
     ) throws SQLException {
-        LOGGER.info("Applying migration V" + migration.version() + ": " + migration.description());
+
+        LOGGER.info(
+                "Applying migration V"
+                        + migration.version()
+                        + ": "
+                        + migration.description()
+        );
 
         boolean transactional = db.isSQLite();
 
@@ -164,6 +211,7 @@ public final class DatabaseMigrationManager {
         }
 
         try {
+
             // Apply the schema changes.
 
             migration.apply(db);
@@ -174,25 +222,40 @@ public final class DatabaseMigrationManager {
 
             // Only update the version after verification.
 
-            updateVersion(previousVersion, migration.version());
+            updateVersion(
+                    previousVersion,
+                    migration.version()
+            );
 
             if (transactional) {
                 db.commit();
             }
 
-            LOGGER.info("Migration V" + migration.version() + " completed successfully.");
+            LOGGER.info(
+                    "Migration V"
+                            + migration.version()
+                            + " completed successfully."
+            );
 
         } catch (SQLException | RuntimeException e) {
+
             if (transactional) {
+
                 try {
                     db.rollback();
 
                 } catch (SQLException rollbackError) {
+
                     e.addSuppressed(rollbackError);
                 }
             }
 
-            LOGGER.severe("Migration V" + migration.version() + " failed: " + e.getMessage());
+            LOGGER.severe(
+                    "Migration V"
+                            + migration.version()
+                            + " failed: "
+                            + e.getMessage()
+            );
 
             throw e;
         }
@@ -202,6 +265,7 @@ public final class DatabaseMigrationManager {
             int previousVersion,
             int newVersion
     ) throws SQLException {
+
         db.executeUpdate("""
                 UPDATE schema_version
                 SET version = ?,
@@ -216,7 +280,11 @@ public final class DatabaseMigrationManager {
         );
 
         if (getCurrentVersion() != newVersion) {
-            throw new SQLException("Failed to update schema version to " + newVersion);
+
+            throw new SQLException(
+                    "Failed to update schema version to "
+                            + newVersion
+            );
         }
     }
 
@@ -227,22 +295,29 @@ public final class DatabaseMigrationManager {
             String tableName,
             String columnName
     ) throws SQLException {
+
         Objects.requireNonNull(tableName);
         Objects.requireNonNull(columnName);
 
         if (!tableName.matches(
                 "[a-zA-Z_][a-zA-Z0-9_]*"
         )) {
-            throw new IllegalArgumentException("Invalid table name: " + tableName);
+
+            throw new IllegalArgumentException(
+                    "Invalid table name: " + tableName
+            );
         }
 
         try (ResultSet rs = db.executeQuery(
                 "PRAGMA table_info(\"" + tableName + "\")"
         )) {
+
             while (rs.next()) {
+
                 if (columnName.equalsIgnoreCase(
                         rs.getString("name")
                 )) {
+
                     return true;
                 }
             }

@@ -1,3 +1,4 @@
+
 package EasterEgg.Effects;
 
 import ui.SoundEffect;
@@ -7,16 +8,22 @@ import java.util.Objects;
 
 public final class TerminalTypewriter
         implements AutoCloseable {
+
     private final JTextArea terminal;
+
     private final Timer timer;
+
     private String text = "";
+
     private int index;
     private int characterDelay;
+
     private boolean typing;
 
     private Runnable onFinished = () -> {};
 
     public TerminalTypewriter(JTextArea terminal) {
+
         this.terminal = Objects.requireNonNull(terminal);
 
         timer = new Timer(35, event -> typeNext());
@@ -30,6 +37,7 @@ public final class TerminalTypewriter
             int delay,
             Runnable onFinished
     ) {
+
         stop();
 
         this.text = Objects.requireNonNull(text);
@@ -48,11 +56,13 @@ public final class TerminalTypewriter
     }
 
     private void typeNext() {
+
         if (!typing) {
             return;
         }
 
         if (index >= text.length()) {
+
             finish();
 
             return;
@@ -62,21 +72,26 @@ public final class TerminalTypewriter
 
         terminal.append(String.valueOf(character));
 
-        terminal.setCaretPosition(terminal.getDocument().getLength());
+        terminal.setCaretPosition(
+                terminal.getDocument().getLength()
+        );
 
         int delay = characterDelay;
 
         if (character == '\n') {
+
             // Pause between lines.
 
             delay = 120;
 
         } else if (character == '.'
                 || character == ':') {
+
             delay += 20;
         }
 
         if (!Character.isWhitespace(character)) {
+
             SoundEffect.playTyping();
         }
 
@@ -85,6 +100,7 @@ public final class TerminalTypewriter
     }
 
     private void finish() {
+
         timer.stop();
 
         typing = false;
@@ -97,13 +113,16 @@ public final class TerminalTypewriter
     }
 
     public void skip() {
+
         if (!typing) {
             return;
         }
 
         terminal.append(text.substring(index));
 
-        terminal.setCaretPosition(terminal.getDocument().getLength());
+        terminal.setCaretPosition(
+                terminal.getDocument().getLength()
+        );
 
         index = text.length();
 
@@ -111,10 +130,12 @@ public final class TerminalTypewriter
     }
 
     public boolean isTyping() {
+
         return typing;
     }
 
     public void stop() {
+
         timer.stop();
 
         typing = false;
@@ -124,6 +145,7 @@ public final class TerminalTypewriter
 
     @Override
     public void close() {
+
         stop();
     }
 }

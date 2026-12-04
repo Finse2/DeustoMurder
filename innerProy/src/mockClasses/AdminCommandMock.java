@@ -1,3 +1,4 @@
+
 package mockClasses;
 
 import administration.AdminIdentity;
@@ -22,33 +23,69 @@ import static administration.commands.AdminCommandResult
         .TerminalAction.*;
 
 public final class AdminCommandMock {
+
     private static int passed;
 
     public static void main(String[] args) {
-        System.out.println("=== ADMINISTRATIVE COMMAND TEST ===");
 
-        AdminAuthenticator authenticator = new AdminAuthenticator();
+        System.out.println(
+                "=== ADMINISTRATIVE COMMAND TEST ==="
+        );
 
-        AdminService service = new AdminService(authenticator, new PermissionManager(), new AdminAuditLog());
+        AdminAuthenticator authenticator =
+                new AdminAuthenticator();
 
-        AdminCommandManager manager = new AdminCommandManager(service);
+        AdminService service = new AdminService(
 
-        char[] rootPassword = "Test-Only-Root-Password".toCharArray();
+                authenticator,
 
-        char[] moderatorPassword = "Test-Only-Moderator-Password".toCharArray();
+                new PermissionManager(),
+
+                new AdminAuditLog()
+        );
+
+        AdminCommandManager manager =
+                new AdminCommandManager(service);
+
+        char[] rootPassword =
+                "Test-Only-Root-Password".toCharArray();
+
+        char[] moderatorPassword =
+                "Test-Only-Moderator-Password".toCharArray();
 
         try {
+
             // REGISTER TEST ACCOUNTS
 
-            authenticator.registerAccount(new AdminIdentity("000", "FINSE", AdminRole.ROOT, true), rootPassword);
-
             authenticator.registerAccount(
+
                     new AdminIdentity(
-                            "MOD_001",
-                            "Moderator",
-                            AdminRole.MODERATOR,
+
+                            "000",
+
+                            "FINSE",
+
+                            AdminRole.ROOT,
+
                             true
                     ),
+
+                    rootPassword
+            );
+
+            authenticator.registerAccount(
+
+                    new AdminIdentity(
+
+                            "MOD_001",
+
+                            "Moderator",
+
+                            AdminRole.MODERATOR,
+
+                            true
+                    ),
+
                     moderatorPassword
             );
 
@@ -59,53 +96,125 @@ public final class AdminCommandMock {
             // AUTHENTICATE ROOT
 
             AdminSession rootSession = service.login(
+
                     "000",
+
                     rootPassword,
+
                     rootContext
 
             ).orElseThrow();
 
-            AdminCommandContext root = AdminCommandContext.fromSession(rootSession);
+            AdminCommandContext root =
+                    AdminCommandContext.fromSession(
+                            rootSession
+                    );
 
             // SESSION VALIDATION
 
-            verify("Unauthenticated command rejected", manager.execute("HELP", null).action() == REAUTHENTICATE);
+            verify(
 
-            AdminCommandContext forged = new AdminCommandContext(UUID.randomUUID(), rootContext);
+                    "Unauthenticated command rejected",
 
-            verify("Forged command session rejected", manager.execute("STATUS", forged).action() == REAUTHENTICATE);
+                    manager.execute("HELP", null)
+                            .action() == REAUTHENTICATE
+            );
 
-            AdminCommandContext foreign = new AdminCommandContext(rootSession.getToken(), moderatorContext);
+            AdminCommandContext forged =
+                    new AdminCommandContext(
 
-            verify("Foreign context rejected", manager.execute("WHOAMI", foreign).action() == REAUTHENTICATE);
+                            UUID.randomUUID(),
+
+                            rootContext
+                    );
+
+            verify(
+
+                    "Forged command session rejected",
+
+                    manager.execute("STATUS", forged)
+                            .action() == REAUTHENTICATE
+            );
+
+            AdminCommandContext foreign =
+                    new AdminCommandContext(
+
+                            rootSession.getToken(),
+
+                            moderatorContext
+                    );
+
+            verify(
+
+                    "Foreign context rejected",
+
+                    manager.execute("WHOAMI", foreign)
+                            .action() == REAUTHENTICATE
+            );
 
             // ROOT COMMAND DIRECTORY
 
-            verify("Root has all eleven commands", manager.getAvailableCommands(root).size() == 14);
+            verify(
 
-            verify("Root HELP contains AUDIT", manager.execute("HELP", root).output().contains("AUDIT"));
+                    "Root has all eleven commands",
+
+                    manager.getAvailableCommands(root)
+                            .size() == 14
+            );
+
+            verify(
+
+                    "Root HELP contains AUDIT",
+
+                    manager.execute("HELP", root)
+                            .output()
+                            .contains("AUDIT")
+            );
 
             // COMMAND NORMALIZATION
 
             verify(
+
                     "Case insensitive command execution",
+
                     manager.execute("  whoami  ", root)
                             .output()
                             .contains("FINSE")
             );
 
-            verify("Unknown command rejected", !manager.execute("UNKNOWN", root).success());
+            verify(
 
-            verify("Unexpected arguments rejected", !manager.execute("STATUS 123", root).success());
+                    "Unknown command rejected",
+
+                    !manager.execute("UNKNOWN", root)
+                            .success()
+            );
+
+            verify(
+
+                    "Unexpected arguments rejected",
+
+                    !manager.execute("STATUS 123", root)
+                            .success()
+            );
 
             // STATUS
 
-            verify("Administrative status available", manager.execute("STATUS", root).output().contains("OPERATIONAL"));
+            verify(
+
+                    "Administrative status available",
+
+                    manager.execute("STATUS", root)
+                            .output()
+                            .contains("OPERATIONAL")
+            );
 
             // PERMISSIONS
 
             verify(
+
                     "Permission directory available",
+
                     manager.execute("PERMISSIONS", root)
                             .output()
                             .contains("[GRANTED] COLLAPSE_MATCH")
@@ -113,62 +222,160 @@ public final class AdminCommandMock {
 
             // AUDIT
 
-            verify("Root audit access granted", manager.execute("AUDIT", root).success());
+            verify(
+
+                    "Root audit access granted",
+
+                    manager.execute("AUDIT", root)
+                            .success()
+            );
 
             // AUTOCOMPLETION
 
-            verify("Command autocomplete works", manager.getMatchingCommands("PER", root).contains("PERMISSIONS"));
+            verify(
+
+                    "Command autocomplete works",
+
+                    manager.getMatchingCommands("PER", root)
+                            .contains("PERMISSIONS")
+            );
 
             // CLEAR
 
-            verify("CLEAR returns terminal action", manager.execute("CLEAR", root).action() == CLEAR);
+            verify(
+
+                    "CLEAR returns terminal action",
+
+                    manager.execute("CLEAR", root)
+                            .action() == CLEAR
+            );
 
             // MODERATOR AUTHENTICATION
 
             AdminSession moderatorSession =
                     service.login(
+
                             "MOD_001",
+
                             moderatorPassword,
+
                             moderatorContext
 
                     ).orElseThrow();
 
-            AdminCommandContext moderator = AdminCommandContext.fromSession(moderatorSession);
+            AdminCommandContext moderator =
+                    AdminCommandContext.fromSession(
+                            moderatorSession
+                    );
 
-            verify("Moderator HELP conceals AUDIT", !manager.execute("HELP", moderator).output().contains("AUDIT"));
+            verify(
 
-            verify("Moderator cannot execute AUDIT", !manager.execute("AUDIT", moderator).success());
+                    "Moderator HELP conceals AUDIT",
 
-            verify("Moderator autocomplete conceals AUDIT", manager.getMatchingCommands("AUD", moderator).isEmpty());
+                    !manager.execute("HELP", moderator)
+                            .output()
+                            .contains("AUDIT")
+            );
 
-            verify("Moderator STATUS permitted", manager.execute("STATUS", moderator).success());
+            verify(
+
+                    "Moderator cannot execute AUDIT",
+
+                    !manager.execute("AUDIT", moderator)
+                            .success()
+            );
+
+            verify(
+
+                    "Moderator autocomplete conceals AUDIT",
+
+                    manager.getMatchingCommands("AUD", moderator)
+                            .isEmpty()
+            );
+
+            verify(
+
+                    "Moderator STATUS permitted",
+
+                    manager.execute("STATUS", moderator)
+                            .success()
+            );
 
             // SECRET TOKEN PROTECTION
 
-            verify("Context representation hides token", !root.toString().contains(rootSession.getToken().toString()));
+            verify(
+
+                    "Context representation hides token",
+
+                    !root.toString().contains(
+                            rootSession.getToken().toString()
+                    )
+            );
 
             // LOGOUT
 
-            AdminCommandResult logout = manager.execute("LOGOUT", root);
+            AdminCommandResult logout =
+                    manager.execute("LOGOUT", root);
 
-            verify("LOGOUT returns logout action", logout.success() && logout.action() == LOGOUT);
+            verify(
 
-            verify("LOGOUT revokes session", !service.isSessionValid(root.token(), root.contextId()));
+                    "LOGOUT returns logout action",
 
-            verify("Command after logout rejected", manager.execute("WHOAMI", root).action() == REAUTHENTICATE);
+                    logout.success()
 
-            verify("Logged-out autocomplete empty", manager.getAvailableCommands(root).isEmpty());
+                            && logout.action() == LOGOUT
+            );
+
+            verify(
+
+                    "LOGOUT revokes session",
+
+                    !service.isSessionValid(
+
+                            root.token(),
+
+                            root.contextId()
+                    )
+            );
+
+            verify(
+
+                    "Command after logout rejected",
+
+                    manager.execute("WHOAMI", root)
+                            .action() == REAUTHENTICATE
+            );
+
+            verify(
+
+                    "Logged-out autocomplete empty",
+
+                    manager.getAvailableCommands(root)
+                            .isEmpty()
+            );
 
             // EXIT
 
-            AdminCommandResult exit = manager.execute("EXIT", moderator);
-
-            verify("EXIT returns close action", exit.success() && exit.action() == CLOSE);
+            AdminCommandResult exit =
+                    manager.execute("EXIT", moderator);
 
             verify(
+
+                    "EXIT returns close action",
+
+                    exit.success()
+
+                            && exit.action() == CLOSE
+            );
+
+            verify(
+
                     "EXIT revokes authenticated session",
+
                     !service.isSessionValid(
+
                             moderator.token(),
+
                             moderator.contextId()
                     )
             );
@@ -177,15 +384,23 @@ public final class AdminCommandMock {
 
             service.closeContext(moderatorContext);
 
-            verify("All sessions terminated", authenticator.getActiveSessionCount() == 0);
+            verify(
+
+                    "All sessions terminated",
+
+                    authenticator.getActiveSessionCount()
+                            == 0
+            );
 
             System.out.println(
+
                     "=== ALL " + passed
 
                             + " TESTS PASSED ==="
             );
 
         } finally {
+
             Arrays.fill(rootPassword, '\0');
 
             Arrays.fill(moderatorPassword, '\0');
@@ -193,15 +408,23 @@ public final class AdminCommandMock {
     }
 
     private static void verify(
+
             String test,
+
             boolean condition
     ) {
+
         if (!condition) {
-            throw new AssertionError("[FAIL] " + test);
+
+            throw new AssertionError(
+                    "[FAIL] " + test
+            );
         }
 
         passed++;
 
-        System.out.println("[PASS] " + test);
+        System.out.println(
+                "[PASS] " + test
+        );
     }
 }

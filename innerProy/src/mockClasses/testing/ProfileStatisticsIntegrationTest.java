@@ -1,3 +1,4 @@
+
 package mockClasses.testing;
 
 import Networking.packets.GameOverPacket;
@@ -9,20 +10,31 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 public final class ProfileStatisticsIntegrationTest {
+
     public static void main(String[] args) throws Exception {
+
         Path directory = Files.createTempDirectory("deusto-stats-test");
         Path file = directory.resolve("statistics.properties");
 
         try {
-            LocalProfileStatistics store = new LocalProfileStatistics(file);
 
-            ProfileMatchTracker tracker = new ProfileMatchTracker(store);
+            LocalProfileStatistics store =
+                    new LocalProfileStatistics(file);
+
+            ProfileMatchTracker tracker =
+                    new ProfileMatchTracker(store);
 
             // First match: local player wins.
             tracker.onConnected(4, "Finse");
             tracker.onGameStarted();
 
-            GameOverPacket victory = new GameOverPacket(4, "Finse", "Actor", "Weapon", "Room");
+            GameOverPacket victory = new GameOverPacket(
+                    4,
+                    "Finse",
+                    "Actor",
+                    "Weapon",
+                    "Room"
+            );
 
             tracker.onGameOver(victory);
             tracker.onGameOver(victory); // Should not count twice.
@@ -31,10 +43,17 @@ public final class ProfileStatisticsIntegrationTest {
             tracker.onConnected(9, "Finse");
             tracker.onGameStarted();
 
-            tracker.onGameOver(new GameOverPacket(2, "Other", "Actor", "Weapon", "Room"));
+            tracker.onGameOver(new GameOverPacket(
+                    2,
+                    "Other",
+                    "Actor",
+                    "Weapon",
+                    "Room"
+            ));
 
             // Load the statistics again from disk.
-            LocalProfileStatistics reloaded = new LocalProfileStatistics(file);
+            LocalProfileStatistics reloaded =
+                    new LocalProfileStatistics(file);
 
             PlayerStatistics stats = reloaded.snapshot();
 
@@ -43,7 +62,10 @@ public final class ProfileStatisticsIntegrationTest {
                     stats.getLosses() != 1 ||
                     stats.getCorrectAccusations() != 1 ||
                     Math.abs(stats.getWinRate() - 0.5) > 0.00001) {
-                throw new AssertionError("Statistics did not persist correctly: " + stats);
+
+                throw new AssertionError(
+                        "Statistics did not persist correctly: " + stats
+                );
             }
 
             System.out.println("Profile statistics test passed");

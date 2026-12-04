@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.*;
 
 public class StatisticsManager {
+
     // IMPLEMENTACIONES:
 
     /*
@@ -65,7 +66,9 @@ public class StatisticsManager {
                 .thenComparing(
                         Comparator.comparingDouble(
                                 PlayerStatistics::getWinRate).reversed())
-                .thenComparing(PlayerStatistics::getPlayerName, String.CASE_INSENSITIVE_ORDER));
+                .thenComparing(
+                        PlayerStatistics::getPlayerName,
+                        String.CASE_INSENSITIVE_ORDER));
 
         return result;
     }
@@ -104,7 +107,8 @@ public class StatisticsManager {
                 writer.write(stats.getAccusationsMade() + ",");
                 writer.write(stats.getCorrectAccusations() + ",");
                 writer.write(stats.getIncorrectAccusations() + ",");
-                writer.write(stats.getAverageGameDurationMillis() + "");
+                writer.write(
+                        stats.getAverageGameDurationMillis() + "");
                 writer.newLine();
             }
         }
@@ -134,6 +138,9 @@ public class StatisticsManager {
     public synchronized void restoreStatistics(PlayerStatistics statistics) {
         Objects.requireNonNull(statistics, "statistics");
 
-        statisticsByPlayerId.put(statistics.getPlayerId(), statistics);
+        statisticsByPlayerId.put(
+                statistics.getPlayerId(),
+                statistics
+        );
     }
 }

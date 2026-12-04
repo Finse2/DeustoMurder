@@ -8,17 +8,20 @@ import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 
 public final class RoomInspectionOverlay extends JComponent {
+
     private static final Color GOLD = new Color(205, 169, 105);
     private static final Color CREAM = new Color(238, 222, 192);
     private static final int OPEN_MS = 480;
     private static final int CLOSE_MS = 330;
     private static final Integer LAYER = 440;
+
     private final JLayeredPane layers;
     private final Rectangle origin;
     private final BufferedImage photo;
     private final String roomName;
     private final String occupants;
     private final Component previousFocus;
+
     private final Timer timer = new Timer(16, e -> tick());
 
     private final ComponentAdapter resizeListener = new ComponentAdapter() {
@@ -58,7 +61,9 @@ public final class RoomInspectionOverlay extends JComponent {
 
         addMouseWheelListener(MouseWheelEvent::consume);
 
-        getInputMap(WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "closeRoom");
+        getInputMap(WHEN_FOCUSED).put(
+                KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "closeRoom"
+        );
 
         getActionMap().put("closeRoom", new AbstractAction() {
             @Override
@@ -86,7 +91,9 @@ public final class RoomInspectionOverlay extends JComponent {
 
         Rectangle origin = SwingUtilities.convertRectangle(source, roomBounds, layers);
 
-        RoomInspectionOverlay overlay = new RoomInspectionOverlay(layers, origin, photo, roomName, occupants);
+        RoomInspectionOverlay overlay = new RoomInspectionOverlay(
+                layers, origin, photo, roomName, occupants
+        );
 
         overlay.resizeOverlay();
         layers.add(overlay, LAYER, 0);
@@ -155,7 +162,11 @@ public final class RoomInspectionOverlay extends JComponent {
         double w = photo.getWidth() * scale;
         double h = photo.getHeight() * scale;
 
-        return new Rectangle2D.Double((getWidth() - w) / 2, (getHeight() - h) / 2, w, h);
+        return new Rectangle2D.Double(
+                (getWidth() - w) / 2,
+                (getHeight() - h) / 2,
+                w, h
+        );
     }
 
     private static double mix(double a, double b, double t) {
@@ -210,7 +221,10 @@ public final class RoomInspectionOverlay extends JComponent {
                 imageGraphics.dispose();
             }
 
-            g.setColor(new Color(GOLD.getRed(), GOLD.getGreen(), GOLD.getBlue(), (int) (255 * progress)));
+            g.setColor(new Color(
+                    GOLD.getRed(), GOLD.getGreen(), GOLD.getBlue(),
+                    (int) (255 * progress)
+            ));
 
             g.setStroke(new BasicStroke(2f));
             g.draw(frame);

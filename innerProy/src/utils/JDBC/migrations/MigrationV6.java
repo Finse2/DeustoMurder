@@ -9,7 +9,9 @@ import java.util.logging.Logger;
 
 public final class MigrationV6
         implements DatabaseMigrationManager.Migration {
-    private static final Logger LOGGER = Logger.getLogger(MigrationV6.class.getName());
+
+    private static final Logger LOGGER =
+            Logger.getLogger(MigrationV6.class.getName());
 
     private record RequirementUpdate(
             String code,
@@ -20,14 +22,17 @@ public final class MigrationV6
     ) {}
 
     private static final RequirementUpdate[] UPDATES = {
+
             new RequirementUpdate(
                     "VISIT_EVERY_ROOM_IN_A_MATCH",
                     1, 5, 15, 30
             ),
+
             new RequirementUpdate(
                     "ENTER_THE_SAME_ROOM_5_TIMES_IN_ONE_MATCH",
                     1, 5, 10, 25
             ),
+
             new RequirementUpdate(
                     "TOTAL_ACHIEVEMENT_MILESTONES_UNLOCKED",
                     10, 30, 70, 160
@@ -51,13 +56,19 @@ public final class MigrationV6
     @Override
     public void apply(DBManager db)
             throws SQLException {
-        LOGGER.info("Updating achievement requirements...");
+
+        LOGGER.info(
+                "Updating achievement requirements..."
+        );
 
         for (RequirementUpdate update : UPDATES) {
+
             updateRequirements(db, update);
         }
 
-        LOGGER.info("Achievement requirements updated.");
+        LOGGER.info(
+                "Achievement requirements updated."
+        );
     }
 
     // UPDATE REQUIREMENTS
@@ -66,6 +77,7 @@ public final class MigrationV6
             DBManager db,
             RequirementUpdate update
     ) throws SQLException {
+
         int affected = db.executeUpdate("""
                 UPDATE achievements
 
@@ -81,14 +93,22 @@ public final class MigrationV6
                 update.gold(),
                 update.diamond(),
                 update.champ(),
+
                 update.code()
         );
 
         if (affected > 0) {
-            LOGGER.info("Updated achievement: " + update.code());
+
+            LOGGER.info(
+                    "Updated achievement: " + update.code()
+            );
 
         } else {
-            LOGGER.info("Achievement not registered yet: " + update.code());
+
+            LOGGER.info(
+                    "Achievement not registered yet: "
+                            + update.code()
+            );
         }
     }
 
@@ -97,19 +117,29 @@ public final class MigrationV6
     @Override
     public void verify(DBManager db)
             throws SQLException {
+
         if (!db.tableExists("achievements")) {
-            throw new SQLException("Missing achievements table.");
+
+            throw new SQLException(
+                    "Missing achievements table."
+            );
         }
 
         if (!db.tableExists("player_achievements")) {
-            throw new SQLException("Missing player_achievements table.");
+
+            throw new SQLException(
+                    "Missing player_achievements table."
+            );
         }
 
         for (RequirementUpdate update : UPDATES) {
+
             verifyRequirements(db, update);
         }
 
-        LOGGER.info("Achievement migration verified successfully.");
+        LOGGER.info(
+                "Achievement migration verified successfully."
+        );
     }
 
     // VERIFY INDIVIDUAL ACHIEVEMENT
@@ -118,6 +148,7 @@ public final class MigrationV6
             DBManager db,
             RequirementUpdate update
     ) throws SQLException {
+
         try (ResultSet rs = db.executeQuery("""
                 SELECT achievement_code
                 FROM achievements
@@ -133,13 +164,19 @@ public final class MigrationV6
                 """,
 
                 update.code(),
+
                 update.bronze(),
                 update.gold(),
                 update.diamond(),
                 update.champ()
         )) {
+
             if (rs.next()) {
-                throw new SQLException("Incorrect achievement requirements: " + update.code());
+
+                throw new SQLException(
+                        "Incorrect achievement requirements: "
+                                + update.code()
+                );
             }
         }
     }

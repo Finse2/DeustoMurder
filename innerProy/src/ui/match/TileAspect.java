@@ -6,7 +6,6 @@ import utils.AllPaths.DefaultCardModels.ActorsData;
 
 import javax.swing.BorderFactory;
 import javax.swing.JPanel;
-import javax.swing.border.LineBorder;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics;
@@ -19,12 +18,12 @@ class TileAspect extends JPanel {
     enum TileDirection {NORTH, SOUTH, EAST, WEST}
 
     static final int SIZE = 30;
+
     private final Tile tile;
     private Color color = Color.WHITE;
     private boolean reachable;
     private boolean highlightEnabled = true;
     private boolean tokenHidden;
-    private static final Color GRID_COLOR = new Color(145, 145, 145);
 
     void setTokenHidden(boolean hidden) {
         tokenHidden = hidden;
@@ -66,10 +65,8 @@ class TileAspect extends JPanel {
     }
 
     void setGridLineThickness(int thickness) {
-        int width = Math.max(1, thickness);
-        if (getBorder() instanceof LineBorder border && border.getThickness() == width
-                && GRID_COLOR.equals(border.getLineColor()) && !border.getRoundedCorners()) return;
-        setBorder(BorderFactory.createLineBorder(GRID_COLOR, width));
+        setBorder(BorderFactory.createLineBorder(
+                new Color(145, 145, 145), Math.max(1, thickness)));
     }
 
     void setReachable(boolean value) {
@@ -228,4 +225,5 @@ class TileAspect extends JPanel {
             g.dispose();
         }
     }
+
 }

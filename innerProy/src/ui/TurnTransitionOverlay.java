@@ -7,26 +7,36 @@ import java.awt.*;
 import java.util.Locale;
 
 public final class TurnTransitionOverlay extends JPanel {
+
     private static final int FADE_IN = 350;
     private static final int HOLD = 1200;
     private static final int FADE_OUT = 450;
 
-    private static final int DURATION = FADE_IN + HOLD + FADE_OUT;
+    private static final int DURATION =
+            FADE_IN + HOLD + FADE_OUT;
 
     private final Timer timer;
+
     private String playerName = "";
+
     private boolean localTurn;
+
     private long startTime;
+
     private float opacity = 0f;
 
     // CONSTRUCTOR
 
     public TurnTransitionOverlay() {
+
         setOpaque(false);
         setFocusable(false);
         setVisible(false);
 
-        timer = new Timer(16, event -> updateAnimation());
+        timer = new Timer(
+                16,
+                event -> updateAnimation()
+        );
     }
 
     // START TRANSITION
@@ -35,8 +45,12 @@ public final class TurnTransitionOverlay extends JPanel {
             String playerName,
             boolean localTurn
     ) {
+
         if (!SwingUtilities.isEventDispatchThread()) {
-            SwingUtilities.invokeLater(() -> showTurn(playerName, localTurn));
+
+            SwingUtilities.invokeLater(
+                    () -> showTurn(playerName, localTurn)
+            );
 
             return;
         }
@@ -60,20 +74,26 @@ public final class TurnTransitionOverlay extends JPanel {
     // UPDATE ANIMATION
 
     private void updateAnimation() {
-        long elapsed = (System.nanoTime() - startTime) / 1_000_000;
+
+        long elapsed =
+                (System.nanoTime() - startTime) / 1_000_000;
 
         if (elapsed < FADE_IN) {
+
             opacity = (float) elapsed / FADE_IN;
 
         } else if (elapsed < FADE_IN + HOLD) {
+
             opacity = 1f;
 
         } else if (elapsed < DURATION) {
+
             opacity = 1f -
                     (float) (elapsed - FADE_IN - HOLD)
                             / FADE_OUT;
 
         } else {
+
             stop();
 
             return;
@@ -85,6 +105,7 @@ public final class TurnTransitionOverlay extends JPanel {
     // STOP TRANSITION
 
     public void stop() {
+
         timer.stop();
 
         opacity = 0f;
@@ -98,6 +119,7 @@ public final class TurnTransitionOverlay extends JPanel {
 
     @Override
     public boolean contains(int x, int y) {
+
         return false;
     }
 
@@ -105,15 +127,27 @@ public final class TurnTransitionOverlay extends JPanel {
 
     @Override
     protected void paintComponent(Graphics g) {
+
         super.paintComponent(g);
 
         Graphics2D g2 = (Graphics2D) g.create();
 
-        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g2.setRenderingHint(
+                RenderingHints.KEY_ANTIALIASING,
+                RenderingHints.VALUE_ANTIALIAS_ON
+        );
 
-        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g2.setRenderingHint(
+                RenderingHints.KEY_TEXT_ANTIALIASING,
+                RenderingHints.VALUE_TEXT_ANTIALIAS_ON
+        );
 
-        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, opacity));
+        g2.setComposite(
+                AlphaComposite.getInstance(
+                        AlphaComposite.SRC_OVER,
+                        opacity
+                )
+        );
 
         int width = getWidth();
         int height = getHeight();
@@ -143,7 +177,12 @@ public final class TurnTransitionOverlay extends JPanel {
 
         g2.setPaint(gradient);
 
-        g2.fillRect(0, centerY - bannerHeight / 2, width, bannerHeight);
+        g2.fillRect(
+                0,
+                centerY - bannerHeight / 2,
+                width,
+                bannerHeight
+        );
 
         // DECORATIVE LINES
 
@@ -155,9 +194,19 @@ public final class TurnTransitionOverlay extends JPanel {
 
         g2.setStroke(new BasicStroke(1.2f));
 
-        g2.drawLine(lineStart, centerY - 100, lineStart + lineWidth, centerY - 100);
+        g2.drawLine(
+                lineStart,
+                centerY - 100,
+                lineStart + lineWidth,
+                centerY - 100
+        );
 
-        g2.drawLine(lineStart, centerY + 100, lineStart + lineWidth, centerY + 100);
+        g2.drawLine(
+                lineStart,
+                centerY + 100,
+                lineStart + lineWidth,
+                centerY + 100
+        );
 
         // GAME TITLE
 
@@ -187,7 +236,14 @@ public final class TurnTransitionOverlay extends JPanel {
                 ? "YOUR TURN"
                 : playerName.toUpperCase(Locale.ROOT) + "'S TURN";
 
-        drawCenteredText(g2, title, new Font("Georgia", Font.BOLD, 36), NoirTheme.TEXT, centerX, centerY + 18);
+        drawCenteredText(
+                g2,
+                title,
+                new Font("Georgia", Font.BOLD, 36),
+                NoirTheme.TEXT,
+                centerX,
+                centerY + 18
+        );
 
         // PLAYER NAME OR DESCRIPTION
 
@@ -195,7 +251,14 @@ public final class TurnTransitionOverlay extends JPanel {
                 ? playerName + ", the truth awaits."
                 : "Every move brings you closer to the truth.";
 
-        drawCenteredText(g2, description, new Font("Georgia", Font.ITALIC, 14), NoirTheme.GOLD, centerX, centerY + 50);
+        drawCenteredText(
+                g2,
+                description,
+                new Font("Georgia", Font.ITALIC, 14),
+                NoirTheme.GOLD,
+                centerX,
+                centerY + 50
+        );
 
         // FOOTER
 
@@ -221,6 +284,7 @@ public final class TurnTransitionOverlay extends JPanel {
             int centerX,
             int y
     ) {
+
         g2.setFont(font);
 
         int availableWidth = Math.max(1, getWidth() - 24);
@@ -228,7 +292,10 @@ public final class TurnTransitionOverlay extends JPanel {
         while (g2.getFontMetrics().stringWidth(text)
                 > availableWidth
                 && font.getSize() > 8) {
-            font = font.deriveFont((float) font.getSize() - 1);
+
+            font = font.deriveFont(
+                    (float) font.getSize() - 1
+            );
 
             g2.setFont(font);
         }

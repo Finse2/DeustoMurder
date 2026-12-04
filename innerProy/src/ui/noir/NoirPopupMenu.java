@@ -134,6 +134,7 @@ public final class NoirPopupMenu extends JPopupMenu {
     }
 
     @Override protected boolean isPaintingOrigin() { return true; }
+
     @Override protected void paintChildren(Graphics graphics) {
         Graphics2D g2 = (Graphics2D) graphics.create();
         try {

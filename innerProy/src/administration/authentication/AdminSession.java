@@ -1,3 +1,4 @@
+
 package administration.authentication;
 
 import java.time.Instant;
@@ -5,10 +6,15 @@ import java.util.Objects;
 import java.util.UUID;
 
 public final class AdminSession {
+
     private final UUID token;
+
     private final String accountId;
+
     private final UUID contextId;
+
     private final Instant issuedAt;
+
     private final Instant expiresAt;
 
     // =====================================================
@@ -22,6 +28,7 @@ public final class AdminSession {
             Instant issuedAt,
             Instant expiresAt
     ) {
+
         this.token = Objects.requireNonNull(token);
 
         this.accountId = Objects.requireNonNull(accountId);
@@ -33,7 +40,10 @@ public final class AdminSession {
         this.expiresAt = Objects.requireNonNull(expiresAt);
 
         if (!expiresAt.isAfter(issuedAt)) {
-            throw new IllegalArgumentException("Session expiration must follow issuance.");
+
+            throw new IllegalArgumentException(
+                    "Session expiration must follow issuance."
+            );
         }
     }
 
@@ -42,22 +52,27 @@ public final class AdminSession {
     // =====================================================
 
     public UUID getToken() {
+
         return token;
     }
 
     public String getAccountId() {
+
         return accountId;
     }
 
     public UUID getContextId() {
+
         return contextId;
     }
 
     public Instant getIssuedAt() {
+
         return issuedAt;
     }
 
     public Instant getExpiresAt() {
+
         return expiresAt;
     }
 
@@ -66,12 +81,14 @@ public final class AdminSession {
     // =====================================================
 
     public boolean isExpired(Instant now) {
+
         Objects.requireNonNull(now);
 
         return !now.isBefore(expiresAt);
     }
 
     public boolean belongsTo(UUID contextId) {
+
         return this.contextId.equals(contextId);
     }
 
@@ -80,6 +97,7 @@ public final class AdminSession {
     // =====================================================
 
     public String getSessionReport() {
+
         return """
 
                 ========================================
@@ -94,7 +112,9 @@ public final class AdminSession {
                 """.formatted(
 
                 accountId,
+
                 issuedAt,
+
                 expiresAt
         );
     }

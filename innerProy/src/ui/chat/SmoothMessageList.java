@@ -11,6 +11,7 @@ final class SmoothMessageList<T> extends JList<T> {
     private static final int FADE_MS = 160;
     private static final int SCROLL_MS = 220;
     private static final int BOTTOM_THRESHOLD = 28;
+
     private final DefaultListModel<T> messages;
     private final Map<Integer, Long> arriving = new HashMap<>();
     private final Timer animation = new Timer(16, e -> tick());
@@ -67,7 +68,8 @@ final class SmoothMessageList<T> extends JList<T> {
     }
 
     private int bottom() {
-        return Math.max(scrollBar.getMinimum(), scrollBar.getMaximum() - scrollBar.getVisibleAmount());
+        return Math.max(scrollBar.getMinimum(),
+                scrollBar.getMaximum() - scrollBar.getVisibleAmount());
     }
 
     private void tick() {
@@ -85,7 +87,8 @@ final class SmoothMessageList<T> extends JList<T> {
                 double t = Math.min(1, elapsed(now, scrollStarted) / SCROLL_MS);
                 double eased = ease(t);
                 int target = bottom();
-                scrollBar.setValue((int) Math.round(scrollFrom + (target - scrollFrom) * eased));
+                scrollBar.setValue((int) Math.round(
+                        scrollFrom + (target - scrollFrom) * eased));
                 if (t >= 1) scrolling = false;
             }
         }

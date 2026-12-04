@@ -6,6 +6,7 @@ import java.awt.*;
 import java.awt.event.ActionEvent;
 
 public final class NoirConfirmDialog extends JDialog {
+
     private boolean confirmed = false;
 
     private NoirConfirmDialog(
@@ -15,6 +16,7 @@ public final class NoirConfirmDialog extends JDialog {
             String cancelText,
             String confirmText
     ) {
+
         super(owner, Dialog.ModalityType.APPLICATION_MODAL);
 
         setUndecorated(true);
@@ -48,7 +50,10 @@ public final class NoirConfirmDialog extends JDialog {
 
         // BRAND HEADER
 
-        JLabel brand = new JLabel("D E U S T O M U R D E R", SwingConstants.CENTER);
+        JLabel brand = new JLabel(
+                "D E U S T O M U R D E R",
+                SwingConstants.CENTER
+        );
 
         brand.setFont(NoirTheme.SUBTITLE_FONT);
         brand.setForeground(NoirTheme.GOLD);
@@ -59,7 +64,9 @@ public final class NoirConfirmDialog extends JDialog {
 
         JPanel content = new JPanel();
 
-        content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
+        content.setLayout(
+                new BoxLayout(content, BoxLayout.Y_AXIS)
+        );
 
         content.setOpaque(false);
 
@@ -76,7 +83,9 @@ public final class NoirConfirmDialog extends JDialog {
 
         JLabel titleLabel = new JLabel(title);
 
-        titleLabel.setFont(new Font("Georgia", Font.BOLD, 21));
+        titleLabel.setFont(
+                new Font("Georgia", Font.BOLD, 21)
+        );
 
         titleLabel.setForeground(NoirTheme.TEXT);
         titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -96,7 +105,9 @@ public final class NoirConfirmDialog extends JDialog {
         messageArea.setLineWrap(true);
         messageArea.setWrapStyleWord(true);
         messageArea.setColumns(36);
-        messageArea.setRows(Math.max(2, message.split("\n", -1).length));
+        messageArea.setRows(
+                Math.max(2, message.split("\n", -1).length)
+        );
 
         messageArea.setAlignmentX(Component.CENTER_ALIGNMENT);
 
@@ -108,7 +119,9 @@ public final class NoirConfirmDialog extends JDialog {
         JPanel separator = new JPanel();
 
         separator.setBackground(NoirTheme.BORDER);
-        separator.setMaximumSize(new Dimension(Integer.MAX_VALUE, 1));
+        separator.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 1)
+        );
 
         separator.setPreferredSize(new Dimension(1, 1));
 
@@ -118,21 +131,31 @@ public final class NoirConfirmDialog extends JDialog {
 
         // BUTTONS
 
-        JButton cancelButton = createButton(cancelText, false);
+        JButton cancelButton = createButton(
+                cancelText,
+                false
+        );
 
-        JButton confirmButton = createButton(confirmText, true);
+        JButton confirmButton = createButton(
+                confirmText,
+                true
+        );
 
         cancelButton.addActionListener(event -> {
+
             confirmed = false;
             dispose();
         });
 
         confirmButton.addActionListener(event -> {
+
             confirmed = true;
             dispose();
         });
 
-        JPanel buttons = new JPanel(new GridLayout(1, 2, 12, 0));
+        JPanel buttons = new JPanel(
+                new GridLayout(1, 2, 12, 0)
+        );
 
         buttons.setOpaque(false);
 
@@ -141,13 +164,20 @@ public final class NoirConfirmDialog extends JDialog {
 
         // FOOTER
 
-        JLabel footer = new JLabel("Everyone is a suspect.", SwingConstants.CENTER);
+        JLabel footer = new JLabel(
+                "Everyone is a suspect.",
+                SwingConstants.CENTER
+        );
 
-        footer.setFont(new Font("Georgia", Font.ITALIC, 11));
+        footer.setFont(
+                new Font("Georgia", Font.ITALIC, 11)
+        );
 
         footer.setForeground(NoirTheme.GOLD);
 
-        JPanel bottom = new JPanel(new BorderLayout(0, 18));
+        JPanel bottom = new JPanel(
+                new BorderLayout(0, 18)
+        );
 
         bottom.setOpaque(false);
 
@@ -158,13 +188,20 @@ public final class NoirConfirmDialog extends JDialog {
 
         // ESCAPE KEY
 
-        getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("ESCAPE"), "cancel");
+        getRootPane().getInputMap(
+                JComponent.WHEN_IN_FOCUSED_WINDOW
+        ).put(
+                KeyStroke.getKeyStroke("ESCAPE"),
+                "cancel"
+        );
 
         getRootPane().getActionMap().put(
                 "cancel",
                 new AbstractAction() {
+
                     @Override
                     public void actionPerformed(ActionEvent e) {
+
                         confirmed = false;
                         dispose();
                     }
@@ -181,7 +218,10 @@ public final class NoirConfirmDialog extends JDialog {
 
         pack();
 
-        setSize(Math.max(480, getWidth()), Math.max(310, getHeight()));
+        setSize(
+                Math.max(480, getWidth()),
+                Math.max(310, getHeight())
+        );
 
         setLocationRelativeTo(owner);
     }
@@ -192,21 +232,29 @@ public final class NoirConfirmDialog extends JDialog {
             String text,
             boolean danger
     ) {
+
         JButton button = new JButton(text) {
+
             @Override
             protected void paintComponent(Graphics g) {
+
                 Graphics2D g2 = (Graphics2D) g.create();
 
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setRenderingHint(
+                        RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON
+                );
 
                 Color background = danger
                         ? NoirTheme.DARK_CRIMSON
                         : NoirTheme.SURFACE;
 
                 if (getModel().isPressed()) {
+
                     background = background.darker();
 
                 } else if (getModel().isRollover()) {
+
                     background = danger
                             ? NoirTheme.CRIMSON
                             : NoirTheme.HOVER;
@@ -216,7 +264,12 @@ public final class NoirConfirmDialog extends JDialog {
 
                 g2.setColor(background);
 
-                g2.fillRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 8, 8);
+                g2.fillRoundRect(
+                        1, 1,
+                        getWidth() - 3,
+                        getHeight() - 3,
+                        8, 8
+                );
 
                 // BORDER
 
@@ -230,7 +283,12 @@ public final class NoirConfirmDialog extends JDialog {
 
                 g2.setColor(borderColor);
 
-                g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 8, 8);
+                g2.drawRoundRect(
+                        1, 1,
+                        getWidth() - 3,
+                        getHeight() - 3,
+                        8, 8
+                );
 
                 g2.dispose();
 
@@ -240,7 +298,9 @@ public final class NoirConfirmDialog extends JDialog {
             }
         };
 
-        button.setFont(new Font("Georgia", Font.BOLD, 13));
+        button.setFont(
+                new Font("Georgia", Font.BOLD, 13)
+        );
 
         button.setForeground(NoirTheme.TEXT);
 
@@ -252,9 +312,13 @@ public final class NoirConfirmDialog extends JDialog {
         button.setFocusPainted(false);
         button.setRolloverEnabled(true);
 
-        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        button.setCursor(
+                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+        );
 
-        Border padding = BorderFactory.createEmptyBorder(8, 12, 8, 12);
+        Border padding = BorderFactory.createEmptyBorder(
+                8, 12, 8, 12
+        );
 
         button.setBorder(padding);
 
@@ -264,12 +328,18 @@ public final class NoirConfirmDialog extends JDialog {
     // WARNING ICON
 
     private JComponent createWarningIcon() {
+
         JComponent icon = new JComponent() {
+
             @Override
             protected void paintComponent(Graphics g) {
+
                 Graphics2D g2 = (Graphics2D) g.create();
 
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setRenderingHint(
+                        RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON
+                );
 
                 int x = (getWidth() - 58) / 2;
                 int y = (getHeight() - 58) / 2;
@@ -288,7 +358,11 @@ public final class NoirConfirmDialog extends JDialog {
 
                 g2.setColor(NoirTheme.GOLD);
 
-                g2.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g2.setStroke(new BasicStroke(
+                        2f,
+                        BasicStroke.CAP_ROUND,
+                        BasicStroke.JOIN_ROUND
+                ));
 
                 Polygon triangle = new Polygon();
 
@@ -323,13 +397,20 @@ public final class NoirConfirmDialog extends JDialog {
             String cancelText,
             String confirmText
     ) {
+
         Window owner = parent instanceof Window
                 ? (Window) parent
                 : parent == null
                 ? null
                 : SwingUtilities.getWindowAncestor(parent);
 
-        NoirConfirmDialog dialog = new NoirConfirmDialog(owner, title, message, cancelText, confirmText);
+        NoirConfirmDialog dialog = new NoirConfirmDialog(
+                owner,
+                title,
+                message,
+                cancelText,
+                confirmText
+        );
 
         dialog.setVisible(true);
 

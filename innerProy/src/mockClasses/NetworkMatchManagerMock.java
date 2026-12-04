@@ -1,3 +1,4 @@
+
 package mockClasses;
 
 import Networking.match.NetworkMatchManager;
@@ -14,11 +15,16 @@ import java.util.List;
 import java.util.UUID;
 
 public final class NetworkMatchManagerMock {
+
     public static void main(String[] args)
             throws Exception {
-        System.out.println("=== NETWORK MATCH MANAGER TEST ===");
 
-        NetworkMatchManager manager = new NetworkMatchManager();
+        System.out.println(
+                "=== NETWORK MATCH MANAGER TEST ==="
+        );
+
+        NetworkMatchManager manager =
+                new NetworkMatchManager();
 
         UUID player1 = UUID.randomUUID();
 
@@ -26,17 +32,60 @@ public final class NetworkMatchManagerMock {
 
         UUID player3 = UUID.randomUUID();
 
-        List<NetworkMatchManager.Participant> players = new ArrayList<>();
+        List<NetworkMatchManager.Participant> players =
+                new ArrayList<>();
 
-        players.add(new NetworkMatchManager.Participant(1, player1, "Detective One", "Character A"));
+        players.add(
 
-        players.add(new NetworkMatchManager.Participant(2, player2, "Detective Two", "Character B"));
+                new NetworkMatchManager.Participant(
 
-        players.add(new NetworkMatchManager.Participant(3, player3, "Detective Three", "Character C"));
+                        1,
+
+                        player1,
+
+                        "Detective One",
+
+                        "Character A"
+                )
+        );
+
+        players.add(
+
+                new NetworkMatchManager.Participant(
+
+                        2,
+
+                        player2,
+
+                        "Detective Two",
+
+                        "Character B"
+                )
+        );
+
+        players.add(
+
+                new NetworkMatchManager.Participant(
+
+                        3,
+
+                        player3,
+
+                        "Detective Three",
+
+                        "Character C"
+                )
+        );
 
         // TEST 1: INITIAL STATE
 
-        check(manager.getState() == NetworkMatchManager.State.IDLE, "Invalid initial state");
+        check(
+
+                manager.getState()
+                        == NetworkMatchManager.State.IDLE,
+
+                "Invalid initial state"
+        );
 
         pass("Initial match state");
 
@@ -45,7 +94,9 @@ public final class NetworkMatchManagerMock {
         expectFailure(() ->
 
                 manager.startMatch(
+
                         player1,
+
                         List.of(players.getFirst())
                 )
         );
@@ -57,7 +108,9 @@ public final class NetworkMatchManagerMock {
         expectFailure(() ->
 
                 manager.startMatch(
+
                         UUID.randomUUID(),
+
                         players
                 )
         );
@@ -69,9 +122,13 @@ public final class NetworkMatchManagerMock {
         expectFailure(() ->
 
                 manager.startMatch(
+
                         player1,
+
                         List.of(
+
                                 players.get(0),
+
                                 players.get(0)
                         )
                 )
@@ -81,9 +138,24 @@ public final class NetworkMatchManagerMock {
 
         // TEST 5: START MATCH
 
-        UUID matchId = manager.startMatch(player1, players);
+        UUID matchId =
+                manager.startMatch(
 
-        check(matchId != null && manager.isInProgress() && manager.getPlayerCount() == 3, "Could not start match");
+                        player1,
+
+                        players
+                );
+
+        check(
+
+                matchId != null
+
+                        && manager.isInProgress()
+
+                        && manager.getPlayerCount() == 3,
+
+                "Could not start match"
+        );
 
         pass("Match started");
 
@@ -92,7 +164,9 @@ public final class NetworkMatchManagerMock {
         expectFailure(() ->
 
                 manager.startMatch(
+
                         player1,
+
                         players
                 )
         );
@@ -129,7 +203,12 @@ public final class NetworkMatchManagerMock {
 
         manager.recordTurn(3);
 
-        manager.setCharacter(3, "Character D");
+        manager.setCharacter(
+
+                3,
+
+                "Character D"
+        );
 
         pass("Gameplay statistics recorded");
 
@@ -161,29 +240,56 @@ public final class NetworkMatchManagerMock {
         expectFailure(() ->
 
                 manager.completeMatch(
+
                         matchId,
+
                         999,
+
                         "Character A",
+
                         "Weapon A",
+
                         "Room A"
                 )
         );
 
-        check(manager.isInProgress(), "Invalid winner affected match state");
+        check(
+
+                manager.isInProgress(),
+
+                "Invalid winner affected match state"
+        );
 
         pass("Unknown winner rejected");
 
         // TEST 11: COMPLETE MATCH
 
-        NetworkMatchResult result = manager.completeMatch(matchId, 1, "Character A", "Weapon A", "Room A");
+        NetworkMatchResult result =
+                manager.completeMatch(
+
+                        matchId,
+
+                        1,
+
+                        "Character A",
+
+                        "Weapon A",
+
+                        "Room A"
+                );
 
         check(
+
                 result.matchId().equals(matchId)
+
                         && result.winnerId().equals(player1)
+
                         && result.getPlayerCount() == 3
+
                         && manager.getState()
                         == NetworkMatchManager
                         .State.COMPLETED,
+
                 "Invalid completed match"
         );
 
@@ -191,17 +297,27 @@ public final class NetworkMatchManagerMock {
 
         // TEST 12: WINNER STATISTICS
 
-        NetworkPlayerResult winner = result.getWinner();
+        NetworkPlayerResult winner =
+                result.getWinner();
 
         check(
+
                 winner.hasWon()
+
                         && winner.turnsPlayed() == 2
+
                         && winner.diceRolls() == 2
+
                         && winner.movesMade() == 8
+
                         && winner.suggestionsMade() == 1
+
                         && winner.correctAccusations() == 1
+
                         && winner.incorrectAccusations() == 0
+
                         && winner.pointsEarned() == 100,
+
                 "Incorrect winner statistics"
         );
 
@@ -209,21 +325,33 @@ public final class NetworkMatchManagerMock {
 
         // TEST 13: OTHER PARTICIPANTS
 
-        NetworkPlayerResult loser = result.getPlayer(player2).orElseThrow();
+        NetworkPlayerResult loser =
+                result.getPlayer(player2)
+                        .orElseThrow();
 
         check(
+
                 loser.hasLost()
+
                         && loser.turnsPlayed() == 1
+
                         && loser.movesMade() == 4
+
                         && loser.incorrectAccusations() == 1,
+
                 "Incorrect loser statistics"
         );
 
         check(
+
                 result.getPlayer(player3)
+
                         .orElseThrow()
+
                         .characterName()
+
                         .equals("Character D"),
+
                 "Character change not preserved"
         );
 
@@ -231,9 +359,26 @@ public final class NetworkMatchManagerMock {
 
         // TEST 14: DUPLICATE COMPLETION
 
-        NetworkMatchResult duplicate = manager.completeMatch(matchId, 1, "Character A", "Weapon A", "Room A");
+        NetworkMatchResult duplicate =
+                manager.completeMatch(
 
-        check(duplicate.equals(result), "Duplicate completion changed result");
+                        matchId,
+
+                        1,
+
+                        "Character A",
+
+                        "Weapon A",
+
+                        "Room A"
+                );
+
+        check(
+
+                duplicate.equals(result),
+
+                "Duplicate completion changed result"
+        );
 
         pass("Duplicate completion is safe");
 
@@ -242,10 +387,15 @@ public final class NetworkMatchManagerMock {
         expectFailure(() ->
 
                 manager.completeMatch(
+
                         matchId,
+
                         2,
+
                         "Character A",
+
                         "Weapon A",
+
                         "Room A"
                 )
         );
@@ -272,10 +422,12 @@ public final class NetworkMatchManagerMock {
 
         // TEST 18: SERIALIZATION
 
-        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        ByteArrayOutputStream buffer =
+                new ByteArrayOutputStream();
 
         try (ObjectOutputStream output =
                      new ObjectOutputStream(buffer)) {
+
             output.writeObject(result);
         }
 
@@ -283,26 +435,46 @@ public final class NetworkMatchManagerMock {
 
         try (ObjectInputStream input =
                      new ObjectInputStream(
+
                              new ByteArrayInputStream(
+
                                      buffer.toByteArray()
                              )
                      )) {
-            restored = (NetworkMatchResult) input.readObject();
+
+            restored =
+                    (NetworkMatchResult)
+                            input.readObject();
         }
 
-        check(result.equals(restored), "Serialization changed match result");
+        check(
+
+                result.equals(restored),
+
+                "Serialization changed match result"
+        );
 
         pass("Network serialization verified");
 
         // TEST 19: NEW MATCH
 
-        UUID secondMatch = manager.startMatch(player1, players);
+        UUID secondMatch =
+                manager.startMatch(
+
+                        player1,
+
+                        players
+                );
 
         check(
+
                 !matchId.equals(secondMatch)
+
                         && manager.isInProgress()
+
                         && manager.getCompletedResult()
                         .isEmpty(),
+
                 "New match did not reset state"
         );
 
@@ -313,10 +485,15 @@ public final class NetworkMatchManagerMock {
         expectFailure(() ->
 
                 manager.completeMatch(
+
                         matchId,
+
                         1,
+
                         null,
+
                         null,
+
                         null
                 )
         );
@@ -326,11 +503,15 @@ public final class NetworkMatchManagerMock {
         // TEST 21: MATCH CANCELLATION
 
         check(
+
                 manager.cancelMatch(secondMatch)
+
                         && manager.getState()
                         == NetworkMatchManager
                         .State.CANCELLED
+
                         && !manager.cancelMatch(secondMatch),
+
                 "Match cancellation failed"
         );
 
@@ -341,10 +522,15 @@ public final class NetworkMatchManagerMock {
         expectFailure(() ->
 
                 manager.completeMatch(
+
                         secondMatch,
+
                         1,
+
                         null,
+
                         null,
+
                         null
                 )
         );
@@ -356,44 +542,62 @@ public final class NetworkMatchManagerMock {
         manager.reset();
 
         check(
+
                 manager.getState()
                         == NetworkMatchManager.State.IDLE
+
                         && manager.getMatchId() == null
+
                         && manager.getPlayerCount() == 0,
+
                 "Manager reset failed"
         );
 
         pass("Manager reset successful");
 
-        System.out.println("All assertions passed.");
+        System.out.println(
+                "All assertions passed."
+        );
     }
 
     private static void expectFailure(
             Runnable operation
     ) {
+
         try {
+
             operation.run();
 
         } catch (IllegalArgumentException
                  | IllegalStateException
                  | UnsupportedOperationException e) {
+
             return;
         }
 
-        throw new AssertionError("Expected operation to fail.");
+        throw new AssertionError(
+                "Expected operation to fail."
+        );
     }
 
     private static void check(
+
             boolean condition,
+
             String message
 
     ) {
+
         if (!condition) {
+
             throw new AssertionError(message);
         }
     }
 
     private static void pass(String message) {
-        System.out.println("[PASS] " + message);
+
+        System.out.println(
+                "[PASS] " + message
+        );
     }
 }

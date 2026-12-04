@@ -4,6 +4,7 @@ import model.Piece;
 import model.Room;
 
 public class Tile {
+
     private Piece pieceOnThisTile;
     private boolean disabled;
     private Room accessibleRoom;

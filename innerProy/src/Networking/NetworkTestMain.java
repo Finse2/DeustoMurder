@@ -11,6 +11,7 @@ import java.io.Serializable;
  * THIS TESTING CLASS IS MADE WITH CHAT-GPT, IT'S ONLY PURPOSE IS TO TEST THE NETWORKING FUNCTIONALITY, IT IS NOT PART OF THE FINAL GAME.
  */
 final class NetworkTestMain {
+
     private NetworkTestMain() {}
     /**
      * The main method that starts the application.

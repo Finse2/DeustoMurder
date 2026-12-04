@@ -31,37 +31,49 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
 public class Game {
+
     private final GameInitializer initializer;
+
     private List<Room> rooms;
     private List<Actor> actors;
     private List<Weapon> weapons;
+
     private List<Card> solutionList;
     private List<Card> deck;
     private List<Card> clues;
+
     private final List<Player> players;
     private Player currentPlayer;
+
     private GameState gameState;
     private RoundManager roundManager;
     private MoveValidator moveValidator;
     private AccusationValidator accusationValidator;
     private BoardLayout board;
 
-    private final ServerMovementValidator serverMovementValidator = new ServerMovementValidator();
+    private final ServerMovementValidator serverMovementValidator =
+            new ServerMovementValidator();
 
     private final Dice dice;
+
     private boolean diceRolled;
     private boolean movementCompleted;
     private int remainingMoves;
+
     private static final int DEFAULT_TURN_SECONDS = 60;
+
     private int turnDurationSeconds = DEFAULT_TURN_SECONDS;
     private TurnTimerThread turnTimer;
 
-    private final List<Consumer<Integer>> turnTimeListeners = new CopyOnWriteArrayList<>();
+    private final List<Consumer<Integer>> turnTimeListeners =
+            new CopyOnWriteArrayList<>();
 
     private final GameHistory gameHistory;
     private final StatisticsManager statisticsManager;
+
     private GameHistoryWriterThread historyWriter;
     private GameEventProcessorThread eventProcessor;
+
     private boolean initialized;
     private boolean gameIsOver;
 
@@ -91,7 +103,9 @@ public class Game {
 
     public synchronized GameStartResult startGame(boolean startTimer) {
         if (initialized || gameIsOver) {
-            return GameStartResult.failure("The game has already been initialized or closed.");
+            return GameStartResult.failure(
+                    "The game has already been initialized or closed."
+            );
         }
 
         GameStartResult result = initializer.initialize(this);
@@ -99,7 +113,10 @@ public class Game {
         if (result.isSuccessful() && currentPlayer != null) {
             resetTurnState();
 
-            recordTurnEvent(GameEvent.Type.TURN_STARTED, currentPlayer);
+            recordTurnEvent(
+                    GameEvent.Type.TURN_STARTED,
+                    currentPlayer
+            );
 
             if (startTimer) {
                 beginTurnTimer();
@@ -144,15 +161,21 @@ public class Game {
 
     public synchronized void addPlayer(Player player) {
         if (initialized || gameIsOver) {
-            throw new IllegalStateException("Players cannot be added after starting the game.");
+            throw new IllegalStateException(
+                    "Players cannot be added after starting the game."
+            );
         }
 
         if (player == null) {
-            throw new IllegalArgumentException("Player cannot be null.");
+            throw new IllegalArgumentException(
+                    "Player cannot be null."
+            );
         }
 
         if (players.contains(player)) {
-            throw new IllegalArgumentException("Player already exists.");
+            throw new IllegalArgumentException(
+                    "Player already exists."
+            );
         }
 
         players.add(player);
@@ -160,18 +183,26 @@ public class Game {
 
     public synchronized void setBoard(BoardLayout board) {
         if (initialized || gameIsOver) {
-            throw new IllegalStateException("Board cannot be changed after initialization.");
+            throw new IllegalStateException(
+                    "Board cannot be changed after initialization."
+            );
         }
 
         this.board = board;
     }
 
     private boolean isRunning() {
-        return initialized && !gameIsOver && gameState != null && gameState.canContinue();
+        return initialized
+                && !gameIsOver
+                && gameState != null
+                && gameState.canContinue();
     }
 
     public synchronized boolean isCurrentPlayer(Player player) {
-        return isRunning() && player != null && player == currentPlayer && !player.isEliminated();
+        return isRunning()
+                && player != null
+                && player == currentPlayer
+                && !player.isEliminated();
     }
 
     private void resetTurnState() {
@@ -182,19 +213,27 @@ public class Game {
 
     public synchronized int rollDice() {
         if (!isRunning()) {
-            throw new IllegalStateException("The game is not running.");
+            throw new IllegalStateException(
+                    "The game is not running."
+            );
         }
 
         if (currentPlayer == null || currentPlayer.isEliminated()) {
-            throw new IllegalStateException("There is no active player.");
+            throw new IllegalStateException(
+                    "There is no active player."
+            );
         }
 
         if (requiresAccusation()) {
-            throw new IllegalStateException("You must make your final accusation.");
+            throw new IllegalStateException(
+                    "You must make your final accusation."
+            );
         }
 
         if (diceRolled || movementCompleted) {
-            throw new IllegalStateException("The dice have already been rolled this turn.");
+            throw new IllegalStateException(
+                    "The dice have already been rolled this turn."
+            );
         }
 
         remainingMoves = dice.roll();
@@ -264,7 +303,8 @@ public class Game {
     }
 
     public synchronized boolean canMakeAccusation(Player player) {
-        return isCurrentPlayer(player) && requiresAccusation();
+        return isCurrentPlayer(player)
+                && requiresAccusation();
     }
 
     public synchronized boolean canMakeAccusation() {
@@ -312,7 +352,13 @@ public class Game {
             return false;
         }
 
-        return DicePathfinder.shortestDistance(board, piece, destinationX, destinationY, remainingMoves) > 0;
+        return DicePathfinder.shortestDistance(
+                board,
+                piece,
+                destinationX,
+                destinationY,
+                remainingMoves
+        ) > 0;
     }
 
     public synchronized boolean movePiece(
@@ -341,7 +387,13 @@ public class Game {
         if (board == null) {
             piece.setPosition(destinationX, destinationY);
         } else {
-            board.movePiece(piece, originX, originY, destinationX, destinationY);
+            board.movePiece(
+                    piece,
+                    originX,
+                    originY,
+                    destinationX,
+                    destinationY
+            );
         }
 
         movementCompleted = true;
@@ -360,7 +412,11 @@ public class Game {
             description += " | Room: " + destinationRoom;
         }
 
-        recordEvent(GameEvent.Type.PLAYER_MOVED, player, description);
+        recordEvent(
+                GameEvent.Type.PLAYER_MOVED,
+                player,
+                description
+        );
 
         return true;
     }
@@ -391,7 +447,9 @@ public class Game {
         String firstName = getCardName(first);
         String secondName = getCardName(second);
 
-        return firstName != null && secondName != null && firstName.equalsIgnoreCase(secondName);
+        return firstName != null
+                && secondName != null
+                && firstName.equalsIgnoreCase(secondName);
     }
 
     private Card findCanonicalCard(Card selectedCard) {
@@ -459,7 +517,11 @@ public class Game {
 
         Player player = currentPlayer;
 
-        recordEvent(GameEvent.Type.ACCUSATION_MADE, player, "Final accusation submitted.");
+        recordEvent(
+                GameEvent.Type.ACCUSATION_MADE,
+                player,
+                "Final accusation submitted."
+        );
 
         boolean correct = accusationValidator.isCorrectAccusation(
                 canonicalRoom,
@@ -481,7 +543,10 @@ public class Game {
         if (correct) {
             gameState.setWinner(player);
 
-            finishGame(player.getName() + " solved the murder.");
+            finishGame(
+                    player.getName()
+                            + " solved the murder."
+            );
         } else {
             eliminatePlayer(player);
         }
@@ -501,7 +566,11 @@ public class Game {
 
         // Eliminated players retain their original private cards.
 
-        recordEvent(GameEvent.Type.CUSTOM, player, player.getName() + " has been eliminated.");
+        recordEvent(
+                GameEvent.Type.CUSTOM,
+                player,
+                player.getName() + " has been eliminated."
+        );
 
         if (player == currentPlayer) {
             stopTurnTimer();
@@ -554,18 +623,24 @@ public class Game {
 
         gameState.setWinner(null);
 
-        finishGame("The investigation ended without a winner.");
+        finishGame(
+                "The investigation ended without a winner."
+        );
 
         return true;
     }
 
     public synchronized void setTurnDurationSeconds(int seconds) {
         if (seconds <= 0) {
-            throw new IllegalArgumentException("Seconds must be positive.");
+            throw new IllegalArgumentException(
+                    "Seconds must be positive."
+            );
         }
 
         if (initialized) {
-            throw new IllegalStateException("Configure turn time before starting the game.");
+            throw new IllegalStateException(
+                    "Configure turn time before starting the game."
+            );
         }
 
         turnDurationSeconds = seconds;
@@ -576,11 +651,15 @@ public class Game {
     }
 
     public synchronized int getTurnRemainingSeconds() {
-        return turnTimer == null ? 0 : turnTimer.getRemainingSeconds();
+        return turnTimer == null
+                ? 0
+                : turnTimer.getRemainingSeconds();
     }
 
     public void addTurnTimeListener(Consumer<Integer> listener) {
-        turnTimeListeners.add(Objects.requireNonNull(listener));
+        turnTimeListeners.add(
+                Objects.requireNonNull(listener)
+        );
 
         listener.accept(getTurnRemainingSeconds());
     }
@@ -594,7 +673,9 @@ public class Game {
             try {
                 listener.accept(seconds);
             } catch (RuntimeException exception) {
-                System.err.println("[TURN TIMER] " + exception.getMessage());
+                System.err.println(
+                        "[TURN TIMER] " + exception.getMessage()
+                );
             }
         }
     }
@@ -642,7 +723,11 @@ public class Game {
         Player expiredPlayer = currentPlayer;
 
         if (requiresAccusation()) {
-            recordEvent(GameEvent.Type.CUSTOM, expiredPlayer, "Player failed to accuse before time expired.");
+            recordEvent(
+                    GameEvent.Type.CUSTOM,
+                    expiredPlayer,
+                    "Player failed to accuse before time expired."
+            );
 
             eliminatePlayer(expiredPlayer);
 
@@ -650,7 +735,11 @@ public class Game {
                 return;
             }
         } else {
-            recordEvent(GameEvent.Type.CUSTOM, expiredPlayer, "Turn time expired.");
+            recordEvent(
+                    GameEvent.Type.CUSTOM,
+                    expiredPlayer,
+                    "Turn time expired."
+            );
         }
 
         advanceTurn(true);
@@ -673,14 +762,28 @@ public class Game {
             Player player,
             String description
     ) {
-        Integer playerID = player == null ? null : player.getPlayerID();
+        Integer playerID =
+                player == null ? null : player.getPlayerID();
 
-        String playerName = player == null ? null : player.getName();
+        String playerName =
+                player == null ? null : player.getName();
 
-        gameHistory.record(type, playerID, playerName, description);
+        gameHistory.record(
+                type,
+                playerID,
+                playerName,
+                description
+        );
 
         if (eventProcessor != null) {
-            eventProcessor.addEvent(new GameEvent(type, playerID, playerName, description));
+            eventProcessor.addEvent(
+                    new GameEvent(
+                            type,
+                            playerID,
+                            playerName,
+                            description
+                    )
+            );
         }
     }
 
@@ -692,7 +795,13 @@ public class Game {
             return;
         }
 
-        recordEvent(type, player, type == GameEvent.Type.TURN_STARTED ? "Turn started." : "Turn ended.");
+        recordEvent(
+                type,
+                player,
+                type == GameEvent.Type.TURN_STARTED
+                        ? "Turn started."
+                        : "Turn ended."
+        );
     }
 
     public synchronized void nextTurn() {
@@ -728,7 +837,10 @@ public class Game {
         stopTurnTimer();
 
         if (currentPlayer != null) {
-            recordTurnEvent(GameEvent.Type.TURN_ENDED, currentPlayer);
+            recordTurnEvent(
+                    GameEvent.Type.TURN_ENDED,
+                    currentPlayer
+            );
         }
 
         resetTurnState();
@@ -745,7 +857,10 @@ public class Game {
             return;
         }
 
-        recordTurnEvent(GameEvent.Type.TURN_STARTED, currentPlayer);
+        recordTurnEvent(
+                GameEvent.Type.TURN_STARTED,
+                currentPlayer
+        );
 
         if (startTimer) {
             beginTurnTimer();
@@ -780,7 +895,11 @@ public class Game {
             roundManager.stopTurns();
         }
 
-        recordEvent(GameEvent.Type.GAME_FINISHED, null, description);
+        recordEvent(
+                GameEvent.Type.GAME_FINISHED,
+                null,
+                description
+        );
 
         if (historyWriter != null) {
             historyWriter.stopWriter();
@@ -828,7 +947,9 @@ public class Game {
 
     public synchronized List<Card> getSolutionCards() {
         if (!initialized) {
-            throw new IllegalStateException("Game has not been initialized.");
+            throw new IllegalStateException(
+                    "Game has not been initialized."
+            );
         }
 
         return List.copyOf(solutionList);
@@ -836,7 +957,9 @@ public class Game {
 
     public synchronized List<Card> getSolution() {
         if (!gameIsOver) {
-            throw new IllegalStateException("The solution cannot be revealed before the game ends.");
+            throw new IllegalStateException(
+                    "The solution cannot be revealed before the game ends."
+            );
         }
 
         return List.copyOf(solutionList);
@@ -851,7 +974,9 @@ public class Game {
     }
 
     public synchronized Player getWinner() {
-        return gameState == null ? null : gameState.getWinner();
+        return gameState == null
+                ? null
+                : gameState.getWinner();
     }
 
     public synchronized boolean isGameOver() {

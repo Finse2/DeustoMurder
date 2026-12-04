@@ -9,6 +9,7 @@ import java.sql.SQLException;
 
 public final class MigrationV7
         implements DatabaseMigrationManager.Migration {
+
     // ==============================
     // MIGRATION INFORMATION
     // ==============================
@@ -20,7 +21,9 @@ public final class MigrationV7
 
     @Override
     public String description() {
-        return "Add persistent achievement match history " + "and duplicate-safe achievement processing";
+
+        return "Add persistent achievement match history "
+                + "and duplicate-safe achievement processing";
     }
 
     // ==============================
@@ -30,6 +33,7 @@ public final class MigrationV7
     @Override
     public void apply(DBManager db)
             throws SQLException {
+
         verifyJsonSupport(db);
 
         createMatchAwardsTable(db);
@@ -47,6 +51,7 @@ public final class MigrationV7
 
     private void createMatchAwardsTable(DBManager db)
             throws SQLException {
+
         db.execute("""
                 CREATE TABLE IF NOT EXISTS
                 achievement_match_awards (
@@ -113,6 +118,7 @@ public final class MigrationV7
 
     private void createIndexes(DBManager db)
             throws SQLException {
+
         db.execute("""
                 CREATE INDEX IF NOT EXISTS
                 idx_achievement_match_history
@@ -134,6 +140,7 @@ public final class MigrationV7
 
     private void createValidationTrigger(DBManager db)
             throws SQLException {
+
         executeTrigger(db, """
                 CREATE TRIGGER IF NOT EXISTS
                 trg_validate_achievement_match_award
@@ -296,6 +303,7 @@ public final class MigrationV7
 
     private void createAwardTrigger(DBManager db)
             throws SQLException {
+
         executeTrigger(db, """
                 CREATE TRIGGER IF NOT EXISTS
                 trg_apply_achievement_match_award
@@ -523,6 +531,7 @@ public final class MigrationV7
 
     private void verifyJsonSupport(DBManager db)
             throws SQLException {
+
         try (ResultSet rs = db.executeQuery("""
                 SELECT COUNT(*) AS total
 
@@ -531,7 +540,10 @@ public final class MigrationV7
 
             if (!rs.next()
                     || rs.getInt("total") != 3) {
-                throw new SQLException("Database JSON functions unavailable.");
+
+                throw new SQLException(
+                        "Database JSON functions unavailable."
+                );
             }
         }
     }
@@ -543,13 +555,18 @@ public final class MigrationV7
     @Override
     public void verify(DBManager db)
             throws SQLException {
+
         verifyJsonSupport(db);
 
         if (!db.tableExists("achievement_match_awards")) {
-            throw new SQLException("Missing achievement_match_awards table.");
+
+            throw new SQLException(
+                    "Missing achievement_match_awards table."
+            );
         }
 
         String[] requiredColumns = {
+
                 "match_id",
                 "player_id",
                 "winner_id",
@@ -562,20 +579,40 @@ public final class MigrationV7
         };
 
         for (String column : requiredColumns) {
+
             if (!DatabaseMigrationManager.columnExists(
+
                     db,
+
                     "achievement_match_awards",
+
                     column
             )) {
-                throw new SQLException("Missing achievement match column: " + column);
+
+                throw new SQLException(
+                        "Missing achievement match column: "
+                                + column
+                );
             }
         }
 
-        verifyDatabaseObject(db, "trigger", "trg_validate_achievement_match_award");
+        verifyDatabaseObject(
+                db,
+                "trigger",
+                "trg_validate_achievement_match_award"
+        );
 
-        verifyDatabaseObject(db, "trigger", "trg_apply_achievement_match_award");
+        verifyDatabaseObject(
+                db,
+                "trigger",
+                "trg_apply_achievement_match_award"
+        );
 
-        verifyDatabaseObject(db, "index", "idx_achievement_match_history");
+        verifyDatabaseObject(
+                db,
+                "index",
+                "idx_achievement_match_history"
+        );
     }
 
     // ==============================
@@ -586,18 +623,22 @@ public final class MigrationV7
             DBManager db,
             String sql
     ) throws SQLException {
+
         try (PreparedStatement statement =
                      db.getConnection().prepareStatement(sql)) {
+
             statement.executeUpdate();
         }
     }
 
     private void verifyDatabaseObject(
+
             DBManager db,
             String type,
             String name
 
     ) throws SQLException {
+
         try (ResultSet rs = db.executeQuery("""
                 SELECT name
 
@@ -609,10 +650,18 @@ public final class MigrationV7
                 """,
 
                 type,
+
                 name
         )) {
+
             if (!rs.next()) {
-                throw new SQLException("Missing database " + type + ": " + name);
+
+                throw new SQLException(
+                        "Missing database "
+                                + type
+                                + ": "
+                                + name
+                );
             }
         }
     }

@@ -1,3 +1,4 @@
+
 package activation.Screen;
 
 import app.ApplicationContext;
@@ -16,74 +17,99 @@ import java.util.Map;
 import java.util.UUID;
 
 public final class SettingsDialog extends JDialog {
+
     private final ApplicationContext context;
+
     private final SettingsService settingsService;
+
     private final PlayerProfileService profileService;
+
     private final UUID playerId;
+
     private final SettingsTableModel model;
+
     private final JTable table;
+
     private final JLabel status;
+
     private final JButton saveButton;
+
     private final JButton resetButton;
+
     private final JButton reloadButton;
 
     // SETTINGS DISPLAYED IN THE TABLE
 
     private record SettingRow(
+
             String label,
+
             SettingKey key
 
     ) {}
 
     private static final SettingRow[] ROWS = {
+
             new SettingRow(
                     "Master Volume",
                     SettingKey.MASTER_VOLUME
             ),
+
             new SettingRow(
                     "Music Volume",
                     SettingKey.MUSIC_VOLUME
             ),
+
             new SettingRow(
                     "Sound Effects",
                     SettingKey.SOUND_EFFECTS_VOLUME
             ),
+
             new SettingRow(
                     "Mute Sound",
                     SettingKey.MUTE_AUDIO
             ),
+
             new SettingRow(
                     "Brightness",
                     SettingKey.BRIGHTNESS
             ),
+
             new SettingRow(
                     "Fullscreen",
                     SettingKey.FULLSCREEN
             ),
+
             new SettingRow(
                     "Animations",
                     SettingKey.ANIMATIONS_ENABLED
             ),
+
             new SettingRow(
                     "Highlight Possible Moves",
                     SettingKey.HIGHLIGHT_POSSIBLE_MOVES
             ),
+
             new SettingRow(
                     "Achievement Notifications",
                     SettingKey.ACHIEVEMENT_NOTIFICATIONS
             ),
+
             new SettingRow(
                     "Confirm Accusations",
                     SettingKey.CONFIRM_ACCUSATIONS
             ),
+
             new SettingRow(
                     "Player Name",
                     null
             ),
+
             new SettingRow(
                     "Default Server IP",
                     SettingKey.DEFAULT_SERVER_ADDRESS
             ),
+
             new SettingRow(
                     "Default Server Port",
                     SettingKey.DEFAULT_SERVER_PORT
@@ -93,32 +119,51 @@ public final class SettingsDialog extends JDialog {
     // CONSTRUCTOR
 
     public SettingsDialog(JFrame owner) {
-        super(owner, "Settings", ModalityType.APPLICATION_MODAL);
 
-        context = ApplicationContext.getInstance();
+        super(
+                owner,
+                "Settings",
+                ModalityType.APPLICATION_MODAL
+        );
 
-        settingsService = context.getSettingsService();
+        context =
+                ApplicationContext.getInstance();
 
-        profileService = context.getProfileService();
+        settingsService =
+                context.getSettingsService();
 
-        playerId = context.getLocalPlayerId();
+        profileService =
+                context.getProfileService();
 
-        model = new SettingsTableModel();
+        playerId =
+                context.getLocalPlayerId();
+
+        model =
+                new SettingsTableModel();
 
         table = new JTable(model) {
+
             @Override
             public TableCellEditor getCellEditor(
                     int row,
                     int column
             ) {
-                Object value = getValueAt(row, column);
+
+                Object value =
+                        getValueAt(row, column);
 
                 if (column == 1
                         && value instanceof Boolean) {
-                    return getDefaultEditor(Boolean.class);
+
+                    return getDefaultEditor(
+                            Boolean.class
+                    );
                 }
 
-                return super.getCellEditor(row, column);
+                return super.getCellEditor(
+                        row,
+                        column
+                );
             }
 
             @Override
@@ -126,24 +171,36 @@ public final class SettingsDialog extends JDialog {
                     int row,
                     int column
             ) {
-                Object value = getValueAt(row, column);
+
+                Object value =
+                        getValueAt(row, column);
 
                 if (column == 1
                         && value instanceof Boolean) {
-                    return getDefaultRenderer(Boolean.class);
+
+                    return getDefaultRenderer(
+                            Boolean.class
+                    );
                 }
 
-                return super.getCellRenderer(row, column);
+                return super.getCellRenderer(
+                        row,
+                        column
+                );
             }
         };
 
-        status = new JLabel("Loading settings...");
+        status =
+                new JLabel("Loading settings...");
 
-        saveButton = createButton("Save");
+        saveButton =
+                createButton("Save");
 
-        resetButton = createButton("Restore Defaults");
+        resetButton =
+                createButton("Restore Defaults");
 
-        reloadButton = createButton("Reload");
+        reloadButton =
+                createButton("Reload");
 
         initializeInterface();
 
@@ -153,37 +210,69 @@ public final class SettingsDialog extends JDialog {
     // INITIALIZE UI
 
     private void initializeInterface() {
-        setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+
+        setDefaultCloseOperation(
+                WindowConstants.DISPOSE_ON_CLOSE
+        );
 
         setLayout(new BorderLayout());
 
-        getContentPane().setBackground(new Color(20, 22, 27));
+        getContentPane().setBackground(
+                new Color(20, 22, 27)
+        );
 
-        JScrollPane scrollPane = CluedoTableTheme.styleConnection(table);
+        JScrollPane scrollPane =
+                CluedoTableTheme.styleConnection(table);
 
-        add(scrollPane, BorderLayout.CENTER);
+        add(
+                scrollPane,
+                BorderLayout.CENTER
+        );
 
-        status.setForeground(new Color(225, 190, 140));
+        status.setForeground(
+                new Color(225, 190, 140)
+        );
 
-        status.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
+        status.setBorder(
+                BorderFactory.createEmptyBorder(
+                        8, 10, 8, 10
+                )
+        );
 
-        add(status, BorderLayout.NORTH);
+        add(
+                status,
+                BorderLayout.NORTH
+        );
 
-        JPanel controls = new JPanel(new GridLayout(1, 3, 5, 0));
+        JPanel controls =
+                new JPanel(
+                        new GridLayout(1, 3, 5, 0)
+                );
 
-        controls.setBackground(new Color(20, 22, 27));
+        controls.setBackground(
+                new Color(20, 22, 27)
+        );
 
         controls.add(reloadButton);
         controls.add(resetButton);
         controls.add(saveButton);
 
-        add(controls, BorderLayout.SOUTH);
+        add(
+                controls,
+                BorderLayout.SOUTH
+        );
 
-        saveButton.addActionListener(event -> saveSettings());
+        saveButton.addActionListener(
+                event -> saveSettings()
+        );
 
-        reloadButton.addActionListener(event -> loadSettings());
+        reloadButton.addActionListener(
+                event -> loadSettings()
+        );
 
-        resetButton.addActionListener(event -> restoreDefaults());
+        resetButton.addActionListener(
+                event -> restoreDefaults()
+        );
 
         setSize(600, 580);
 
@@ -193,28 +282,43 @@ public final class SettingsDialog extends JDialog {
     // LOAD SETTINGS
 
     private void loadSettings() {
+
         setBusy(true, "Loading settings...");
 
         new SwingWorker<Object[], Void>() {
+
             @Override
             protected Object[] doInBackground()
                     throws Exception {
-                Map<SettingKey, String> settings = settingsService.getAllSettings(playerId);
 
-                Object[] values = new Object[ROWS.length];
+                Map<SettingKey, String> settings =
+                        settingsService.getAllSettings(
+                                playerId
+                        );
+
+                Object[] values =
+                        new Object[ROWS.length];
 
                 for (int i = 0;
                      i < ROWS.length;
                      i++) {
-                    SettingKey key = ROWS[i].key();
+
+                    SettingKey key =
+                            ROWS[i].key();
 
                     if (key == null) {
-                        values[i] = profileService.getDisplayName();
+
+                        values[i] =
+                                profileService
+                                        .getDisplayName();
 
                         continue;
                     }
 
-                    values[i] = convertValue(key, settings.get(key));
+                    values[i] = convertValue(
+                            key,
+                            settings.get(key)
+                    );
                 }
 
                 return values;
@@ -222,13 +326,22 @@ public final class SettingsDialog extends JDialog {
 
             @Override
             protected void done() {
+
                 try {
+
                     model.setValues(get());
 
-                    setBusy(false, "Settings loaded.");
+                    setBusy(
+                            false,
+                            "Settings loaded."
+                    );
 
                 } catch (Exception e) {
-                    setBusy(false, "Could not load settings.");
+
+                    setBusy(
+                            false,
+                            "Could not load settings."
+                    );
 
                     model.setLoaded(false);
 
@@ -244,20 +357,25 @@ public final class SettingsDialog extends JDialog {
     // SAVE SETTINGS
 
     private void saveSettings() {
+
         if (table.isEditing()
                 && !table.getCellEditor()
                 .stopCellEditing()) {
+
             return;
         }
 
-        Object[] values = model.copyValues();
+        Object[] values =
+                model.copyValues();
 
         // Validate every row before writing anything.
 
         try {
+
             validateValues(values);
 
         } catch (IllegalArgumentException e) {
+
             status.setText(e.getMessage());
 
             showError(e);
@@ -265,41 +383,69 @@ public final class SettingsDialog extends JDialog {
             return;
         }
 
-        setBusy(true, "Saving settings...");
+        setBusy(
+                true,
+                "Saving settings..."
+        );
 
         new SwingWorker<Void, Void>() {
+
             @Override
             protected Void doInBackground()
                     throws Exception {
+
                 for (int i = 0;
                      i < ROWS.length;
                      i++) {
-                    SettingKey key = ROWS[i].key();
 
-                    String value = values[i].toString().trim();
+                    SettingKey key =
+                            ROWS[i].key();
+
+                    String value =
+                            values[i].toString().trim();
 
                     if (key == null) {
-                        profileService.updateName(value);
+
+                        profileService.updateName(
+                                value
+                        );
 
                         continue;
                     }
 
                     switch (key.getType()) {
+
                         case STRING ->
 
-                                settingsService.setString(playerId, key, value);
+                                settingsService.setString(
+                                        playerId,
+                                        key,
+                                        value
+                                );
 
                         case INTEGER ->
 
-                                settingsService.setInt(playerId, key, Integer.parseInt(value));
+                                settingsService.setInt(
+                                        playerId,
+                                        key,
+                                        Integer.parseInt(value)
+                                );
 
                         case BOOLEAN ->
 
-                                settingsService.setBoolean(playerId, key, Boolean.parseBoolean(value));
+                                settingsService.setBoolean(
+                                        playerId,
+                                        key,
+                                        Boolean.parseBoolean(value)
+                                );
 
                         case DOUBLE ->
 
-                                settingsService.setDouble(playerId, key, Double.parseDouble(value));
+                                settingsService.setDouble(
+                                        playerId,
+                                        key,
+                                        Double.parseDouble(value)
+                                );
                     }
                 }
 
@@ -308,13 +454,22 @@ public final class SettingsDialog extends JDialog {
 
             @Override
             protected void done() {
+
                 try {
+
                     get();
 
-                    setBusy(false, "Settings saved successfully.");
+                    setBusy(
+                            false,
+                            "Settings saved successfully."
+                    );
 
                 } catch (Exception e) {
-                    setBusy(false, "Some settings may not have saved.");
+
+                    setBusy(
+                            false,
+                            "Some settings may not have saved."
+                    );
 
                     showError(e);
                 }
@@ -326,30 +481,41 @@ public final class SettingsDialog extends JDialog {
     // RESTORE DEFAULT VALUES
 
     private void restoreDefaults() {
+
         if (table.isEditing()) {
+
             table.getCellEditor()
                     .cancelCellEditing();
         }
 
-        Object[] values = model.copyValues();
+        Object[] values =
+                model.copyValues();
 
         for (int i = 0;
              i < ROWS.length;
              i++) {
-            SettingKey key = ROWS[i].key();
+
+            SettingKey key =
+                    ROWS[i].key();
 
             // Preserve the player's name.
 
             if (key == null) {
+
                 continue;
             }
 
-            values[i] = convertValue(key, key.getDefaultValue());
+            values[i] = convertValue(
+                    key,
+                    key.getDefaultValue()
+            );
         }
 
         model.setValues(values);
 
-        status.setText("Defaults restored. Press Save to apply.");
+        status.setText(
+                "Defaults restored. Press Save to apply."
+        );
     }
 
     // VALIDATION
@@ -357,24 +523,38 @@ public final class SettingsDialog extends JDialog {
     private void validateValues(
             Object[] values
     ) {
+
         for (int i = 0;
              i < ROWS.length;
              i++) {
+
             if (values[i] == null) {
-                throw new IllegalArgumentException(ROWS[i].label() + " cannot be empty.");
+
+                throw new IllegalArgumentException(
+                        ROWS[i].label()
+                                + " cannot be empty."
+                );
             }
 
-            String value = values[i].toString().trim();
+            String value =
+                    values[i].toString().trim();
 
-            SettingKey key = ROWS[i].key();
+            SettingKey key =
+                    ROWS[i].key();
 
             if (key == null) {
+
                 if (value.isBlank()
                         || value.length() > 64) {
-                    throw new IllegalArgumentException("Player name must contain " + "1–64 characters.");
+
+                    throw new IllegalArgumentException(
+                            "Player name must contain "
+                                    + "1–64 characters."
+                    );
                 }
 
             } else {
+
                 key.validate(value);
             }
         }
@@ -383,11 +563,15 @@ public final class SettingsDialog extends JDialog {
     // CONVERT DATABASE VALUES
 
     private static Object convertValue(
+
             SettingKey key,
+
             String value
 
     ) {
+
         return switch (key.getType()) {
+
             case STRING -> value;
 
             case INTEGER ->
@@ -407,6 +591,7 @@ public final class SettingsDialog extends JDialog {
             boolean busy,
             String message
     ) {
+
         table.setEnabled(!busy);
 
         saveButton.setEnabled(!busy);
@@ -421,9 +606,22 @@ public final class SettingsDialog extends JDialog {
     // ERROR HANDLING
 
     private void showError(Exception e) {
-        Throwable cause = e.getCause() == null ? e : e.getCause();
 
-        CustomOptionPane.showMessageDialog(this, null, cause.getMessage(), CustomOptionPane.ERROR);
+        Throwable cause =
+                e.getCause() == null
+                        ? e
+                        : e.getCause();
+
+        CustomOptionPane.showMessageDialog(
+
+                this,
+
+                null,
+
+                cause.getMessage(),
+
+                CustomOptionPane.ERROR
+        );
     }
 
     // BUTTON STYLING
@@ -431,13 +629,25 @@ public final class SettingsDialog extends JDialog {
     private static JButton createButton(
             String text
     ) {
-        JButton button = new JButton(text);
 
-        button.setBackground(new Color(75, 38, 42));
+        JButton button =
+                new JButton(text);
 
-        button.setForeground(new Color(225, 190, 140));
+        button.setBackground(
+                new Color(75, 38, 42)
+        );
 
-        button.setFont(new Font("Georgia", Font.BOLD, 14));
+        button.setForeground(
+                new Color(225, 190, 140)
+        );
+
+        button.setFont(
+                new Font(
+                        "Georgia",
+                        Font.BOLD,
+                        14
+                )
+        );
 
         button.setFocusPainted(false);
 
@@ -448,13 +658,16 @@ public final class SettingsDialog extends JDialog {
 
     private static final class SettingsTableModel
             extends AbstractTableModel {
-        private Object[] values = new Object[ROWS.length];
+
+        private Object[] values =
+                new Object[ROWS.length];
 
         private boolean loaded;
 
         public void setValues(
                 Object[] values
         ) {
+
             this.values = values.clone();
 
             loaded = true;
@@ -463,20 +676,24 @@ public final class SettingsDialog extends JDialog {
         }
 
         public void setLoaded(boolean loaded) {
+
             this.loaded = loaded;
         }
 
         public Object[] copyValues() {
+
             return values.clone();
         }
 
         @Override
         public int getRowCount() {
+
             return ROWS.length;
         }
 
         @Override
         public int getColumnCount() {
+
             return 2;
         }
 
@@ -484,7 +701,10 @@ public final class SettingsDialog extends JDialog {
         public String getColumnName(
                 int column
         ) {
-            return column == 0 ? "Setting" : "Value";
+
+            return column == 0
+                    ? "Setting"
+                    : "Value";
         }
 
         @Override
@@ -492,6 +712,7 @@ public final class SettingsDialog extends JDialog {
                 int row,
                 int column
         ) {
+
             return loaded && column == 1;
         }
 
@@ -500,7 +721,9 @@ public final class SettingsDialog extends JDialog {
                 int row,
                 int column
         ) {
+
             if (column == 0) {
+
                 return ROWS[row].label();
             }
 
@@ -513,7 +736,9 @@ public final class SettingsDialog extends JDialog {
                 int row,
                 int column
         ) {
+
             if (column != 1) {
+
                 return;
             }
 

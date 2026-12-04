@@ -1,3 +1,4 @@
+
 package Networking.match;
 
 import java.util.ArrayList;
@@ -12,6 +13,7 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 public final class NetworkMatchManager {
+
     public enum State {
         IDLE,
         IN_PROGRESS,
@@ -41,6 +43,7 @@ public final class NetworkMatchManager {
     }
 
     private static final class PlayerData {
+
         private final Participant participant;
         private String characterName;
         private long turnsPlayed;
@@ -121,7 +124,10 @@ public final class NetworkMatchManager {
         players.clear();
 
         for (Participant participant : participants) {
-            players.put(participant.sessionId(), new PlayerData(participant));
+            players.put(
+                    participant.sessionId(),
+                    new PlayerData(participant)
+            );
         }
 
         this.hostId = hostId;
@@ -159,7 +165,10 @@ public final class NetworkMatchManager {
 
         PlayerData player = requirePlayer(sessionId);
 
-        player.movesMade = Math.addExact(player.movesMade, tilesMoved);
+        player.movesMade = Math.addExact(
+                player.movesMade,
+                tilesMoved
+        );
     }
 
     public synchronized void recordSuggestion(int sessionId) {
@@ -171,9 +180,11 @@ public final class NetworkMatchManager {
         PlayerData player = requirePlayer(sessionId);
 
         if (correct) {
-            player.correctAccusations = Math.incrementExact(player.correctAccusations);
+            player.correctAccusations =
+                    Math.incrementExact(player.correctAccusations);
         } else {
-            player.incorrectAccusations = Math.incrementExact(player.incorrectAccusations);
+            player.incorrectAccusations =
+                    Math.incrementExact(player.incorrectAccusations);
         }
     }
 
@@ -184,7 +195,10 @@ public final class NetworkMatchManager {
 
         PlayerData player = requirePlayer(sessionId);
 
-        player.pointsEarned = Math.addExact(player.pointsEarned, points);
+        player.pointsEarned = Math.addExact(
+                player.pointsEarned,
+                points
+        );
     }
 
     public synchronized NetworkMatchResult completeMatch(
@@ -220,9 +234,17 @@ public final class NetworkMatchManager {
             winnerId = winner.participant.profileId();
         }
 
-        long finishedAt = Math.max(startedAt, System.currentTimeMillis());
+        long finishedAt = Math.max(
+                startedAt,
+                System.currentTimeMillis()
+        );
 
-        long durationMillis = Math.max(0, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos));
+        long durationMillis = Math.max(
+                0,
+                TimeUnit.NANOSECONDS.toMillis(
+                        System.nanoTime() - startNanos
+                )
+        );
 
         List<NetworkPlayerResult> results = new ArrayList<>();
 
@@ -254,7 +276,13 @@ public final class NetworkMatchManager {
             String weapon,
             String room
     ) {
-        return completeMatch(expectedMatchId, -1, murderer, weapon, room);
+        return completeMatch(
+                expectedMatchId,
+                -1,
+                murderer,
+                weapon,
+                room
+        );
     }
 
     public synchronized boolean cancelMatch(UUID expectedMatchId) {
@@ -302,7 +330,9 @@ public final class NetworkMatchManager {
         PlayerData player = players.get(sessionId);
 
         if (player == null) {
-            throw new IllegalArgumentException("Unknown match participant: " + sessionId);
+            throw new IllegalArgumentException(
+                    "Unknown match participant: " + sessionId
+            );
         }
 
         return player;

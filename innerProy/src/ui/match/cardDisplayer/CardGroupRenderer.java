@@ -1,3 +1,4 @@
+
 package ui.match.cardDisplayer;
 
 import model.Card;
@@ -10,19 +11,27 @@ import java.util.ArrayList;
 import java.util.List;
 
 abstract class CardGroupRenderer extends JPanel {
+
     private static final int SIDE_PADDING = 12;
+
     private static final int TOP_PADDING = 32;
+
     private static final int BOTTOM_PADDING = 8;
 
-    private static final Font HEADER_FONT = new Font("Georgia", Font.BOLD, 11);
+    private static final Font HEADER_FONT =
+            new Font("Georgia", Font.BOLD, 11);
 
     private final int cardHeight;
+
     private final int cardWidth;
+
     private int minStep;
 
-    private final List<Card> cards = new ArrayList<>();
+    private final List<Card> cards =
+            new ArrayList<>();
 
-    private final List<CardRenderer> renderers = new ArrayList<>();
+    private final List<CardRenderer> renderers =
+            new ArrayList<>();
 
     private CardRenderer selectedCard = null;
 
@@ -31,11 +40,15 @@ abstract class CardGroupRenderer extends JPanel {
             int cardWidth,
             int minStep
     ) {
+
         this.cardHeight = cardHeight;
 
         this.cardWidth = cardWidth;
 
-        this.minStep = Math.max(1, Math.min(minStep, cardWidth));
+        this.minStep = Math.max(
+                1,
+                Math.min(minStep, cardWidth)
+        );
 
         setLayout(null);
 
@@ -44,12 +57,16 @@ abstract class CardGroupRenderer extends JPanel {
 
     // ROTATION
 
-    protected abstract int rotation(int index, int total);
+    protected abstract int rotation(
+            int index,
+            int total
+    );
 
     protected int verticalOffset(
             int index,
             int total
     ) {
+
         return 0;
     }
 
@@ -58,7 +75,11 @@ abstract class CardGroupRenderer extends JPanel {
             int total,
             int step
     ) {
-        return new Point(index * step, verticalOffset(index, total));
+
+        return new Point(
+                index * step,
+                verticalOffset(index, total)
+        );
     }
 
     protected int getCardWidth() {
@@ -83,16 +104,25 @@ abstract class CardGroupRenderer extends JPanel {
 
     @Override
     protected void paintComponent(Graphics graphics) {
+
         super.paintComponent(graphics);
 
         if (cards.isEmpty()) return;
 
-        Graphics2D g2 = (Graphics2D) graphics.create();
+        Graphics2D g2 =
+                (Graphics2D) graphics.create();
 
         try {
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g2.setRenderingHint(
+                    RenderingHints.KEY_ANTIALIASING,
+                    RenderingHints.VALUE_ANTIALIAS_ON
+            );
+
+            g2.setRenderingHint(
+                    RenderingHints.KEY_TEXT_ANTIALIASING,
+                    RenderingHints.VALUE_TEXT_ANTIALIAS_ON
+            );
 
             String title = getCategoryTitle()
                     + " \u00B7 " + cards.size();
@@ -112,7 +142,11 @@ abstract class CardGroupRenderer extends JPanel {
 
             g2.setColor(accent);
 
-            g2.drawString(title, textX, textY);
+            g2.drawString(
+                    title,
+                    textX,
+                    textY
+            );
 
             // DECORATIVE DIVIDER
 
@@ -127,27 +161,40 @@ abstract class CardGroupRenderer extends JPanel {
             int center = getWidth() / 2;
 
             g2.setPaint(new GradientPaint(
+
                     left,
                     lineY,
+
                     new Color(
                             accent.getRed(),
                             accent.getGreen(),
                             accent.getBlue(),
                             20
                     ),
+
                     center,
                     lineY,
+
                     accent
             ));
 
-            g2.drawLine(left, lineY, center, lineY);
+            g2.drawLine(
+                    left,
+                    lineY,
+                    center,
+                    lineY
+            );
 
             g2.setPaint(new GradientPaint(
+
                     center,
                     lineY,
+
                     accent,
+
                     right,
                     lineY,
+
                     new Color(
                             accent.getRed(),
                             accent.getGreen(),
@@ -156,9 +203,15 @@ abstract class CardGroupRenderer extends JPanel {
                     )
             ));
 
-            g2.drawLine(center, lineY, right, lineY);
+            g2.drawLine(
+                    center,
+                    lineY,
+                    right,
+                    lineY
+            );
 
         } finally {
+
             g2.dispose();
         }
     }
@@ -166,9 +219,15 @@ abstract class CardGroupRenderer extends JPanel {
     // SET CARDS
 
     public void setCards(List<Card> cards) {
-        List<Card> newCards = new ArrayList<>(cards == null ? List.of() : cards);
 
-        Card previouslySelected = getSelectedCard();
+        List<Card> newCards = new ArrayList<>(
+                cards == null
+                        ? List.of()
+                        : cards
+        );
+
+        Card previouslySelected =
+                getSelectedCard();
 
         selectedCard = null;
 
@@ -181,12 +240,21 @@ abstract class CardGroupRenderer extends JPanel {
         renderers.clear();
 
         for (int i = 0; i < newCards.size(); i++) {
-            int degrees = rotation(i, newCards.size());
+
+            int degrees = rotation(
+                    i,
+                    newCards.size()
+            );
 
             Card card = newCards.get(i);
 
             try {
-                CardRenderer renderer = createCardRenderer(card, degrees);
+
+                CardRenderer renderer =
+                        createCardRenderer(
+                                card,
+                                degrees
+                        );
 
                 renderer.setGroup(this);
 
@@ -195,15 +263,24 @@ abstract class CardGroupRenderer extends JPanel {
                 add(renderer);
 
             } catch (IOException exception) {
-                throw new IllegalStateException("Cannot render card " + card.getNameToRender(), exception);
+
+                throw new IllegalStateException(
+
+                        "Cannot render card "
+                                + card.getNameToRender(),
+
+                        exception
+                );
             }
         }
 
         // RESTORE PREVIOUS SELECTION
 
         for (CardRenderer renderer : renderers) {
+
             if (renderer.getCard()
                     == previouslySelected) {
+
                 renderer.setSelected(true);
 
                 break;
@@ -213,7 +290,11 @@ abstract class CardGroupRenderer extends JPanel {
         // CARD OVERLAPPING ORDER
 
         for (int i = 0; i < renderers.size(); i++) {
-            setComponentZOrder(renderers.get(i), 0);
+
+            setComponentZOrder(
+                    renderers.get(i),
+                    0
+            );
         }
 
         revalidate();
@@ -227,13 +308,23 @@ abstract class CardGroupRenderer extends JPanel {
             Card card,
             int degrees
     ) throws IOException {
-        return new CardRenderer(card, cardHeight, cardWidth, degrees);
+
+        return new CardRenderer(
+                card,
+                cardHeight,
+                cardWidth,
+                degrees
+        );
     }
 
     // CARD SPACING
 
     public void setMinStep(int minStep) {
-        this.minStep = Math.max(1, Math.min(minStep, cardWidth));
+
+        this.minStep = Math.max(
+                1,
+                Math.min(minStep, cardWidth)
+        );
 
         revalidate();
 
@@ -245,30 +336,41 @@ abstract class CardGroupRenderer extends JPanel {
     }
 
     public List<Card> getCards() {
+
         return new ArrayList<>(cards);
     }
 
     // CARD SELECTION
 
     public Card getSelectedCard() {
-        return selectedCard == null ? null : selectedCard.getCard();
+
+        return selectedCard == null
+                ? null
+                : selectedCard.getCard();
     }
 
     public void selectCard(CardRenderer clicked) {
-        setCardSelected(clicked, selectedCard != clicked);
+
+        setCardSelected(
+                clicked,
+                selectedCard != clicked
+        );
     }
 
     void setCardSelected(
             CardRenderer renderer,
             boolean selected
     ) {
+
         if (!renderers.contains(renderer)) {
             return;
         }
 
         if (selected) {
+
             if (selectedCard != null
                     && selectedCard != renderer) {
+
                 selectedCard.applySelected(false);
             }
 
@@ -277,6 +379,7 @@ abstract class CardGroupRenderer extends JPanel {
             renderer.applySelected(true);
 
         } else if (selectedCard == renderer) {
+
             selectedCard = null;
 
             renderer.applySelected(false);
@@ -288,30 +391,44 @@ abstract class CardGroupRenderer extends JPanel {
     // NATURAL WIDTH
 
     public int getNaturalWidth() {
+
         if (cards.isEmpty()) {
             return 0;
         }
 
-        return cards.size() * cardWidth + SIDE_PADDING * 2;
+        return cards.size() * cardWidth
+                + SIDE_PADDING * 2;
     }
 
     // MINIMUM WIDTH
 
     public int getMinimumWidth() {
+
         if (cards.isEmpty()) {
             return 0;
         }
 
-        return cardWidth + (cards.size() - 1) * minStep + SIDE_PADDING * 2;
+        return cardWidth
+                + (cards.size() - 1) * minStep
+                + SIDE_PADDING * 2;
     }
 
     @Override
     public Dimension getPreferredSize() {
-        return new Dimension(getNaturalWidth(), cardHeight + TOP_PADDING + BOTTOM_PADDING);
+
+        return new Dimension(
+
+                getNaturalWidth(),
+
+                cardHeight
+                        + TOP_PADDING
+                        + BOTTOM_PADDING
+        );
     }
 
     @Override
     public boolean isOptimizedDrawingEnabled() {
+
         return false;
     }
 
@@ -319,19 +436,38 @@ abstract class CardGroupRenderer extends JPanel {
 
     @Override
     public void doLayout() {
+
         int total = renderers.size();
 
         if (total == 0) return;
 
-        int availableWidth = Math.max(0, getWidth() - SIDE_PADDING * 2);
+        int availableWidth = Math.max(
+
+                0,
+
+                getWidth() - SIDE_PADDING * 2
+        );
 
         int step;
 
         if (total == 1) {
+
             step = 0;
 
         } else {
-            step = Math.max(1, Math.min(cardWidth, (availableWidth - cardWidth) / (total - 1)));
+
+            step = Math.max(
+
+                    1,
+
+                    Math.min(
+
+                            cardWidth,
+
+                            (availableWidth - cardWidth)
+                                    / (total - 1)
+                    )
+            );
         }
 
         int visibleWidth = cardWidth
@@ -341,13 +477,27 @@ abstract class CardGroupRenderer extends JPanel {
                 - visibleWidth) / 2;
 
         for (int i = 0; i < total; i++) {
-            Point position = cardPosition(i, total, step);
+
+            Point position = cardPosition(
+                    i,
+                    total,
+                    step
+            );
 
             int x = startX + position.x;
 
             int y = TOP_PADDING + position.y;
 
-            renderers.get(i).setBounds(x - 100, y - 150, cardWidth + 200, cardHeight + 300);
+            renderers.get(i).setBounds(
+
+                    x - 100,
+
+                    y - 150,
+
+                    cardWidth + 200,
+
+                    cardHeight + 300
+            );
         }
     }
 }

@@ -51,6 +51,7 @@ import utils.AllPaths.DefaultCardModels.WeaponsData;
  * -> clic en casilla verde -> boton Pasar turno -> siguiente jugador.
  */
 public final class PlayableMatchMock {
+
     public long getLastInvalidMoveNotification() {
         return lastInvalidMoveNotification;
     }
@@ -85,6 +86,7 @@ public final class PlayableMatchMock {
     private Player displayedPlayer;
     private final Timer turnSyncTimer = new Timer(100, event -> synchronizeTurn());
 
+
     public PlayableMatchMock() {
         List<Actor> actors = GameSetup.createActors().subList(0, 4);
         int[][] startPositions = {{0, 5}, {22, 5}, {22, 15}, {0, 16}};
@@ -100,7 +102,7 @@ public final class PlayableMatchMock {
         board = new BoardLayout(BoardLayout.GRID_ROWS, BoardLayout.GRID_COLUMNS,
                 BoardFactory.createRawRooms(), raw);
         game.setBoard(board);
-        game.setTurnDurationSeconds(60); // Un minuto por turno.
+        game.setTurnDurationSeconds(150); // Un minuto por turno.
 
         PlayersHandsRendererHeader[] headers = {
                 new PlayersHandsRendererHeader(Actor.class, 0),
@@ -135,8 +137,10 @@ public final class PlayableMatchMock {
     private void handleAccusation(
             AccusationCard.AccusationSelection selection
     ) {
+
         if (!isCurrentTurn()
                 || step != Step.FINISHED) {
+
             screen.showNotification(
                     NoirToastManager.Type.WARNING,
                     "ACCUSATION UNAVAILABLE",
@@ -157,8 +161,10 @@ public final class PlayableMatchMock {
         Actor actor = null;
 
         for (Actor candidate : game.getActors()) {
+
             if (candidate.getName().equals(
                     selection.actor().getName())) {
+
                 actor = candidate;
                 break;
             }
@@ -169,8 +175,10 @@ public final class PlayableMatchMock {
         Weapon weapon = null;
 
         for (Weapon candidate : game.getWeapons()) {
+
             if (candidate.getName().equals(
                     selection.weapon().getName())) {
+
                 weapon = candidate;
                 break;
             }
@@ -181,8 +189,10 @@ public final class PlayableMatchMock {
         Room room = null;
 
         for (Room candidate : game.getRooms()) {
+
             if (candidate.getName().equals(
                     selection.room().getName())) {
+
                 room = candidate;
                 break;
             }
@@ -192,6 +202,7 @@ public final class PlayableMatchMock {
 
         if (actor == null || weapon == null || room == null
                 || !game.getRoundManager().isPlayerTurn(current)) {
+
             screen.showNotification(
                     NoirToastManager.Type.ERROR,
                     "INVALID ACCUSATION",
@@ -208,26 +219,37 @@ public final class PlayableMatchMock {
 
         // CHECK ACCUSATION
 
-        boolean correct = game.checkAccusation(room, actor, weapon);
+        boolean correct = game.checkAccusation(
+                room,
+                actor,
+                weapon
+        );
 
         // RESULT
 
         if (correct) {
+
             SoundEffect.playVictory();
             screen.notifyAccusationCorrect(playerName);
 
-            chat.addSystemMessage(playerName + " has solved the murder!");
+            chat.addSystemMessage(
+                    playerName + " has solved the murder!"
+            );
 
         } else {
+
             SoundEffect.playError();
             screen.notifyAccusationIncorrect(playerName);
 
-            chat.addSystemMessage(playerName + " made an incorrect accusation.");
+            chat.addSystemMessage(
+                    playerName + " made an incorrect accusation."
+            );
         }
 
         // GAME FINISHED
 
         if (game.isGameOver()) {
+
             board.setReachableTiles(null);
 
             reachable = Map.of();
@@ -253,10 +275,13 @@ public final class PlayableMatchMock {
 
     /** Simula que cada jugador entra al lobby por separado, con aviso en chat. */
     private void joinPlayersOneByOne() {
+
         final int[] index = {0};
 
         Timer joinTimer = new Timer(650, event -> {
+
             if (!screen.isDisplayable()) {
+
                 ((Timer) event.getSource()).stop();
 
                 return;
@@ -268,7 +293,10 @@ public final class PlayableMatchMock {
 
             chat.addParticipant(player.getName());
 
-            chat.addSystemMessage(player.getName() + " has joined the investigation.");
+            chat.addSystemMessage(
+                    player.getName()
+                            + " has joined the investigation."
+            );
 
             screen.updateMockPlayers(connected, null);
 
@@ -282,6 +310,7 @@ public final class PlayableMatchMock {
             // ALL PLAYERS CONNECTED
 
             if (index[0] == players.size()) {
+
                 ((Timer) event.getSource()).stop();
 
                 startGame();
@@ -346,7 +375,9 @@ public final class PlayableMatchMock {
         hand.setCards(current.getCards().toArray());
         screen.updateEvidenceCount(current.getCards().size());
         screen.updateMockPlayers(connected, current);
-        screen.getTurnHUD().startTurn(current.getName());
+        screen.getTurnHUD().startTurn(
+                current.getName()
+        );
         screen.setTitle("DeustoMurder | " + current.getName() + "'s turn");
         actions.getEndTurnButton().setEnabled(false);
         actions.getDiceButton().setEnabled(false);
@@ -358,12 +389,14 @@ public final class PlayableMatchMock {
         // Entra en la animacion al comenzar el turno; el propio DiceRollPanel
         // fuerza el lanzamiento con rebotes tras 5 segundos sin raton.
         Timer autoOpen = new Timer(50, event -> {
+
             Timer timer = (Timer) event.getSource();
 
             if (!screen.isDisplayable()
                     || game.isGameOver()
                     || step != Step.WAIT_ROLL
                     || game.getCurrentPlayer() != current) {
+
                 timer.stop();
 
                 return;
@@ -373,6 +406,7 @@ public final class PlayableMatchMock {
                     || screen.getDiceRollPanel().isVisible()
                     || screen.getDiceRollPanel().isHolding()
                     || screen.getDiceRollPanel().isRolling()) {
+
                 return;
             }
 
@@ -381,6 +415,7 @@ public final class PlayableMatchMock {
             actions.getDiceButton().setEnabled(true);
 
             if (!screen.getDiceRollPanel().isVisible()) {
+
                 actions.showDiceOnTable();
             }
         });
@@ -401,6 +436,7 @@ public final class PlayableMatchMock {
     }
 
     private void diceFinished(int first, int second) {
+
         if (step != Step.ANIMATING || !isCurrentTurn()) return;
 
         rolledTotal = first + second;
@@ -412,7 +448,11 @@ public final class PlayableMatchMock {
 
         Piece piece = current.getPiece();
 
-        reachable = DicePathfinder.distances(board, piece, rolledTotal);
+        reachable = DicePathfinder.distances(
+                board,
+                piece,
+                rolledTotal
+        );
 
         board.setReachableTiles(reachable.keySet());
 
@@ -436,9 +476,12 @@ public final class PlayableMatchMock {
         step = Step.MOVING;
 
         if (reachable.isEmpty()) {
+
             screen.getTurnHUD().setRemainingMoves(0);
 
-            chat.addSystemMessage("No hay casillas libres alcanzables. Puedes pasar turno.");
+            chat.addSystemMessage(
+                    "No hay casillas libres alcanzables. Puedes pasar turno."
+            );
 
             screen.showNotification(
                     NoirToastManager.Type.WARNING,
@@ -478,15 +521,22 @@ public final class PlayableMatchMock {
     }
 
     private void installBoardClicks() {
+
         MouseAdapter click = new MouseAdapter() {
+
             @Override
             public void mouseClicked(MouseEvent event) {
+
                 if (!SwingUtilities.isLeftMouseButton(event)
                         || event.isShiftDown()) {
                     return;
                 }
 
-                Point inBoard = SwingUtilities.convertPoint((Component) event.getSource(), event.getPoint(), board);
+                Point inBoard = SwingUtilities.convertPoint(
+                        (Component) event.getSource(),
+                        event.getPoint(),
+                        board
+                );
 
                 Point destination = board.pixelToTile(inBoard);
 
@@ -497,7 +547,12 @@ public final class PlayableMatchMock {
 
             @Override
             public void mouseMoved(MouseEvent event) {
-                Point inBoard = SwingUtilities.convertPoint((Component) event.getSource(), event.getPoint(), board);
+
+                Point inBoard = SwingUtilities.convertPoint(
+                        (Component) event.getSource(),
+                        event.getPoint(),
+                        board
+                );
 
                 Point destination = board.pixelToTile(inBoard);
 
@@ -506,9 +561,15 @@ public final class PlayableMatchMock {
 
             @Override
             public void mouseExited(MouseEvent event) {
-                Point inBoard = SwingUtilities.convertPoint((Component) event.getSource(), event.getPoint(), board);
+
+                Point inBoard = SwingUtilities.convertPoint(
+                        (Component) event.getSource(),
+                        event.getPoint(),
+                        board
+                );
 
                 if (!board.contains(inBoard)) {
+
                     lastHoveredTile = null;
 
                     board.clearPreviewPath();
@@ -523,24 +584,29 @@ public final class PlayableMatchMock {
             Component component,
             MouseAdapter click
     ) {
+
         component.addMouseListener(click);
 
         component.addMouseMotionListener(click);
 
         if (component instanceof Container container) {
+
             for (Component child : container.getComponents()) {
+
                 installClickRecursively(child, click);
             }
         }
     }
 
     private void previewDestination(Point destination) {
+
         if (!isCurrentTurn()
                 || !board.isHighlightMovesEnabled()
                 || step != Step.MOVING
                 || board.isMovementAnimating()
                 || destination == null
                 || !reachable.containsKey(destination)) {
+
             lastHoveredTile = null;
 
             board.clearPreviewPath();
@@ -548,9 +614,12 @@ public final class PlayableMatchMock {
             return;
         }
 
+
+
         Player current = game.getCurrentPlayer();
 
         if (current == null) {
+
             lastHoveredTile = null;
 
             board.clearPreviewPath();
@@ -560,14 +629,22 @@ public final class PlayableMatchMock {
 
         lastHoveredTile = new Point(destination);
 
-        List<Point> path = DicePathfinder.findPath(board, current.getPiece(), destination, rolledTotal);
+        List<Point> path = DicePathfinder.findPath(
+                board,
+                current.getPiece(),
+                destination,
+                rolledTotal
+        );
 
         board.setPreviewPath(path);
     }
 
+
     private void selectDestination(Point destination) {
+
         if (!isCurrentTurn() || step != Step.MOVING
                 || board.isMovementAnimating()) {
+
             return;
         }
 
@@ -576,11 +653,15 @@ public final class PlayableMatchMock {
         // INVALID MOVEMENT
 
         if (pathLength == null) {
-            chat.addSystemMessage("Movimiento rechazado: destino fuera de alcance, ocupado o bloqueado.");
+
+            chat.addSystemMessage(
+                    "Movimiento rechazado: destino fuera de alcance, ocupado o bloqueado."
+            );
 
             long now = System.currentTimeMillis();
 
             if (now - lastInvalidMoveNotification >= 2000) {
+
                 screen.showNotification(
                         NoirToastManager.Type.WARNING,
                         "INVALID MOVE",
@@ -602,13 +683,22 @@ public final class PlayableMatchMock {
 
         Piece piece = current.getPiece();
 
-        Point origin = new Point(piece.getX(), piece.getY());
+        Point origin = new Point(
+                piece.getX(),
+                piece.getY()
+        );
 
         // FIND BFS PATH
 
-        List<Point> path = DicePathfinder.findPath(board, piece, destination, rolledTotal);
+        List<Point> path = DicePathfinder.findPath(
+                board,
+                piece,
+                destination,
+                rolledTotal
+        );
 
         if (path.size() < 2) {
+
             screen.showNotification(
                     NoirToastManager.Type.ERROR,
                     "PATH NOT FOUND",
@@ -647,16 +737,25 @@ public final class PlayableMatchMock {
                 piece,
                 path,
                 () -> {
+
                     if (!screen.isDisplayable()
                             || game.isGameOver()
                             || game.getCurrentPlayer() != current) {
+
                         return;
                     }
 
-                    finishMovement(current, piece, origin, destination, path.size() - 1);
+                    finishMovement(
+                            current,
+                            piece,
+                            origin,
+                            destination,
+                            path.size() - 1
+                    );
                 }
         );
     }
+
 
     private void finishMovement(
             Player current,
@@ -665,9 +764,16 @@ public final class PlayableMatchMock {
             Point destination,
             int pathLength
     ) {
+
         // EXECUTE REAL MOVEMENT
 
-        board.movePiece(piece, origin.x, origin.y, destination.x, destination.y);
+        board.movePiece(
+                piece,
+                origin.x,
+                origin.y,
+                destination.x,
+                destination.y
+        );
 
         // CLEAR AVAILABLE MOVEMENTS
 
@@ -713,6 +819,7 @@ public final class PlayableMatchMock {
         // MOVEMENT NOTIFICATIONS
 
         if (enteredRoomThisMove != null) {
+
             screen.showNotification(
                     NoirToastManager.Type.SUCCESS,
                     "LOCATION ENTERED",
@@ -721,6 +828,7 @@ public final class PlayableMatchMock {
             );
 
         } else {
+
             screen.showNotification(
                     NoirToastManager.Type.SUCCESS,
                     "MOVEMENT COMPLETED",
@@ -729,8 +837,14 @@ public final class PlayableMatchMock {
             );
         }
 
-        screen.showNotification(NoirToastManager.Type.INFO, "MOVEMENT PHASE COMPLETE", "You can now end the turn.");
+        screen.showNotification(
+                NoirToastManager.Type.INFO,
+                "MOVEMENT PHASE COMPLETE",
+                "You can now end the turn."
+        );
     }
+
+
 
     private void nextTurn() {
         if (step != Step.FINISHED || !isCurrentTurn()) return;

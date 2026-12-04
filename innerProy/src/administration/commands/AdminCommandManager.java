@@ -1,3 +1,4 @@
+
 package administration.commands;
 
 import administration.AdminService;
@@ -16,7 +17,9 @@ import static administration.commands.AdminCommandResult
         .TerminalAction.*;
 
 public final class AdminCommandManager {
+
     private final AdminService service;
+
     private final Supplier<AdminAchievementCommands> achievementTarget;
 
     // =====================================================
@@ -40,10 +43,14 @@ public final class AdminCommandManager {
     // =====================================================
 
     public AdminCommandResult execute(
+
             String input,
+
             AdminCommandContext context
     ) {
+
         if (context == null) {
+
             return AdminCommandResult.expiredSession();
         }
 
@@ -54,10 +61,12 @@ public final class AdminCommandManager {
         // Validate the session before interpreting input.
 
         if (!service.isSessionValid(token, contextId)) {
+
             return AdminCommandResult.expiredSession();
         }
 
         if (input == null || input.isBlank()) {
+
             return AdminCommandResult.success("");
         }
 
@@ -66,10 +75,14 @@ public final class AdminCommandManager {
         AdminCommand command = AdminCommand.parse(parts[0])
                 .orElse(null);
 
-        String[] arguments = Arrays.copyOfRange(parts, 1, parts.length);
+        String[] arguments = Arrays.copyOfRange(
+                parts, 1, parts.length
+        );
 
         if (command == null) {
+
             return AdminCommandResult.failure(
+
                     """
 
                     COMMAND NOT RECOGNIZED.
@@ -85,53 +98,128 @@ public final class AdminCommandManager {
                         || command == AdminCommand.GRANT_ALL_ACHIEVEMENTS;
 
         if (!achievementCommand && arguments.length > 0) {
-            return AdminCommandResult.failure("UNEXPECTED COMMAND ARGUMENTS.");
+            return AdminCommandResult.failure(
+                    "UNEXPECTED COMMAND ARGUMENTS."
+            );
         }
 
         try {
+
             return switch (command) {
+
                 case HELP ->
 
-                        AdminCommandResult.success(createHelp(context));
+                        AdminCommandResult.success(
+                                createHelp(context)
+                        );
 
                 case WHOAMI ->
 
-                        AdminCommandResult.success(service.getIdentityReport(token, contextId));
+                        AdminCommandResult.success(
+
+                                service.getIdentityReport(
+
+                                        token,
+
+                                        contextId
+                                )
+                        );
 
                 case STATUS ->
 
-                        AdminCommandResult.success(service.getStatus(token, contextId));
+                        AdminCommandResult.success(
+
+                                service.getStatus(
+
+                                        token,
+
+                                        contextId
+                                )
+                        );
 
                 case PERMISSIONS ->
 
-                        AdminCommandResult.success(service.getPermissionReport(token, contextId));
+                        AdminCommandResult.success(
+
+                                service.getPermissionReport(
+
+                                        token,
+
+                                        contextId
+                                )
+                        );
 
                 case AUDIT ->
 
-                        AdminCommandResult.success(service.getAuditReport(token, contextId));
+                        AdminCommandResult.success(
+
+                                service.getAuditReport(
+
+                                        token,
+
+                                        contextId
+                                )
+                        );
 
                 case SERVER ->
 
-                        AdminCommandResult.success(service.getServerReport(token, contextId));
+                        AdminCommandResult.success(
+
+                                service.getServerReport(
+
+                                        token,
+
+                                        contextId
+                                )
+                        );
 
                 case PLAYERS ->
 
-                        AdminCommandResult.success(service.getPlayersReport(token, contextId));
+                        AdminCommandResult.success(
+
+                                service.getPlayersReport(
+
+                                        token,
+
+                                        contextId
+                                )
+                        );
 
                 case MATCH ->
 
-                        AdminCommandResult.success(service.getMatchReport(token, contextId));
+                        AdminCommandResult.success(
+
+                                service.getMatchReport(
+
+                                        token,
+
+                                        contextId
+                                )
+                        );
+
 
                 case CLEAR ->
 
-                        AdminCommandResult.action("", CLEAR);
+                        AdminCommandResult.action(
+
+                                "",
+
+                                CLEAR
+                        );
 
                 case ACHIEVEMENTS,
                      GRANT_ACHIEVEMENT,
                      GRANT_ALL_ACHIEVEMENTS -> {
-                    service.authorizeAchievementCommand(token, contextId);
 
-                    yield achievementTarget.get().execute(command, arguments);
+                    service.authorizeAchievementCommand(
+                            token,
+                            contextId
+                    );
+
+                    yield achievementTarget.get().execute(
+                            command,
+                            arguments
+                    );
                 }
 
                 case LOGOUT -> logout(context);
@@ -140,14 +228,17 @@ public final class AdminCommandManager {
             };
 
         } catch (SecurityException exception) {
+
             // The session may have expired while the
             // command was being processed.
 
             if (!service.isSessionValid(token, contextId)) {
+
                 return AdminCommandResult.expiredSession();
             }
 
             return AdminCommandResult.failure(
+
                     """
 
                     ========================================
@@ -164,6 +255,7 @@ public final class AdminCommandManager {
             );
         }
         catch (Exception exception) {
+
             exception.printStackTrace();
 
             return AdminCommandResult.failure(
@@ -181,30 +273,46 @@ public final class AdminCommandManager {
     public List<AdminCommand> getAvailableCommands(
             AdminCommandContext context
     ) {
+
         if (context == null) {
+
             return List.of();
         }
 
         if (!service.isSessionValid(
+
                 context.token(),
+
                 context.contextId()
         )) {
+
             return List.of();
         }
 
         try {
-            Set<AdminPermission> permissions = service.getAvailablePermissions(context.token(), context.contextId());
+
+            Set<AdminPermission> permissions =
+                    service.getAvailablePermissions(
+
+                            context.token(),
+
+                            context.contextId()
+                    );
 
             return Arrays.stream(AdminCommand.values())
+
                     .filter(command ->
 
                             permissions.contains(
+
                                     command.getRequiredPermission()
                             )
                     )
+
                     .toList();
 
         } catch (SecurityException exception) {
+
             return List.of();
         }
     }
@@ -214,9 +322,12 @@ public final class AdminCommandManager {
     // =====================================================
 
     public List<String> getMatchingCommands(
+
             String prefix,
+
             AdminCommandContext context
     ) {
+
         String normalized = prefix == null
 
                 ? ""
@@ -225,11 +336,15 @@ public final class AdminCommandManager {
                 .toUpperCase(Locale.ROOT);
 
         return getAvailableCommands(context)
+
                 .stream()
+
                 .map(AdminCommand::name)
+
                 .filter(command ->
                         command.startsWith(normalized)
                 )
+
                 .toList();
     }
 
@@ -240,13 +355,19 @@ public final class AdminCommandManager {
     private String createHelp(
             AdminCommandContext context
     ) {
-        List<AdminCommand> commands = getAvailableCommands(context);
+
+        List<AdminCommand> commands =
+                getAvailableCommands(context);
 
         if (commands.isEmpty()) {
-            throw new SecurityException("Administrative session unavailable.");
+
+            throw new SecurityException(
+                    "Administrative session unavailable."
+            );
         }
 
         StringBuilder output = new StringBuilder(
+
                 """
 
                 ========================================
@@ -257,10 +378,20 @@ public final class AdminCommandManager {
         );
 
         for (AdminCommand command : commands) {
-            output.append("%-14s %s%n".formatted(command.name(), command.getDescription()));
+
+            output.append(
+
+                    "%-14s %s%n".formatted(
+
+                            command.name(),
+
+                            command.getDescription()
+                    )
+            );
         }
 
         output.append(
+
                 """
 
                 ----------------------------------------
@@ -282,13 +413,21 @@ public final class AdminCommandManager {
     private AdminCommandResult logout(
             AdminCommandContext context
     ) {
-        boolean revoked = service.logout(context.token(), context.contextId());
+
+        boolean revoked = service.logout(
+
+                context.token(),
+
+                context.contextId()
+        );
 
         if (!revoked) {
+
             return AdminCommandResult.expiredSession();
         }
 
         return AdminCommandResult.action(
+
                 """
 
                 REVOKING ADMINISTRATIVE CLEARANCE...
@@ -308,13 +447,21 @@ public final class AdminCommandManager {
     private AdminCommandResult exit(
             AdminCommandContext context
     ) {
-        boolean revoked = service.logout(context.token(), context.contextId());
+
+        boolean revoked = service.logout(
+
+                context.token(),
+
+                context.contextId()
+        );
 
         if (!revoked) {
+
             return AdminCommandResult.expiredSession();
         }
 
         return AdminCommandResult.action(
+
                 """
 
                 TERMINATING ADMINISTRATIVE CONNECTION...

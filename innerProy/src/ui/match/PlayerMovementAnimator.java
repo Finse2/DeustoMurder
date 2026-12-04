@@ -9,18 +9,28 @@ import java.util.List;
 import java.util.function.Consumer;
 
 public final class PlayerMovementAnimator {
+
     private static final int FRAME_DELAY = 16;
     private static final int STEP_DURATION = 140;
+
     private final Timer timer;
+
     private List<Point> path = List.of();
+
     private int currentStep;
     private long stepStartTime;
+
     private boolean running;
+
     private Consumer<Point2D.Double> onPositionChanged;
     private Runnable onFinished;
 
     public PlayerMovementAnimator() {
-        timer = new Timer(FRAME_DELAY, event -> updateAnimation());
+
+        timer = new Timer(
+                FRAME_DELAY,
+                event -> updateAnimation()
+        );
     }
 
     // START ANIMATION
@@ -30,7 +40,9 @@ public final class PlayerMovementAnimator {
             Consumer<Point2D.Double> onPositionChanged,
             Runnable onFinished
     ) {
+
         if (!SwingUtilities.isEventDispatchThread()) {
+
             SwingUtilities.invokeLater(() ->
                     animate(path, onPositionChanged, onFinished)
             );
@@ -52,6 +64,7 @@ public final class PlayerMovementAnimator {
         currentStep = 0;
 
         if (this.path.size() < 2) {
+
             finish();
 
             return;
@@ -63,7 +76,9 @@ public final class PlayerMovementAnimator {
 
         stepStartTime = System.nanoTime();
 
-        onPositionChanged.accept(new Point2D.Double(origin.x, origin.y));
+        onPositionChanged.accept(
+                new Point2D.Double(origin.x, origin.y)
+        );
 
         timer.start();
     }
@@ -71,9 +86,11 @@ public final class PlayerMovementAnimator {
     // UPDATE ANIMATION
 
     private void updateAnimation() {
+
         if (!running) return;
 
         if (currentStep >= path.size() - 1) {
+
             finish();
 
             return;
@@ -83,9 +100,14 @@ public final class PlayerMovementAnimator {
 
         Point destination = path.get(currentStep + 1);
 
-        double elapsed = (System.nanoTime() - stepStartTime) / 1_000_000.0;
+        double elapsed =
+                (System.nanoTime() - stepStartTime)
+                        / 1_000_000.0;
 
-        double progress = Math.min(1.0, elapsed / STEP_DURATION);
+        double progress = Math.min(
+                1.0,
+                elapsed / STEP_DURATION
+        );
 
         double smoothProgress = ease(progress);
 
@@ -98,10 +120,14 @@ public final class PlayerMovementAnimator {
                 * smoothProgress;
 
         if (onPositionChanged != null) {
-            onPositionChanged.accept(new Point2D.Double(x, y));
+
+            onPositionChanged.accept(
+                    new Point2D.Double(x, y)
+            );
         }
 
         if (progress >= 1.0) {
+
             currentStep++;
 
             stepStartTime = System.nanoTime();
@@ -115,12 +141,15 @@ public final class PlayerMovementAnimator {
     // SMOOTH STEP
 
     private double ease(double progress) {
-        return progress * progress * (3.0 - 2.0 * progress);
+
+        return progress * progress
+                * (3.0 - 2.0 * progress);
     }
 
     // FINISH ANIMATION
 
     private void finish() {
+
         timer.stop();
 
         running = false;
@@ -138,6 +167,7 @@ public final class PlayerMovementAnimator {
     // CANCEL ANIMATION
 
     public void stop() {
+
         timer.stop();
 
         running = false;
@@ -151,6 +181,7 @@ public final class PlayerMovementAnimator {
     }
 
     public boolean isRunning() {
+
         return running;
     }
 }

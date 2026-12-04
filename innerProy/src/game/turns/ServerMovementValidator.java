@@ -1,3 +1,4 @@
+
 package game.turns;
 
 import game.core.GameSetup;
@@ -15,6 +16,7 @@ import java.util.Map;
 import java.util.Set;
 
 public final class ServerMovementValidator {
+
     private static final int COLUMNS = 23;
     private static final int ROWS = 22;
     private static final int[][] DIRECTIONS = {
@@ -57,7 +59,8 @@ public final class ServerMovementValidator {
     }
 
     private boolean inside(Point point) {
-        return point.x >= 0 && point.x < COLUMNS && point.y >= 0 && point.y < ROWS;
+        return point.x >= 0 && point.x < COLUMNS
+                && point.y >= 0 && point.y < ROWS;
     }
 
     public RawRoom getRoomAt(Point point) {
@@ -71,7 +74,9 @@ public final class ServerMovementValidator {
 
         Piece piece = player.getPiece();
 
-        return getRoomAt(new Point(piece.getX(), piece.getY()));
+        return getRoomAt(
+                new Point(piece.getX(), piece.getY())
+        );
     }
 
     public String getRoomName(Player player) {
@@ -101,7 +106,8 @@ public final class ServerMovementValidator {
             return null;
         }
 
-        String destinationName = GameSetup.getSecretPassageDestination(currentRoom.name());
+        String destinationName =
+                GameSetup.getSecretPassageDestination(currentRoom.name());
 
         if (destinationName == null) {
             return null;
@@ -198,7 +204,8 @@ public final class ServerMovementValidator {
             }
 
             if (destinationRoom != null) {
-                Set<RawRoom> accessibleRooms = roomEntrances.get(current);
+                Set<RawRoom> accessibleRooms =
+                        roomEntrances.get(current);
 
                 if (accessibleRooms != null
                         && accessibleRooms.contains(destinationRoom)) {
@@ -207,7 +214,10 @@ public final class ServerMovementValidator {
             }
 
             for (int[] direction : DIRECTIONS) {
-                Point next = new Point(current.x + direction[0], current.y + direction[1]);
+                Point next = new Point(
+                        current.x + direction[0],
+                        current.y + direction[1]
+                );
 
                 visit(next, steps, occupied, distances, queue);
             }
@@ -226,7 +236,11 @@ public final class ServerMovementValidator {
             if (other != player
                     && !other.isEliminated()
                     && other.getPiece() != null) {
-                occupied.add(new Point(other.getPiece().getX(), other.getPiece().getY()));
+
+                occupied.add(new Point(
+                        other.getPiece().getX(),
+                        other.getPiece().getY()
+                ));
             }
         }
 

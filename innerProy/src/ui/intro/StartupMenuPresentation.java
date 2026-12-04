@@ -1,10 +1,12 @@
 package ui.intro;
 
+
 import ui.noir.NoirFullscreenManager;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.util.logging.Logger;
+
 
 public final class StartupMenuPresentation {
     private static final Logger LOG = Logger.getLogger(StartupMenuPresentation.class.getName());
@@ -12,7 +14,9 @@ public final class StartupMenuPresentation {
     private static final Color GOLD = new Color(202, 166, 112);
     private static final Color IVORY = new Color(239, 222, 187);
 
+
     private StartupMenuPresentation() {}
+
 
     public static void install(JFrame menu) {
         if (!SwingUtilities.isEventDispatchThread()) {
@@ -35,9 +39,11 @@ public final class StartupMenuPresentation {
         menu.repaint();
     }
 
+
     private static void installCredits(JFrame menu) {
         Container root = menu.getContentPane();
         if (findNamed(root, CREDITS_ID) != null) return;
+
 
         JPanel footer = findFooter(root);
         if (footer == null) {
@@ -59,6 +65,7 @@ public final class StartupMenuPresentation {
         }
         installCreditsIn(footer);
     }
+
 
     /** Optional explicit integration for custom MainScreen layouts. */
     public static void installCreditsIn(JPanel footer) {
@@ -115,6 +122,7 @@ public final class StartupMenuPresentation {
         footer.repaint();
     }
 
+
     private static JPanel findFooter(Container root) {
         // Prefer a stable component name or both known footer labels.
         Component named = findNamed(root, "deusto.menu.footer");
@@ -137,6 +145,7 @@ public final class StartupMenuPresentation {
         return null;
     }
 
+
     private static Container findBackground(Component component) {
         if (component instanceof Container c) {
             for (Class<?> type = c.getClass(); type != null; type = type.getSuperclass()) {
@@ -150,6 +159,7 @@ public final class StartupMenuPresentation {
         return null;
     }
 
+
     private static Component findNamed(Component component, String name) {
         if (name.equals(component.getName())) return component;
         if (component instanceof Container c) {
@@ -160,6 +170,7 @@ public final class StartupMenuPresentation {
         }
         return null;
     }
+
 
     private static Component findLabel(Component component, String text) {
         if (component instanceof JLabel label && label.getText() != null) {
@@ -175,9 +186,12 @@ public final class StartupMenuPresentation {
         return null;
     }
 
+
     private static Component region(Container parent, String position) {
-        return parent.getLayout() instanceof BorderLayout layout ? layout.getLayoutComponent(parent, position) : null;
+        return parent.getLayout() instanceof BorderLayout layout
+                ? layout.getLayoutComponent(parent, position) : null;
     }
+
 
     static final class Credits extends JComponent {
         private static final Font CAPTION = new Font(Font.MONOSPACED, Font.PLAIN, 10);

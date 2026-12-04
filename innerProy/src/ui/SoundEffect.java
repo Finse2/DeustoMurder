@@ -1,9 +1,11 @@
+
 package ui;
 
 import ui.audio.AudioManager;
 import java.util.concurrent.ThreadLocalRandom;
 
 public final class SoundEffect {
+
     private static final AudioManager AUDIO = AudioManager.getInstance();
     private static final String EFFECTS_PATH = "effects/";
     private static final String[] DICE_SOUNDS = {
@@ -12,7 +14,8 @@ public final class SoundEffect {
             "dice_03.wav"
     };
 
-    private static final String DICE_SHAKE = "dice_shake.wav";
+    private static final String DICE_SHAKE =
+            "dice_shake.wav";
 
     private static int lastDiceSound = -1;
 
@@ -52,9 +55,11 @@ public final class SoundEffect {
     // GAMEPLAY SOUNDS
 
     public static synchronized void playDice() {
+
         int variation;
 
         do {
+
             variation = ThreadLocalRandom
                     .current()
                     .nextInt(DICE_SOUNDS.length);
@@ -67,11 +72,17 @@ public final class SoundEffect {
     }
 
     public static void startDiceShake() {
-        AUDIO.playLoop(EFFECTS_PATH + DICE_SHAKE);
+
+        AUDIO.playLoop(
+                EFFECTS_PATH + DICE_SHAKE
+        );
     }
 
     public static void stopDiceShake() {
-        AUDIO.stopLoop(EFFECTS_PATH + DICE_SHAKE);
+
+        AUDIO.stopLoop(
+                EFFECTS_PATH + DICE_SHAKE
+        );
     }
 
     public static void playMovement() {
@@ -148,7 +159,11 @@ public final class SoundEffect {
             String fileName,
             long cooldown
     ) {
-        AUDIO.play(EFFECTS_PATH + fileName, cooldown);
+
+        AUDIO.play(
+                EFFECTS_PATH + fileName,
+                cooldown
+        );
     }
 
     // TYPING SOUND

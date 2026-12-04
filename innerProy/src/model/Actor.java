@@ -1,8 +1,10 @@
 package model;
 
+
 import java.awt.*;
 
 final public class Actor extends Card {
+
     final private String name;
     final private Color color;
 

@@ -33,10 +33,12 @@ import java.util.concurrent.ExecutionException;
 
 /** Vista del historial real: búsqueda, filtros, contador, CSV y turno actual. */
 public final class GameHistoryPanel extends JPanel {
+
     private static final Color BACKGROUND = NoirTheme.BACKGROUND;
     private static final Color GOLD = NoirTheme.GOLD;
     private static final Color TEXT = NoirTheme.TEXT;
     private static final Color BLUE = NoirTheme.GOLD;
+
     private static final Color SECONDARY_TEXT = NoirTheme.SECONDARY_TEXT;
     private static final Color BUTTON_BACKGROUND = NoirTheme.SURFACE;
     private static final Color HOVER_BACKGROUND = NoirTheme.HOVER;
@@ -61,9 +63,12 @@ public final class GameHistoryPanel extends JPanel {
     private final AtomicBoolean refreshPending = new AtomicBoolean();
     private final Runnable historyChanged = this::refreshFromHistory;
     private final Consumer<Integer> timerChanged = this::updateRemainingTime;
+
     private Game boundGame;
+
     private TurnHUD turnHUD;
     private int totalTurnSeconds;
+
     private boolean updatingPlayers;
 
     public GameHistoryPanel() {
@@ -92,26 +97,45 @@ public final class GameHistoryPanel extends JPanel {
         subtitle.setFont(new Font("Georgia", Font.PLAIN, 11));
         subtitle.setForeground(SECONDARY_TEXT);
         subtitle.setAlignmentX(Component.LEFT_ALIGNMENT);
-        NoirPopupMenu actions = new NoirPopupMenu("Journal options");
+        NoirPopupMenu actions =
+                new NoirPopupMenu("Journal options");
 
-        actions.addAction("Import Records", NoirPopupMenu.MenuIcon.IMPORT, this::importHistory);
+        actions.addAction(
+                "Import Records",
+                NoirPopupMenu.MenuIcon.IMPORT,
+                this::importHistory
+        );
 
-        actions.addAction("Export Records", NoirPopupMenu.MenuIcon.EXPORT, this::exportHistory);
+        actions.addAction(
+                "Export Records",
+                NoirPopupMenu.MenuIcon.EXPORT,
+                this::exportHistory
+        );
 
         actions.addDivider();
 
-        actions.addAction("Case Summary", NoirPopupMenu.MenuIcon.SUMMARY, this::showSummary);
+        actions.addAction(
+                "Case Summary",
+                NoirPopupMenu.MenuIcon.SUMMARY,
+                this::showSummary
+        );
         JButton optionsButton = miniButton("...");
 
         optionsButton.setToolTipText("Journal options");
 
-        optionsButton.putClientProperty("doNotCancelPopup", actions.getClientProperty("doNotCancelPopup"));
+        optionsButton.putClientProperty(
+                "doNotCancelPopup",
+                actions.getClientProperty("doNotCancelPopup")
+        );
 
         optionsButton.addActionListener(event -> {
+
             if (actions.isVisible()) {
+
                 actions.setVisible(false);
 
             } else {
+
                 actions.show(
                         optionsButton,
                         optionsButton.getWidth()
@@ -124,7 +148,9 @@ public final class GameHistoryPanel extends JPanel {
         // TITLE AND SUBTITLE
         JPanel titleContent = new JPanel();
 
-        titleContent.setLayout(new BoxLayout(titleContent, BoxLayout.Y_AXIS));
+        titleContent.setLayout(
+                new BoxLayout(titleContent, BoxLayout.Y_AXIS)
+        );
 
         titleContent.setOpaque(false);
 
@@ -145,7 +171,9 @@ public final class GameHistoryPanel extends JPanel {
 
         titleRow.setOpaque(false);
 
-        titleRow.setBorder(BorderFactory.createEmptyBorder(5, 3, 5, 3));
+        titleRow.setBorder(
+                BorderFactory.createEmptyBorder(5, 3, 5, 3)
+        );
 
         titleRow.add(journalIcon, BorderLayout.WEST);
         titleRow.add(titleContent, BorderLayout.CENTER);
@@ -193,7 +221,9 @@ public final class GameHistoryPanel extends JPanel {
         titleRow.setAlignmentX(LEFT_ALIGNMENT);
         searchField.setAlignmentX(LEFT_ALIGNMENT);
         filters.setPreferredSize(new Dimension(280, 73));
-        filters.setMaximumSize(new Dimension(Integer.MAX_VALUE, 73));
+        filters.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 73)
+        );
 
         filters.setAlignmentX(LEFT_ALIGNMENT);
         resultCount.setAlignmentX(LEFT_ALIGNMENT);
@@ -207,7 +237,9 @@ public final class GameHistoryPanel extends JPanel {
         goldSeparator.setBackground(GOLD);
         goldSeparator.setAlignmentX(Component.LEFT_ALIGNMENT);
         goldSeparator.setPreferredSize(new Dimension(1, 1));
-        goldSeparator.setMaximumSize(new Dimension(Integer.MAX_VALUE, 1));
+        goldSeparator.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 1)
+        );
 
         heading.add(goldSeparator);
         heading.add(Box.createVerticalStrut(8));
@@ -215,7 +247,9 @@ public final class GameHistoryPanel extends JPanel {
         // SEARCH FIELD
         JButton filterButton = new JButton("Filters");
 
-        filterButton.setFont(new Font("Georgia", Font.BOLD, 11));
+        filterButton.setFont(
+                new Font("Georgia", Font.BOLD, 11)
+        );
 
         filterButton.setBackground(NoirTheme.SURFACE);
         filterButton.setForeground(NoirTheme.GOLD);
@@ -228,14 +262,18 @@ public final class GameHistoryPanel extends JPanel {
                 )
         );
 
-        filterButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        filterButton.setCursor(
+                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+        );
 
         JPanel searchRow = new JPanel(new BorderLayout(6, 0));
 
         searchRow.setOpaque(false);
         searchRow.setAlignmentX(LEFT_ALIGNMENT);
 
-        searchRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
+        searchRow.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 34)
+        );
 
         searchRow.add(searchField, BorderLayout.CENTER);
         searchRow.add(filterButton, BorderLayout.EAST);
@@ -249,11 +287,14 @@ public final class GameHistoryPanel extends JPanel {
         heading.add(filters);
 
         filterButton.addActionListener(e -> {
+
             boolean visible = !filters.isVisible();
 
             filters.setVisible(visible);
 
-            filterButton.setText(visible ? "Hide filters" : "Filters");
+            filterButton.setText(
+                    visible ? "Hide filters" : "Filters"
+            );
 
             heading.revalidate();
             heading.repaint();
@@ -271,7 +312,9 @@ public final class GameHistoryPanel extends JPanel {
 
         bottomSeparator.setForeground(BORDER_COLOR);
         bottomSeparator.setBackground(BORDER_COLOR);
-        bottomSeparator.setMaximumSize(new Dimension(Integer.MAX_VALUE, 2));
+        bottomSeparator.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 2)
+        );
 
         bottomSeparator.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -281,7 +324,9 @@ public final class GameHistoryPanel extends JPanel {
 
         entries.setLayout(new BoxLayout(entries, BoxLayout.Y_AXIS));
         entries.setBackground(BACKGROUND);
-        entries.setBorder(BorderFactory.createEmptyBorder(5, 3, 5, 3));
+        entries.setBorder(
+                BorderFactory.createEmptyBorder(5, 3, 5, 3)
+        );
         scrollPane = new JScrollPane(
                 entries,
                 ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
@@ -319,12 +364,18 @@ public final class GameHistoryPanel extends JPanel {
     }
 
     private static JButton miniButton(String label) {
+
         JButton button = new JButton(label) {
+
             @Override
             protected void paintComponent(Graphics g) {
+
                 Graphics2D g2 = (Graphics2D) g.create();
 
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setRenderingHint(
+                        RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON
+                );
 
                 // BACKGROUND
                 if (getModel().isPressed()) {
@@ -335,14 +386,28 @@ public final class GameHistoryPanel extends JPanel {
                     g2.setColor(BUTTON_BACKGROUND);
                 }
 
-                g2.fillRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 10, 10);
+                g2.fillRoundRect(
+                        1, 1,
+                        getWidth() - 3,
+                        getHeight() - 3,
+                        10, 10
+                );
 
                 // BORDER
-                g2.setColor(getModel().isRollover() ? GOLD : BORDER_COLOR);
+                g2.setColor(
+                        getModel().isRollover()
+                                ? GOLD
+                                : BORDER_COLOR
+                );
 
                 g2.setStroke(new BasicStroke(1f));
 
-                g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 10, 10);
+                g2.drawRoundRect(
+                        1, 1,
+                        getWidth() - 3,
+                        getHeight() - 3,
+                        10, 10
+                );
 
                 // THREE DOTS ICON
                 g2.setColor(GOLD);
@@ -351,7 +416,12 @@ public final class GameHistoryPanel extends JPanel {
                 int centerY = getHeight() / 2;
 
                 for (int i = -1; i <= 1; i++) {
-                    g2.fillOval(centerX + i * 7 - 2, centerY - 2, 4, 4);
+
+                    g2.fillOval(
+                            centerX + i * 7 - 2,
+                            centerY - 2,
+                            4, 4
+                    );
                 }
 
                 g2.dispose();
@@ -365,7 +435,9 @@ public final class GameHistoryPanel extends JPanel {
         button.setFocusPainted(false);
         button.setRolloverEnabled(true);
 
-        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        button.setCursor(
+                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+        );
 
         return button;
     }
@@ -435,7 +507,8 @@ public final class GameHistoryPanel extends JPanel {
                         BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 
                 Graphics2D search = (Graphics2D) g2.create();
-                search.setComposite(AlphaComposite.SrcOver.derive((float) (1 - progress)));
+                search.setComposite(AlphaComposite.SrcOver.derive(
+                        (float) (1 - progress)));
                 search.setColor(hasFocus() ? GOLD : SECONDARY_TEXT);
                 search.rotate(progress * Math.PI / 3);
                 search.drawOval(-7, -7, 11, 11);
@@ -443,7 +516,8 @@ public final class GameHistoryPanel extends JPanel {
                 search.dispose();
 
                 Graphics2D clear = (Graphics2D) g2.create();
-                clear.setComposite(AlphaComposite.SrcOver.derive((float) progress));
+                clear.setComposite(AlphaComposite.SrcOver.derive(
+                        (float) progress));
                 clear.setColor(GOLD);
                 clear.rotate((1 - progress) * -Math.PI / 2);
                 clear.drawLine(-5, -5, 5, 5);
@@ -501,6 +575,7 @@ public final class GameHistoryPanel extends JPanel {
     }
 
     private void styleScrollBar(JScrollBar scrollBar) {
+
         scrollBar.setPreferredSize(new Dimension(9, 9));
         scrollBar.setOpaque(false);
         scrollBar.setUnitIncrement(16);
@@ -525,8 +600,12 @@ public final class GameHistoryPanel extends JPanel {
     }
 
     private void updateRemainingTime(int seconds) {
+
         if (!SwingUtilities.isEventDispatchThread()) {
-            SwingUtilities.invokeLater(() -> updateRemainingTime(seconds));
+
+            SwingUtilities.invokeLater(
+                    () -> updateRemainingTime(seconds)
+            );
 
             return;
         }
@@ -579,6 +658,7 @@ public final class GameHistoryPanel extends JPanel {
 
         entries.removeAll();
         for (GameEvent event : filtered) {
+
             JPanel card = createEntry(event);
 
             JPanel wrapper = new JPanel(new BorderLayout());
@@ -587,11 +667,18 @@ public final class GameHistoryPanel extends JPanel {
 
             wrapper.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-            wrapper.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
+            wrapper.setBorder(
+                    BorderFactory.createEmptyBorder(0, 0, 6, 0)
+            );
 
             wrapper.add(card, BorderLayout.CENTER);
 
-            wrapper.setMaximumSize(new Dimension(Integer.MAX_VALUE, card.getMaximumSize().height + 6));
+            wrapper.setMaximumSize(
+                    new Dimension(
+                            Integer.MAX_VALUE,
+                            card.getMaximumSize().height + 6
+                    )
+            );
 
             entries.add(wrapper);
         }
@@ -629,30 +716,50 @@ public final class GameHistoryPanel extends JPanel {
     }
 
     private JPanel createEntry(GameEvent event) {
+
         Color eventColor = getEventColor(event.getType());
 
         JPanel row = new JPanel(new BorderLayout(8, 0)) {
+
             @Override
             protected void paintComponent(Graphics g) {
+
                 Graphics2D g2 = (Graphics2D) g.create();
 
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setRenderingHint(
+                        RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON
+                );
 
                 // CARD BACKGROUND
                 g2.setColor(BUTTON_BACKGROUND);
 
-                g2.fillRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 12, 12);
+                g2.fillRoundRect(
+                        1, 1,
+                        getWidth() - 3,
+                        getHeight() - 3,
+                        12, 12
+                );
 
                 // CARD BORDER
                 g2.setColor(NoirTheme.INNER_BORDER);
                 g2.setStroke(new BasicStroke(1f));
 
-                g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 12, 12);
+                g2.drawRoundRect(
+                        1, 1,
+                        getWidth() - 3,
+                        getHeight() - 3,
+                        12, 12
+                );
 
                 // EVENT COLOR INDICATOR
                 g2.setColor(eventColor);
 
-                g2.fillRoundRect(5, 8, 3, getHeight() - 16, 3, 3);
+                g2.fillRoundRect(
+                        5, 8,
+                        3, getHeight() - 16,
+                        3, 3
+                );
 
                 g2.dispose();
             }
@@ -661,27 +768,39 @@ public final class GameHistoryPanel extends JPanel {
         row.setOpaque(false);
         row.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        row.setBorder(BorderFactory.createEmptyBorder(9, 14, 9, 9));
+        row.setBorder(
+                BorderFactory.createEmptyBorder(9, 14, 9, 9)
+        );
 
         // EVENT ICON
-        JComponent eventIcon = createEventIcon(event.getType());
+        JComponent eventIcon = createEventIcon(
+                event.getType()
+        );
 
         // EVENT INFORMATION
-        JPanel information = new JPanel(new BorderLayout(0, 5));
+        JPanel information = new JPanel(
+                new BorderLayout(0, 5)
+        );
 
         information.setOpaque(false);
 
         // EVENT HEADER
-        JPanel eventHeader = new JPanel(new BorderLayout(5, 0));
+        JPanel eventHeader = new JPanel(
+                new BorderLayout(5, 0)
+        );
 
         eventHeader.setOpaque(false);
 
-        JLabel typeLabel = new JLabel(event.getType().name().replace('_', ' '));
+        JLabel typeLabel = new JLabel(
+                event.getType().name().replace('_', ' ')
+        );
 
         typeLabel.setFont(new Font("Arial", Font.BOLD, 10));
         typeLabel.setForeground(eventColor);
 
-        JLabel timeLabel = new JLabel(HOUR.format(event.getTimestamp()));
+        JLabel timeLabel = new JLabel(
+                HOUR.format(event.getTimestamp())
+        );
 
         timeLabel.setFont(new Font("Arial", Font.PLAIN, 10));
         timeLabel.setForeground(SECONDARY_TEXT);
@@ -693,7 +812,9 @@ public final class GameHistoryPanel extends JPanel {
         String who = event.getPlayerName();
         String narrative = eventNarrative(event);
 
-        Color playerColor = playerColors.getOrDefault(who, BLUE);
+        Color playerColor = playerColors.getOrDefault(
+                who, BLUE
+        );
 
         String message = who.isBlank()
                 ? escape(narrative)
@@ -717,7 +838,12 @@ public final class GameHistoryPanel extends JPanel {
         row.add(eventIcon, BorderLayout.WEST);
         row.add(information, BorderLayout.CENTER);
 
-        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, Math.max(58, row.getPreferredSize().height)));
+        row.setMaximumSize(
+                new Dimension(
+                        Integer.MAX_VALUE,
+                        Math.max(58, row.getPreferredSize().height)
+                )
+        );
 
         // EVENT DETAILS
         row.setToolTipText(
@@ -734,7 +860,9 @@ public final class GameHistoryPanel extends JPanel {
     }
 
     private Color getEventColor(GameEvent.Type type) {
+
         return switch (type) {
+
             case GAME_STARTED, GAME_FINISHED ->
                     GOLD;
 
@@ -764,12 +892,18 @@ public final class GameHistoryPanel extends JPanel {
     }
 
     private JComponent createEventIcon(GameEvent.Type type) {
+
         JComponent icon = new JComponent() {
+
             @Override
             protected void paintComponent(Graphics g) {
+
                 Graphics2D g2 = (Graphics2D) g.create();
 
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setRenderingHint(
+                        RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON
+                );
 
                 int x = (getWidth() - 32) / 2;
                 int y = (getHeight() - 32) / 2;
@@ -787,16 +921,23 @@ public final class GameHistoryPanel extends JPanel {
                 // ICON COLOR
                 g2.setColor(getEventColor(type));
 
-                g2.setStroke(new BasicStroke(1.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g2.setStroke(new BasicStroke(
+                        1.8f,
+                        BasicStroke.CAP_ROUND,
+                        BasicStroke.JOIN_ROUND
+                ));
 
                 switch (type) {
+
                     case GAME_STARTED, GAME_FINISHED -> {
+
                         // Flag
                         g2.drawLine(9, 7, 9, 25);
                         g2.drawRect(9, 7, 14, 10);
                     }
 
                     case PLAYER_JOINED -> {
+
                         // Plus
                         g2.drawLine(16, 8, 16, 24);
                         g2.drawLine(8, 16, 24, 16);
@@ -804,6 +945,7 @@ public final class GameHistoryPanel extends JPanel {
 
                     case PLAYER_LEFT, PLAYER_DISCONNECTED,
                          ACCUSATION_INCORRECT -> {
+
                         // Cross
                         g2.drawOval(6, 6, 20, 20);
                         g2.drawLine(12, 12, 20, 20);
@@ -811,6 +953,7 @@ public final class GameHistoryPanel extends JPanel {
                     }
 
                     case PLAYER_MOVED -> {
+
                         // Direction arrow
                         g2.drawLine(7, 16, 24, 16);
                         g2.drawLine(18, 10, 24, 16);
@@ -818,6 +961,7 @@ public final class GameHistoryPanel extends JPanel {
                     }
 
                     case TURN_STARTED, TURN_ENDED -> {
+
                         // Turn clock
                         g2.drawOval(6, 6, 20, 20);
                         g2.drawLine(16, 10, 16, 16);
@@ -825,6 +969,7 @@ public final class GameHistoryPanel extends JPanel {
                     }
 
                     case SUGGESTION_MADE -> {
+
                         // Magnifying glass
                         g2.drawOval(7, 7, 13, 13);
                         g2.drawLine(18, 18, 25, 25);
@@ -832,6 +977,7 @@ public final class GameHistoryPanel extends JPanel {
 
                     case SUGGESTION_REFUTED,
                          ACCUSATION_CORRECT -> {
+
                         // Check
                         g2.drawOval(6, 6, 20, 20);
                         g2.drawLine(10, 16, 14, 20);
@@ -839,6 +985,7 @@ public final class GameHistoryPanel extends JPanel {
                     }
 
                     case ACCUSATION_MADE -> {
+
                         // Warning triangle
                         Polygon triangle = new Polygon();
 
@@ -853,6 +1000,7 @@ public final class GameHistoryPanel extends JPanel {
                     }
 
                     case CUSTOM -> {
+
                         // Information
                         g2.drawOval(6, 6, 20, 20);
                         g2.fillOval(15, 10, 2, 2);
@@ -870,47 +1018,78 @@ public final class GameHistoryPanel extends JPanel {
     }
 
     private void exportHistory() {
-        NoirFileChooser chooser = new NoirFileChooser();
 
-        chooser.setDialogTitle("EXPORT INVESTIGATION RECORDS");
+        NoirFileChooser chooser =
+                new NoirFileChooser();
 
-        chooser.setApproveButtonText("Export Records");
+        chooser.setDialogTitle(
+                "EXPORT INVESTIGATION RECORDS"
+        );
 
-        chooser.setSelectedFile(new java.io.File("game-history.csv"));
+        chooser.setApproveButtonText(
+                "Export Records"
+        );
+
+        chooser.setSelectedFile(
+                new java.io.File("game-history.csv")
+        );
 
         if (chooser.showSaveDialog(this)
                 != JFileChooser.APPROVE_OPTION) {
+
             return;
         }
 
-        Path destination = chooser.getSelectedFile().toPath();
+        Path destination =
+                chooser.getSelectedFile().toPath();
 
-        runFileTask(() -> history.exportCSV(destination), "Investigation records exported successfully.");
+        runFileTask(
+
+                () -> history.exportCSV(destination),
+
+                "Investigation records exported successfully."
+        );
     }
 
     private void importHistory() {
-        NoirFileChooser chooser = new NoirFileChooser();
 
-        chooser.setDialogTitle("IMPORT INVESTIGATION RECORDS");
+        NoirFileChooser chooser =
+                new NoirFileChooser();
 
-        chooser.setApproveButtonText("Import Records");
+        chooser.setDialogTitle(
+                "IMPORT INVESTIGATION RECORDS"
+        );
+
+        chooser.setApproveButtonText(
+                "Import Records"
+        );
 
         if (chooser.showOpenDialog(this)
                 != JFileChooser.APPROVE_OPTION) {
+
             return;
         }
 
-        NoirImportDialog.ImportResult result = NoirImportDialog.showImportDialog(this);
+        NoirImportDialog.ImportResult result =
+                NoirImportDialog.showImportDialog(this);
 
         if (result == NoirImportDialog.ImportResult.CANCEL) {
+
             return;
         }
 
-        boolean append = result == NoirImportDialog.ImportResult.APPEND;
+        boolean append =
+                result == NoirImportDialog.ImportResult.APPEND;
 
-        Path source = chooser.getSelectedFile().toPath();
+        Path source =
+                chooser.getSelectedFile().toPath();
 
-        runFileTask(() -> history.importCSV(source, append), "Investigation records imported successfully.");
+        runFileTask(
+
+                () -> history.importCSV(source, append),
+
+                "Investigation records imported successfully."
+        );
     }
 
     private interface FileTask { void run() throws IOException; }
@@ -919,10 +1098,13 @@ public final class GameHistoryPanel extends JPanel {
             FileTask task,
             String success
     ) {
+
         new SwingWorker<Void, Void>() {
+
             @Override
             protected Void doInBackground()
                     throws Exception {
+
                 task.run();
 
                 return null;
@@ -930,27 +1112,39 @@ public final class GameHistoryPanel extends JPanel {
 
             @Override
             protected void done() {
+
                 try {
+
                     get();
 
                     NoirMessageDialog.showMessage(
+
                             GameHistoryPanel.this,
+
                             "OPERATION SUCCESSFUL",
+
                             success,
+
                             NoirMessageDialog.Type.SUCCESS
                     );
 
                 } catch (InterruptedException exception) {
+
                     Thread.currentThread().interrupt();
 
                     NoirMessageDialog.showMessage(
+
                             GameHistoryPanel.this,
+
                             "OPERATION INTERRUPTED",
+
                             "The operation was interrupted.",
+
                             NoirMessageDialog.Type.WARNING
                     );
 
                 } catch (ExecutionException exception) {
+
                     Throwable cause = exception.getCause();
 
                     String message = cause == null
@@ -958,13 +1152,18 @@ public final class GameHistoryPanel extends JPanel {
                             : cause.getMessage();
 
                     if (message == null || message.isBlank()) {
+
                         message = "Unable to complete the operation.";
                     }
 
                     NoirMessageDialog.showMessage(
+
                             GameHistoryPanel.this,
+
                             "OPERATION FAILED",
+
                             message,
+
                             NoirMessageDialog.Type.ERROR
                     );
                 }
@@ -974,9 +1173,15 @@ public final class GameHistoryPanel extends JPanel {
     }
 
     private void showSummary() {
-        Window owner = SwingUtilities.getWindowAncestor(this);
 
-        CaseSummaryDialog dialog = new CaseSummaryDialog(owner, history);
+        Window owner =
+                SwingUtilities.getWindowAncestor(this);
+
+        CaseSummaryDialog dialog =
+                new CaseSummaryDialog(
+                        owner,
+                        history
+                );
 
         dialog.setVisible(true);
     }
@@ -1008,10 +1213,12 @@ public final class GameHistoryPanel extends JPanel {
     }
 
     private static String escape(String value) {
-        return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+        return value.replace("&", "&amp;").replace("<", "&lt;")
+                .replace(">", "&gt;").replace("\"", "&quot;");
     }
 
     private static final class RegistryIcon implements Icon {
+
         @Override
         public int getIconWidth() {
             return 24;
@@ -1029,15 +1236,23 @@ public final class GameHistoryPanel extends JPanel {
                 int x,
                 int y
         ) {
+
             Graphics2D g2 = (Graphics2D) graphics.create();
 
             g2.translate(x, y);
 
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setRenderingHint(
+                    RenderingHints.KEY_ANTIALIASING,
+                    RenderingHints.VALUE_ANTIALIAS_ON
+            );
 
             g2.setColor(GOLD);
 
-            g2.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g2.setStroke(new BasicStroke(
+                    1.6f,
+                    BasicStroke.CAP_ROUND,
+                    BasicStroke.JOIN_ROUND
+            ));
 
             // NOTEBOOK
             g2.drawRoundRect(4, 2, 17, 22, 4, 4);

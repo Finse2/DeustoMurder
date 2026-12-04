@@ -7,6 +7,7 @@ import java.sql.SQLException;
 
 public final class MigrationV4
         implements DatabaseMigrationManager.Migration {
+
     @Override
     public int version() {
         return 4;
@@ -19,11 +20,13 @@ public final class MigrationV4
 
     @Override
     public void apply(DBManager db) throws SQLException {
+
         if (!DatabaseMigrationManager.columnExists(
                 db,
                 "player_statistics",
                 "legacy_imported"
         )) {
+
             db.execute("""
                     ALTER TABLE player_statistics
 
@@ -38,12 +41,16 @@ public final class MigrationV4
 
     @Override
     public void verify(DBManager db) throws SQLException {
+
         if (!DatabaseMigrationManager.columnExists(
                 db,
                 "player_statistics",
                 "legacy_imported"
         )) {
-            throw new SQLException("Missing legacy_imported column.");
+
+            throw new SQLException(
+                    "Missing legacy_imported column."
+            );
         }
     }
 }

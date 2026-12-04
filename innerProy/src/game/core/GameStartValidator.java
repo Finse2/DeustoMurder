@@ -1,3 +1,4 @@
+
 package game.core;
 
 import model.Actor;
@@ -14,6 +15,7 @@ import static game.core.GameConfig.MAX_PLAYERS;
 import static game.core.GameConfig.MIN_PLAYERS;
 
 public class GameStartValidator {
+
     public String validate(
             List<Player> players,
             List<Room> rooms,

@@ -9,16 +9,25 @@ import java.util.Locale;
 public final class ProfileDialog extends NoirDialog {
     private final ProfileData data;
     private final Image portrait;
-    private static final Font TITLE_FONT = new Font("Georgia", Font.BOLD, 24);
-    private static final Font SECTION_FONT = new Font("Georgia", Font.BOLD, 16);
-    private static final Font BODY_FONT = new Font("Georgia", Font.PLAIN, 13);
-    private static final Font METADATA_FONT = new Font("Monospaced", Font.PLAIN, 10);
+    private static final Font TITLE_FONT =
+            new Font("Georgia", Font.BOLD, 24);
+    private static final Font SECTION_FONT =
+            new Font("Georgia", Font.BOLD, 16);
+    private static final Font BODY_FONT =
+            new Font("Georgia", Font.PLAIN, 13);
+    private static final Font METADATA_FONT =
+            new Font("Monospaced", Font.PLAIN, 10);
     public ProfileDialog(
             Window owner,
             ProfileData data,
             Image portrait
     ) {
-        super(owner, "INVESTIGATOR PROFILE", "Confidential personnel file", Dialog.ModalityType.APPLICATION_MODAL);
+        super(
+                owner,
+                "INVESTIGATOR PROFILE",
+                "Confidential personnel file",
+                Dialog.ModalityType.APPLICATION_MODAL
+        );
         this.data = data;
         this.portrait = portrait;
         setBody(createBody());
@@ -28,57 +37,97 @@ public final class ProfileDialog extends NoirDialog {
     }
 
     private JPanel createBody() {
-        JPanel body = new JPanel(new BorderLayout(0, 14));
+        JPanel body = new JPanel(
+                new BorderLayout(0, 14)
+        );
         body.setBackground(NoirTheme.PANEL);
-        body.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
+        body.setBorder(
+                BorderFactory.createEmptyBorder(
+                        16, 16, 16, 16
+                )
+        );
         JPanel content = new JPanel();
-        content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
+        content.setLayout(
+                new BoxLayout(content, BoxLayout.Y_AXIS)
+        );
         content.setOpaque(false);
         content.add(createProfileHeader());
         content.add(Box.createVerticalStrut(18));
         content.add(createDivider());
         content.add(Box.createVerticalStrut(18));
-        content.add(createSectionTitle("CAREER STATISTICS"));
+        content.add(createSectionTitle(
+                "CAREER STATISTICS"
+        ));
         content.add(Box.createVerticalStrut(12));
         content.add(createStatisticsPanel());
         content.add(Box.createVerticalStrut(18));
         content.add(createDivider());
         content.add(Box.createVerticalStrut(18));
-        content.add(createSectionTitle("ACHIEVEMENTS"));
+        content.add(createSectionTitle(
+                "ACHIEVEMENTS"
+        ));
         content.add(Box.createVerticalStrut(12));
         content.add(createAchievementsPanel());
         content.add(Box.createVerticalGlue());
-        JScrollPane scrollPane = new JScrollPane(content);
+        JScrollPane scrollPane =
+                new JScrollPane(content);
         scrollPane.setBorder(null);
         scrollPane.setOpaque(false);
         scrollPane.getViewport().setOpaque(false);
-        scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        scrollPane.getVerticalScrollBar().setUI(new NoirScrollBarUI());
+        scrollPane.setHorizontalScrollBarPolicy(
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER
+        );
+        scrollPane.getVerticalScrollBar().setUI(
+                new NoirScrollBarUI()
+        );
         scrollPane.getVerticalScrollBar().setUnitIncrement(16);
-        scrollPane.getVerticalScrollBar().setPreferredSize(new Dimension(10, 10));
+        scrollPane.getVerticalScrollBar().setPreferredSize(
+                new Dimension(10, 10)
+        );
         body.add(scrollPane, BorderLayout.CENTER);
         body.add(createFooter(), BorderLayout.SOUTH);
         return body;
     }
 
     private JPanel createProfileHeader() {
-        JPanel header = new JPanel(new BorderLayout(20, 0));
+        JPanel header = new JPanel(
+                new BorderLayout(20, 0)
+        );
         header.setOpaque(false);
-        header.setAlignmentX(Component.LEFT_ALIGNMENT);
-        header.setMaximumSize(new Dimension(Integer.MAX_VALUE, 130));
-        header.add(createAvatar(), BorderLayout.WEST);
+        header.setAlignmentX(
+                Component.LEFT_ALIGNMENT
+        );
+        header.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 130)
+        );
+        header.add(
+                createAvatar(),
+                BorderLayout.WEST
+        );
         JPanel information = new JPanel();
-        information.setLayout(new BoxLayout(information, BoxLayout.Y_AXIS));
+        information.setLayout(
+                new BoxLayout(
+                        information,
+                        BoxLayout.Y_AXIS
+                )
+        );
         information.setOpaque(false);
-        JLabel name = new JLabel(data.playerName());
+        JLabel name = new JLabel(
+                data.playerName()
+        );
         name.setFont(TITLE_FONT);
         name.setForeground(NoirTheme.TEXT);
         JLabel rank = new JLabel(data.getRank());
         rank.setFont(SECTION_FONT);
         rank.setForeground(NoirTheme.GOLD);
-        JLabel identifier = new JLabel("PERSONNEL FILE / LEVEL " + data.getLevel());
+        JLabel identifier = new JLabel(
+                "PERSONNEL FILE / LEVEL "
+                        + data.getLevel()
+        );
         identifier.setFont(METADATA_FONT);
-        identifier.setForeground(NoirTheme.SECONDARY_TEXT);
+        identifier.setForeground(
+                NoirTheme.SECONDARY_TEXT
+        );
         information.add(Box.createVerticalGlue());
         information.add(name);
         information.add(Box.createVerticalStrut(5));
@@ -88,12 +137,18 @@ public final class ProfileDialog extends NoirDialog {
         information.add(Box.createVerticalStrut(10));
         information.add(createExperienceBar());
         information.add(Box.createVerticalStrut(5));
-        JLabel xp = new JLabel(data.getLevelProgress() + " / 1000 XP");
+        JLabel xp = new JLabel(
+                data.getLevelProgress()
+                        + " / 1000 XP"
+        );
         xp.setFont(METADATA_FONT);
         xp.setForeground(NoirTheme.GOLD);
         information.add(xp);
         information.add(Box.createVerticalGlue());
-        header.add(information, BorderLayout.CENTER);
+        header.add(
+                information,
+                BorderLayout.CENTER
+        );
         return header;
     }
 
@@ -101,16 +156,30 @@ public final class ProfileDialog extends NoirDialog {
         JComponent avatar = new JComponent() {
             @Override
             protected void paintComponent(Graphics graphics) {
-                Graphics2D g2 = (Graphics2D) graphics.create();
+                Graphics2D g2 =
+                        (Graphics2D) graphics.create();
                 try {
-                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                    g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-                    int size = Math.min(getWidth(), getHeight()) - 10;
+                    g2.setRenderingHint(
+                            RenderingHints.KEY_ANTIALIASING,
+                            RenderingHints.VALUE_ANTIALIAS_ON
+                    );
+                    g2.setRenderingHint(
+                            RenderingHints.KEY_INTERPOLATION,
+                            RenderingHints.VALUE_INTERPOLATION_BICUBIC
+                    );
+                    int size = Math.min(
+                            getWidth(),
+                            getHeight()
+                    ) - 10;
                     if (size <= 0) return;
                     int x = (getWidth() - size) / 2;
                     int y = (getHeight() - size) / 2;
-                    g2.setColor(new Color(0, 0, 0, 100));
-                    g2.fillOval(x, y + 3, size, size);
+                    g2.setColor(
+                            new Color(0, 0, 0, 100)
+                    );
+                    g2.fillOval(
+                            x, y + 3, size, size
+                    );
                     g2.setPaint(new GradientPaint(
                             x, y,
                             new Color(236, 210, 165),
@@ -124,17 +193,36 @@ public final class ProfileDialog extends NoirDialog {
                     int innerX = x + inset;
                     int innerY = y + inset;
                     Shape previousClip = g2.getClip();
-                    g2.clip(new Ellipse2D.Double(innerX, innerY, innerSize, innerSize));
+                    g2.clip(new Ellipse2D.Double(
+                            innerX,
+                            innerY,
+                            innerSize,
+                            innerSize
+                    ));
                     g2.setColor(NoirTheme.BACKGROUND);
-                    g2.fillRect(innerX, innerY, innerSize, innerSize);
+                    g2.fillRect(
+                            innerX,
+                            innerY,
+                            innerSize,
+                            innerSize
+                    );
                     if (portrait != null
                             && portrait.getWidth(null) > 0
                             && portrait.getHeight(null) > 0) {
-                        int imageWidth = portrait.getWidth(null);
-                        int imageHeight = portrait.getHeight(null);
-                        double scale = Math.max((double) innerSize / imageWidth, (double) innerSize / imageHeight);
-                        int width = (int) Math.ceil(imageWidth * scale);
-                        int height = (int) Math.ceil(imageHeight * scale);
+                        int imageWidth =
+                                portrait.getWidth(null);
+                        int imageHeight =
+                                portrait.getHeight(null);
+                        double scale = Math.max(
+                                (double) innerSize / imageWidth,
+                                (double) innerSize / imageHeight
+                        );
+                        int width = (int) Math.ceil(
+                                imageWidth * scale
+                        );
+                        int height = (int) Math.ceil(
+                                imageHeight * scale
+                        );
                         g2.drawImage(
                                 portrait,
                                 innerX + (innerSize - width) / 2,
@@ -151,8 +239,13 @@ public final class ProfileDialog extends NoirDialog {
                                         : name.substring(0, 1)
                                         .toUpperCase(Locale.ROOT);
                         g2.setColor(NoirTheme.GOLD);
-                        g2.setFont(new Font("Georgia", Font.BOLD, 36));
-                        FontMetrics fm = g2.getFontMetrics();
+                        g2.setFont(new Font(
+                                "Georgia",
+                                Font.BOLD,
+                                36
+                        ));
+                        FontMetrics fm =
+                                g2.getFontMetrics();
                         g2.drawString(
                                 initial,
                                 innerX + (innerSize
@@ -168,7 +261,9 @@ public final class ProfileDialog extends NoirDialog {
                 }
             }
         };
-        avatar.setPreferredSize(new Dimension(125, 125));
+        avatar.setPreferredSize(
+                new Dimension(125, 125)
+        );
         return avatar;
     }
 
@@ -307,7 +402,8 @@ public final class ProfileDialog extends NoirDialog {
     }
 
     private static String formatStatistic(double value, boolean percent) {
-        return percent ? String.format(Locale.ROOT, "%.1f%%", value) : Long.toString(Math.round(value));
+        return percent ? String.format(Locale.ROOT, "%.1f%%", value)
+                : Long.toString(Math.round(value));
     }
 
     private JPanel createStatisticCard(String title, JLabel valueLabel, Color valueColor) {
@@ -328,6 +424,7 @@ public final class ProfileDialog extends NoirDialog {
     }
 
     private JPanel createAchievementsPanel() {
+
         return new ui.achievements.ProfileAchievementPanel();
     }
 
@@ -335,9 +432,12 @@ public final class ProfileDialog extends NoirDialog {
             String title,
             int requiredWins
     ) {
-        boolean unlocked = data.gamesWon() >= requiredWins;
+        boolean unlocked =
+                data.gamesWon() >= requiredWins;
         JPanel card = new JPanel();
-        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setLayout(
+                new BoxLayout(card, BoxLayout.Y_AXIS)
+        );
         card.setBackground(NoirTheme.SURFACE);
         card.setBorder(
                 BorderFactory.createCompoundBorder(
@@ -385,8 +485,12 @@ public final class ProfileDialog extends NoirDialog {
             }
             @Override
             protected void paintComponent(Graphics graphics) {
-                Graphics2D g2 = (Graphics2D) graphics.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                Graphics2D g2 =
+                        (Graphics2D) graphics.create();
+                g2.setRenderingHint(
+                        RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON
+                );
                 int size = 28;
                 int x = (getWidth() - size) / 2;
                 int y = 2;
@@ -400,16 +504,22 @@ public final class ProfileDialog extends NoirDialog {
                     g2.rotate(rotation);
                     g2.scale(scale, scale);
                     g2.translate(-cx, -cy);
-                    g2.setComposite(AlphaComposite.SrcOver.derive((float) Math.min(1.0, progress * 4)));
+                    g2.setComposite(AlphaComposite.SrcOver.derive(
+                            (float) Math.min(1.0, progress * 4)));
                 }
-                g2.setColor(unlocked ? NoirTheme.GOLD : NoirTheme.INNER_BORDER);
+                g2.setColor(
+                        unlocked
+                                ? NoirTheme.GOLD
+                                : NoirTheme.INNER_BORDER
+                );
                 g2.setStroke(new BasicStroke(2f));
                 g2.drawOval(x, y, size, size);
                 Polygon star = new Polygon();
                 for (int i = 0; i < 10; i++) {
                     double angle = -Math.PI / 2
                             + i * Math.PI / 5;
-                    double radius = i % 2 == 0 ? 10 : 4.5;
+                    double radius =
+                            i % 2 == 0 ? 10 : 4.5;
                     star.addPoint(
                             (int) Math.round(
                                     x + size / 2.0
@@ -432,23 +542,50 @@ public final class ProfileDialog extends NoirDialog {
                 g2.dispose();
             }
         };
-        medal.setPreferredSize(new Dimension(40, 35));
-        medal.setMaximumSize(new Dimension(40, 35));
-        medal.setAlignmentX(Component.CENTER_ALIGNMENT);
+        medal.setPreferredSize(
+                new Dimension(40, 35)
+        );
+        medal.setMaximumSize(
+                new Dimension(40, 35)
+        );
+        medal.setAlignmentX(
+                Component.CENTER_ALIGNMENT
+        );
         JLabel name = new JLabel(title);
-        name.setFont(new Font("Georgia", Font.BOLD, 11));
-        name.setForeground(unlocked ? NoirTheme.TEXT : NoirTheme.SECONDARY_TEXT);
-        name.setAlignmentX(Component.CENTER_ALIGNMENT);
-        JLabel status = new JLabel(unlocked ? "Unlocked" : data.gamesWon() + "/" + requiredWins);
+        name.setFont(new Font(
+                "Georgia", Font.BOLD, 11
+        ));
+        name.setForeground(
+                unlocked
+                        ? NoirTheme.TEXT
+                        : NoirTheme.SECONDARY_TEXT
+        );
+        name.setAlignmentX(
+                Component.CENTER_ALIGNMENT
+        );
+        JLabel status = new JLabel(
+                unlocked
+                        ? "Unlocked"
+                        : data.gamesWon()
+                        + "/" + requiredWins
+        );
         status.setFont(METADATA_FONT);
-        status.setForeground(unlocked ? NoirTheme.GOLD : NoirTheme.SECONDARY_TEXT);
-        status.setAlignmentX(Component.CENTER_ALIGNMENT);
+        status.setForeground(
+                unlocked
+                        ? NoirTheme.GOLD
+                        : NoirTheme.SECONDARY_TEXT
+        );
+        status.setAlignmentX(
+                Component.CENTER_ALIGNMENT
+        );
         card.add(medal);
         card.add(Box.createVerticalStrut(4));
         card.add(name);
         card.add(Box.createVerticalStrut(4));
         card.add(status);
-        card.setToolTipText("Requires " + requiredWins + " wins");
+        card.setToolTipText(
+                "Requires " + requiredWins + " wins"
+        );
         return card;
     }
 
@@ -456,7 +593,9 @@ public final class ProfileDialog extends NoirDialog {
         JLabel label = new JLabel(title);
         label.setFont(SECTION_FONT);
         label.setForeground(NoirTheme.GOLD);
-        label.setAlignmentX(Component.LEFT_ALIGNMENT);
+        label.setAlignmentX(
+                Component.LEFT_ALIGNMENT
+        );
         return label;
     }
 
@@ -465,26 +604,43 @@ public final class ProfileDialog extends NoirDialog {
             @Override
             protected void paintComponent(Graphics g) {
                 g.setColor(NoirTheme.BORDER);
-                g.drawLine(0, 0, getWidth(), 0);
+                g.drawLine(
+                        0, 0,
+                        getWidth(), 0
+                );
             }
         };
-        divider.setPreferredSize(new Dimension(1, 1));
-        divider.setMaximumSize(new Dimension(Integer.MAX_VALUE, 1));
-        divider.setAlignmentX(Component.LEFT_ALIGNMENT);
+        divider.setPreferredSize(
+                new Dimension(1, 1)
+        );
+        divider.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 1)
+        );
+        divider.setAlignmentX(
+                Component.LEFT_ALIGNMENT
+        );
         return divider;
     }
 
     private JPanel createFooter() {
-        JPanel footer = new JPanel(new BorderLayout());
+        JPanel footer = new JPanel(
+                new BorderLayout()
+        );
         footer.setOpaque(false);
-        JLabel points = new JLabel("TOTAL POINTS: " + data.totalPoints());
+        JLabel points = new JLabel(
+                "TOTAL POINTS: " + data.totalPoints()
+        );
         points.setFont(METADATA_FONT);
         points.setForeground(NoirTheme.GOLD);
         JButton close = new JButton("Close File") {
             @Override
             protected void paintComponent(Graphics graphics) {
-                Graphics2D g2 = (Graphics2D) graphics.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                Graphics2D g2 =
+                        (Graphics2D) graphics.create();
+                g2.setRenderingHint(
+                        RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON
+                );
                 g2.setColor(
                         getModel().isPressed()
                                 ? NoirTheme.CRIMSON
@@ -492,9 +648,19 @@ public final class ProfileDialog extends NoirDialog {
                                 ? NoirTheme.DARK_CRIMSON
                                 : NoirTheme.SURFACE
                 );
-                g2.fillRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 10, 10);
+                g2.fillRoundRect(
+                        1, 1,
+                        getWidth() - 3,
+                        getHeight() - 3,
+                        10, 10
+                );
                 g2.setColor(NoirTheme.GOLD);
-                g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 10, 10);
+                g2.drawRoundRect(
+                        1, 1,
+                        getWidth() - 3,
+                        getHeight() - 3,
+                        10, 10
+                );
                 g2.dispose();
                 super.paintComponent(graphics);
             }
@@ -504,8 +670,12 @@ public final class ProfileDialog extends NoirDialog {
         close.setOpaque(false);
         close.setContentAreaFilled(false);
         close.setBorderPainted(false);
-        close.setPreferredSize(new Dimension(130, 40));
-        close.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        close.setPreferredSize(
+                new Dimension(130, 40)
+        );
+        close.setCursor(
+                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+        );
         close.addActionListener(event -> dispose());
         footer.add(points, BorderLayout.WEST);
         footer.add(close, BorderLayout.EAST);

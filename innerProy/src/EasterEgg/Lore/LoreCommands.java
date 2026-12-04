@@ -1,3 +1,4 @@
+
 package EasterEgg.Lore;
 
 import EasterEgg.Architect.ArchitectCommands;
@@ -9,32 +10,42 @@ import java.util.Objects;
 import java.util.Set;
 
 public final class LoreCommands {
+
     private final LoreManager loreManager;
 
     private static final List<String> BASE_COMMANDS =
             List.of(
+
                     "HELP",
+
                     "REPORT",
                     "CREDITS",
+
                     "ARCHITECTS",
+
                     "ARCHITECT DAVID",
                     "ARCHITECT ANDRADA",
                     "ARCHITECT ANTAL",
                     "ARCHITECT LUKA",
+
                     "ARCHITECT 001",
                     "ARCHITECT 002",
                     "ARCHITECT 003",
                     "ARCHITECT 004",
+
                     "SYSTEM",
                     "STATS",
                     "HISTORY",
                     "SECRETS",
+
                     "FINSE",
                     "WHOAMI",
                     "ABOUT",
                     "DATE",
                     "VERSION",
+
                     "PROGRESS",
+
                     "CLEAR",
                     "EXIT"
             );
@@ -44,7 +55,9 @@ public final class LoreCommands {
     // =====================================================
 
     public LoreCommands(LoreManager loreManager) {
-        this.loreManager = Objects.requireNonNull(loreManager);
+
+        this.loreManager =
+                Objects.requireNonNull(loreManager);
     }
 
     // =====================================================
@@ -52,13 +65,17 @@ public final class LoreCommands {
     // =====================================================
 
     public String execute(String input) {
-        String command = LoreRegistry.normalize(input);
+
+        String command =
+                LoreRegistry.normalize(input);
 
         if (command.isBlank()) {
+
             return "";
         }
 
         if (!loreManager.hasArchiveAccess()) {
+
             return """
                     ACCESS DENIED.
 
@@ -69,19 +86,23 @@ public final class LoreCommands {
         // HELP DIRECTORY
 
         if (command.equals("HELP")) {
+
             return createHelp();
         }
 
         // INVESTIGATION PROGRESS
 
         if (command.equals("PROGRESS")) {
+
             return loreManager.getProgressReport();
         }
 
         if (command.equals("ROOT")) {
+
             if (!loreManager.hasDiscovered(
                     LoreDiscovery.PERSONNEL_000
             )) {
+
                 return "COMMAND NOT RECOGNIZED.\n";
             }
 
@@ -98,25 +119,37 @@ public final class LoreCommands {
         // lookup so ARCHITECT 000 is handled correctly.
 
         if (loreManager.isLoreCommand(command)) {
+
             return loreManager.readArchive(command);
         }
 
         // PERSONNEL DOSSIERS
 
         if (command.startsWith("ARCHITECT ")) {
-            String parameter = command.substring("ARCHITECT ".length());
 
-            ArchitectPersonnel architect = ArchitectPersonnel.find(parameter);
+            String parameter =
+                    command.substring(
+                            "ARCHITECT ".length()
+                    );
+
+            ArchitectPersonnel architect =
+                    ArchitectPersonnel.find(parameter);
 
             if (architect != null) {
-                return loreManager.readPersonnel(architect);
+
+                return loreManager.readPersonnel(
+                        architect
+                );
             }
         }
 
         // PERSONAL TRANSMISSION ALIAS
 
         if (command.equals("FINSE")) {
-            return loreManager.readPersonnel(ArchitectPersonnel.LUKA);
+
+            return loreManager.readPersonnel(
+                    ArchitectPersonnel.LUKA
+            );
         }
 
         // INTERFACE COMMANDS
@@ -125,6 +158,7 @@ public final class LoreCommands {
 
         if (command.equals("CLEAR")
                 || command.equals("EXIT")) {
+
             return "";
         }
 
@@ -138,17 +172,25 @@ public final class LoreCommands {
     // =====================================================
 
     public List<String> getAvailableCommands() {
+
         if (!loreManager.hasArchiveAccess()) {
+
             return List.of();
         }
 
-        Set<String> commands = new LinkedHashSet<>(BASE_COMMANDS);
+        Set<String> commands =
+                new LinkedHashSet<>(BASE_COMMANDS);
 
-        commands.addAll(loreManager.getAvailableArchiveCommands());
+        commands.addAll(
+
+                loreManager
+                        .getAvailableArchiveCommands()
+        );
 
         if (loreManager.hasDiscovered(
                 LoreDiscovery.PERSONNEL_000
         )) {
+
             commands.add("ROOT");
         }
 
@@ -158,9 +200,19 @@ public final class LoreCommands {
     public List<String> getMatchingCommands(
             String prefix
     ) {
-        String normalized = LoreRegistry.normalize(prefix);
 
-        return getAvailableCommands().stream().filter(command -> command.startsWith(normalized)).toList();
+        String normalized =
+                LoreRegistry.normalize(prefix);
+
+        return getAvailableCommands()
+
+                .stream()
+
+                .filter(command ->
+                        command.startsWith(normalized)
+                )
+
+                .toList();
     }
 
     // =====================================================
@@ -168,7 +220,11 @@ public final class LoreCommands {
     // =====================================================
 
     private String createHelp() {
-        StringBuilder output = new StringBuilder(ArchitectCommands.execute("HELP"));
+
+        StringBuilder output = new StringBuilder(
+
+                ArchitectCommands.execute("HELP")
+        );
 
         output.append("""
 
@@ -180,9 +236,11 @@ public final class LoreCommands {
 
                 """);
 
-        List<String> archives = loreManager.getAvailableArchiveCommands();
+        List<String> archives =
+                loreManager.getAvailableArchiveCommands();
 
         if (archives.isEmpty()) {
+
             output.append("""
 
                     No additional narrative records
@@ -194,7 +252,9 @@ public final class LoreCommands {
                     """);
 
         } else {
+
             for (String command : archives) {
+
                 output.append(command)
                         .append("\n");
             }
@@ -203,6 +263,7 @@ public final class LoreCommands {
         if (loreManager.hasDiscovered(
                 LoreDiscovery.PERSONNEL_000
         )) {
+
             output.append(
                     """
         

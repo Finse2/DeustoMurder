@@ -1,3 +1,4 @@
+
 package app;
 
 import achievements.AchievementManager;
@@ -29,24 +30,34 @@ import utils.JDBC.DatabaseConfig;
 
 public final class ApplicationContext
         implements AutoCloseable {
+
     // =====================================================
     // SINGLETON
     // =====================================================
 
-    private static final ApplicationContext INSTANCE = new ApplicationContext();
+    private static final ApplicationContext INSTANCE =
+            new ApplicationContext();
 
     // =====================================================
     // SERVICES
     // =====================================================
 
     private final DatabaseService database;
+
     private final PlayerProfileService profileService;
+
     private final PlayerStatisticsService statisticsService;
+
     private final LoreDAO loreDAO;
+
     private LoreManager loreManager;
+
     private final AchievementService achievementService;
+
     private final AchievementRecoveryService achievementRecoveryService;
+
     private boolean initialized;
+
     private AdminService adminService;
 
     // =====================================================
@@ -54,15 +65,24 @@ public final class ApplicationContext
     // =====================================================
 
     private ApplicationContext() {
-        this.database = DatabaseService.getInstance();
 
-        this.loreDAO = new LoreDAO(database);
+        this.database =
+                DatabaseService.getInstance();
 
-        this.profileService = new PlayerProfileService(database, new PlayerIdentityManager());
+        this.loreDAO =
+                new LoreDAO(database);
 
-        this.statisticsService = new PlayerStatisticsService(database);
+        this.profileService =
+                new PlayerProfileService(
+                        database,
+                        new PlayerIdentityManager()
+                );
 
-        this.achievementService = new AchievementService(database);
+        this.statisticsService =
+                new PlayerStatisticsService(database);
+
+        this.achievementService =
+                new AchievementService(database);
 
         this.achievementRecoveryService = new AchievementRecoveryService(
                 PendingAchievementStore.forDatabase(DatabaseConfig.getInstance()),
@@ -71,6 +91,7 @@ public final class ApplicationContext
     }
 
     public static ApplicationContext getInstance() {
+
         return INSTANCE;
     }
 
@@ -79,18 +100,21 @@ public final class ApplicationContext
     // =====================================================
 
     public synchronized void initialize() throws Exception {
+
         initialize(null);
     }
 
     public synchronized void initialize(
             AdminService localAdminService
     ) throws Exception {
+
         if (initialized) {
             return;
         }
 
         // Continue with the existing initialization code.
         try {
+
             // INITIALIZE DATABASE
 
             database.initialize();
@@ -103,22 +127,28 @@ public final class ApplicationContext
 
             statisticsService.initialize();
 
-            UUID playerId = profileService.getLocalPlayerId();
+            UUID playerId =
+                    profileService.getLocalPlayerId();
 
             // MIGRATE LEGACY STATISTICS
 
-            LegacyStatisticsMigrator migrator = new LegacyStatisticsMigrator(database);
+            LegacyStatisticsMigrator migrator =
+                    new LegacyStatisticsMigrator(database);
 
             migrator.migrate(playerId);
 
             // Recover durable match receipts after catalogue and profile initialization.
             // A failed replay remains on disk and does not prevent menu startup.
-            AchievementRecoveryService.logReport(achievementRecoveryService.recover(playerId));
+            AchievementRecoveryService.logReport(
+                    achievementRecoveryService.recover(playerId)
+            );
 
             // RESTORE NARRATIVE PROGRESS
 
             loreManager = LoreManager.restore(
+
                     loreDAO.loadDiscoveries(playerId),
+
                     discovery -> loreDAO.saveDiscovery(
                             playerId,
                             discovery
@@ -132,6 +162,7 @@ public final class ApplicationContext
             achievementRecoveryService.start(playerId);
 
         } catch (Exception e) {
+
             achievementRecoveryService.close();
 
             if (localAdminService != null) {
@@ -155,12 +186,14 @@ public final class ApplicationContext
     // =====================================================
 
     public synchronized DatabaseService getDatabase() {
+
         requireInitialized();
 
         return database;
     }
 
     public synchronized Optional<AdminService> getAdminService() {
+
         requireInitialized();
 
         return Optional.ofNullable(adminService);
@@ -171,12 +204,14 @@ public final class ApplicationContext
     // =====================================================
 
     public synchronized LoreManager getLoreManager() {
+
         requireInitialized();
 
         return loreManager;
     }
 
     public synchronized LoreDAO getLoreDAO() {
+
         requireInitialized();
 
         return loreDAO;
@@ -188,6 +223,7 @@ public final class ApplicationContext
 
     public synchronized PlayerProfileService
     getProfileService() {
+
         requireInitialized();
 
         return profileService;
@@ -199,12 +235,14 @@ public final class ApplicationContext
 
     public synchronized PlayerProfile getLocalProfile()
             throws Exception {
+
         requireInitialized();
 
         return profileService.getProfile();
     }
 
     public synchronized UUID getLocalPlayerId() {
+
         requireInitialized();
 
         return profileService.getLocalPlayerId();
@@ -216,6 +254,7 @@ public final class ApplicationContext
 
     public synchronized PlayerStatisticsService
     getStatisticsService() {
+
         requireInitialized();
 
         return statisticsService;
@@ -227,6 +266,7 @@ public final class ApplicationContext
 
     public synchronized AchievementManager
     getAchievementManager() {
+
         requireInitialized();
 
         return statisticsService.getAchievementManager();
@@ -238,6 +278,7 @@ public final class ApplicationContext
 
     public synchronized SettingsService
     getSettingsService() {
+
         requireInitialized();
 
         return profileService.getSettingsService();
@@ -248,6 +289,7 @@ public final class ApplicationContext
     // =====================================================
 
     public synchronized MatchDAO getMatchDAO() {
+
         requireInitialized();
 
         return statisticsService.getMatchDAO();
@@ -258,20 +300,28 @@ public final class ApplicationContext
     // =====================================================
 
     public synchronized boolean isInitialized() {
+
         return initialized;
     }
 
     private void requireInitialized() {
+
         if (!initialized) {
-            throw new IllegalStateException("Application context " + "has not been initialized.");
+
+            throw new IllegalStateException(
+                    "Application context "
+                            + "has not been initialized."
+            );
         }
     }
     public synchronized AchievementService
     getAchievementService() {
+
         requireInitialized();
 
         return achievementService;
     }
+
 
     // =====================================================
     // SHUTDOWN
@@ -283,10 +333,12 @@ public final class ApplicationContext
     }
 
     public synchronized void shutdown() {
+
         initialized = false;
         achievementRecoveryService.close();
 
         if (adminService != null) {
+
             adminService.shutdown();
 
             adminService = null;
@@ -299,6 +351,7 @@ public final class ApplicationContext
 
     @Override
     public void close() {
+
         shutdown();
     }
 }

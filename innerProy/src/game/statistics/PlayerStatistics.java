@@ -1,6 +1,7 @@
 package game.statistics;
 
 public class PlayerStatistics {
+
     // IMPLEMENTACIONES:
 
     /*
@@ -114,6 +115,7 @@ public class PlayerStatistics {
     }
 
     @Override
+
     public synchronized String toString () {
         return "PlayerStatistics{" +
                 "playerId=" + playerId +
@@ -162,4 +164,5 @@ public class PlayerStatistics {
 
         return stats;
     }
+
 }

@@ -1,3 +1,4 @@
+
 package mockClasses;
 
 import game.profile.PlayerIdentityManager;
@@ -20,52 +21,93 @@ import java.nio.file.Path;
 import java.util.UUID;
 
 public final class PlayerProfileServiceMock {
+
     public static void main(String[] args)
             throws Exception {
-        System.out.println("=== PLAYER PROFILE SERVICE TEST ===");
 
-        DatabaseService database = DatabaseService.getInstance();
+        System.out.println(
+                "=== PLAYER PROFILE SERVICE TEST ==="
+        );
 
-        Path testDirectory = Files.createTempDirectory("deustomurder-profile-test");
+        DatabaseService database =
+                DatabaseService.getInstance();
 
-        Path identityFile = testDirectory.resolve("player.id");
+        Path testDirectory =
+                Files.createTempDirectory(
+                        "deustomurder-profile-test"
+                );
 
-        Path imageFile = testDirectory.resolve("profile.png");
+        Path identityFile =
+                testDirectory.resolve("player.id");
+
+        Path imageFile =
+                testDirectory.resolve("profile.png");
 
         UUID playerId = null;
 
         try {
+
             database.initialize();
 
-            PlayerIdentityManager identityManager = new PlayerIdentityManager(identityFile);
+            PlayerIdentityManager identityManager =
+                    new PlayerIdentityManager(
+                            identityFile
+                    );
 
             // TEST 1: CREATE IDENTITY
 
-            playerId = identityManager.getOrCreateIdentity();
+            playerId =
+                    identityManager.getOrCreateIdentity();
 
-            check(Files.isRegularFile(identityFile), "Identity file not created");
+            check(
+                    Files.isRegularFile(identityFile),
+                    "Identity file not created"
+            );
 
             pass("Permanent identity created");
 
             // TEST 2: REPEATED IDENTITY REQUEST
 
-            check(playerId.equals(identityManager.getOrCreateIdentity()), "Identity changed");
+            check(
+                    playerId.equals(
+                            identityManager
+                                    .getOrCreateIdentity()
+                    ),
+                    "Identity changed"
+            );
 
             pass("Repeated identity retrieval");
 
             // TEST 3: NEW MANAGER
 
-            PlayerIdentityManager secondManager = new PlayerIdentityManager(identityFile);
+            PlayerIdentityManager secondManager =
+                    new PlayerIdentityManager(
+                            identityFile
+                    );
 
-            check(playerId.equals(secondManager.getOrCreateIdentity()), "Identity not preserved");
+            check(
+                    playerId.equals(
+                            secondManager
+                                    .getOrCreateIdentity()
+                    ),
+                    "Identity not preserved"
+            );
 
             pass("Identity survives manager recreation");
 
             // TEST 4: PROFILE INITIALIZATION
 
-            PlayerProfileService profiles = new PlayerProfileService(database, identityManager, imageFile);
+            PlayerProfileService profiles =
+                    new PlayerProfileService(
+                            database,
+                            identityManager,
+                            imageFile
+                    );
 
-            PlayerProfile profile = profiles.initialize("Profile Test Player");
+            PlayerProfile profile =
+                    profiles.initialize(
+                            "Profile Test Player"
+                    );
 
             check(
                     profile.getPlayerId().equals(playerId)
@@ -79,21 +121,37 @@ public final class PlayerProfileServiceMock {
 
             // TEST 5: STATISTICS INITIALIZATION
 
-            check(profiles.getStatistics().gamesPlayed() == 0, "Initial statistics invalid");
+            check(
+                    profiles.getStatistics()
+                            .gamesPlayed() == 0,
+                    "Initial statistics invalid"
+            );
 
             pass("Player statistics initialized");
 
             // TEST 6: SETTINGS INITIALIZATION
 
-            SettingsService settings = profiles.getSettingsService();
+            SettingsService settings =
+                    profiles.getSettingsService();
 
-            check(settings.getInt(playerId, SettingKey.MASTER_VOLUME) == 100, "Default volume invalid");
+            check(
+                    settings.getInt(
+                            playerId,
+                            SettingKey.MASTER_VOLUME
+                    ) == 100,
+                    "Default volume invalid"
+            );
 
             pass("Player settings initialized");
 
             // TEST 7: ACHIEVEMENT INITIALIZATION
 
-            check(!profiles.getAchievementManager().getPlayerAchievements(playerId).isEmpty(), "Achievements missing");
+            check(
+                    !profiles.getAchievementManager()
+                            .getPlayerAchievements(playerId)
+                            .isEmpty(),
+                    "Achievements missing"
+            );
 
             pass("Player achievements initialized");
 
@@ -116,34 +174,57 @@ public final class PlayerProfileServiceMock {
             boolean rejected = false;
 
             try {
+
                 profiles.updateName("   ");
 
             } catch (IllegalArgumentException e) {
+
                 rejected = true;
             }
 
-            check(rejected, "Empty name accepted");
+            check(
+                    rejected,
+                    "Empty name accepted"
+            );
 
             pass("Invalid player name rejected");
 
             // TEST 10: SAVE SETTINGS
 
-            settings.setInt(playerId, SettingKey.MASTER_VOLUME, 65);
+            settings.setInt(
+                    playerId,
+                    SettingKey.MASTER_VOLUME,
+                    65
+            );
 
-            check(settings.getInt(playerId, SettingKey.MASTER_VOLUME) == 65, "Settings update failed");
+            check(
+                    settings.getInt(
+                            playerId,
+                            SettingKey.MASTER_VOLUME
+                    ) == 65,
+                    "Settings update failed"
+            );
 
             pass("Profile settings updated");
 
             // TEST 11: RECORD STATISTICS
 
-            StatisticsDAO statisticsDAO = new StatisticsDAO(database);
+            StatisticsDAO statisticsDAO =
+                    new StatisticsDAO(database);
 
-            statisticsDAO.recordWin(playerId, 120_000L, 100);
+            statisticsDAO.recordWin(
+                    playerId,
+                    120_000L,
+                    100
+            );
 
             profiles.getAchievementManager()
                     .synchronizeStatistics(playerId);
 
-            check(profiles.getStatistics().wins() == 1, "Statistics update failed");
+            check(
+                    profiles.getStatistics().wins() == 1,
+                    "Statistics update failed"
+            );
 
             pass("Profile statistics updated");
 
@@ -168,9 +249,17 @@ public final class PlayerProfileServiceMock {
             database.initialize();
 
             PlayerProfileService restartedProfiles =
-                    new PlayerProfileService(database, new PlayerIdentityManager(identityFile), imageFile);
+                    new PlayerProfileService(
+                            database,
+                            new PlayerIdentityManager(
+                                    identityFile
+                            ),
+                            imageFile
+                    );
 
-            restartedProfiles.initialize("Another Default Name");
+            restartedProfiles.initialize(
+                    "Another Default Name"
+            );
 
             check(
                     restartedProfiles.getLocalPlayerId()
@@ -221,40 +310,64 @@ public final class PlayerProfileServiceMock {
                                             .equals("BRONZE")
                             );
 
-            check(unlocked, "Achievement lost after restart");
+            check(
+                    unlocked,
+                    "Achievement lost after restart"
+            );
 
             pass("Achievements survive restart");
 
             // TEST 17: CORRUPTED IDENTITY
 
-            Path corruptedFile = testDirectory.resolve("corrupted.id");
+            Path corruptedFile =
+                    testDirectory.resolve(
+                            "corrupted.id"
+                    );
 
-            Files.writeString(corruptedFile, "invalid-uuid");
+            Files.writeString(
+                    corruptedFile,
+                    "invalid-uuid"
+            );
 
             rejected = false;
 
             try {
-                new PlayerIdentityManager(corruptedFile).getOrCreateIdentity();
+
+                new PlayerIdentityManager(
+                        corruptedFile
+                ).getOrCreateIdentity();
 
             } catch (IOException e) {
+
                 rejected = true;
             }
 
-            check(rejected && Files.readString(corruptedFile).equals("invalid-uuid"), "Corrupted identity overwritten");
+            check(
+                    rejected
+                            && Files.readString(corruptedFile)
+                            .equals("invalid-uuid"),
+                    "Corrupted identity overwritten"
+            );
 
             pass("Corrupted identity safely rejected");
 
             Files.deleteIfExists(corruptedFile);
 
-            System.out.println("All assertions passed.");
+            System.out.println(
+                    "All assertions passed."
+            );
 
         } finally {
+
             try {
+
                 if (database.isInitialized()
                         && playerId != null) {
+
                     final UUID cleanupId = playerId;
 
                     database.execute(db -> {
+
                         db.executeUpdate("""
                                 DELETE FROM player_settings
                                 WHERE player_id = ?
@@ -279,19 +392,26 @@ public final class PlayerProfileServiceMock {
                         return null;
                     });
 
-                    PlayerDAO playerDAO = new PlayerDAO(database);
+                    PlayerDAO playerDAO =
+                            new PlayerDAO(database);
 
                     if (playerDAO.playerExists(cleanupId)) {
+
                         playerDAO.deletePlayer(cleanupId);
                     }
                 }
 
             } finally {
+
                 database.shutdown();
 
                 Files.deleteIfExists(identityFile);
 
-                Files.deleteIfExists(testDirectory.resolve("corrupted.id"));
+                Files.deleteIfExists(
+                        testDirectory.resolve(
+                                "corrupted.id"
+                        )
+                );
 
                 Files.deleteIfExists(imageFile);
 
@@ -304,12 +424,17 @@ public final class PlayerProfileServiceMock {
             boolean condition,
             String message
     ) {
+
         if (!condition) {
+
             throw new AssertionError(message);
         }
     }
 
     private static void pass(String message) {
-        System.out.println("[PASS] " + message);
+
+        System.out.println(
+                "[PASS] " + message
+        );
     }
 }

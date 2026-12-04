@@ -28,6 +28,7 @@ import static achievements.AchievementEvent.*;
 import static achievements.AchievementType.*;
 
 public final class NetworkAchievementPersistenceMock {
+
     private static final UUID PLAYER = UUID.randomUUID();
     private static final UUID OPPONENT = UUID.randomUUID();
     private static final UUID MATCH = UUID.randomUUID();

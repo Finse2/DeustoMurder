@@ -12,6 +12,7 @@ import java.util.Set;
  * occupied by that room on the board.
  */
 final public class Room extends Card{
+
     private final String name;
     private final Set<Cell> occupiedCells = new LinkedHashSet<>();
     private final List<List<Cell>> entrances = new ArrayList<>();

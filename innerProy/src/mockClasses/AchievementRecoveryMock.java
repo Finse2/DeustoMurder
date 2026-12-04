@@ -116,6 +116,7 @@ public final class AchievementRecoveryMock {
                 check(progress(achievements, TOTAL_TILES_MOVES) == 36, "Movement total unchanged after replay");
                 check(matches.getProcessedMatchCount(PLAYER) == 3, "No duplicate career history after restart");
                 check(store.list(PLAYER).isEmpty(), "Recovered receipt removed");
+
             }
 
             // Failure between the statistics write and achievement progression.

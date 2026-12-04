@@ -47,6 +47,7 @@ import java.util.Objects;
 import java.util.Set;
 
 public final class PlayableMatchController implements AutoCloseable {
+
     private enum Step {
         WAIT_ROLL,
         WAIT_DICE_RESULT,
@@ -69,27 +70,37 @@ public final class PlayableMatchController implements AutoCloseable {
     private final PlayersCardsRenderer hand;
     private final Chat chat;
     private final GameActionsPanel actions;
+
     private final TurnRules turnRules = new TurnRules();
+
     private final List<Player> players = new ArrayList<>();
     private final List<Card> publicClues = new ArrayList<>();
     private final List<Card> revealedCards = new ArrayList<>();
+
     private final int localPlayerID;
 
-    private final ArrayDeque<GameActionPacket> pendingActions = new ArrayDeque<>();
+    private final ArrayDeque<GameActionPacket> pendingActions =
+            new ArrayDeque<>();
 
     private Step step = Step.WAIT_ROLL;
     private Step previousStep;
+
     private Player displayedPlayer;
     private Player localPlayer;
+
     private Map<Point, Integer> reachable = Map.of();
+
     private int currentPlayerID = -1;
     private int rolledTotal;
     private int firstDie;
     private int secondDie;
+
     private int remainingTurnSeconds = 60;
     private int totalTurnSeconds = 60;
+
     private boolean closed;
     private boolean initialized;
+
     private Point lastHoveredTile;
     private MouseAdapter boardMouseListener;
 
@@ -142,7 +153,9 @@ public final class PlayableMatchController implements AutoCloseable {
         displayedPlayer = findPlayer(currentPlayerID);
 
         if (localPlayer == null || displayedPlayer == null) {
-            throw new IllegalStateException("The initial player state is invalid.");
+            throw new IllegalStateException(
+                    "The initial player state is invalid."
+            );
         }
 
         List<Card> receivedCards = new ArrayList<>();
@@ -179,7 +192,9 @@ public final class PlayableMatchController implements AutoCloseable {
     private String playerName(int playerID) {
         Player player = findPlayer(playerID);
 
-        return player == null ? "Unknown detective" : player.getName();
+        return player == null
+                ? "Unknown detective"
+                : player.getName();
     }
 
     private String getRoomName(Player player) {
@@ -237,12 +252,16 @@ public final class PlayableMatchController implements AutoCloseable {
             }
         }
 
-        throw new IllegalArgumentException("Unknown card: " + data.name());
+        throw new IllegalArgumentException(
+                "Unknown card: " + data.name()
+        );
     }
 
     private void decorateCards(List<Card> cards) {
         for (Card card : cards) {
+
             if (card instanceof Actor actor) {
+
                 for (ActorsData data : ActorsData.values()) {
                     if (!data.getName().equalsIgnoreCase(actor.getName())) {
                         continue;
@@ -250,14 +269,20 @@ public final class PlayableMatchController implements AutoCloseable {
 
                     card.setNameToRender(data.getName());
 
-                    card.setRenderImages(data.getMainBackgroundImage(), data.getFrontCircleImage());
+                    card.setRenderImages(
+                            data.getMainBackgroundImage(),
+                            data.getFrontCircleImage()
+                    );
 
-                    card.setCardBackGroundColor(data.getColor().darker().darker());
+                    card.setCardBackGroundColor(
+                            data.getColor().darker().darker()
+                    );
 
                     break;
                 }
 
             } else if (card instanceof Weapon weapon) {
+
                 for (WeaponsData data : WeaponsData.values()) {
                     if (!data.getName().equalsIgnoreCase(weapon.getName())) {
                         continue;
@@ -265,21 +290,34 @@ public final class PlayableMatchController implements AutoCloseable {
 
                     card.setNameToRender(data.getName());
 
-                    card.setRenderImages(data.getMainBackgroundImage(), data.getFrontCircleImage());
+                    card.setRenderImages(
+                            data.getMainBackgroundImage(),
+                            data.getFrontCircleImage()
+                    );
 
-                    card.setCardBackGroundColor(new Color(60, 35, 25));
+                    card.setCardBackGroundColor(
+                            new Color(60, 35, 25)
+                    );
 
                     break;
                 }
 
             } else if (card instanceof Room room) {
-                RoomsData data = RoomsData.fromRoomName(room.getName());
+
+                RoomsData data = RoomsData.fromRoomName(
+                        room.getName()
+                );
 
                 card.setNameToRender(room.getName());
 
-                card.setRenderImages(data.getMainBackgroundImage(), data.getFrontCircleImage());
+                card.setRenderImages(
+                        data.getMainBackgroundImage(),
+                        data.getFrontCircleImage()
+                );
 
-                card.setCardBackGroundColor(new Color(20, 50, 70));
+                card.setCardBackGroundColor(
+                        new Color(20, 50, 70)
+                );
             }
         }
     }
@@ -294,7 +332,10 @@ public final class PlayableMatchController implements AutoCloseable {
         decorateCards(publicClues);
         screen.setPublicClues(publicClues);
 
-        System.out.println("[MATCH] Public clues received: " + publicClues.size());
+        System.out.println(
+                "[MATCH] Public clues received: "
+                        + publicClues.size()
+        );
     }
 
     private void refreshLocalHand() {
@@ -304,7 +345,9 @@ public final class PlayableMatchController implements AutoCloseable {
 
         hand.setCards(localPlayer.getCards().toArray());
 
-        screen.updateEvidenceCount(localPlayer.getCards().size());
+        screen.updateEvidenceCount(
+                localPlayer.getCards().size()
+        );
     }
 
     public List<Card> getRevealedCards() {
@@ -354,17 +397,34 @@ public final class PlayableMatchController implements AutoCloseable {
             return;
         }
 
-        actions.getDiceButton().setEnabled(step == Step.WAIT_ROLL && turnRules.canRollDice());
+        actions.getDiceButton().setEnabled(
+                step == Step.WAIT_ROLL
+                        && turnRules.canRollDice()
+        );
 
-        actions.getSecretPassageButton().setEnabled(step == Step.WAIT_ROLL && turnRules.canUseSecretPassage());
+        actions.getSecretPassageButton().setEnabled(
+                step == Step.WAIT_ROLL
+                        && turnRules.canUseSecretPassage()
+        );
 
-        actions.getEndTurnButton().setEnabled((step == Step.MOVING || step == Step.FINISHED) && turnRules.canEndTurn());
+        actions.getEndTurnButton().setEnabled(
+                (step == Step.MOVING || step == Step.FINISHED)
+                        && turnRules.canEndTurn()
+        );
 
-        actions.getSuggestionButton().setEnabled(turnRules.canMakeSuggestion());
+        actions.getSuggestionButton().setEnabled(
+                turnRules.canMakeSuggestion()
+        );
 
-        actions.getAccusationButton().setEnabled(turnRules.canMakeAccusation());
+        actions.getAccusationButton().setEnabled(
+                turnRules.canMakeAccusation()
+        );
 
-        actions.setSuggestionRoom(turnRules.canMakeSuggestion() ? turnRules.getCurrentRoom() : null);
+        actions.setSuggestionRoom(
+                turnRules.canMakeSuggestion()
+                        ? turnRules.getCurrentRoom()
+                        : null
+        );
     }
 
     private void updatePhase() {
@@ -400,9 +460,11 @@ public final class PlayableMatchController implements AutoCloseable {
             );
 
         } else if (step == Step.MOVING) {
+
             screen.getTurnHUD().setPhase("SELECT DESTINATION");
 
         } else if (step == Step.FINISHED) {
+
             screen.getTurnHUD().setPhase(
                     turnRules.canMakeSuggestion()
                             ? "MAKE A SUGGESTION OR END TURN"
@@ -433,9 +495,14 @@ public final class PlayableMatchController implements AutoCloseable {
         screen.getTurnHUD().setPhase("WAITING FOR DICE");
 
         try {
-            client.sendGameAction(GameActionType.ROLL_DICE, 0, 0);
+            client.sendGameAction(
+                    GameActionType.ROLL_DICE,
+                    0,
+                    0
+            );
 
         } catch (IllegalStateException exception) {
+
             step = Step.WAIT_ROLL;
 
             updateActions();
@@ -466,9 +533,14 @@ public final class PlayableMatchController implements AutoCloseable {
         screen.getTurnHUD().setPhase("ENDING TURN");
 
         try {
-            client.sendGameAction(GameActionType.END_TURN, 0, 0);
+            client.sendGameAction(
+                    GameActionType.END_TURN,
+                    0,
+                    0
+            );
 
         } catch (IllegalStateException exception) {
+
             restorePreviousStep();
 
             connectionError("Unable to end your turn.");
@@ -494,6 +566,7 @@ public final class PlayableMatchController implements AutoCloseable {
             client.requestSecretPassage();
 
         } catch (IllegalStateException exception) {
+
             restorePreviousStep();
 
             connectionError("Unable to use the secret passage.");
@@ -522,6 +595,7 @@ public final class PlayableMatchController implements AutoCloseable {
                 || !currentRoom.equalsIgnoreCase(
                 selection.room().getName()
         )) {
+
             screen.showNotification(
                     NoirToastManager.Type.WARNING,
                     "INVALID SUGGESTION",
@@ -539,9 +613,14 @@ public final class PlayableMatchController implements AutoCloseable {
         screen.getTurnHUD().setPhase("VERIFYING SUGGESTION");
 
         try {
-            client.makeSuggestion(selection.actor().getName(), selection.weapon().getName(), currentRoom);
+            client.makeSuggestion(
+                    selection.actor().getName(),
+                    selection.weapon().getName(),
+                    currentRoom
+            );
 
         } catch (IllegalStateException | IllegalArgumentException exception) {
+
             restorePreviousStep();
 
             connectionError("Unable to submit your suggestion.");
@@ -593,6 +672,7 @@ public final class PlayableMatchController implements AutoCloseable {
             );
 
         } catch (IllegalStateException | IllegalArgumentException exception) {
+
             restorePreviousStep();
 
             connectionError("Unable to submit your final accusation.");
@@ -623,12 +703,18 @@ public final class PlayableMatchController implements AutoCloseable {
 
         chat.addSystemMessage(message);
 
-        screen.showNotification(NoirToastManager.Type.ERROR, "CONNECTION ERROR", message);
+        screen.showNotification(
+                NoirToastManager.Type.ERROR,
+                "CONNECTION ERROR",
+                message
+        );
     }
 
     public void handleGameAction(GameActionPacket packet) {
         if (!SwingUtilities.isEventDispatchThread()) {
-            SwingUtilities.invokeLater(() -> handleGameAction(packet));
+            SwingUtilities.invokeLater(
+                    () -> handleGameAction(packet)
+            );
 
             return;
         }
@@ -646,6 +732,7 @@ public final class PlayableMatchController implements AutoCloseable {
 
         if (packet.getActionType()
                 == GameActionType.TURN_TIMER_UPDATE) {
+
             boolean turnChangePending =
                     pendingActions.stream().anyMatch(action ->
                             action.getActionType()
@@ -654,7 +741,12 @@ public final class PlayableMatchController implements AutoCloseable {
 
             if (!turnChangePending
                     && packet.getPlayerID() == currentPlayerID) {
-                applyTimerUpdate(packet.getPlayerID(), packet.getX(), packet.getY());
+
+                applyTimerUpdate(
+                        packet.getPlayerID(),
+                        packet.getX(),
+                        packet.getY()
+                );
 
                 return;
             }
@@ -665,6 +757,7 @@ public final class PlayableMatchController implements AutoCloseable {
                     && last.getActionType()
                     == GameActionType.TURN_TIMER_UPDATE
                     && last.getPlayerID() == packet.getPlayerID()) {
+
                 pendingActions.removeLast();
             }
         }
@@ -680,6 +773,7 @@ public final class PlayableMatchController implements AutoCloseable {
 
     private void processPendingActions() {
         while (!closed && !pendingActions.isEmpty()) {
+
             if (step == Step.ANIMATING_DICE
                     || step == Step.ANIMATING_MOVE) {
                 return;
@@ -690,16 +784,32 @@ public final class PlayableMatchController implements AutoCloseable {
                 return;
             }
 
-            GameActionPacket packet = pendingActions.removeFirst();
+            GameActionPacket packet =
+                    pendingActions.removeFirst();
 
             switch (packet.getActionType()) {
-                case DICE_RESULT -> applyDiceResult(packet.getPlayerID(), packet.getX(), packet.getY());
 
-                case MOVE_ACCEPTED -> applyMovement(packet.getPlayerID(), packet.getX(), packet.getY());
+                case DICE_RESULT -> applyDiceResult(
+                        packet.getPlayerID(),
+                        packet.getX(),
+                        packet.getY()
+                );
 
-                case MOVE_REJECTED -> rejectMovement(packet.getPlayerID());
+                case MOVE_ACCEPTED -> applyMovement(
+                        packet.getPlayerID(),
+                        packet.getX(),
+                        packet.getY()
+                );
 
-                case TURN_CHANGED -> applyTurnChange(packet.getPlayerID(), packet.getX(), packet.getY() == 1);
+                case MOVE_REJECTED -> rejectMovement(
+                        packet.getPlayerID()
+                );
+
+                case TURN_CHANGED -> applyTurnChange(
+                        packet.getPlayerID(),
+                        packet.getX(),
+                        packet.getY() == 1
+                );
 
                 case END_TURN_REJECTED -> rejectInvestigationAction(
                         packet,
@@ -757,7 +867,11 @@ public final class PlayableMatchController implements AutoCloseable {
                         finishMatchWithoutWinner();
 
                 case TURN_TIMER_UPDATE ->
-                        applyTimerUpdate(packet.getPlayerID(), packet.getX(), packet.getY());
+                        applyTimerUpdate(
+                                packet.getPlayerID(),
+                                packet.getX(),
+                                packet.getY()
+                        );
 
                 default -> {
                 }
@@ -778,7 +892,11 @@ public final class PlayableMatchController implements AutoCloseable {
 
         restorePreviousStep();
 
-        screen.showNotification(NoirToastManager.Type.WARNING, title, message);
+        screen.showNotification(
+                NoirToastManager.Type.WARNING,
+                title,
+                message
+        );
     }
 
     private void applyDiceResult(
@@ -801,7 +919,9 @@ public final class PlayableMatchController implements AutoCloseable {
         }
 
         if (!turnRules.registerDiceRoll()) {
-            synchronizationError("Unexpected dice result.");
+            synchronizationError(
+                    "Unexpected dice result."
+            );
 
             return;
         }
@@ -817,7 +937,10 @@ public final class PlayableMatchController implements AutoCloseable {
 
         screen.getTurnHUD().setPhase("ROLLING DICE");
 
-        screen.getDiceRollPanel().playServerRoll(firstDie, secondDie);
+        screen.getDiceRollPanel().playServerRoll(
+                firstDie,
+                secondDie
+        );
     }
 
     private void diceFinished(int first, int second) {
@@ -826,12 +949,17 @@ public final class PlayableMatchController implements AutoCloseable {
         }
 
         if (first != firstDie || second != secondDie) {
-            System.err.println("[MATCH] Dice animation result mismatch.");
+            System.err.println(
+                    "[MATCH] Dice animation result mismatch."
+            );
         }
 
         rolledTotal = firstDie + secondDie;
 
-        screen.getTurnHUD().setDiceResult(firstDie, secondDie);
+        screen.getTurnHUD().setDiceResult(
+                firstDie,
+                secondDie
+        );
 
         step = Step.MOVING;
 
@@ -848,7 +976,11 @@ public final class PlayableMatchController implements AutoCloseable {
 
             chat.addSystemMessage(result);
 
-            screen.showNotification(NoirToastManager.Type.INFO, "DICE ROLLED", result);
+            screen.showNotification(
+                    NoirToastManager.Type.INFO,
+                    "DICE ROLLED",
+                    result
+            );
         }
 
         if (isCurrentTurn()) {
@@ -860,7 +992,9 @@ public final class PlayableMatchController implements AutoCloseable {
         updateActions();
         updatePhase();
 
-        SwingUtilities.invokeLater(this::processPendingActions);
+        SwingUtilities.invokeLater(
+                this::processPendingActions
+        );
     }
 
     private void updateReachableTiles() {
@@ -878,7 +1012,11 @@ public final class PlayableMatchController implements AutoCloseable {
             return;
         }
 
-        reachable = DicePathfinder.distances(board, current.getPiece(), rolledTotal);
+        reachable = DicePathfinder.distances(
+                board,
+                current.getPiece(),
+                rolledTotal
+        );
 
         board.setReachableTiles(reachable.keySet());
 
@@ -893,7 +1031,9 @@ public final class PlayableMatchController implements AutoCloseable {
                     "There are no reachable tiles."
             );
 
-            chat.addSystemMessage("There are no available destinations.");
+            chat.addSystemMessage(
+                    "There are no available destinations."
+            );
         }
 
         updateActions();
@@ -906,6 +1046,7 @@ public final class PlayableMatchController implements AutoCloseable {
         }
 
         boardMouseListener = new MouseAdapter() {
+
             @Override
             public void mouseClicked(MouseEvent event) {
                 if (!SwingUtilities.isLeftMouseButton(event)
@@ -913,21 +1054,37 @@ public final class PlayableMatchController implements AutoCloseable {
                     return;
                 }
 
-                Point pixel = SwingUtilities.convertPoint(event.getComponent(), event.getPoint(), board);
+                Point pixel = SwingUtilities.convertPoint(
+                        event.getComponent(),
+                        event.getPoint(),
+                        board
+                );
 
-                selectDestination(board.pixelToTile(pixel));
+                selectDestination(
+                        board.pixelToTile(pixel)
+                );
             }
 
             @Override
             public void mouseMoved(MouseEvent event) {
-                Point pixel = SwingUtilities.convertPoint(event.getComponent(), event.getPoint(), board);
+                Point pixel = SwingUtilities.convertPoint(
+                        event.getComponent(),
+                        event.getPoint(),
+                        board
+                );
 
-                previewDestination(board.pixelToTile(pixel));
+                previewDestination(
+                        board.pixelToTile(pixel)
+                );
             }
 
             @Override
             public void mouseExited(MouseEvent event) {
-                Point pixel = SwingUtilities.convertPoint(event.getComponent(), event.getPoint(), board);
+                Point pixel = SwingUtilities.convertPoint(
+                        event.getComponent(),
+                        event.getPoint(),
+                        board
+                );
 
                 if (board.pixelToTile(pixel) == null) {
                     lastHoveredTile = null;
@@ -958,6 +1115,7 @@ public final class PlayableMatchController implements AutoCloseable {
                 || board.isMovementAnimating()
                 || destination == null
                 || !reachable.containsKey(destination)) {
+
             lastHoveredTile = null;
             board.clearPreviewPath();
 
@@ -974,7 +1132,12 @@ public final class PlayableMatchController implements AutoCloseable {
             return;
         }
 
-        List<Point> path = DicePathfinder.findPath(board, current.getPiece(), destination, rolledTotal);
+        List<Point> path = DicePathfinder.findPath(
+                board,
+                current.getPiece(),
+                destination,
+                rolledTotal
+        );
 
         lastHoveredTile = new Point(destination);
 
@@ -1009,9 +1172,14 @@ public final class PlayableMatchController implements AutoCloseable {
         screen.getTurnHUD().setPhase("VALIDATING MOVEMENT");
 
         try {
-            client.sendGameAction(GameActionType.MOVE_PLAYER, destination.x, destination.y);
+            client.sendGameAction(
+                    GameActionType.MOVE_PLAYER,
+                    destination.x,
+                    destination.y
+            );
 
         } catch (IllegalStateException exception) {
+
             restorePreviousStep();
 
             connectionError("Unable to request movement.");
@@ -1056,7 +1224,10 @@ public final class PlayableMatchController implements AutoCloseable {
 
         Piece piece = player.getPiece();
 
-        Point origin = new Point(piece.getX(), piece.getY());
+        Point origin = new Point(
+                piece.getX(),
+                piece.getY()
+        );
 
         Point destination = new Point(x, y);
 
@@ -1065,7 +1236,12 @@ public final class PlayableMatchController implements AutoCloseable {
             return;
         }
 
-        List<Point> path = DicePathfinder.findPath(board, piece, destination, rolledTotal);
+        List<Point> path = DicePathfinder.findPath(
+                board,
+                piece,
+                destination,
+                rolledTotal
+        );
 
         String originRoom = getRoomName(player);
 
@@ -1077,14 +1253,23 @@ public final class PlayableMatchController implements AutoCloseable {
 
         screen.getTurnHUD().setPhase("MOVING");
 
-        Runnable onFinished = () -> finishMovement(player, origin, destination, originRoom);
+        Runnable onFinished = () -> finishMovement(
+                player,
+                origin,
+                destination,
+                originRoom
+        );
 
         if (path.size() < 2) {
             onFinished.run();
             return;
         }
 
-        board.animatePieceMovement(piece, path, onFinished);
+        board.animatePieceMovement(
+                piece,
+                path,
+                onFinished
+        );
     }
 
     private void finishMovement(
@@ -1098,12 +1283,23 @@ public final class PlayableMatchController implements AutoCloseable {
         }
 
         try {
-            board.movePiece(player.getPiece(), origin.x, origin.y, destination.x, destination.y);
+            board.movePiece(
+                    player.getPiece(),
+                    origin.x,
+                    origin.y,
+                    destination.x,
+                    destination.y
+            );
 
         } catch (RuntimeException exception) {
-            synchronizationError("Unable to apply the confirmed movement.");
 
-            SwingUtilities.invokeLater(this::processPendingActions);
+            synchronizationError(
+                    "Unable to apply the confirmed movement."
+            );
+
+            SwingUtilities.invokeLater(
+                    this::processPendingActions
+            );
 
             return;
         }
@@ -1114,9 +1310,13 @@ public final class PlayableMatchController implements AutoCloseable {
                 destinationRoom,
                 originRoom != null
         )) {
-            synchronizationError("Unable to synchronize the movement rules.");
+            synchronizationError(
+                    "Unable to synchronize the movement rules."
+            );
 
-            SwingUtilities.invokeLater(this::processPendingActions);
+            SwingUtilities.invokeLater(
+                    this::processPendingActions
+            );
 
             return;
         }
@@ -1128,9 +1328,17 @@ public final class PlayableMatchController implements AutoCloseable {
 
         screen.getTurnHUD().setRemainingMoves(0);
 
-        chat.addSystemMessage(player.getName() + " moved to (" + destination.x + ", " + destination.y + ").");
+        chat.addSystemMessage(
+                player.getName()
+                        + " moved to ("
+                        + destination.x
+                        + ", "
+                        + destination.y
+                        + ")."
+        );
 
         if (destinationRoom != null) {
+
             screen.showNotification(
                     NoirToastManager.Type.SUCCESS,
                     "LOCATION ENTERED",
@@ -1142,6 +1350,7 @@ public final class PlayableMatchController implements AutoCloseable {
 
             if (GameSetup.isAccusationRoom(destinationRoom)
                     && player.getPlayerID() == localPlayerID) {
+
                 screen.showNotification(
                         NoirToastManager.Type.WARNING,
                         "FINAL ACCUSATION REQUIRED",
@@ -1150,6 +1359,7 @@ public final class PlayableMatchController implements AutoCloseable {
             }
 
         } else if (player.getPlayerID() == localPlayerID) {
+
             screen.showNotification(
                     NoirToastManager.Type.INFO,
                     "MOVEMENT COMPLETED",
@@ -1160,7 +1370,9 @@ public final class PlayableMatchController implements AutoCloseable {
         updateActions();
         updatePhase();
 
-        SwingUtilities.invokeLater(this::processPendingActions);
+        SwingUtilities.invokeLater(
+                this::processPendingActions
+        );
     }
 
     private void applySecretPassage(GameActionPacket packet) {
@@ -1186,16 +1398,28 @@ public final class PlayableMatchController implements AutoCloseable {
 
         if (!board.canMovePiece(piece, x, y)
                 || !turnRules.registerSecretPassage(destinationRoom)) {
-            synchronizationError("Invalid secret passage destination.");
+
+            synchronizationError(
+                    "Invalid secret passage destination."
+            );
 
             return;
         }
 
         try {
-            board.movePiece(piece, piece.getX(), piece.getY(), x, y);
+            board.movePiece(
+                    piece,
+                    piece.getX(),
+                    piece.getY(),
+                    x,
+                    y
+            );
 
         } catch (RuntimeException exception) {
-            synchronizationError("Unable to apply the confirmed secret passage.");
+
+            synchronizationError(
+                    "Unable to apply the confirmed secret passage."
+            );
 
             return;
         }
@@ -1231,7 +1455,9 @@ public final class PlayableMatchController implements AutoCloseable {
         if (!turnRules.registerSuggestion(
                 packet.getRoomName()
         )) {
-            synchronizationError("Unexpected suggestion result.");
+            synchronizationError(
+                    "Unexpected suggestion result."
+            );
 
             return;
         }
@@ -1241,6 +1467,7 @@ public final class PlayableMatchController implements AutoCloseable {
         disableActions();
 
         if (packet.getPlayerID() == localPlayerID) {
+
             screen.getTurnHUD().setPhase("RESOLVING SUGGESTION");
 
             screen.showNotification(
@@ -1266,8 +1493,14 @@ public final class PlayableMatchController implements AutoCloseable {
         if (investigatorID == localPlayerID
                 && packet.getCardType() != null
                 && packet.getCardName() != null) {
+
             try {
-                Card revealed = decodeCard(new GameStartPacket.CardData(packet.getCardType(), packet.getCardName()));
+                Card revealed = decodeCard(
+                        new GameStartPacket.CardData(
+                                packet.getCardType(),
+                                packet.getCardName()
+                        )
+                );
 
                 decorateCards(List.of(revealed));
 
@@ -1298,15 +1531,28 @@ public final class PlayableMatchController implements AutoCloseable {
 
                 chat.addSystemMessage(message);
 
-                screen.showNotification(NoirToastManager.Type.SUCCESS, "PRIVATE EVIDENCE REVEALED", message);
+                screen.showNotification(
+                        NoirToastManager.Type.SUCCESS,
+                        "PRIVATE EVIDENCE REVEALED",
+                        message
+                );
 
             } catch (RuntimeException exception) {
-                System.err.println("[MATCH] Unable to display revealed card: " + exception.getMessage());
 
-                screen.showNotification(NoirToastManager.Type.WARNING, "EVIDENCE RECEIVED", packet.getCardName());
+                System.err.println(
+                        "[MATCH] Unable to display revealed card: "
+                                + exception.getMessage()
+                );
+
+                screen.showNotification(
+                        NoirToastManager.Type.WARNING,
+                        "EVIDENCE RECEIVED",
+                        packet.getCardName()
+                );
             }
 
         } else {
+
             screen.showNotification(
                     NoirToastManager.Type.INFO,
                     "SUGGESTION REFUTED",
@@ -1349,7 +1595,11 @@ public final class PlayableMatchController implements AutoCloseable {
 
         finishMatchInterface();
 
-        screen.showNotification(NoirToastManager.Type.SUCCESS, "CASE SOLVED", winner + " has solved the murder.");
+        screen.showNotification(
+                NoirToastManager.Type.SUCCESS,
+                "CASE SOLVED",
+                winner + " has solved the murder."
+        );
 
         screen.getTurnHUD().setPhase("CASE CLOSED");
     }
@@ -1359,7 +1609,9 @@ public final class PlayableMatchController implements AutoCloseable {
             return;
         }
 
-        screen.notifyAccusationIncorrect(playerName(playerID));
+        screen.notifyAccusationIncorrect(
+                playerName(playerID)
+        );
 
         step = Step.FINISHED;
         previousStep = null;
@@ -1380,9 +1632,12 @@ public final class PlayableMatchController implements AutoCloseable {
 
         eliminated.eliminate();
 
-        board.removePiece(eliminated.getPiece());
+        board.removePiece(
+                eliminated.getPiece()
+        );
 
         if (playerID == currentPlayerID) {
+
             disableActions();
             clearReachableTiles();
 
@@ -1393,6 +1648,7 @@ public final class PlayableMatchController implements AutoCloseable {
         }
 
         if (playerID == localPlayerID) {
+
             actions.closeInvestigationDialogs();
 
             screen.showNotification(
@@ -1404,6 +1660,7 @@ public final class PlayableMatchController implements AutoCloseable {
             screen.getTurnHUD().setPhase("SPECTATING");
 
         } else {
+
             screen.showNotification(
                     NoirToastManager.Type.WARNING,
                     "PLAYER ELIMINATED",
@@ -1423,7 +1680,10 @@ public final class PlayableMatchController implements AutoCloseable {
     }
 
     private void refreshActivePlayers() {
-        List<Player> activePlayers = players.stream().filter(player -> !player.isEliminated()).toList();
+        List<Player> activePlayers =
+                players.stream()
+                        .filter(player -> !player.isEliminated())
+                        .toList();
 
         Player active = findPlayer(currentPlayerID);
 
@@ -1431,7 +1691,10 @@ public final class PlayableMatchController implements AutoCloseable {
             active = null;
         }
 
-        screen.updateMockPlayers(activePlayers, active);
+        screen.updateMockPlayers(
+                activePlayers,
+                active
+        );
     }
 
     private void finishMatchWithoutWinner() {
@@ -1466,7 +1729,10 @@ public final class PlayableMatchController implements AutoCloseable {
 
         screen.getTurnHUD().setRemainingMoves(0);
 
-        screen.getTurnHUD().updateTimer(0, totalTurnSeconds);
+        screen.getTurnHUD().updateTimer(
+                0,
+                totalTurnSeconds
+        );
 
         pendingActions.clear();
     }
@@ -1479,7 +1745,9 @@ public final class PlayableMatchController implements AutoCloseable {
         Player current = findPlayer(currentPlayerID);
 
         if (current == null || current.isEliminated()) {
-            synchronizationError("The current player is unavailable.");
+            synchronizationError(
+                    "The current player is unavailable."
+            );
 
             return;
         }
@@ -1500,7 +1768,9 @@ public final class PlayableMatchController implements AutoCloseable {
 
         remainingTurnSeconds = totalTurnSeconds;
 
-        turnRules.beginTurn(getRoomName(current));
+        turnRules.beginTurn(
+                getRoomName(current)
+        );
 
         step = turnRules.requiresAccusation()
                 ? Step.FINISHED
@@ -1508,17 +1778,34 @@ public final class PlayableMatchController implements AutoCloseable {
 
         refreshActivePlayers();
 
-        screen.getTurnHUD().startTurn(current.getName());
+        screen.getTurnHUD().startTurn(
+                current.getName()
+        );
 
-        screen.getTurnHUD().updateTimer(remainingTurnSeconds, totalTurnSeconds);
+        screen.getTurnHUD().updateTimer(
+                remainingTurnSeconds,
+                totalTurnSeconds
+        );
 
-        screen.setTitle("DeustoMurder | " + current.getName() + "'s turn");
+        screen.setTitle(
+                "DeustoMurder | "
+                        + current.getName()
+                        + "'s turn"
+        );
 
         if (isCurrentTurn()) {
-            chat.addSystemMessage("It's your turn, Detective.");
+
+            chat.addSystemMessage(
+                    "It's your turn, Detective."
+            );
 
         } else {
-            chat.addSystemMessage("It's " + current.getName() + "'s turn.");
+
+            chat.addSystemMessage(
+                    "It's "
+                            + current.getName()
+                            + "'s turn."
+            );
         }
 
         updateActions();
@@ -1540,7 +1827,9 @@ public final class PlayableMatchController implements AutoCloseable {
         Player next = findPlayer(nextPlayerID);
 
         if (next == null || next.isEliminated()) {
-            synchronizationError("Invalid next player.");
+            synchronizationError(
+                    "Invalid next player."
+            );
 
             return;
         }
@@ -1548,16 +1837,30 @@ public final class PlayableMatchController implements AutoCloseable {
         Player previous = findPlayer(previousPlayerID);
 
         if (previous != null) {
+
             if (timeExpired) {
-                chat.addSystemMessage(previous.getName() + " ran out of time.");
+
+                chat.addSystemMessage(
+                        previous.getName()
+                                + " ran out of time."
+                );
 
                 if (previousPlayerID == localPlayerID
                         && !previous.isEliminated()) {
-                    screen.showNotification(NoirToastManager.Type.WARNING, "TIME EXPIRED", "Your turn has ended.");
+
+                    screen.showNotification(
+                            NoirToastManager.Type.WARNING,
+                            "TIME EXPIRED",
+                            "Your turn has ended."
+                    );
                 }
 
             } else {
-                chat.addSystemMessage(previous.getName() + " has ended their turn.");
+
+                chat.addSystemMessage(
+                        previous.getName()
+                                + " has ended their turn."
+                );
             }
         }
 
@@ -1565,7 +1868,10 @@ public final class PlayableMatchController implements AutoCloseable {
 
         beginTurn();
 
-        System.out.println("[MATCH] New current player: " + next.getName());
+        System.out.println(
+                "[MATCH] New current player: "
+                        + next.getName()
+        );
     }
 
     private void applyTimerUpdate(
@@ -1583,11 +1889,21 @@ public final class PlayableMatchController implements AutoCloseable {
 
         totalTurnSeconds = totalSeconds;
 
-        remainingTurnSeconds = Math.max(0, Math.min(remainingSeconds, totalSeconds));
+        remainingTurnSeconds = Math.max(
+                0,
+                Math.min(
+                        remainingSeconds,
+                        totalSeconds
+                )
+        );
 
-        screen.getTurnHUD().updateTimer(remainingTurnSeconds, totalTurnSeconds);
+        screen.getTurnHUD().updateTimer(
+                remainingTurnSeconds,
+                totalTurnSeconds
+        );
 
         if (remainingTurnSeconds == 0) {
+
             disableActions();
             clearReachableTiles();
 
@@ -1601,21 +1917,31 @@ public final class PlayableMatchController implements AutoCloseable {
             );
 
         } else {
+
             updateActions();
         }
     }
 
     private void synchronizationError(String message) {
-        System.err.println("[MATCH] Synchronization error: " + message);
+        System.err.println(
+                "[MATCH] Synchronization error: "
+                        + message
+        );
 
         step = Step.FINISHED;
 
         disableActions();
         clearReachableTiles();
 
-        screen.getTurnHUD().setPhase("SYNCHRONIZATION ERROR");
+        screen.getTurnHUD().setPhase(
+                "SYNCHRONIZATION ERROR"
+        );
 
-        screen.showNotification(NoirToastManager.Type.ERROR, "SYNCHRONIZATION ERROR", message);
+        screen.showNotification(
+                NoirToastManager.Type.ERROR,
+                "SYNCHRONIZATION ERROR",
+                message
+        );
     }
 
     private void uninstallBoardListeners() {
@@ -1632,9 +1958,13 @@ public final class PlayableMatchController implements AutoCloseable {
     }
 
     private void removeBoardListeners(Component component) {
-        component.removeMouseListener(boardMouseListener);
+        component.removeMouseListener(
+                boardMouseListener
+        );
 
-        component.removeMouseMotionListener(boardMouseListener);
+        component.removeMouseMotionListener(
+                boardMouseListener
+        );
 
         if (component instanceof Container container) {
             for (Component child : container.getComponents()) {
@@ -1671,6 +2001,8 @@ public final class PlayableMatchController implements AutoCloseable {
 
         screen.getTurnHUD().startTurn(null);
 
-        screen.getTurnHUD().setPhase("MATCH CLOSED");
+        screen.getTurnHUD().setPhase(
+                "MATCH CLOSED"
+        );
     }
 }

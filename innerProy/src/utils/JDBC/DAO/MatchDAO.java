@@ -1,3 +1,4 @@
+
 package utils.JDBC.DAO;
 
 import game.statistics.MatchSnapshot;
@@ -16,22 +17,31 @@ import java.util.Optional;
 import java.util.UUID;
 
 public final class MatchDAO {
+
     private final DatabaseService database;
 
     // GAMEPLAY COUNTERS
 
     private enum Counter {
+
         TURNS("turns_played"),
+
         DICE_ROLLS("dice_rolls"),
+
         MOVES("moves_made"),
+
         SUGGESTIONS("suggestions_made"),
+
         CORRECT_ACCUSATIONS("correct_accusations"),
+
         INCORRECT_ACCUSATIONS("incorrect_accusations"),
+
         POINTS("points_earned");
 
         private final String column;
 
         Counter(String column) {
+
             this.column = column;
         }
     }
@@ -39,11 +49,16 @@ public final class MatchDAO {
     // CONSTRUCTORS
 
     public MatchDAO() {
+
         this(DatabaseService.getInstance());
     }
 
     public MatchDAO(DatabaseService database) {
-        this.database = Objects.requireNonNull(database, "database");
+
+        this.database = Objects.requireNonNull(
+                database,
+                "database"
+        );
     }
 
     // CREATE MATCH
@@ -51,6 +66,7 @@ public final class MatchDAO {
     public UUID createMatch(
             UUID hostId
     ) throws Exception {
+
         UUID matchId = UUID.randomUUID();
 
         createMatch(matchId, hostId);
@@ -59,15 +75,19 @@ public final class MatchDAO {
     }
 
     public void createMatch(
+
             UUID matchId,
+
             UUID hostId
 
     ) throws Exception {
+
         Objects.requireNonNull(matchId);
 
         Objects.requireNonNull(hostId);
 
         database.execute(db -> {
+
             long now = System.currentTimeMillis();
 
             int affected = db.executeUpdate("""
@@ -102,15 +122,22 @@ public final class MatchDAO {
                     """,
 
                     matchId.toString(),
+
                     now,
+
                     hostId.toString()
             );
 
             if (affected == 0) {
-                MatchSnapshot existing = requireMatch(db, matchId);
+
+                MatchSnapshot existing =
+                        requireMatch(db, matchId);
 
                 if (!hostId.equals(existing.hostId())) {
-                    throw new SQLException("Conflicting match identifier.");
+
+                    throw new SQLException(
+                            "Conflicting match identifier."
+                    );
                 }
             }
 
@@ -121,11 +148,15 @@ public final class MatchDAO {
     // ADD MATCH PARTICIPANT
 
     public boolean addPlayer(
+
             UUID matchId,
+
             UUID playerId,
+
             String characterName
 
     ) throws Exception {
+
         Objects.requireNonNull(matchId);
 
         Objects.requireNonNull(playerId);
@@ -133,10 +164,14 @@ public final class MatchDAO {
         Objects.requireNonNull(characterName);
 
         if (characterName.isBlank()) {
-            throw new IllegalArgumentException("Character name cannot be empty.");
+
+            throw new IllegalArgumentException(
+                    "Character name cannot be empty."
+            );
         }
 
         return database.execute(db -> {
+
             int affected = db.executeUpdate("""
                     INSERT INTO match_players (
 
@@ -179,36 +214,56 @@ public final class MatchDAO {
                     """,
 
                     characterName,
+
                     matchId.toString(),
+
                     playerId.toString()
             );
 
             if (affected == 1) {
+
                 return true;
             }
 
-            Optional<MatchPlayerSnapshot> existing = findMatchPlayer(db, matchId, playerId);
+            Optional<MatchPlayerSnapshot> existing =
+                    findMatchPlayer(
+
+                            db,
+
+                            matchId,
+
+                            playerId
+                    );
 
             if (existing.isPresent()
+
                     && characterName.equals(
                     existing.get().characterName()
             )) {
+
                 return false;
             }
 
-            throw new SQLException("Could not register match participant.");
+            throw new SQLException(
+                    "Could not register match participant."
+            );
         });
     }
 
     // SAVE SECRET SOLUTION
 
     public void setSolution(
+
             UUID matchId,
+
             String actor,
+
             String weapon,
+
             String room
 
     ) throws Exception {
+
         Objects.requireNonNull(matchId);
 
         Objects.requireNonNull(actor);
@@ -218,6 +273,7 @@ public final class MatchDAO {
         Objects.requireNonNull(room);
 
         database.execute(db -> {
+
             int affected = db.executeUpdate("""
                     UPDATE matches
 
@@ -235,13 +291,19 @@ public final class MatchDAO {
                     """,
 
                     actor,
+
                     weapon,
+
                     room,
+
                     matchId.toString()
             );
 
             if (affected != 1) {
-                throw new SQLException("Could not save match solution.");
+
+                throw new SQLException(
+                        "Could not save match solution."
+                );
             }
 
             return null;
@@ -251,60 +313,117 @@ public final class MatchDAO {
     // RECORD TURN
 
     public void recordTurn(
+
             UUID matchId,
+
             UUID playerId
 
     ) throws Exception {
-        incrementCounter(matchId, playerId, Counter.TURNS, 1);
+
+        incrementCounter(
+
+                matchId,
+
+                playerId,
+
+                Counter.TURNS,
+
+                1
+        );
     }
 
     // RECORD DICE ROLL
 
     public void recordDiceRoll(
+
             UUID matchId,
+
             UUID playerId
 
     ) throws Exception {
-        incrementCounter(matchId, playerId, Counter.DICE_ROLLS, 1);
+
+        incrementCounter(
+
+                matchId,
+
+                playerId,
+
+                Counter.DICE_ROLLS,
+
+                1
+        );
     }
 
     // RECORD MOVEMENT
 
     public void recordMovement(
+
             UUID matchId,
+
             UUID playerId,
+
             long tilesMoved
 
     ) throws Exception {
-        incrementCounter(matchId, playerId, Counter.MOVES, tilesMoved);
+
+        incrementCounter(
+
+                matchId,
+
+                playerId,
+
+                Counter.MOVES,
+
+                tilesMoved
+        );
     }
 
     // RECORD SUGGESTION
 
     public void recordSuggestion(
+
             UUID matchId,
+
             UUID playerId
 
     ) throws Exception {
-        incrementCounter(matchId, playerId, Counter.SUGGESTIONS, 1);
+
+        incrementCounter(
+
+                matchId,
+
+                playerId,
+
+                Counter.SUGGESTIONS,
+
+                1
+        );
     }
 
     // RECORD ACCUSATION
 
     public void recordAccusation(
+
             UUID matchId,
+
             UUID playerId,
+
             boolean correct
 
     ) throws Exception {
+
         incrementCounter(
+
                 matchId,
+
                 playerId,
+
                 correct
 
                         ? Counter.CORRECT_ACCUSATIONS
 
                         : Counter.INCORRECT_ACCUSATIONS,
+
                 1
         );
     }
@@ -312,32 +431,54 @@ public final class MatchDAO {
     // ADD POINTS
 
     public void addPoints(
+
             UUID matchId,
+
             UUID playerId,
+
             long points
 
     ) throws Exception {
-        incrementCounter(matchId, playerId, Counter.POINTS, points);
+
+        incrementCounter(
+
+                matchId,
+
+                playerId,
+
+                Counter.POINTS,
+
+                points
+        );
     }
 
     // SHARED COUNTER UPDATE
 
     private void incrementCounter(
+
             UUID matchId,
+
             UUID playerId,
+
             Counter counter,
+
             long amount
 
     ) throws Exception {
+
         Objects.requireNonNull(matchId);
 
         Objects.requireNonNull(playerId);
 
         if (amount < 0) {
-            throw new IllegalArgumentException("Counter increment cannot be negative.");
+
+            throw new IllegalArgumentException(
+                    "Counter increment cannot be negative."
+            );
         }
 
         database.execute(db -> {
+
             // The column name comes exclusively
             // from our internal Counter enum.
 
@@ -366,10 +507,23 @@ public final class MatchDAO {
 
                     """.formatted(column, column);
 
-            int affected = db.executeUpdate(sql, amount, matchId.toString(), playerId.toString(), matchId.toString());
+            int affected = db.executeUpdate(
+
+                    sql,
+
+                    amount,
+
+                    matchId.toString(),
+
+                    playerId.toString(),
+
+                    matchId.toString()
+            );
 
             if (affected != 1) {
+
                 throw new SQLException(
+
                         "Could not update match counter: "
 
                                 + column
@@ -383,15 +537,19 @@ public final class MatchDAO {
     // COMPLETE MATCH
 
     public boolean completeMatch(
+
             UUID matchId,
+
             UUID winnerId
 
     ) throws Exception {
+
         Objects.requireNonNull(matchId);
 
         Objects.requireNonNull(winnerId);
 
         return database.execute(db -> {
+
             long now = System.currentTimeMillis();
 
             // The V3 triggers automatically:
@@ -428,31 +586,44 @@ public final class MatchDAO {
                     """,
 
                     winnerId.toString(),
+
                     now,
+
                     now,
+
                     matchId.toString()
             );
 
             if (affected == 1) {
+
                 return true;
             }
 
-            MatchSnapshot existing = requireMatch(db, matchId);
+            MatchSnapshot existing =
+                    requireMatch(db, matchId);
 
             // Duplicate completion with the same winner.
 
             if (existing.isCompleted()
+
                     && winnerId.equals(
                     existing.winnerId()
             )) {
+
                 return false;
             }
 
             if (existing.isCompleted()) {
-                throw new SQLException("Match already completed " + "with a different winner.");
+
+                throw new SQLException(
+                        "Match already completed "
+                                + "with a different winner."
+                );
             }
 
-            throw new SQLException("Match cannot be completed.");
+            throw new SQLException(
+                    "Match cannot be completed."
+            );
         });
     }
 
@@ -461,9 +632,11 @@ public final class MatchDAO {
     public boolean cancelMatch(
             UUID matchId
     ) throws Exception {
+
         Objects.requireNonNull(matchId);
 
         return database.execute(db -> {
+
             long now = System.currentTimeMillis();
 
             int affected = db.executeUpdate("""
@@ -489,21 +662,28 @@ public final class MatchDAO {
                     """,
 
                     now,
+
                     now,
+
                     matchId.toString()
             );
 
             if (affected == 1) {
+
                 return true;
             }
 
-            MatchSnapshot existing = requireMatch(db, matchId);
+            MatchSnapshot existing =
+                    requireMatch(db, matchId);
 
             if (existing.isCancelled()) {
+
                 return false;
             }
 
-            throw new SQLException("Completed matches cannot be cancelled.");
+            throw new SQLException(
+                    "Completed matches cannot be cancelled."
+            );
         });
     }
 
@@ -512,16 +692,22 @@ public final class MatchDAO {
     public Optional<MatchSnapshot> getMatch(
             UUID matchId
     ) throws Exception {
+
         Objects.requireNonNull(matchId);
 
-        return database.execute(db -> findMatch(db, matchId));
+        return database.execute(
+                db -> findMatch(db, matchId)
+        );
     }
 
     private Optional<MatchSnapshot> findMatch(
+
             DBManager db,
+
             UUID matchId
 
     ) throws SQLException {
+
         try (ResultSet rs = db.executeQuery("""
                 SELECT *
 
@@ -532,8 +718,12 @@ public final class MatchDAO {
 
                 matchId.toString()
         )) {
+
             if (rs.next()) {
-                return Optional.of(mapMatch(rs));
+
+                return Optional.of(
+                        mapMatch(rs)
+                );
             }
 
             return Optional.empty();
@@ -541,17 +731,23 @@ public final class MatchDAO {
     }
 
     private MatchSnapshot requireMatch(
+
             DBManager db,
+
             UUID matchId
 
     ) throws SQLException {
+
         return findMatch(
+
                 db,
+
                 matchId
 
         ).orElseThrow(() ->
 
                 new SQLException(
+
                         "Unknown match: " + matchId
                 )
         );
@@ -560,10 +756,13 @@ public final class MatchDAO {
     // GET MATCH PARTICIPANT
 
     public Optional<MatchPlayerSnapshot> getMatchPlayer(
+
             UUID matchId,
+
             UUID playerId
 
     ) throws Exception {
+
         Objects.requireNonNull(matchId);
 
         Objects.requireNonNull(playerId);
@@ -571,19 +770,26 @@ public final class MatchDAO {
         return database.execute(db ->
 
                 findMatchPlayer(
+
                         db,
+
                         matchId,
+
                         playerId
                 )
         );
     }
 
     private Optional<MatchPlayerSnapshot> findMatchPlayer(
+
             DBManager db,
+
             UUID matchId,
+
             UUID playerId
 
     ) throws SQLException {
+
         try (ResultSet rs = db.executeQuery("""
                 SELECT *
 
@@ -595,10 +801,15 @@ public final class MatchDAO {
                 """,
 
                 matchId.toString(),
+
                 playerId.toString()
         )) {
+
             if (rs.next()) {
-                return Optional.of(mapMatchPlayer(rs));
+
+                return Optional.of(
+                        mapMatchPlayer(rs)
+                );
             }
 
             return Optional.empty();
@@ -610,10 +821,13 @@ public final class MatchDAO {
     public List<MatchPlayerSnapshot> getMatchPlayers(
             UUID matchId
     ) throws Exception {
+
         Objects.requireNonNull(matchId);
 
         return database.execute(db -> {
-            List<MatchPlayerSnapshot> players = new ArrayList<>();
+
+            List<MatchPlayerSnapshot> players =
+                    new ArrayList<>();
 
             try (ResultSet rs = db.executeQuery("""
                     SELECT *
@@ -637,8 +851,12 @@ public final class MatchDAO {
 
                     matchId.toString()
             )) {
+
                 while (rs.next()) {
-                    players.add(mapMatchPlayer(rs));
+
+                    players.add(
+                            mapMatchPlayer(rs)
+                    );
                 }
             }
 
@@ -649,16 +867,21 @@ public final class MatchDAO {
     // GET MATCH HISTORY
 
     public List<MatchSnapshot> getMatchHistory(
+
             UUID playerId,
+
             int limit
 
     ) throws Exception {
+
         Objects.requireNonNull(playerId);
 
         validateLimit(limit);
 
         return database.execute(db -> {
-            List<MatchSnapshot> matches = new ArrayList<>();
+
+            List<MatchSnapshot> matches =
+                    new ArrayList<>();
 
             try (ResultSet rs = db.executeQuery("""
                     SELECT m.*
@@ -683,10 +906,15 @@ public final class MatchDAO {
                     """,
 
                     playerId.toString(),
+
                     limit
             )) {
+
                 while (rs.next()) {
-                    matches.add(mapMatch(rs));
+
+                    matches.add(
+                            mapMatch(rs)
+                    );
                 }
             }
 
@@ -698,8 +926,11 @@ public final class MatchDAO {
 
     public List<MatchSnapshot> getActiveMatches()
             throws Exception {
+
         return database.execute(db -> {
-            List<MatchSnapshot> matches = new ArrayList<>();
+
+            List<MatchSnapshot> matches =
+                    new ArrayList<>();
 
             try (ResultSet rs = db.executeQuery("""
                     SELECT *
@@ -712,7 +943,10 @@ public final class MatchDAO {
                     """)) {
 
                 while (rs.next()) {
-                    matches.add(mapMatch(rs));
+
+                    matches.add(
+                            mapMatch(rs)
+                    );
                 }
             }
 
@@ -725,9 +959,11 @@ public final class MatchDAO {
     public long getCompletedMatchCount(
             UUID playerId
     ) throws Exception {
+
         Objects.requireNonNull(playerId);
 
         return database.execute(db -> {
+
             try (ResultSet rs = db.executeQuery("""
                     SELECT COUNT(*) AS total
 
@@ -744,6 +980,7 @@ public final class MatchDAO {
 
                     playerId.toString()
             )) {
+
                 return rs.next()
 
                         ? rs.getLong("total")
@@ -758,20 +995,31 @@ public final class MatchDAO {
     private MatchSnapshot mapMatch(
             ResultSet rs
     ) throws SQLException {
+
         return new MatchSnapshot(
+
                 UUID.fromString(
                         rs.getString("match_id")
                 ),
+
                 nullableUUID(rs, "host_id"),
+
                 nullableUUID(rs, "winner_id"),
+
                 rs.getLong("started_at"),
+
                 nullableLong(rs, "finished_at"),
+
                 rs.getLong("duration_millis"),
+
                 MatchSnapshot.Status.valueOf(
                         rs.getString("status")
                 ),
+
                 rs.getString("solution_actor"),
+
                 rs.getString("solution_weapon"),
+
                 rs.getString("solution_room")
         );
     }
@@ -781,23 +1029,35 @@ public final class MatchDAO {
     private MatchPlayerSnapshot mapMatchPlayer(
             ResultSet rs
     ) throws SQLException {
+
         return new MatchPlayerSnapshot(
+
                 UUID.fromString(
                         rs.getString("match_id")
                 ),
+
                 UUID.fromString(
                         rs.getString("player_id")
                 ),
+
                 rs.getString("character_name"),
+
                 MatchPlayerSnapshot.Result.valueOf(
                         rs.getString("result")
                 ),
+
                 rs.getLong("turns_played"),
+
                 rs.getLong("dice_rolls"),
+
                 rs.getLong("moves_made"),
+
                 rs.getLong("suggestions_made"),
+
                 rs.getLong("correct_accusations"),
+
                 rs.getLong("incorrect_accusations"),
+
                 rs.getLong("points_earned")
         );
     }
@@ -805,10 +1065,13 @@ public final class MatchDAO {
     // UTILITIES
 
     private static UUID nullableUUID(
+
             ResultSet rs,
+
             String column
 
     ) throws SQLException {
+
         String value = rs.getString(column);
 
         return value == null
@@ -819,10 +1082,13 @@ public final class MatchDAO {
     }
 
     private static Long nullableLong(
+
             ResultSet rs,
+
             String column
 
     ) throws SQLException {
+
         long value = rs.getLong(column);
 
         return rs.wasNull()
@@ -835,8 +1101,12 @@ public final class MatchDAO {
     private static void validateLimit(
             int limit
     ) {
+
         if (limit <= 0) {
-            throw new IllegalArgumentException("Limit must be positive.");
+
+            throw new IllegalArgumentException(
+                    "Limit must be positive."
+            );
         }
     }
 }

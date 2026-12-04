@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.Objects;
 
 public class GameEvent {
+
     // IMPLEMENTACIONES
 
     /*
@@ -72,11 +73,15 @@ public class GameEvent {
     }
 
     @Override
+
     public String toString () {
         String player = playerId == null
                 ? "System"
                 : playerName + " (#" + playerId + ")";
 
-        return "[" + timestamp + "] " + type + " | " + player + " | " + description;
+        return "[" + timestamp + "] "
+                + type + " | "
+                + player + " | "
+                + description;
     }
 }

@@ -5,6 +5,7 @@ import model.Actor;
 import java.awt.Color;
 
 class ActorsLook {
+
     Color color;
     Actor actor;
 

@@ -9,6 +9,7 @@ import model.Weapon;
 import java.util.List;
 
 public final class AccusationValidator {
+
     public boolean isCorrectAccusation(
             Card room,
             Card actor,
@@ -39,13 +40,22 @@ public final class AccusationValidator {
         for (Card card : solution) {
             switch (card) {
                 case Room solutionRoom ->
-                        correctRoom = sameName(selectedRoom.getName(), solutionRoom.getName());
+                        correctRoom = sameName(
+                                selectedRoom.getName(),
+                                solutionRoom.getName()
+                        );
 
                 case Actor solutionActor ->
-                        correctActor = sameName(selectedActor.getName(), solutionActor.getName());
+                        correctActor = sameName(
+                                selectedActor.getName(),
+                                solutionActor.getName()
+                        );
 
                 case Weapon solutionWeapon ->
-                        correctWeapon = sameName(selectedWeapon.getName(), solutionWeapon.getName());
+                        correctWeapon = sameName(
+                                selectedWeapon.getName(),
+                                solutionWeapon.getName()
+                        );
             }
         }
 
@@ -102,6 +112,8 @@ public final class AccusationValidator {
     }
 
     private boolean sameName(String first, String second) {
-        return isValidName(first) && isValidName(second) && first.equalsIgnoreCase(second);
+        return isValidName(first)
+                && isValidName(second)
+                && first.equalsIgnoreCase(second);
     }
 }
