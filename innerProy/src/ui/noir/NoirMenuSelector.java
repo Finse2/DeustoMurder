@@ -37,18 +37,26 @@ public final class NoirMenuSelector extends JPanel {
     private int audioGeneration;
 
     public NoirMenuSelector(Runnable host, Runnable join, Runnable exit) {
-        super(new GridLayout(3, 1, 0, GAP));
+        this(host, join, null, exit);
+    }
+
+    public NoirMenuSelector(Runnable host, Runnable join, Runnable offline, Runnable exit) {
+        super(new GridLayout(offline == null ? 3 : 4, 1, 0, GAP));
         setOpaque(false);
-        Dimension size = new Dimension(WIDTH, ROW * 3 + GAP * 2);
+        int count = offline == null ? 3 : 4;
+        Dimension size = new Dimension(WIDTH, ROW * count + GAP * (count - 1));
         setPreferredSize(size);
         setMaximumSize(size);
         setMinimumSize(new Dimension(240, size.height));
         setAlignmentX(Component.LEFT_ALIGNMENT);
-        buttons = new MenuButton[]{
-                new MenuButton(0, "Host Game", "Open a new investigation", host),
-                new MenuButton(1, "Join Game", "Enter an existing case", join),
-                new MenuButton(2, "Exit Game", "Leave the investigation", exit)
-        };
+        MenuButton hostButton = new MenuButton(0, "Host Game", "Open a new investigation", host);
+        MenuButton joinButton = new MenuButton(1, "Join Game", "Enter an existing case", join);
+        MenuButton exitButton = new MenuButton(count - 1, "Exit Game", "Leave the investigation", exit);
+        buttons = offline == null
+                ? new MenuButton[]{hostButton, joinButton, exitButton}
+                : new MenuButton[]{hostButton, joinButton,
+                new MenuButton(2, "Offline Game", "Investigate against artificial detectives", offline),
+                exitButton};
         for (MenuButton b : buttons) add(b);
         addHierarchyListener(e -> {
             if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) == 0) return;
@@ -148,7 +156,7 @@ public final class NoirMenuSelector extends JPanel {
             if (row < 16) return;
             double y = buttons[0].getY() + position * (buttons[1].getY() - buttons[0].getY());
             ensureMarkers(g, w, row);
-            BufferedImage image = selected == 2 ? dangerMarker : normalMarker;
+            BufferedImage image = selected == buttons.length - 1 ? dangerMarker : normalMarker;
             // Native-resolution texture, positioned at fractional logical coordinates.
             AffineTransform placement = AffineTransform.getTranslateInstance(0, y);
             placement.scale(w / (double) image.getWidth(), row / (double) image.getHeight());
@@ -246,11 +254,11 @@ public final class NoirMenuSelector extends JPanel {
             setRolloverEnabled(true);
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             getAccessibleContext().setAccessibleDescription(detail);
-            addMouseListener(new MouseAdapter() {
-                @Override public void mouseEntered(MouseEvent e) { select(index, true); }
+            addMouseMotionListener(new MouseMotionAdapter() {
+                @Override public void mouseMoved(MouseEvent e) { select(index, true); }
             });
             addFocusListener(new FocusAdapter() {
-                @Override public void focusGained(FocusEvent e) { select(index, true); repaint(); }
+                @Override public void focusGained(FocusEvent e) { repaint(); }
                 @Override public void focusLost(FocusEvent e) { repaint(); }
             });
             addActionListener(e -> {
@@ -279,12 +287,12 @@ public final class NoirMenuSelector extends JPanel {
                 quality(g);
                 int w = getWidth(), h = getHeight();
                 boolean active = selected == index;
-                Color text = !isEnabled() ? new Color(104, 93, 88) : active ? IVORY : index == 2 ? ROSE : new Color(218, 204, 186);
+                Color text = !isEnabled() ? new Color(104, 93, 88) : active ? IVORY : index == buttons.length - 1 ? ROSE : new Color(218, 204, 186);
                 if (getModel().isPressed()) {
                     g.setColor(new Color(235, 185, 126, 28));
                     g.fill(marker(1, 1, w - 3, h - 3));
                 }
-                if (hasFocus() && active) {
+                if (hasFocus()) {
                     g.setColor(new Color(231, 197, 149, 170));
                     g.setStroke(new BasicStroke(1f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10, new float[]{2, 4}, 0));
                     g.drawRoundRect(7, 5, w - 15, h - 11, 5, 5);

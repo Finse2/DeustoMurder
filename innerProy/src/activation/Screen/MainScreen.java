@@ -186,7 +186,8 @@ public class MainScreen extends JFrame {
         menu.add(Box.createVerticalStrut(5));
         menu.add(mainMenuLabel("Every secret leaves a trace.", NoirTheme.SECONDARY_TEXT, NoirTheme.BODY_FONT.deriveFont(14f)));
         menu.add(Box.createVerticalStrut(20));
-        menuSelector = new NoirMenuSelector(this::HostGame, this::JoinGame, this::Exit);
+        menuSelector = new NoirMenuSelector(this::HostGame, this::JoinGame,
+                () -> ui.offline.OfflineMatchScreen.open(this), this::Exit);
         menu.add(menuSelector);
 
         JPanel center = new JPanel(new GridBagLayout());

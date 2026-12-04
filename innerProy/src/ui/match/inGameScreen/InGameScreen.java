@@ -51,6 +51,7 @@ import ui.match.cardDisplayer.PlayersHandsRendererHeader;
  */
 public final class InGameScreen extends JFrame {
 
+    private Runnable offlineExit;
     private JPanel rootPanel;
     private JPanel gameRowPanel;
     private JPanel playersColumnPanel;
@@ -193,7 +194,7 @@ public final class InGameScreen extends JFrame {
                     settingsManager.applyCurrentSettings();
                     musicManager.playInvestigationMusic();
                 }
-                SwingUtilities.invokeLater(() ->
+                if (offlineExit == null) SwingUtilities.invokeLater(() ->
                         historyChatPanel.setDividerLocation(0.45));
             }
         });
@@ -976,6 +977,36 @@ public final class InGameScreen extends JFrame {
 
         setContentPane(rootPanel);
 
+    }
+
+    /** Reuse the complete investigation UI for a local session, before showing it. */
+    public JButton configureOffline(Runnable save, Runnable quit) {
+        if (!SwingUtilities.isEventDispatchThread() || isVisible() || offlineExit != null) {
+            throw new IllegalStateException("Configure offline mode once, before showing the window, on the EDT.");
+        }
+        Objects.requireNonNull(save);
+        offlineExit = Objects.requireNonNull(quit);
+        gameRowPanel.remove(playersColumnPanel);
+        historyChatPanel.setTopComponent(null);
+        historyChatPanel.setBottomComponent(null);
+        rightColumnPanel.remove(historyChatPanel);
+        rightColumnPanel.add(historyPanel, BorderLayout.CENTER);
+        rightColumnPanel.remove(controlsPanel);
+        Container oldHudParent = turnHUD.getParent();
+        if (oldHudParent != null) oldHudParent.remove(turnHUD);
+        JPanel localHeader = new JPanel(new BorderLayout(0, GAP));
+        localHeader.setOpaque(false);
+        controlsPanel.remove(0);
+        JButton saveButton = InvestigationSkin.command("SAVE", "Archive case", "clues", null, save);
+        controlsPanel.add(saveButton, 0);
+        localHeader.add(controlsPanel, BorderLayout.NORTH);
+        localHeader.add(turnHUD, BorderLayout.CENTER);
+        rightColumnPanel.add(localHeader, BorderLayout.NORTH);
+        connectionPanel.setVisible(false);
+        setTitle("DeustoMurder | Solo Investigation");
+        rootPanel.revalidate();
+        rootPanel.repaint();
+        return saveButton;
     }
 
     public void updateEvidenceCount(int count) {
@@ -2099,6 +2130,14 @@ public final class InGameScreen extends JFrame {
             settingsManager.removeSettingsListener(settingsListener);
             musicManager.stop();
         }
+        if (offlineExit != null) {
+            board.cancelMovementAnimation();
+            stopTurnTransition();
+            if (fullscreenManager != null && fullscreenManager.isFullscreen()) {
+                fullscreenManager.setOnFullscreenChanged(enabled -> {});
+                fullscreenManager.setFullscreen(false);
+            }
+        }
         responsiveTimer.stop();
         stopPlayerFocus();
         clearNotifications();
@@ -2144,6 +2183,10 @@ public final class InGameScreen extends JFrame {
     }
 
     private void exitGame() {
+        if (offlineExit != null) {
+            offlineExit.run();
+            return;
+        }
 
         boolean confirmed = NoirConfirmDialog.showConfirm(
                 this,

@@ -10,13 +10,35 @@ import game.offline.LocalMatchEngine.Event;
 import game.offline.OfflineLaboratory;
 import game.turns.DicePathfinder;
 import model.Actor;
+import model.Card;
+import model.Room;
+import model.Weapon;
 import model.Player;
+import activation.Screen.Lobby.LobbyRoster;
+import game.history.GameHistory;
+import game.history.GameEvent;
+import ui.chat.Chat;
+import ui.audio.MusicManager;
+import ui.match.AccusationCard;
+import ui.match.cardDisplayer.PlayersCardsRenderer;
+import ui.match.cardDisplayer.PlayersHandsRendererHeader;
+import ui.match.inGameScreen.InGameScreen;
+import ui.match.inGameScreen.GameActionsPanel;
+import ui.noir.NoirTheme;
+import ui.noir.NoirToastManager;
+import utils.AllPaths.DefaultCardModels.ActorsData;
+import utils.AllPaths.DefaultCardModels.WeaponsData;
+import utils.AllPaths.DefaultCardModels.RoomsData;
 import model.board.BoardFactory;
 import model.board.RawPiece;
 import ui.match.BoardLayout;
 import ui.match.inGameScreen.TurnHUD;
 import ui.match.inGameScreen.DiceRollPanel;
 import ui.noir.NoirActionButton;
+import ui.noir.NoirDialog;
+import ui.noir.NoirComboBox;
+import ui.noir.NoirTextField;
+import ui.noir.NoirScrollBarUI;
 import javax.swing.*;
 import javax.swing.Timer;
 import java.awt.*;
@@ -27,38 +49,43 @@ import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 
-/** Offline presentation; never opens a socket or accesses the application database. */
-public final class OfflineMatchScreen extends JFrame {
-    private static final Color INK = new Color(20,16,20), SURFACE = new Color(35,25,31), GOLD = new Color(194,159,108), IVORY = new Color(239,223,194), MUTED = new Color(170,151,151);
-    private static final Font BODY = new Font("SansSerif", Font.PLAIN, 13), HEADING = new Font("Georgia", Font.BOLD, 19);
+/** Local controller for the same InGameScreen used by online matches. */
+public final class OfflineMatchScreen {
+    private static final Color INK = NoirTheme.BACKGROUND, SURFACE = NoirTheme.SURFACE, GOLD = NoirTheme.GOLD, IVORY = NoirTheme.TEXT, MUTED = NoirTheme.SECONDARY_TEXT;
+    private static final Font BODY = NoirTheme.BODY_FONT;
     private static final int TURN_SECONDS = 60;
     private static final Path DEFAULT_SAVE = Path.of(System.getProperty("user.home"), ".deustoCluedo", "offline", "investigation.dmoff");
     private final JFrame parentMenu;
     private final LocalMatchEngine engine;
     private final Map<Integer, Player> displayPlayers = new LinkedHashMap<>();
-    private final JPanel boardHost = new JPanel(new BorderLayout());
-    private final TurnHUD hud = new TurnHUD();
-    private final DiceRollPanel dice = new DiceRollPanel();
-    private final JLabel status = new JLabel("Investigation ready"), diceText = new JLabel("—"), rosterLabel = new JLabel(), resultLabel = new JLabel(" ");
-    private final JTextArea history = area(8), hand = area(5), notes = area(5);
-    private final JComboBox<MoveOption> destinations = new JComboBox<>();
-    private final JButton roll = button("TIRAR DADOS"), move = button("MOVER"), passage = button("PASADIZO"), suggest = button("SOSPECHA"), accuse = button("ACUSACIÓN"), end = button("FIN TURNO"), save = button("GUARDAR"), quit = button("SALIR");
+    private final GameHistory history = new GameHistory();
+    private final JTextArea notes = area(7);
     private final Timer clock = new Timer(120, e -> tick());
     private final CardCatalogue catalogue = DeustoBotAdapter.catalogue();
-    private BoardLayout board;
+    private final InGameScreen screen;
+    private final BoardLayout board;
+    private final GameActionsPanel actions;
+    private final TurnHUD hud;
+    private final DiceRollPanel dice;
+    private final JButton saveButton;
     private View state;
-    private boolean busy, closed, terminalShown, updating, failed;
+    private boolean busy, closed, terminalShown, updating, failed, lastInteractive;
     private long deadline, nextBotAt;
     private int rolledTotal;
     private SwingWorker<?,?> worker;
     private Timer animationFallback;
+    private Runnable diceFinished;
 
     public static void main(String[] args) { SwingUtilities.invokeLater(() -> open(null)); }
     public static void open(JFrame owner) {
         if (!SwingUtilities.isEventDispatchThread()) { SwingUtilities.invokeLater(() -> open(owner)); return; }
-        String[] options = {"Nueva investigación", "Continuar", "Laboratorio IA", "Volver"};
-        int choice = JOptionPane.showOptionDialog(owner, "Juega sin servidor contra los detectives artificiales.",
-                "DEUSTOMURDER — SOLO INVESTIGATION", JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, options, options[0]);
+        JPanel menu = vertical();
+        menu.add(section("CASE FILE / LOCAL SESSION"));
+        menu.add(copy("Open a case without a server. Your opponents are artificial detectives."));
+        menu.add(Box.createVerticalStrut(12));
+        int choice = options(owner, "SOLO INVESTIGATION", "Choose how to enter the investigation", menu,
+                new String[]{"NEW INVESTIGATION", "CONTINUE INVESTIGATION", "AI LABORATORY", "BACK"},
+                new String[]{"Start a new case against bots", "Resume a saved case", "Run and compare AI simulations", "Return to the courtyard"}, true);
         if (choice == 0) configure(owner);
         else if (choice == 1) {
             Path file = chooseFile(owner, false);
@@ -67,31 +94,37 @@ public final class OfflineMatchScreen extends JFrame {
     }
     private static void configure(JFrame owner) {
         List<String> actors = GameSetup.createActors().stream().map(Actor::getName).toList();
-        JTextField name = new JTextField("Detective", 18);
-        JComboBox<String> character = new JComboBox<>(actors.toArray(String[]::new));
-        JSpinner count = new JSpinner(new SpinnerNumberModel(3, 1, 3, 1));
-        JPanel fields = new JPanel(new GridLayout(0, 2, 8, 8));
-        fields.add(new JLabel("Alias")); fields.add(name); fields.add(new JLabel("Personaje")); fields.add(character);
-        fields.add(new JLabel("Número de bots")); fields.add(count);
+        JTextField name = new NoirTextField("Detective");
+        JComboBox<String> character = new NoirComboBox<>(actors.toArray(String[]::new));
+        JComboBox<Integer> count = new NoirComboBox<>(new Integer[]{1,2,3});
+        count.setSelectedItem(3);
+        JPanel fields = fields();
+        addField(fields,"INVESTIGATOR ALIAS",name);
+        addField(fields,"CHARACTER",character);
+        addField(fields,"AI OPPONENTS",count);
         List<JComboBox<BotDifficulty>> difficulties = new ArrayList<>();
-        for (int i = 0; i < 3; i++) {
-            JComboBox<BotDifficulty> difficulty = new JComboBox<>(BotDifficulty.values());
+        for (int i=0;i<3;i++) {
+            JComboBox<BotDifficulty> difficulty = new NoirComboBox<>(BotDifficulty.values());
             difficulty.setSelectedItem(BotDifficulty.values()[i+1]); difficulties.add(difficulty);
-            fields.add(new JLabel("Bot " + (i+1))); fields.add(difficulty);
+            addField(fields,"DETECTIVE 0"+(i+1),difficulty);
         }
-        count.addChangeListener(e -> { for(int i=0;i<3;i++) difficulties.get(i).setEnabled(i < (Integer)count.getValue()); });
-        if (JOptionPane.showConfirmDialog(owner, fields, "Nueva investigación", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) return;
-        String alias = name.getText().strip();
-        if (alias.isBlank() || alias.length() > 40 || alias.matches("(?i)Detective [1-3]")) { error(owner, "Introduce un alias válido (1–40 caracteres, distinto al de los bots)."); return; }
-        String selected = (String)character.getSelectedItem();
-        List<String> otherActors = actors.stream().filter(a -> !a.equals(selected)).toList();
-        List<Participant> players = new ArrayList<>(); players.add(new Participant(alias, selected, null));
-        for (int i=0;i<(Integer)count.getValue();i++) players.add(new Participant("Detective " + (i+1), otherActors.get(i), (BotDifficulty)difficulties.get(i).getSelectedItem()));
-        start(owner, () -> new LocalMatchEngine(players));
+        count.addActionListener(e -> { for(int i=0;i<3;i++) difficulties.get(i).setEnabled(i < (Integer)count.getSelectedItem()); });
+        JPanel body = vertical(); body.add(section("INVESTIGATOR ASSIGNMENT")); body.add(Box.createVerticalStrut(8)); body.add(fields);
+        body.add(Box.createVerticalStrut(10)); body.add(copy("Rookie: random  ·  Detective: heuristic  ·  Inspector: logic  ·  Mastermind: probability"));
+        while(true) {
+            if(!confirm(owner,"NEW INVESTIGATION","Prepare your local case",body,"BEGIN INVESTIGATION",false)) return;
+            String alias=name.getText().strip();
+            if(alias.isBlank() || alias.length()>40 || alias.matches("(?i)Detective [1-3]")) { error(owner,"Choose an alias of 1–40 characters, different from the bots."); continue; }
+            String selected=(String)character.getSelectedItem();
+            List<String> otherActors=actors.stream().filter(a -> !a.equals(selected)).toList();
+            List<Participant> players=new ArrayList<>(); players.add(new Participant(alias,selected,null));
+            for(int i=0;i<(Integer)count.getSelectedItem();i++) players.add(new Participant("Detective "+(i+1),otherActors.get(i),(BotDifficulty)difficulties.get(i).getSelectedItem()));
+            start(owner,() -> new LocalMatchEngine(players)); return;
+        }
     }
     private record Loaded(LocalMatchEngine engine, View view, SavedPresentation presentation) {}
     private static void start(JFrame owner, Callable<LocalMatchEngine> supplier) {
-        JDialog loading = progressDialog(owner, "Preparando investigación…");
+        NoirDialog loading = progressDialog(owner, "PREPARING INVESTIGATION", "Assigning cards and preparing the crime scene", null);
         SwingWorker<Loaded,Void> task = new SwingWorker<>() {
             @Override protected Loaded doInBackground() throws Exception {
                 LocalMatchEngine match = supplier.call();
@@ -104,7 +137,7 @@ public final class OfflineMatchScreen extends JFrame {
                 try {
                     loaded = get(); OfflineMatchScreen screen = new OfflineMatchScreen(owner, loaded.engine(), loaded.view(), loaded.presentation());
                     if (owner != null) owner.setVisible(false);
-                    screen.setVisible(true); screen.clock.start();
+                    screen.openMatch(loaded.presentation());
                 } catch (Exception ex) {
                     if (loaded != null) closeAsync(loaded.engine());
                     if (owner != null) owner.setVisible(true);
@@ -112,239 +145,466 @@ public final class OfflineMatchScreen extends JFrame {
                 }
             }
         };
-        task.execute(); loading.setVisible(true);
+        task.execute(); loading.open();
     }
     private OfflineMatchScreen(JFrame owner, LocalMatchEngine engine, View initial, SavedPresentation presentation) {
-        super("DeustoMurder — Solo Investigation"); this.parentMenu = owner; this.engine = engine;
-        setDefaultCloseOperation(DO_NOTHING_ON_CLOSE); setMinimumSize(new Dimension(960, 680)); setSize(1400, 900); setLocationRelativeTo(owner);
-        JPanel root = new JPanel(new BorderLayout(12, 12)); root.setBackground(INK); root.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-        JPanel header = new JPanel(new BorderLayout(10,0)); header.setOpaque(false);
-        JLabel title = new JLabel("S O L O   I N V E S T I G A T I O N"); title.setFont(HEADING); title.setForeground(GOLD); header.add(title, BorderLayout.WEST);
-        status.setForeground(IVORY); status.setFont(BODY); header.add(status, BorderLayout.CENTER);
-        JPanel tools = new JPanel(new FlowLayout(FlowLayout.RIGHT,6,0)); tools.setOpaque(false); tools.add(save); tools.add(quit); header.add(tools, BorderLayout.EAST); root.add(header, BorderLayout.NORTH);
-        boardHost.setBackground(INK); root.add(boardHost, BorderLayout.CENTER);
-        JPanel side = new JPanel(); side.setLayout(new BoxLayout(side, BoxLayout.Y_AXIS)); side.setBackground(INK); side.setPreferredSize(new Dimension(325, 850));
-        for (JComponent component : new JComponent[]{hud, rosterLabel, resultLabel}) { component.setAlignmentX(LEFT_ALIGNMENT); side.add(component); side.add(Box.createVerticalStrut(7)); }
-        rosterLabel.setForeground(IVORY); resultLabel.setForeground(GOLD);
-        // Dice are read-only: the authoritative result comes from the engine, never from this animation.
-        for (MouseListener listener : dice.getMouseListeners()) dice.removeMouseListener(listener);
-        dice.setFocusable(false); dice.setPreferredSize(new Dimension(300,100)); dice.setMaximumSize(new Dimension(Integer.MAX_VALUE,100)); dice.setAlignmentX(LEFT_ALIGNMENT); side.add(dice);
-        diceText.setForeground(IVORY); side.add(diceText);
-        JPanel controls = new JPanel(new GridLayout(3,2,6,6)); controls.setOpaque(false); for(JButton b : new JButton[]{roll, passage, suggest, accuse, move, end}) controls.add(b); controls.setAlignmentX(LEFT_ALIGNMENT); controls.setMaximumSize(new Dimension(Integer.MAX_VALUE, 135)); side.add(controls);
-        destinations.setRenderer(new DefaultListCellRenderer() { @Override public Component getListCellRendererComponent(JList<?> l, Object value, int i, boolean selected, boolean focus) {
-            JLabel label = (JLabel)super.getListCellRendererComponent(l,value,i,selected,focus);
-            if(value instanceof MoveOption m) label.setText((m.roomName()==null ? "Pasillo" : m.roomName()) + " · (" + m.x()+", "+m.y()+") · "+m.distance()+" pasos"); return label;
-        }});
-        destinations.setAlignmentX(LEFT_ALIGNMENT); destinations.setMaximumSize(new Dimension(Integer.MAX_VALUE,30)); side.add(destinations);
-        addSection(side,"TUS CARTAS / PISTAS PÚBLICAS", hand); addSection(side,"REGISTRO DE INVESTIGACIÓN", history); addSection(side,"NOTAS DE ESTA SESIÓN", notes); notes.setEditable(true);
-        JScrollPane right = new JScrollPane(side); right.setPreferredSize(new Dimension(345, 850)); right.setBorder(null); right.getVerticalScrollBar().setUnitIncrement(16); root.add(right, BorderLayout.EAST); setContentPane(root);
-        roll.addActionListener(e -> human(BotAction.roll())); passage.addActionListener(e -> human(BotAction.passage())); end.addActionListener(e -> human(BotAction.end()));
-        move.addActionListener(e -> { if(destinations.getSelectedItem() instanceof MoveOption m) human(BotAction.move(m)); });
-        suggest.addActionListener(e -> chooseTheory(false)); accuse.addActionListener(e -> chooseTheory(true));
-        save.addActionListener(e -> save()); quit.addActionListener(e -> requestClose());
-        addWindowListener(new WindowAdapter() { @Override public void windowClosing(WindowEvent e) { requestClose(); } });
-        state = initial; buildBoard(initial); startTurn(initial); refresh(initial);
-        deadline=System.nanoTime()+presentation.secondsRemaining()*1_000_000_000L;
-        restoreDice(initial);
-        notes.setText(presentation.notes());
-        for (PublicEvent event : initial.history()) history.append(describe(initial,event)+"\n");
-        history.setCaretPosition(history.getDocument().getLength());
-    }
-    private void buildBoard(View view) {
-        displayPlayers.clear(); Map<String, Actor> actors = new HashMap<>(); GameSetup.createActors().forEach(a -> actors.put(a.getName(),a));
+        this.parentMenu = owner;
+        this.engine = engine;
+        this.state = initial;
+        List<Actor> actors = GameSetup.createActors();
+        Map<String, Actor> byName = new HashMap<>();
+        for (Actor actor : actors) byName.put(actor.getName(), actor);
         List<RawPiece> pieces = new ArrayList<>();
-        for (PublicPlayer p : view.players()) {
-            if(p.eliminated()) continue;
-            Player display = new Player(actors.get(p.actor()), new ArrayList<>(), p.id(), p.name()); display.setPlayerID(p.id());
-            display.getPiece().setPosition(p.x(),p.y()); displayPlayers.put(p.id(),display); pieces.add(new RawPiece(display.getPiece(),p.x(),p.y()));
+        for (PublicPlayer p : initial.players()) {
+            if (p.eliminated()) continue;
+            Actor actor = byName.get(p.actor());
+            for (ActorsData data : ActorsData.values()) {
+                if (data.getName().equalsIgnoreCase(p.actor())) {
+                    actor = new Actor(p.actor(), data.getColor());
+                    break;
+                }
+            }
+            Player display = new Player(Objects.requireNonNull(actor), new ArrayList<>(), p.id(), p.name());
+            display.setPlayerID(p.id());
+            display.getPiece().setPosition(p.x(), p.y());
+            displayPlayers.put(p.id(), display);
+            pieces.add(new RawPiece(display.getPiece(), p.x(), p.y()));
         }
-        if (board != null) board.cancelMovementAnimation();
         board = new BoardLayout(BoardLayout.GRID_ROWS, BoardLayout.GRID_COLUMNS, BoardFactory.createRawRooms(), pieces.toArray(RawPiece[]::new));
-        boardHost.removeAll(); boardHost.add(board,BorderLayout.CENTER); installClicks(board); boardHost.revalidate(); boardHost.repaint();
+        PlayersHandsRendererHeader[] headers = {
+                new PlayersHandsRendererHeader(Actor.class, 0),
+                new PlayersHandsRendererHeader(Weapon.class, 0),
+                new PlayersHandsRendererHeader(Room.class, 0)
+        };
+        PlayersCardsRenderer hand = new PlayersCardsRenderer(headers, initial.ownCards().stream().map(OfflineMatchScreen::renderCard).toArray());
+        PublicPlayer human = player(initial, initial.humanId());
+        Chat chat = new Chat(initial.players().stream().map(PublicPlayer::name).toList(), human.name());
+        screen = new InGameScreen(board, actors, hand, chat, history, new LobbyRoster());
+        saveButton = screen.configureOffline(this::save, this::requestClose);
+        if (owner != null) screen.setBounds(owner.getBounds());
+        actions = screen.getActionsPanel();
+        hud = screen.getTurnHUD();
+        dice = screen.getDiceRollPanel();
+        screen.setPublicClues(initial.publicClues().stream().map(OfflineMatchScreen::renderCard).toList());
+        screen.updateEvidenceCount(initial.ownCards().size());
+        notes.setEditable(true);
+        notes.setText(presentation.notes());
+        for (PublicEvent e : initial.history()) record(initial, e);
+        actions.setOnDiceRequested(() -> human(BotAction.roll()));
+        actions.setOnDiceRolled((a,b) -> { if (diceFinished != null) diceFinished.run(); });
+        actions.setOnSecretPassageRequested(() -> human(BotAction.passage()));
+        actions.setOnEndTurnRequested(() -> human(BotAction.end()));
+        actions.setOnSuggestionConfirmed(selection -> human(BotAction.suggest(theory(selection))));
+        actions.setOnAccusationConfirmed(selection -> human(BotAction.accuse(theory(selection))));
+        installClicks(board);
+        screen.addWindowListener(new WindowAdapter() {
+            @Override public void windowClosed(WindowEvent e) { cleanup(); }
+        });
+        updateActions();
+    }
+    private static Theory theory(AccusationCard.AccusationSelection s) {
+        return new Theory(new CardRef(CardKind.ACTOR,s.actor().getName()), new CardRef(CardKind.WEAPON,s.weapon().getName()), new CardRef(CardKind.ROOM,s.room().getName()));
+    }
+    private static Card renderCard(CardRef ref) {
+        return switch (ref.kind()) {
+            case ACTOR -> {
+                Actor card=GameSetup.createActors().stream().filter(a -> a.getName().equals(ref.name())).findFirst().orElseThrow();
+                card.setNameToRender(card.getName());
+                for (ActorsData d : ActorsData.values()) if(d.getName().equalsIgnoreCase(card.getName())) {
+                    card.setRenderImages(d.getMainBackgroundImage(),d.getFrontCircleImage());
+                    card.setCardBackGroundColor(d.getColor().darker().darker()); break;
+                }
+                yield card;
+            }
+            case WEAPON -> {
+                Weapon card=GameSetup.createWeapons().stream().filter(w -> w.getName().equals(ref.name())).findFirst().orElseThrow();
+                card.setNameToRender(card.getName());
+                for (WeaponsData d : WeaponsData.values()) if(d.getName().equalsIgnoreCase(card.getName())) {
+                    card.setRenderImages(d.getMainBackgroundImage(),d.getFrontCircleImage());
+                    card.setCardBackGroundColor(new Color(60,35,25)); break;
+                }
+                yield card;
+            }
+            case ROOM -> {
+                Room card=GameSetup.createRoomCards().stream().filter(r -> r.getName().equals(ref.name())).findFirst().orElseThrow();
+                card.setNameToRender(card.getName());
+                RoomsData d=RoomsData.fromRoomName(card.getName());
+                if(d!=null) card.setRenderImages(d.getMainBackgroundImage(),d.getFrontCircleImage());
+                card.setCardBackGroundColor(new Color(20,50,70)); yield card;
+            }
+        };
+    }
+    private void openMatch(SavedPresentation presentation) {
+        screen.setVisible(true);
+        startTurn(state);
+        restoreDice(state);
+        deadline=System.nanoTime()+presentation.secondsRemaining()*1_000_000_000L;
+        clock.start();
+        updateActions();
     }
     private void installClicks(Component component) {
-        component.addMouseListener(new MouseAdapter() { @Override public void mouseClicked(MouseEvent e) {
-            if (busy || closed || !SwingUtilities.isLeftMouseButton(e) || !state.humanTurn()) return;
-            Point tile = board.pixelToTile(SwingUtilities.convertPoint(e.getComponent(),e.getPoint(),board));
-            if (tile != null) state.humanActions().ifPresent(s -> s.moves().stream().filter(m -> m.x()==tile.x && m.y()==tile.y).findFirst().ifPresent(m -> human(BotAction.move(m))));
-        }});
+        MouseAdapter listener=new MouseAdapter() {
+            @Override public void mouseClicked(MouseEvent e) {
+                if (!SwingUtilities.isLeftMouseButton(e) || e.isShiftDown() || !canInteract()) return;
+                MoveOption m=destination(e);
+                if(m!=null) human(BotAction.move(m));
+            }
+            @Override public void mouseMoved(MouseEvent e) {
+                if(!canInteract() || !board.isHighlightMovesEnabled()) { board.clearPreviewPath(); return; }
+                MoveOption m=destination(e);
+                Player p=displayPlayers.get(state.humanId());
+                if(m==null || p==null) { board.clearPreviewPath(); return; }
+                board.setPreviewPath(DicePathfinder.findPath(board,p.getPiece(),new Point(m.x(),m.y()),rolledTotal));
+            }
+            @Override public void mouseExited(MouseEvent e) {
+                if(board.pixelToTile(SwingUtilities.convertPoint(e.getComponent(),e.getPoint(),board))==null) board.clearPreviewPath();
+            }
+        };
+        component.addMouseListener(listener);
+        component.addMouseMotionListener(listener);
         if(component instanceof Container container) for(Component child:container.getComponents()) installClicks(child);
     }
+    private MoveOption destination(MouseEvent e) {
+        Point tile=board.pixelToTile(SwingUtilities.convertPoint(e.getComponent(),e.getPoint(),board));
+        if(tile==null) return null;
+        return state.humanActions().stream().flatMap(s -> s.moves().stream()).filter(m -> m.x()==tile.x && m.y()==tile.y).findFirst().orElse(null);
+    }
+    private boolean canInteract() {
+        return !busy && !closed && !failed && !updating && !screen.isTurnTransitionActive() && state.humanTurn() && System.nanoTime()<deadline;
+    }
     private void human(BotAction action) {
-        if(busy || closed || failed || System.nanoTime() >= deadline || !state.humanTurn() || state.humanActions().map(s -> !s.allows(action,catalogue)).orElse(true)) return;
-        long revision = state.revision(); execute(() -> engine.submitHuman(revision,action));
+        if(!canInteract() || state.humanActions().map(s -> !s.allows(action,catalogue)).orElse(true)) return;
+        long revision=state.revision(); execute(() -> engine.submitHuman(revision,action));
     }
     private void tick() {
         if(closed || failed || state.status()!=Status.PLAYING) return;
-        long now = System.nanoTime(); int seconds = (int)Math.max(0, Math.ceil((deadline-now)/1_000_000_000.0)); hud.updateTimer(seconds,TURN_SECONDS);
-        if(busy || updating) return;
-        if(seconds == 0) { long turn = state.turn(); execute(() -> engine.expireTurn(turn)); }
-        else if(!state.humanTurn() && now >= nextBotAt) { long revision=state.revision(); execute(() -> engine.stepBot(revision)); }
+        long now=System.nanoTime(); int seconds=(int)Math.max(0,Math.ceil((deadline-now)/1_000_000_000.0));
+        hud.updateTimer(seconds,TURN_SECONDS);
+        if(busy || updating || screen.isTurnTransitionActive()) return;
+        if(seconds==0) { long turn=state.turn(); execute(() -> engine.expireTurn(turn)); }
+        else if(!state.humanTurn() && now>=nextBotAt) { long revision=state.revision(); execute(() -> engine.stepBot(revision)); }
+        else if(lastInteractive!=canInteract()) updateActions();
     }
     private void execute(Callable<Result> operation) {
-        if(busy || closed) return; busy=true; updateActions();
-        SwingWorker<Result,Void> task = new SwingWorker<>() {
+        if(busy || closed || failed) return;
+        busy=true; board.clearPreviewPath(); updateActions();
+        SwingWorker<Result,Void> task=new SwingWorker<>() {
             @Override protected Result doInBackground() throws Exception { return operation.call(); }
             @Override protected void done() {
                 if(closed) return; worker=null;
                 try {
-                    Result r=get(); if(!r.accepted()) { busy=false; refresh(r.view()); status.setText(r.message()); if(!state.humanTurn()) nextBotAt=System.nanoTime()+1_000_000_000L; return; }
-                    View previous=state; View next=r.view(); Event event=next.lastEvent();
-                    if(event.type()==EventType.DICE) { rolledTotal=event.firstDie()+event.secondDie(); hud.setDiceResult(event.firstDie(),event.secondDie()); diceText.setText("Dados: " + event.firstDie()+" + "+event.secondDie()+" = "+rolledTotal); animateDice(event, () -> present(previous,next)); }
-                    else if(event.type()==EventType.MOVED || event.type()==EventType.PASSAGE) animateMove(previous,next, () -> present(previous,next));
+                    Result r=get();
+                    if(!r.accepted()) {
+                        busy=false; state=r.view(); updateActions();
+                        screen.showNotification(NoirToastManager.Type.WARNING,"ACTION REJECTED",r.message());
+                        nextBotAt=System.nanoTime()+1_000_000_000L; return;
+                    }
+                    View previous=state, next=r.view(); Event event=next.lastEvent();
+                    if(event.type()==EventType.DICE) animateDice(event,() -> present(previous,next));
+                    else if(event.type()==EventType.MOVED || event.type()==EventType.PASSAGE) animateMove(next,() -> present(previous,next));
                     else present(previous,next);
-                } catch(Exception ex) { busy=false; failed=true; clock.stop(); updateActions(); error(OfflineMatchScreen.this, message(ex)); status.setText("Error de ejecución · sal de la partida"); }
+                } catch(Exception ex) { fail(ex); }
             }
-        }; worker=task; task.execute();
+        };
+        worker=task; task.execute();
     }
-    private void animateDice(Event e, Runnable done) {
-        final boolean[] completed={false}; Runnable finish=() -> { if(completed[0] || closed) return; completed[0]=true; stopFallback(); dice.setOnRollComplete(null); done.run(); };
-        dice.setOnRollComplete((a,b) -> finish.run());
-        animationFallback=new Timer(3500,ev -> finish.run()); animationFallback.setRepeats(false); animationFallback.start();
+    private void animateDice(Event e,Runnable done) {
+        rolledTotal=e.firstDie()+e.secondDie();
+        hud.setPhase("ROLLING DICE"); actions.clearDiceResult();
+        final boolean[] complete={false};
+        Runnable finish=() -> {
+            if(complete[0] || closed) return;
+            complete[0]=true; stopFallback(); diceFinished=null;
+            dice.setVisible(false); hud.setDiceResult(e.firstDie(),e.secondDie()); done.run();
+        };
+        diceFinished=finish;
+        animationFallback=new Timer(6000,ev -> finish.run()); animationFallback.setRepeats(false); animationFallback.start();
         try { dice.playServerRoll(e.firstDie(),e.secondDie()); } catch(RuntimeException ex) { finish.run(); }
     }
-    private void animateMove(View old, View next, Runnable done) {
+    private void animateMove(View next,Runnable done) {
         Event event=next.lastEvent(); Player proxy=displayPlayers.get(event.playerId()); PublicPlayer target=player(next,event.playerId());
-        if(proxy==null || target==null) { buildBoard(next); done.run(); return; }
-        var piece=proxy.getPiece(); Point destination=new Point(target.x(),target.y()); int originX=piece.getX(), originY=piece.getY();
-        final boolean[] completed={false}; Runnable finish=() -> {
-            if(completed[0] || closed) return; completed[0]=true; stopFallback();
+        if(proxy==null || target==null) { fail(new IllegalStateException("Missing display piece")); return; }
+        var piece=proxy.getPiece(); Point destination=new Point(target.x(),target.y()); int originX=piece.getX(),originY=piece.getY();
+        final boolean[] complete={false};
+        Runnable finish=() -> {
+            if(complete[0] || closed) return;
+            complete[0]=true; stopFallback();
             if(board.isMovementAnimating()) board.cancelMovementAnimation();
-            try { board.movePiece(piece,originX,originY,target.x(),target.y()); }
-            catch(RuntimeException ex) { buildBoard(next); }
-            done.run();
+            try { board.movePiece(piece,originX,originY,target.x(),target.y()); done.run(); }
+            catch(RuntimeException ex) { fail(ex); }
         };
         if(event.type()==EventType.PASSAGE) { finish.run(); return; }
         try {
             List<Point> path=DicePathfinder.findPath(board,piece,destination,rolledTotal>0?rolledTotal:12);
             if(path.size()<2) { finish.run(); return; }
-            animationFallback=new Timer(3500,e -> finish.run()); animationFallback.setRepeats(false); animationFallback.start();
+            animationFallback=new Timer(6000,e -> finish.run()); animationFallback.setRepeats(false); animationFallback.start();
             board.animatePieceMovement(piece,path,finish); if(!board.isMovementAnimating()) finish.run();
         } catch(RuntimeException ex) { finish.run(); }
     }
     private void stopFallback() { if(animationFallback!=null) { animationFallback.stop(); animationFallback=null; } }
-    private void present(View previous, View next) {
+    private void present(View previous,View next) {
         if(closed) return;
-        for(PublicPlayer p: next.players()) if(p.eliminated()) { Player proxy=displayPlayers.remove(p.id()); if(proxy!=null) { board.removePiece(proxy.getPiece()); proxy.eliminate(); } }
-        if(previous.turn()!=next.turn() || next.status()!=Status.PLAYING) startTurn(next);
-        if(next.lastEvent().type()==EventType.MOVED || next.lastEvent().type()==EventType.PASSAGE) hud.setRemainingMoves(0);
-        history.append(describe(next,next.history().getLast())+"\n"); history.setCaretPosition(history.getDocument().getLength());
-        busy=false; nextBotAt=System.nanoTime()+450_000_000L; refresh(next);
-        if(next.status()!=Status.PLAYING && !terminalShown) { terminalShown=true; clock.stop(); SwingUtilities.invokeLater(() -> {
-            if(!closed) JOptionPane.showMessageDialog(this, resultLabel.getText()+"\nSolución: "+next.finalSolution().map(OfflineMatchScreen::theoryText).orElse("—"),"Investigación terminada",JOptionPane.INFORMATION_MESSAGE);
-        }); }
+        try {
+            Event e=next.lastEvent();
+            for(PublicPlayer p:next.players()) if(p.eliminated()) {
+                Player proxy=displayPlayers.remove(p.id());
+                if(proxy!=null) { board.removePiece(proxy.getPiece()); proxy.eliminate(); }
+            }
+            state=next;
+            if(!next.history().isEmpty()) record(next,next.history().getLast());
+            if(previous.turn()!=next.turn() || next.status()!=Status.PLAYING) startTurn(next);
+            else if(e.type()==EventType.MOVED || e.type()==EventType.PASSAGE) hud.setRemainingMoves(0);
+            notifyEvent(next,e);
+            busy=false; nextBotAt=System.nanoTime()+450_000_000L; updateActions();
+            if(next.status()!=Status.PLAYING && !terminalShown) {
+                terminalShown=true; clock.stop(); screen.stopTurnTransition();
+                history.record(GameEvent.Type.GAME_FINISHED,null,"System","Investigation finished.");
+                String result=next.status()==Status.WON?player(next,next.winnerId().orElseThrow()).name()+" has solved the murder.":"The case ended without a winner.";
+                SwingUtilities.invokeLater(() -> { if(!closed) notice(screen,"CASE CLOSED","Investigation results",result+"\nSolution: "+next.finalSolution().map(OfflineMatchScreen::theoryText).orElse("—"),false); });
+            }
+        } catch(RuntimeException ex) { fail(ex); }
+    }
+    private void notifyEvent(View v,Event e) {
+        PublicPlayer p=player(v,e.playerId()); String name=p==null?"Detective":p.name();
+        if(e.type()==EventType.SUGGESTED) {
+            if(e.privateReveal()!=null && e.playerId()==v.humanId()) {
+                screen.showNotification(NoirToastManager.Type.SUCCESS,"PRIVATE EVIDENCE REVEALED",player(v,e.refuterId()).name()+" revealed "+e.privateReveal().name()+".");
+            } else if(e.refuterId()!=null) screen.showNotification(NoirToastManager.Type.INFO,"SUGGESTION REFUTED",player(v,e.refuterId()).name()+" refuted "+name+".");
+            else screen.showNotification(NoirToastManager.Type.INFO,"NO REFUTATION",name+"'s suggestion was not refuted.");
+        } else if(e.type()==EventType.ACCUSED) {
+            if(Boolean.TRUE.equals(e.correctAccusation())) screen.showNotification(NoirToastManager.Type.SUCCESS,"CASE SOLVED",name+" has solved the murder.");
+            else screen.notifyAccusationIncorrect(name);
+        } else if(e.type()==EventType.TIMEOUT) screen.showNotification(NoirToastManager.Type.WARNING,"TURN EXPIRED",name+" ran out of time.");
+        else if(e.type()==EventType.PASSAGE) screen.showNotification(NoirToastManager.Type.INFO,"SECRET PASSAGE",name+" used a secret passage.");
+    }
+    private void record(View v,PublicEvent entry) {
+        Event e=entry.event(); PublicPlayer p=player(v,e.playerId());
+        GameEvent.Type type=switch(e.type()) {
+            case STARTED -> GameEvent.Type.GAME_STARTED;
+            case MOVED,PASSAGE -> GameEvent.Type.PLAYER_MOVED;
+            case SUGGESTED -> GameEvent.Type.SUGGESTION_MADE;
+            case ACCUSED -> Boolean.TRUE.equals(e.correctAccusation())?GameEvent.Type.ACCUSATION_CORRECT:GameEvent.Type.ACCUSATION_INCORRECT;
+            case TURN_ENDED,TIMEOUT -> GameEvent.Type.TURN_ENDED;
+            case CLOSED -> GameEvent.Type.GAME_FINISHED;
+            default -> GameEvent.Type.CUSTOM;
+        };
+        history.record(type,p==null?null:p.id(),p==null?"System":p.name(),describe(v,entry));
     }
     private void startTurn(View next) {
-        deadline=System.nanoTime()+TURN_SECONDS*1_000_000_000L; nextBotAt=System.nanoTime()+550_000_000L; rolledTotal=0;
-        PublicPlayer p=next.currentPlayerId()==null?null:player(next,next.currentPlayerId()); hud.startTurn(p==null?null:p.name()); diceText.setText("Dados: —");
-        next.humanActions().ifPresent(s -> { if(s.remainingMoves()>0) { rolledTotal=s.remainingMoves(); diceText.setText("Movimientos disponibles: "+rolledTotal); } });
+        deadline=System.nanoTime()+TURN_SECONDS*1_000_000_000L;
+        nextBotAt=System.nanoTime()+550_000_000L; rolledTotal=0;
+        actions.closeInvestigationDialogs(); actions.clearDiceResult();
+        PublicPlayer p=next.status()!=Status.PLAYING || next.currentPlayerId()==null?null:player(next,next.currentPlayerId());
+        hud.startTurn(p==null?null:p.name()); screen.setActivePlayer(p==null?null:p.name());
+        if(p!=null) history.record(GameEvent.Type.TURN_STARTED,p.id(),p.name(),p.name()+" is investigating.");
     }
     private void restoreDice(View view) {
-        if (view.currentPlayerId() == null) return;
-        int remaining = 0;
-        for (int i = view.history().size()-1; i >= 0; i--) {
-            Event e = view.history().get(i).event();
-            if (e.type()==EventType.TURN_ENDED || e.type()==EventType.TIMEOUT || e.type()==EventType.ACCUSED) break;
-            if (e.playerId()!=view.currentPlayerId()) continue;
-            if (e.type()==EventType.MOVED || e.type()==EventType.PASSAGE) remaining=-1;
-            if (e.type()==EventType.DICE) {
-                rolledTotal=e.firstDie()+e.secondDie();
-                hud.setDiceResult(e.firstDie(),e.secondDie());
-                hud.setRemainingMoves(remaining<0 ? 0 : rolledTotal);
-                diceText.setText("Dados: "+e.firstDie()+" + "+e.secondDie()+" = "+rolledTotal);
-                break;
-            }
+        if(view.currentPlayerId()==null) return;
+        boolean moved=false;
+        for(int i=view.history().size()-1;i>=0;i--) {
+            Event e=view.history().get(i).event();
+            if(e.type()==EventType.TURN_ENDED || e.type()==EventType.TIMEOUT || e.type()==EventType.ACCUSED) break;
+            if(e.playerId()!=view.currentPlayerId()) continue;
+            if(e.type()==EventType.MOVED || e.type()==EventType.PASSAGE) moved=true;
+            if(e.type()==EventType.DICE) { rolledTotal=e.firstDie()+e.secondDie(); hud.setDiceResult(e.firstDie(),e.secondDie()); hud.setRemainingMoves(moved?0:rolledTotal); break; }
         }
-        updateActions();
-    }
-    private void refresh(View next) {
-        state=next; PublicPlayer active=next.currentPlayerId()==null?null:player(next,next.currentPlayerId()); board.setActivePlayer(active==null?null:active.name());
-        StringBuilder roster=new StringBuilder("<html>");
-        for(PublicPlayer p:next.players()) roster.append(p.id()==next.humanId()?"HUMANO · ":p.difficulty()+" · ").append(html(p.name())).append(" / ").append(html(p.actor())).append(p.eliminated()?" · ELIMINADO":"").append("<br>");
-        rosterLabel.setText(roster.append("</html>").toString());
-        status.setText(next.status()==Status.PLAYING?"Turno "+next.turn()+" · "+(next.humanTurn()?"Tu turno":active==null?"—":active.name()):"Investigación finalizada");
-        hand.setText("TUS CARTAS\n"+cardLines(next.ownCards())+"\n\nPISTAS PÚBLICAS\n"+cardLines(next.publicClues()));
-        if(next.status()==Status.WON) resultLabel.setText("Victoria: "+player(next,next.winnerId().orElseThrow()).name());
-        else if(next.status()==Status.NO_WINNER) resultLabel.setText("Partida sin ganador");
-        updateActions();
     }
     private void updateActions() {
-        if(state==null) return; boolean enabled=!busy&&!closed&&!failed&&state.humanTurn(); BotSnapshot s=enabled?state.humanActions().orElse(null):null;
-        roll.setEnabled(s!=null&&s.canRoll()); passage.setEnabled(s!=null&&s.passageDestination()!=null); suggest.setEnabled(s!=null&&s.canSuggest()); accuse.setEnabled(s!=null&&s.mustAccuse()); end.setEnabled(s!=null&&s.canEnd()); move.setEnabled(s!=null&&!s.moves().isEmpty()); destinations.setEnabled(move.isEnabled());
-        save.setEnabled(!busy&&!closed&&!failed&&state.status()==Status.PLAYING);
-        MoveOption selected=destinations.getSelectedItem() instanceof MoveOption m?m:null;
-        destinations.setModel(new DefaultComboBoxModel<>(s==null?new MoveOption[0]:s.moves().toArray(MoveOption[]::new))); if(selected!=null) destinations.setSelectedItem(selected);
-        Set<Point> points=new HashSet<>(); if(s!=null) s.moves().forEach(m -> points.add(new Point(m.x(),m.y()))); board.setReachableTiles(points);
-        hud.setPhase(state.status()!=Status.PLAYING?"CASE CLOSED":busy?"PROCESSING":!state.humanTurn()?"AI INVESTIGATING":s!=null&&s.mustAccuse()?"FINAL ACCUSATION REQUIRED":s!=null&&s.canSuggest()?"MAKE A SUGGESTION":s!=null&&s.canRoll()?"ROLL THE DICE":s!=null&&!s.moves().isEmpty()?"SELECT DESTINATION":"END YOUR TURN");
+        lastInteractive=canInteract();
+        BotSnapshot s=lastInteractive?state.humanActions().orElse(null):null;
+        actions.getDiceButton().setEnabled(s!=null&&s.canRoll());
+        actions.getSecretPassageButton().setEnabled(s!=null&&s.passageDestination()!=null);
+        actions.getSuggestionButton().setEnabled(s!=null&&s.canSuggest());
+        actions.getAccusationButton().setEnabled(s!=null&&s.mustAccuse());
+        actions.getEndTurnButton().setEnabled(s!=null&&s.canEnd());
+        actions.setSuggestionRoom(s!=null&&s.canSuggest()?s.currentRoom():null);
+        saveButton.setEnabled(!busy&&!closed&&!failed&&!updating&&state.status()==Status.PLAYING);
+        Set<Point> points=new HashSet<>(); if(s!=null) s.moves().forEach(m -> points.add(new Point(m.x(),m.y())));
+        board.setReachableTiles(points);
+        hud.setPhase(state.status()!=Status.PLAYING?"CASE CLOSED":failed?"INVESTIGATION ERROR":busy?"PROCESSING":!state.humanTurn()?"AI INVESTIGATING":s!=null&&s.mustAccuse()?"FINAL ACCUSATION REQUIRED":s!=null&&s.canSuggest()?"MAKE A SUGGESTION":s!=null&&s.canRoll()?"ROLL THE DICE":s!=null&&!s.moves().isEmpty()?"SELECT DESTINATION":"END YOUR TURN");
     }
-    private void chooseTheory(boolean accusation) {
-        if(busy || !state.humanTurn()) return; BotSnapshot snapshot=state.humanActions().orElseThrow();
-        if(accusation?!snapshot.mustAccuse():!snapshot.canSuggest()) return;
-        JComboBox<String> actor=choices(CardKind.ACTOR), weapon=choices(CardKind.WEAPON), room=choices(CardKind.ROOM);
-        if(!accusation) { room.setSelectedItem(snapshot.currentRoom()); room.setEnabled(false); }
-        JPanel fields=new JPanel(new GridLayout(0,2,8,8)); fields.add(new JLabel("Sospechoso")); fields.add(actor); fields.add(new JLabel("Arma")); fields.add(weapon); fields.add(new JLabel("Habitación")); fields.add(room);
-        if(accusation) { fields.add(new JLabel("Si fallas, quedas eliminado.")); fields.add(new JLabel("")); }
-        long revision=state.revision(); int result=JOptionPane.showConfirmDialog(this,fields,accusation?"Acusación final":"Formular sospecha",JOptionPane.OK_CANCEL_OPTION,JOptionPane.PLAIN_MESSAGE);
-        if(result!=JOptionPane.OK_OPTION || busy || closed || state.revision()!=revision) return;
-        Theory t=new Theory(new CardRef(CardKind.ACTOR,(String)actor.getSelectedItem()),new CardRef(CardKind.WEAPON,(String)weapon.getSelectedItem()),new CardRef(CardKind.ROOM,(String)room.getSelectedItem()));
-        human(accusation?BotAction.accuse(t):BotAction.suggest(t));
+    private void fail(Exception ex) {
+        if(closed || failed) return;
+        failed=true; busy=false; clock.stop(); stopFallback(); diceFinished=null;
+        actions.closeInvestigationDialogs(); updateActions(); error(screen,message(ex));
     }
-    private JComboBox<String> choices(CardKind kind) { return new JComboBox<>(catalogue.cards(kind).stream().map(CardRef::name).toArray(String[]::new)); }
     private void save() {
-        if(busy || closed || failed || state.status()!=Status.PLAYING) return; updating=true;
-        Path target; try { target=chooseFile(this,true); } finally { updating=false; }
+        if(busy || closed || failed || updating || state.status()!=Status.PLAYING) return;
+        updating=true; updateActions(); Path target=null;
+        try {
+            if(!confirm(screen,"ARCHIVE INVESTIGATION","Optional notes for your saved case",scroll(notes),"CHOOSE FILE",false)) return;
+            target=chooseFile(screen,true);
+        } finally { updating=false; updateActions(); }
         if(target==null || busy || closed) return;
+        final Path destination=target;
         SavedPresentation presentation;
-        try { presentation = new SavedPresentation((int)Math.min(60,Math.max(0,Math.ceil((deadline-System.nanoTime())/1_000_000_000.0))),notes.getText()); }
-        catch(IllegalArgumentException ex) { error(this,"Las notas no pueden superar 16.000 caracteres."); return; }
+        try { presentation=new SavedPresentation((int)Math.min(60,Math.max(0,Math.ceil((deadline-System.nanoTime())/1_000_000_000.0))),notes.getText()); }
+        catch(IllegalArgumentException ex) { error(screen,"Notes must not exceed 16,000 characters."); return; }
         busy=true; updateActions(); SwingWorker<Void,Void> task=new SwingWorker<>() {
-            @Override protected Void doInBackground() throws Exception { engine.save(target,presentation); return null; }
-            @Override protected void done() { if(closed)return; worker=null; busy=false; updateActions(); try {get();status.setText("Guardado: "+target.getFileName());}catch(Exception e){error(OfflineMatchScreen.this,message(e));} }
+            @Override protected Void doInBackground() throws Exception { engine.save(destination,presentation); return null; }
+            @Override protected void done() { if(closed)return; worker=null; busy=false; updateActions(); try {get();screen.showNotification(NoirToastManager.Type.SUCCESS,"CASE SAVED",destination.getFileName().toString());}catch(Exception e){error(screen,message(e));} }
         }; worker=task; task.execute();
     }
     private void requestClose() {
-        if(closed)return; updating=true; int answer; try {answer=JOptionPane.showConfirmDialog(this,"¿Salir de la investigación? Guarda antes si quieres retomarla.","Salir",JOptionPane.YES_NO_OPTION);}finally{updating=false;}
-        if(answer!=JOptionPane.YES_OPTION)return; closed=true; clock.stop(); stopFallback(); dice.setOnRollComplete(null); board.cancelMovementAnimation(); if(worker!=null)worker.cancel(true);
-        closeAsync(engine); dispose(); if(parentMenu!=null) parentMenu.setVisible(true); else SwingUtilities.invokeLater(() -> open(null));
+        if(closed || updating) return;
+        updating=true; boolean answer;
+        try { answer=confirm(screen,"LEAVE INVESTIGATION","Unsaved progress will be lost",copy("Save your case first if you want to continue it later."),"LEAVE",true); }
+        finally { updating=false; }
+        if(answer) { cleanup(); screen.dispose(); }
+    }
+    private void cleanup() {
+        if(closed) return;
+        closed=true; clock.stop(); stopFallback(); diceFinished=null;
+        actions.closeInvestigationDialogs(); screen.stopTurnTransition(); board.cancelMovementAnimation();
+        if(worker!=null) worker.cancel(true);
+        closeAsync(engine);
+        SwingUtilities.invokeLater(() -> { if(parentMenu!=null) {
+            parentMenu.setVisible(true);
+            MusicManager.getInstance().setMenuIntensity(1f);
+            MusicManager.getInstance().playMenuMusic();
+        } else open(null); });
     }
     private static void closeAsync(LocalMatchEngine engine) { Thread t=new Thread(engine::close,"Offline-Cleanup"); t.setDaemon(true); t.start(); }
     private static PublicPlayer player(View view,int id) { return view.players().stream().filter(p -> p.id()==id).findFirst().orElse(null); }
-    private static String html(String s) { return s.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;"); }
-    private static String cardLines(List<CardRef> cards) { return cards.isEmpty()?"—":String.join("\n",cards.stream().map(c -> c.kind()+" · "+c.name()).toList()); }
     private static String theoryText(Theory t) { return t.actor().name()+" / "+t.weapon().name()+" / "+t.room().name(); }
     private static String describe(View v, PublicEvent entry) {
-        Event e=entry.event(); PublicPlayer p=player(v,e.playerId()); String name=p==null?"Sistema":p.name();
+        Event e=entry.event(); PublicPlayer p=player(v,e.playerId()); String name=p==null?"System":p.name();
         return "["+e.revision()+"] "+switch(e.type()) {
-            case STARTED -> "Investigación iniciada"; case DICE -> name+" tira "+e.firstDie()+" + "+e.secondDie();
-            case MOVED -> name+" se mueve a "+(entry.room()==null?"("+entry.x()+", "+entry.y()+")":entry.room()); case PASSAGE -> name+" usa el pasadizo hacia "+entry.room();
-            case SUGGESTED -> name+" sospecha: "+theoryText(e.theory())+". "+(e.refuterId()==null?"Nadie refuta":player(v,e.refuterId()).name()+" refuta")+(e.privateReveal()==null?"":". Carta privada: "+e.privateReveal().name());
-            case ACCUSED -> name+" acusa: "+theoryText(e.theory())+" · "+(Boolean.TRUE.equals(e.correctAccusation())?"CORRECTA":"INCORRECTA");
-            case TURN_ENDED -> name+" termina su turno"; case TIMEOUT -> name+" agota el tiempo"+(entry.eliminated()?" y queda eliminado":""); case CLOSED -> "Sesión cerrada";
+            case STARTED -> "Investigation started"; case DICE -> name+" rolled "+e.firstDie()+" + "+e.secondDie();
+            case MOVED -> name+" moved to "+(entry.room()==null?"("+entry.x()+", "+entry.y()+")":entry.room()); case PASSAGE -> name+" used the secret passage to "+entry.room();
+            case SUGGESTED -> name+" suspects: "+theoryText(e.theory())+". "+(e.refuterId()==null?"No refutation":player(v,e.refuterId()).name()+" refuted")+(e.privateReveal()==null?"":". Private evidence: "+e.privateReveal().name());
+            case ACCUSED -> name+" accuses: "+theoryText(e.theory())+" · "+(Boolean.TRUE.equals(e.correctAccusation())?"CORRECT":"INCORRECT");
+            case TURN_ENDED -> name+" ended the turn"; case TIMEOUT -> name+" ran out of time"+(entry.eliminated()?" and was eliminated":""); case CLOSED -> "Session closed";
         };
     }
     private static Path chooseFile(Component owner,boolean save) {
-        JFileChooser chooser=new JFileChooser(DEFAULT_SAVE.getParent().toFile()); chooser.setSelectedFile(DEFAULT_SAVE.toFile()); chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("DeustoMurder offline (*.dmoff)","dmoff"));
-        int answer=save?chooser.showSaveDialog(owner):chooser.showOpenDialog(owner); if(answer!=JFileChooser.APPROVE_OPTION)return null;
-        Path target=chooser.getSelectedFile().toPath(); if(save&&!target.toString().toLowerCase(Locale.ROOT).endsWith(".dmoff"))target=Path.of(target+".dmoff");
-        if(save&&Files.exists(target)&&JOptionPane.showConfirmDialog(owner,"¿Sobrescribir el guardado existente?","Guardar",JOptionPane.YES_NO_OPTION)!=JOptionPane.YES_OPTION)return null;
-        return target;
+        return choosePath(owner,DEFAULT_SAVE,".dmoff",save);
+    }
+    private static Path choosePath(Component owner,Path initial,String extension,boolean save) {
+        Path absolute=initial.toAbsolutePath().normalize();
+        NoirDialog dialog=dialog(owner,save?"ARCHIVE CASE FILE":"OPEN CASE FILE",save?"Choose where to store your file":"Select a saved investigation");
+        JTextField path=new NoirTextField(absolute.toString());
+        JTextField directory=new NoirTextField(absolute.getParent().toString());
+        DefaultListModel<Path> entries=new DefaultListModel<>(); JList<Path> list=new JList<>(entries);
+        list.setFont(BODY); list.setBackground(SURFACE); list.setForeground(IVORY); list.setSelectionBackground(new Color(83,42,55)); list.setSelectionForeground(IVORY);
+        list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION); list.setFixedCellHeight(29);
+        list.setCellRenderer(new DefaultListCellRenderer(){
+            @Override public Component getListCellRendererComponent(JList<?> l,Object value,int index,boolean selected,boolean focus){
+                JLabel label=(JLabel)super.getListCellRendererComponent(l,value,index,selected,focus);
+                if(value instanceof Path entry) label.setText((Files.isDirectory(entry)?"[ DIR ]   ":"[ FILE ]  ")+entry.getFileName());
+                label.setBackground(selected?new Color(83,42,55):SURFACE); label.setForeground(IVORY); label.setFont(BODY); return label;
+            }
+        });
+        JLabel feedback=new JLabel(" "); feedback.setForeground(MUTED); feedback.setFont(BODY); feedback.setAlignmentX(Component.LEFT_ALIGNMENT);
+        Path[] current={absolute.getParent()}; Path[] selected={null}; boolean[] browsingInitialized={false};
+        java.util.function.Consumer<Path> browse=folder -> {
+            Path dir=folder.toAbsolutePath().normalize();
+            if(!Files.isDirectory(dir)) { feedback.setText("Directory not found. Enter another folder."); return; }
+            try(var stream=Files.list(dir)) {
+                List<Path> items=stream.filter(f -> Files.isDirectory(f)||f.toString().toLowerCase(Locale.ROOT).endsWith(extension))
+                        .sorted(Comparator.comparing((Path f)->!Files.isDirectory(f)).thenComparing(f->f.getFileName().toString(),String.CASE_INSENSITIVE_ORDER)).limit(2000).toList();
+                current[0]=dir; directory.setText(dir.toString()); entries.clear(); items.forEach(entries::addElement);
+                if(browsingInitialized[0]&&save) {
+                    Path name=absolute.getFileName();
+                    try {Path typed=Path.of(path.getText().strip()); if(typed.getFileName()!=null&&!typed.toString().isBlank())name=typed.getFileName();}catch(InvalidPathException ignored){}
+                    path.setText(dir.resolve(name).toString());
+                }
+                browsingInitialized[0]=true;
+                feedback.setText(items.isEmpty()?"No matching files in this folder.":items.size()+" entries · double-click a folder to open it");
+            } catch(java.io.IOException|SecurityException ex) {feedback.setText("Cannot read this directory.");}
+        };
+        JButton go=dialogButton("OPEN FOLDER","",NoirActionButton.Style.SECONDARY), up=dialogButton("PARENT","",NoirActionButton.Style.SECONDARY);
+        go.setPreferredSize(new Dimension(130,38)); up.setPreferredSize(new Dimension(110,38));
+        Runnable navigate=()-> {try{browse.accept(Path.of(directory.getText().strip()));}catch(InvalidPathException ex){feedback.setText("Invalid directory path.");}};
+        go.addActionListener(e->navigate.run()); directory.addActionListener(e->navigate.run());
+        up.addActionListener(e->{if(current[0].getParent()!=null)browse.accept(current[0].getParent());});
+        list.addListSelectionListener(e->{if(!e.getValueIsAdjusting()&&list.getSelectedValue()!=null&&!Files.isDirectory(list.getSelectedValue()))path.setText(list.getSelectedValue().toString());});
+        list.addMouseListener(new MouseAdapter(){@Override public void mouseClicked(MouseEvent e){if(e.getClickCount()==2&&list.getSelectedValue()!=null&&Files.isDirectory(list.getSelectedValue()))browse.accept(list.getSelectedValue());}});
+        Path existing=current[0]; while(existing!=null&&!Files.isDirectory(existing))existing=existing.getParent(); if(existing!=null)browse.accept(existing);
+        JPanel navigation=new JPanel(new BorderLayout(8,0)); navigation.setOpaque(false); navigation.add(directory,BorderLayout.CENTER); JPanel navButtons=new JPanel(new GridLayout(1,2,5,0)); navButtons.setOpaque(false); navButtons.add(up); navButtons.add(go); navigation.add(navButtons,BorderLayout.EAST);
+        JPanel body=vertical(); body.add(section("DIRECTORY")); body.add(Box.createVerticalStrut(5)); navigation.setAlignmentX(Component.LEFT_ALIGNMENT); navigation.setMaximumSize(new Dimension(Integer.MAX_VALUE,navigation.getPreferredSize().height)); body.add(navigation); body.add(Box.createVerticalStrut(8));
+        JScrollPane files=scroll(list); files.setPreferredSize(new Dimension(580,190)); files.setAlignmentX(Component.LEFT_ALIGNMENT); body.add(files); body.add(Box.createVerticalStrut(5)); body.add(feedback); body.add(Box.createVerticalStrut(10)); body.add(section("FILE PATH")); path.setAlignmentX(Component.LEFT_ALIGNMENT); path.setMaximumSize(new Dimension(Integer.MAX_VALUE,path.getPreferredSize().height)); body.add(path); body.add(Box.createVerticalStrut(12));
+        JButton accept=dialogButton(save?"SAVE FILE":"OPEN FILE","",NoirActionButton.Style.PRIMARY), cancel=dialogButton("CANCEL","",NoirActionButton.Style.SECONDARY);
+        accept.setPreferredSize(new Dimension(280,48)); cancel.setPreferredSize(new Dimension(280,48)); JPanel buttons=new JPanel(new GridLayout(1,2,8,0)); buttons.setOpaque(false); buttons.add(accept); buttons.add(cancel); buttons.setAlignmentX(Component.LEFT_ALIGNMENT); body.add(buttons);
+        accept.addActionListener(e->{
+            try {
+                String value=path.getText().strip(); if(value.isEmpty()){feedback.setText("Enter a file path.");return;}
+                Path file=Path.of(value); if(!file.isAbsolute())file=current[0].resolve(file); file=file.normalize();
+                if(Files.isDirectory(file)){feedback.setText("Select a file, not a directory.");return;}
+                if(save&&!file.toString().toLowerCase(Locale.ROOT).endsWith(extension))file=Path.of(file+extension);
+                if(Files.isDirectory(file)){feedback.setText("The target is a directory.");return;}
+                if(!save&&(!Files.isRegularFile(file)||!file.toString().toLowerCase(Locale.ROOT).endsWith(extension))){feedback.setText("Choose an existing "+extension+" file.");return;}
+                if(save&&Files.exists(file)&&!confirm(dialog,"OVERWRITE FILE","Replace the existing file",copy(file.getFileName().toString()),"OVERWRITE",true))return;
+                selected[0]=file; dialog.dispose();
+            }catch(InvalidPathException ex){feedback.setText("Invalid file path.");}
+        });
+        cancel.addActionListener(e->dialog.dispose()); path.addActionListener(e->accept.doClick());
+        dialog.setBody(body); dialog.pack(); dialog.open(); dialog.dispose(); return selected[0];
     }
     private static void laboratory(JFrame owner) {
-        JSpinner games=new JSpinner(new SpinnerNumberModel(4,1,100,1)), actions=new JSpinner(new SpinnerNumberModel(600,50,5000,50));
-        JPanel panel=new JPanel(new GridLayout(0,2,8,8)); panel.add(new JLabel("Partidas")); panel.add(games); panel.add(new JLabel("Máximo de acciones por partida")); panel.add(actions);
-        if(JOptionPane.showConfirmDialog(owner,panel,"AI Laboratory",JOptionPane.OK_CANCEL_OPTION)!=JOptionPane.OK_OPTION)return;
-        int total=(Integer)games.getValue(), limit=(Integer)actions.getValue(); JDialog dialog=progressDialog(owner,"Simulando partidas sin interfaz…");
-        JProgressBar progress=new JProgressBar(0,total); progress.setStringPainted(true); JButton cancel=new JButton("Cancelar"); JPanel controls=new JPanel(new BorderLayout(6,6)); controls.add(progress,BorderLayout.CENTER);controls.add(cancel,BorderLayout.SOUTH); dialog.add(controls,BorderLayout.SOUTH);dialog.pack();
+        JTextField games=new NoirTextField("4"), actions=new NoirTextField("600");
+        JPanel panel=fields(); addField(panel,"NUMBER OF MATCHES (1–100)",games); addField(panel,"ACTION LIMIT (50–5000)",actions);
+        int gameCount, actionLimit;
+        while(true){
+            if(!confirm(owner,"AI LABORATORY","Simulate and compare detective strategies",panel,"RUN SIMULATION",false))return;
+            try{gameCount=Integer.parseInt(games.getText().strip()); actionLimit=Integer.parseInt(actions.getText().strip()); if(gameCount<1||gameCount>100||actionLimit<50||actionLimit>5000)throw new NumberFormatException();break;}
+            catch(NumberFormatException ex){error(owner,"Enter between 1 and 100 matches and between 50 and 5000 actions.");}
+        }
+        final int total=gameCount, limit=actionLimit;
+        JProgressBar progress=progress(total); JButton cancel=dialogButton("CANCEL","Stop the experiment",NoirActionButton.Style.SECONDARY);
+        JPanel controls=vertical(); controls.add(progress); controls.add(Box.createVerticalStrut(12)); controls.add(cancel);
+        NoirDialog dialog=progressDialog(owner,"RUNNING EXPERIMENT","Simulating matches without a board",controls);
         SwingWorker<OfflineLaboratory.Report,Integer> task=new SwingWorker<>() {
             @Override protected OfflineLaboratory.Report doInBackground(){return OfflineLaboratory.run(total,20261204L,limit,n -> publish(n));}
             @Override protected void process(List<Integer> chunks){progress.setValue(chunks.getLast());}
-            @Override protected void done(){dialog.dispose(); if(isCancelled())return; try{var report=get();JTextArea text=area(18);text.setColumns(55);text.setText(report.summary());JScrollPane scroll=new JScrollPane(text);Object[] options={"Exportar CSV","Cerrar"};if(JOptionPane.showOptionDialog(owner,scroll,"Resultados de IA",JOptionPane.DEFAULT_OPTION,JOptionPane.PLAIN_MESSAGE,null,options,options[1])==0){JFileChooser c=new JFileChooser();c.setSelectedFile(new java.io.File("offline-ai-results.csv"));if(c.showSaveDialog(owner)==JFileChooser.APPROVE_OPTION){Path p=c.getSelectedFile().toPath();if(!Files.exists(p)||JOptionPane.showConfirmDialog(owner,"¿Sobrescribir?","CSV",JOptionPane.YES_NO_OPTION)==JOptionPane.YES_OPTION)Files.writeString(p,report.csv());}}}catch(Exception ex){error(owner,message(ex));}}
-        };cancel.addActionListener(e -> task.cancel(true));task.execute();dialog.setVisible(true);
+            @Override protected void done(){
+                dialog.dispose(); if(isCancelled())return;
+                try {
+                    var report=get(); JTextArea text=area(18); text.setColumns(55); text.setText(report.summary()); text.setCaretPosition(0);
+                    if(options(owner,"EXPERIMENT RESULTS","AI performance and investigation statistics",scroll(text),new String[]{"EXPORT CSV","CLOSE"},new String[]{"Save the full report","Return to the menu"},false)==0) {
+                        Path target=choosePath(owner,Path.of("offline-ai-results.csv"),".csv",true);
+                        if(target!=null) {Files.createDirectories(target.toAbsolutePath().getParent());Files.writeString(target,report.csv());}
+                    }
+                } catch(Exception ex){error(owner,message(ex));}
+            }
+        };
+        cancel.addActionListener(e -> {cancel.setEnabled(false); task.cancel(true);}); task.execute(); dialog.open();
     }
-    private static JDialog progressDialog(JFrame owner,String title) { JDialog d=new JDialog(owner,title,true);d.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);JPanel p=new JPanel(new BorderLayout());p.setBorder(BorderFactory.createEmptyBorder(20,28,20,28));p.add(new JLabel(title));d.add(p,BorderLayout.CENTER);d.pack();d.setLocationRelativeTo(owner);return d; }
+    private static NoirDialog progressDialog(Component owner,String title,String subtitle,JComponent content) {
+        NoirDialog dialog=dialog(owner,title,subtitle); dialog.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+        JPanel body=vertical();
+        if(content==null) { JProgressBar progress=progress(100); progress.setIndeterminate(true); progress.setStringPainted(false); body.add(progress); }
+        else body.add(content);
+        dialog.setBody(body); dialog.pack(); return dialog;
+    }
+    private static NoirDialog dialog(Component owner,String title,String subtitle) {
+        Window window=owner instanceof Window w?w:owner==null?null:SwingUtilities.getWindowAncestor(owner);
+        NoirDialog dialog=new NoirDialog(window,title,subtitle,Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE); return dialog;
+    }
+    private static JPanel vertical() { JPanel p=new JPanel(); p.setOpaque(false); p.setLayout(new BoxLayout(p,BoxLayout.Y_AXIS)); p.setBorder(BorderFactory.createEmptyBorder(8,0,4,0)); return p; }
+    private static JPanel fields() { JPanel p=new JPanel(new GridLayout(0,2,10,9)); p.setOpaque(false); return p; }
+    private static void addField(JPanel fields,String title,JComponent control) { fields.add(section(title)); fields.add(control); }
+    private static JLabel section(String title) { JLabel l=new JLabel(title); l.setFont(NoirTheme.TITLE_FONT.deriveFont(13f)); l.setForeground(GOLD); l.setAlignmentX(Component.LEFT_ALIGNMENT); return l; }
+    private static JTextArea copy(String text) { JTextArea a=area(2); a.setText(text); a.setColumns(44); a.setBackground(INK); a.setFocusable(false); a.setAlignmentX(Component.LEFT_ALIGNMENT); a.setRows(Math.max(2,(text.length()+43)/44+1)); a.setMaximumSize(new Dimension(Integer.MAX_VALUE,a.getPreferredSize().height)); return a; }
+    private static JButton dialogButton(String title,String subtitle,NoirActionButton.Style style) { JButton b=new NoirActionButton(title,subtitle,style); b.setPreferredSize(new Dimension(420,54)); b.setMaximumSize(new Dimension(Integer.MAX_VALUE,54)); b.setAlignmentX(Component.LEFT_ALIGNMENT); return b; }
+    private static int options(Component owner,String title,String subtitle,JComponent content,String[] labels,String[] subtitles,boolean stacked) {
+        return options(owner,title,subtitle,content,labels,subtitles,stacked,false);
+    }
+    private static int options(Component owner,String title,String subtitle,JComponent content,String[] labels,String[] subtitles,boolean stacked,boolean danger) {
+        NoirDialog dialog=dialog(owner,title,subtitle); int[] choice={-1}; JPanel body=vertical(); content.setAlignmentX(Component.LEFT_ALIGNMENT); body.add(content); body.add(Box.createVerticalStrut(12));
+        JPanel buttons=new JPanel(new GridLayout(stacked?labels.length:1,stacked?1:labels.length,8,8)); buttons.setOpaque(false); buttons.setAlignmentX(Component.LEFT_ALIGNMENT);
+        for(int i=0;i<labels.length;i++) { final int index=i; JButton button=dialogButton(labels[i],subtitles[i],i==0?(danger?NoirActionButton.Style.DANGER:NoirActionButton.Style.PRIMARY):NoirActionButton.Style.SECONDARY); if(!stacked) button.setPreferredSize(new Dimension(255,52)); button.addActionListener(e -> {choice[0]=index; dialog.dispose();}); buttons.add(button); }
+        body.add(buttons); dialog.setBody(body); dialog.pack(); dialog.open(); dialog.dispose(); return choice[0];
+    }
+    private static boolean confirm(Component owner,String title,String subtitle,JComponent body,String action,boolean danger) {return options(owner,title,subtitle,body,new String[]{action,"CANCEL"},new String[]{"","Return without changes"},false,danger)==0;}
+    private static void notice(Component owner,String title,String subtitle,String message,boolean danger) {
+        JTextArea text=area(Math.min(10,Math.max(3,(message.length()+49)/50))); text.setColumns(50); text.setText(message); text.setCaretPosition(0);
+        options(owner,title,subtitle,scroll(text),new String[]{"CLOSE"},new String[]{""},false,danger);
+    }
+    private static JProgressBar progress(int maximum) { JProgressBar p=new JProgressBar(0,maximum); p.setUI(new javax.swing.plaf.basic.BasicProgressBarUI(){ @Override protected Color getSelectionForeground(){return INK;} @Override protected Color getSelectionBackground(){return IVORY;} }); p.setForeground(GOLD); p.setBackground(SURFACE); p.setFont(BODY); p.setBorder(BorderFactory.createLineBorder(GOLD)); p.setStringPainted(true); p.setPreferredSize(new Dimension(420,22)); p.setMaximumSize(new Dimension(Integer.MAX_VALUE,22)); p.setAlignmentX(Component.LEFT_ALIGNMENT); return p; }
+    private static JScrollPane scroll(Component component) { JScrollPane s=new JScrollPane(component); s.setBackground(INK); s.getViewport().setBackground(INK); s.setBorder(BorderFactory.createLineBorder(new Color(80,60,55))); s.getVerticalScrollBar().setUI(new NoirScrollBarUI()); s.getHorizontalScrollBar().setUI(new NoirScrollBarUI()); return s; }
     private static JTextArea area(int rows) { JTextArea a=new JTextArea(rows,24);a.setEditable(false);a.setLineWrap(true);a.setWrapStyleWord(true);a.setBackground(SURFACE);a.setForeground(IVORY);a.setFont(BODY);a.setCaretColor(IVORY);a.setBorder(BorderFactory.createEmptyBorder(6,6,6,6));return a; }
-    private static JButton button(String label) { JButton b=new NoirActionButton(label,"",NoirActionButton.Style.SECONDARY);b.setFont(BODY);b.setPreferredSize(new Dimension(145,38));return b; }
-    private static void addSection(JPanel side,String title,JTextArea text) { JLabel label=new JLabel(title);label.setFont(new Font("Monospaced",Font.BOLD,11));label.setForeground(GOLD);label.setAlignmentX(LEFT_ALIGNMENT);side.add(Box.createVerticalStrut(9));side.add(label);JScrollPane scroll=new JScrollPane(text);scroll.setAlignmentX(LEFT_ALIGNMENT);scroll.setPreferredSize(new Dimension(300,text.getRows()*18+12));scroll.setMaximumSize(new Dimension(Integer.MAX_VALUE,text.getRows()*18+12));side.add(scroll); }
     private static String message(Exception ex) { Throwable cause=ex instanceof ExecutionException&&ex.getCause()!=null?ex.getCause():ex;return cause.getMessage()==null?cause.toString():cause.getMessage(); }
-    private static void error(Component owner,String message) { JOptionPane.showMessageDialog(owner,message,"DeustoMurder offline",JOptionPane.ERROR_MESSAGE); }
+    private static void error(Component owner,String message) { notice(owner,"INVESTIGATION ERROR","The operation could not be completed",message,true); }
 }
