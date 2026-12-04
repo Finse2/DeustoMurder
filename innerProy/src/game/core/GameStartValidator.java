@@ -16,6 +16,19 @@ import static game.core.GameConfig.MIN_PLAYERS;
 
 public class GameStartValidator {
 
+    // Este método devuelve null cuando las condiciones de inicio se
+    // cumplen.
+    // En caso contrario devuelve una descripción del primer problema
+    // detectado.
+    // No genera la solución, no baraja cartas y no modifica las manos.
+    // Primero comprueba que la partida no haya sido inicializada
+    // previamente.
+    // Las colecciones de jugadores, salas, actores y armas deben existir
+    // antes de consultar sus tamaños.
+    // Los límites de participantes se obtienen de las constantes de
+    // GameConfig y no se duplican como números dentro de esta clase.
+    // Devuelve el primer motivo que impide inicializar la partida, o null si la configuración es válida.
+    // El llamador puede mostrar el diagnóstico sin tener que interpretar una excepción.
     public String validate(
             List<Player> players,
             List<Room> rooms,
@@ -33,6 +46,18 @@ public class GameStartValidator {
             return "The number of players must be between " + MIN_PLAYERS + " and " + MAX_PLAYERS;
         }
 
+        // El conjunto de jugadores vistos permite detectar repeticiones
+        // durante un único recorrido.
+        // Un participante nulo también se rechaza antes de consultar su mano.
+        // Si alguna mano contiene cartas, no se considera un estado de inicio
+        // válido.
+        // Después de comprobar los jugadores, se validan las tres colecciones
+        // de cartas por separado.
+        // Ninguna categoría puede estar vacía ni contener elementos nulos.
+        // Estas condiciones son necesarias para escoger una solución con una
+        // carta de cada tipo.
+        // El reparto requiere participantes diferentes y sin cartas de una partida anterior.
+        // La comprobación se realiza antes de la selección aleatoria de la solución.
         Set<Player> uniquePlayers = new HashSet<>();
         for (Player player : players) {
             if (player == null || !uniquePlayers.add(player)) {
@@ -55,6 +80,21 @@ public class GameStartValidator {
 
         // TRES CARTAS SE RESERVAN PARA LA SOLUCIÓN (UNA DE CADA TIPO).
         int availableCards = rooms.size() + actors.size() + weapons.size() - 3;
+        // El total disponible para repartir es la suma de las tres categorías
+        // menos las cartas reservadas para la solución.
+        // La cantidad requerida se obtiene multiplicando los participantes por
+        // las cartas por jugador.
+        // Un mazo insuficiente produce un mensaje que informa de ambas
+        // cantidades.
+        // La variante isValid reutiliza validate y transforma la ausencia de
+        // mensaje en un booleano.
+        // Así el llamador puede elegir entre consultar únicamente la validez o
+        // mostrar el motivo concreto de rechazo.
+        // La validación de capacidad es la última comprobación del método.
+        // Si hay cartas suficientes y las comprobaciones anteriores se
+        // cumplen, se devuelve null.
+        // El cálculo descuenta previamente las cartas reservadas para el caso.
+        // Solo las cartas restantes pueden satisfacer la cantidad exigida por las manos.
         int requiredCards = players.size() * CARDS_PER_PLAYER;
         if (availableCards < requiredCards) {
             return "Not enough cards to deal " + CARDS_PER_PLAYER +

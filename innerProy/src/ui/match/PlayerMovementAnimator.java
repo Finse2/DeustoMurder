@@ -41,6 +41,15 @@ public final class PlayerMovementAnimator {
             Runnable onFinished
     ) {
 
+        // El temporizador Swing solicita actualizaciones aproximadamente cada
+        // dieciséis milisegundos.
+        // La duración de cada tramo es de ciento cuarenta milisegundos.
+        // animate comprueba el hilo de eventos antes de iniciar cambios de la
+        // animación.
+        // Si la llamada procede de otro hilo, se vuelve a programar en el hilo
+        // de eventos mediante invokeLater.
+        // Las actualizaciones visuales se realizan en el Event Dispatch Thread de Swing.
+        // Si la petición llega desde otro hilo, se reenvía antes de iniciar la animación.
         if (!SwingUtilities.isEventDispatchThread()) {
 
             SwingUtilities.invokeLater(() ->
@@ -52,6 +61,16 @@ public final class PlayerMovementAnimator {
 
         stop();
 
+        // Antes de iniciar un recorrido se detiene el que pudiera estar
+        // activo.
+        // Se copian los puntos individualmente porque Point es mutable.
+        // Los callbacks se guardan junto con el nuevo recorrido.
+        // Un camino con menos de dos puntos finaliza sin interpolar ningún
+        // tramo.
+        // En caso contrario se publica primero la posición de origen y se
+        // inicia el temporizador.
+        // Se toma una copia de la ruta y de sus puntos, ya que Point es mutable.
+        // Los cambios externos en el camino no alterarán los segmentos de esta animación.
         this.path = new ArrayList<>();
 
         for (Point point : path) {
@@ -100,6 +119,16 @@ public final class PlayerMovementAnimator {
 
         Point destination = path.get(currentStep + 1);
 
+        // El índice currentStep identifica el tramo entre dos puntos
+        // consecutivos.
+        // La diferencia de nanoTime se convierte de nanosegundos a
+        // milisegundos.
+        // Dividir por STEP_DURATION obtiene la fracción de recorrido
+        // completada.
+        // Math.min limita el valor a uno cuando la actualización llega con
+        // retraso.
+        // El progreso se calcula con el tiempo real transcurrido desde el inicio del segmento.
+        // No depende de que el temporizador entregue todos los fotogramas a intervalos idénticos.
         double elapsed =
                 (System.nanoTime() - stepStartTime)
                         / 1_000_000.0;
@@ -109,6 +138,15 @@ public final class PlayerMovementAnimator {
                 elapsed / STEP_DURATION
         );
 
+        // La interpolación calcula las coordenadas horizontal y vertical entre
+        // origen y destino.
+        // Point2D.Double permite conservar posiciones intermedias no enteras.
+        // El callback de posición recibe una nueva coordenada si está
+        // registrado.
+        // Al completar un tramo se aumenta el índice y se reinicia su
+        // referencia temporal.
+        // La interpolación suavizada modifica la velocidad a lo largo de cada tramo.
+        // Las coordenadas decimales permiten representar posiciones intermedias entre casillas.
         double smoothProgress = ease(progress);
 
         double x = origin.x
@@ -142,6 +180,14 @@ public final class PlayerMovementAnimator {
 
     private double ease(double progress) {
 
+        // La función smoothstep tiene pendiente nula en los extremos del
+        // intervalo.
+        // Esto suaviza la salida y la llegada respecto a una interpolación
+        // lineal.
+        // La posición final sigue correspondiendo al destino cuando el
+        // progreso alcanza uno.
+        // La función smoothstep tiene pendiente nula en ambos extremos del intervalo.
+        // Esto produce una aceleración y una desaceleración gradual en cada segmento.
         return progress * progress
                 * (3.0 - 2.0 * progress);
     }
@@ -154,6 +200,14 @@ public final class PlayerMovementAnimator {
 
         running = false;
 
+        // finish detiene el temporizador y desactiva el indicador running.
+        // Se guardan temporalmente las referencias necesarias para notificar
+        // la finalización y se liberan los callbacks antes de invocarla. stop
+        // cancela el recorrido sin ejecutar el callback de finalización y
+        // limpia sus referencias. isRunning expone si la animación sigue
+        // activa.
+        // Se guarda el callback y se limpian las referencias antes de ejecutarlo.
+        // Así, el callback puede iniciar otra animación sin que esta limpieza borre su estado.
         Runnable callback = onFinished;
 
         onFinished = null;

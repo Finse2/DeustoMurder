@@ -5,6 +5,13 @@ import game.ai.model.*;
 import java.util.*;
 
 /** Exact constraint search over observer-visible ownership domains. No game or server dependency. */
+// La búsqueda exacta distingue satisfacibilidad, contradicción y
+// exploración incompleta.
+// La cantidad de cartas está limitada a sesenta y cuatro por la
+// representación del problema.
+// Motor de deducción por restricciones de posesión de cartas.
+// Clasifica teorías según exista o no una distribución compatible con las evidencias.
+// Si la búsqueda no puede terminar, conserva explícitamente la incertidumbre.
 public final class DeductionEngine {
     public static final long DEFAULT_NODE_BUDGET = 80_000;
     private final long nodeBudget;
@@ -19,6 +26,12 @@ public final class DeductionEngine {
         Problem problem = new Problem(snapshot, handSizes);
         Budget budget = new Budget(nodeBudget);
         List<Theory> yes = new ArrayList<>(), no = new ArrayList<>(), unknown = new ArrayList<>();
+        // Para cada hipótesis se restringen los dominios de sus tres cartas al
+        // propietario solución.
+        // Las otras cartas no pueden ocupar ese mismo propietario en esa
+        // hipótesis.
+        // Cada teoría se examina imponiendo sus cartas como la solución del caso.
+        // El objetivo es encontrar al menos una distribución coherente con esa hipótesis.
         for (Theory theory : problem.theories()) {
             int[] domains = problem.initial.clone();
             for (int i = 0; i < domains.length; i++) {
@@ -39,6 +52,11 @@ public final class DeductionEngine {
         long used;
         Budget(long limit) { this.limit = limit; }
         boolean take() {
+            // El contador de nodos se comparte durante el análisis.
+            // Una interrupción del hilo impide continuar consumiendo el
+            // presupuesto.
+            // El presupuesto limita la cantidad de nodos explorados y permite cancelar el trabajo.
+            // Agotar este presupuesto no demuestra que una hipótesis sea imposible.
             if (used >= limit || Thread.currentThread().isInterrupted()) return false;
             used++;
             return true;
@@ -64,6 +82,11 @@ public final class DeductionEngine {
             cards = snapshot.domains().keySet().stream().sorted(Comparator.comparing(CardRef::kind).thenComparing(CardRef::name)).toList();
             if (cards.size() > 64) throw new IllegalArgumentException("Catalogue too large");
             int next = 0;
+            // Las cuotas representan la cantidad de cartas de cada jugador, de las
+            // pistas públicas y de cada categoría de solución.
+            // Se usan máscaras para expresar conjuntos de propietarios posibles.
+            // Cada propietario posible se representa con un bit de una máscara entera.
+            // Ordenar los identificadores mantiene estable la asignación de bits a los jugadores.
             for (int id : new TreeSet<>(sizes.keySet())) ownerBits.put(CardOwner.player(id), 1 << next++);
             ownerBits.put(CardOwner.PUBLIC, 1 << next++);
             solutionBit = 1 << next;
@@ -84,6 +107,11 @@ public final class DeductionEngine {
                 if (category.length == 0) throw new IllegalArgumentException("Missing category " + kind);
                 quotas.add(new Quota(category, solutionBit, 1));
             }
+            // Una carta revelada restringe su dominio al refutador.
+            // Las cláusulas de refutación representan la obligación de que al
+            // menos una carta de la sospecha pertenezca a quien respondió.
+            // Las observaciones de sospechas generan restricciones adicionales sobre las cartas.
+            // Quienes pasaron no pueden poseer las cartas de la teoría; quien refutó posee al menos una.
             for (RefutationObservation observation : snapshot.observations()) {
                 bit(CardOwner.player(observation.investigatorId()));
                 int[] indices = observation.theory().cards().stream().mapToInt(this::index).toArray();
@@ -125,6 +153,12 @@ public final class DeductionEngine {
             int chosen = -1, smallest = Integer.MAX_VALUE;
             for (int i = 0; i < domains.length; i++) {
                 int size = Integer.bitCount(domains[i]);
+                // Una vez elegido el dominio, se exploran sus posibles propietarios
+                // mediante sus bits.
+                // La propagación previa elimina alternativas incompatibles antes de
+                // ramificar.
+                // La búsqueda selecciona una carta con el menor número de propietarios aún posibles.
+                // En caso de empate, prioriza la que participa en más restricciones de refutación.
                 if (size > 1 && (size < smallest || (size == smallest && pressure[i] > pressure[chosen]))) {
                     chosen = i;
                     smallest = size;
@@ -139,6 +173,11 @@ public final class DeductionEngine {
                 if (status == Status.SAT) return status;
                 if (status == Status.UNKNOWN) unresolved = true;
             }
+            // Encontrar una rama satisfactoria basta para considerar viable la
+            // hipótesis.
+            // No es necesario enumerar todos los repartos compatibles con ella.
+            // Si ninguna rama resulta satisfactoria pero alguna quedó sin explorar, se conserva UNKNOWN.
+            // Solo se devuelve UNSAT cuando las alternativas examinadas permiten descartar la asignación.
             return unresolved ? Status.UNKNOWN : Status.UNSAT;
         }
         boolean propagate(int[] domains) {
@@ -152,7 +191,19 @@ public final class DeductionEngine {
                         if ((domains[i] & q.bit) != 0) possible++;
                         if (domains[i] == q.bit) fixed++;
                     }
+                    // Una cuota compara las asignaciones fijas con las cartas que todavía
+                    // podrían pertenecer a ese propietario.
+                    // Un dominio sin alternativas también constituye una contradicción
+                    // inmediata.
+                    // Una cuota es imposible si ya hay demasiadas cartas asignadas o faltan candidatas.
+                    // El conflicto permite abandonar la rama sin explorar asignaciones adicionales.
                     if (fixed > q.count || possible < q.count) return false;
+                    // La propagación repite las restricciones mientras alguna modificación
+                    // reduzca los dominios.
+                    // La información de una cuota puede afectar posteriormente a otras
+                    // cuotas o cláusulas.
+                    // Si la cuota ya está cubierta, las cartas restantes no pueden pertenecer a ese propietario.
+                    // Si todas las candidatas son necesarias para cubrirla, se fuerza su asignación.
                     if (fixed == q.count || possible == q.count) {
                         for (int i : q.cards) {
                             int old = domains[i];
@@ -172,6 +223,12 @@ public final class DeductionEngine {
                     }
                     if (satisfied) continue;
                     if (possible == 0) return false;
+                    // Una cláusula que ya tiene una carta asignada a su propietario se
+                    // considera satisfecha.
+                    // Si no queda ninguna candidata y no está satisfecha, la rama es
+                    // imposible.
+                    // Una cláusula de refutación con una única carta posible obliga a asignarla al refutador.
+                    // La nueva información puede activar otras restricciones en la siguiente iteración.
                     if (possible == 1) { domains[last] = c.bit; changed = true; }
                 }
             } while (changed);
@@ -191,6 +248,11 @@ public final class DeductionEngine {
         public boolean complete() { return unresolved.isEmpty(); }
         public boolean inconsistent() { return complete() && feasible.isEmpty(); }
         public Optional<Theory> certainTheory() {
+            // El resultado conserva listas separadas de teorías viables,
+            // imposibles y pendientes. possibleTheories reúne las hipótesis no
+            // descartadas sin presentarlas como certezas.
+            // Una teoría solo se considera cierta si la búsqueda ha finalizado y queda una única posibilidad.
+            // La existencia de hipótesis sin resolver impide afirmar certeza.
             return complete() && feasible.size() == 1 ? Optional.of(feasible.getFirst()) : Optional.empty();
         }
         public List<Theory> possibleTheories() {

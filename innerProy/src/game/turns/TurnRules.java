@@ -15,6 +15,14 @@ public final class TurnRules {
     private boolean secretPassageUsed;
 
     public void beginTurn(String roomName) {
+        // Se conserva la sala inicial además de la sala actual para distinguir
+        // una permanencia de una entrada nueva.
+        // Al iniciar turno se reinician los indicadores de dados, movimiento,
+        // entrada, sospecha y pasadizo.
+        // Registrar una tirada requiere que canRollDice la permita; después no
+        // se permite repetirla durante ese turno.
+        // Se conserva la sala inicial para distinguir permanecer en ella de volver a entrar durante el turno.
+        // Los indicadores de acciones se reinician para no arrastrar permisos del turno anterior.
         initialRoom = roomName;
         currentRoom = roomName;
 
@@ -59,6 +67,13 @@ public final class TurnRules {
         currentRoom = destinationRoom;
         movementCompleted = true;
 
+        // Registrar un movimiento requiere una tirada y que todavía no se haya
+        // completado otro desplazamiento.
+        // Si el destino es un pasillo no se registra una entrada en sala.
+        // Volver a la sala inicial puede contar como entrada si el jugador
+        // llegó a salir de ella.
+        // Llegar a una sala distinta habilita la entrada; volver a la inicial solo cuenta si se ha salido de ella.
+        // Terminar el desplazamiento en un pasillo no se considera una entrada en sala.
         enteredRoom = destinationRoom != null
                 && (initialRoom == null
                 || !initialRoom.equalsIgnoreCase(destinationRoom)
@@ -67,6 +82,13 @@ public final class TurnRules {
         return true;
     }
 
+    // El destino de pasadizo se consulta a partir de la sala inicial
+    // mediante GameSetup.
+    // Se descarta si ya se tiraron los dados, se completó el movimiento o
+    // se utilizó un pasadizo.
+    // La obligación de acusar también impide tomarlo.
+    // El pasadizo debe utilizarse desde la sala inicial y antes de tirar los dados o moverse.
+    // El destino permitido se consulta en la configuración central del juego.
     public String getSecretPassageDestination() {
         if (initialRoom == null
                 || diceRolled
@@ -93,6 +115,14 @@ public final class TurnRules {
         }
 
         currentRoom = destinationRoom;
+        // La sala de destino solicitada debe coincidir con la que corresponde
+        // al pasadizo.
+        // Cuando se registra, se actualiza la sala actual y se considera
+        // completado el movimiento.
+        // La llegada se registra como entrada en sala para habilitar las
+        // reglas de sospecha.
+        // El pasadizo consume la posibilidad de movimiento y cuenta como una nueva entrada en sala.
+        // El jugador podrá investigar el destino si no es la sala de acusación.
         secretPassageUsed = true;
         movementCompleted = true;
         enteredRoom = true;
@@ -100,6 +130,14 @@ public final class TurnRules {
         return true;
     }
 
+    // La comprobación de una sospecha exige además que el nombre
+    // solicitado coincida con la sala actual.
+    // Una vez registrada se activa suggestionMade para impedir otra
+    // sospecha en el mismo turno.
+    // El método requiresAccusation delega la identificación de la sala
+    // especial en GameSetup.
+    // Una sospecha requiere una entrada en sala durante el turno y solo se permite una vez.
+    // La sala de acusación se excluye porque tiene sus propias reglas.
     public boolean canMakeSuggestion() {
         return currentRoom != null
                 && enteredRoom
@@ -126,6 +164,14 @@ public final class TurnRules {
         return requiresAccusation();
     }
 
+    // El fin voluntario exige haber tirado los dados o utilizado un
+    // pasadizo y no estar obligado a acusar.
+    // La expiración del temporizador implica eliminación si
+    // requiresAccusation es verdadero.
+    // Las consultas de estado permiten que otras clases apliquen las
+    // reglas sin duplicar sus indicadores.
+    // No se permite finalizar voluntariamente un turno con una acusación obligatoria pendiente.
+    // En los demás casos se exige haber tirado los dados o utilizado un pasadizo.
     public boolean canEndTurn() {
         return !requiresAccusation()
                 && (diceRolled || secretPassageUsed);

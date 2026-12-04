@@ -5,6 +5,13 @@ import game.ai.model.*;
 import java.util.*;
 
 /** Importance sampling under a uniform prior over complete, legal card deals. */
+// La estimación utiliza restricciones de posesión compartidas con el
+// motor de deducción.
+// Los límites de intentos y nodos se validan al construir el
+// estimador.
+// Estima la distribución de teorías mediante muestreo ponderado de repartos compatibles.
+// Complementa la deducción exacta cuando varias soluciones siguen siendo posibles.
+// Las probabilidades son estimaciones, no una confirmación de la solución real.
 public final class ProbabilityEngine {
     public static final int DEFAULT_ATTEMPTS = 2048;
     public static final long DEFAULT_NODE_BUDGET = 80_000;
@@ -18,6 +25,12 @@ public final class ProbabilityEngine {
         this.nodeBudget = nodeBudget;
     }
 
+    // Se construye una máscara que representa a los adversarios del
+    // observador.
+    // Los identificadores de esos adversarios permiten distinguir quién
+    // podría responder a cada sospecha.
+    // El cálculo parte del conocimiento del observador, no de las manos reales ocultas.
+    // La semilla permite reproducir la secuencia de propuestas en condiciones equivalentes.
     public Report estimate(OwnershipSnapshot snapshot, Map<Integer,Integer> handSizes, int observerId, long seed) {
         Objects.requireNonNull(snapshot);
         var problem = new DeductionEngine.Problem(snapshot, handSizes);
@@ -40,8 +53,19 @@ public final class ProbabilityEngine {
             double logWeight = 0;
             while (true) {
                 if (Thread.currentThread().isInterrupted()) { cancelled = true; break outer; }
+                // Cada intento parte de una copia de los dominios iniciales.
+                // La interrupción del hilo queda reflejada en el resultado mediante el
+                // indicador de cancelación.
+                // El límite de nodos restringe el coste total de la estimación.
+                // Se aplica a la búsqueda conjunta de muestras, además del límite de intentos.
                 if (nodes >= nodeBudget) break outer;
                 nodes++;
+                // La selección de la siguiente carta favorece dominios pequeños y
+                // restricciones de refutación.
+                // Solo se conserva una muestra cuando se obtiene una asignación
+                // completa coherente.
+                // Una propuesta que contradice las restricciones no representa un reparto válido.
+                // Se abandona ese intento y no se añade como muestra de una solución.
                 if (!problem.propagate(domains)) break;
                 int chosen = -1, smallest = Integer.MAX_VALUE;
                 for (int i = 0; i < domains.length; i++) {
@@ -51,6 +75,11 @@ public final class ProbabilityEngine {
                         smallest = count;
                     }
                 }
+                // Las manos de adversarios se codifican con máscaras largas de cartas.
+                // Esto facilita consultar posteriormente qué cartas coinciden con una
+                // teoría propuesta.
+                // Cuando ya no quedan dominios con varias alternativas, la asignación está determinada.
+                // Se extraen la teoría y las posesiones necesarias para evaluar futuras sospechas.
                 if (chosen < 0) {
                     CardRef actor = null, weapon = null, room = null;
                     long opponentCards = 0;
@@ -109,6 +138,12 @@ public final class ProbabilityEngine {
             Map<Theory,Double> theories = new LinkedHashMap<>();
             Map<CardRef,Double> cards = new HashMap<>();
             double squared = 0;
+            // Se emplean pesos logarítmicos para representar el inverso de la
+            // probabilidad de propuesta.
+            // El informe agrega los pesos de las teorías y los de sus cartas
+            // individuales.
+            // Las muestras se agregan de forma ponderada para compensar la probabilidad de propuesta.
+            // Las teorías repetidas contribuyen a una misma entrada de la distribución resultante.
             for (Sample sample : raw) {
                 double weight = Math.exp(sample.logWeight() - max) / total;
                 weighted.add(new WeightedSample(sample.theory(), sample.opponentCards(), sample.hands(), weight));
@@ -135,6 +170,12 @@ public final class ProbabilityEngine {
         public Optional<Theory> bestTheory() {
             return probabilities.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey);
         }
+        // La mejor teoría se obtiene comparando las probabilidades registradas
+        // en el informe.
+        // La probabilidad marginal de una carta indica su presencia estimada
+        // en la solución.
+        // El riesgo estimado de una acusación es el complemento de su probabilidad de acierto.
+        // Sin muestras aceptadas no existe una estimación disponible.
         public OptionalDouble estimatedRisk(Theory theory) {
             return available() ? OptionalDouble.of(1 - probability(theory)) : OptionalDouble.empty();
         }
@@ -142,6 +183,12 @@ public final class ProbabilityEngine {
         /** Model the first eligible refuter. The precise card is unknown; assume uniform selection
          * among matching cards when estimating the chance of learning a previously unknown card.
          * The information gain itself uses only the refuter identity (or no refutation). */
+        // El conjunto de cartas conocidas permite distinguir respuestas
+        // repetidas de descubrimientos nuevos.
+        // Se considera el primer adversario elegible que tenga alguna carta
+        // coincidente.
+        // Evalúa una sospecha considerando el orden real de los posibles refutadores.
+        // Distingue la posibilidad de obtener una refutación de la posibilidad de descubrir información nueva.
         public SuggestionValue evaluate(Theory suggestion, List<Integer> eligibleOrder, Set<CardRef> knownCards) {
             List<Integer> order = List.copyOf(eligibleOrder);
             if (new HashSet<>(order).size() != order.size() || !opponentIds.containsAll(order))
@@ -175,6 +222,12 @@ public final class ProbabilityEngine {
             }
             double conditional = 0;
             for (int i = 0; i < masses.length; i++) conditional += conditionalEntropy(outcomes.get(i), masses[i]);
+            // La entropía condicional combina los distintos resultados posibles de
+            // la sospecha según su masa de probabilidad.
+            // El informe devuelve también las probabilidades de refutación y de
+            // carta nueva.
+            // La reducción esperada de entropía mide la información que aportaría la sospecha.
+            // Se limita el resultado a un intervalo coherente para evitar pequeños errores numéricos.
             return new SuggestionValue(Math.max(0, Math.min(entropy, entropy - conditional)), clamp(refuted), clamp(newCard));
         }
         /** Mutual information with a hypothetical binary outcome: any other player can refute.
@@ -202,6 +255,12 @@ public final class ProbabilityEngine {
             return mass * joint.values().stream().mapToDouble(p -> entropyTerm(p / mass)).sum();
         }
     }
+    // El tamaño efectivo de muestra aporta información sobre la
+    // concentración de los pesos.
+    // Los límites numéricos de las probabilidades evitan presentar valores
+    // fuera de cero y uno.
+    // La entropía utiliza logaritmos en base dos, por lo que su unidad es el bit.
+    // Una probabilidad nula aporta cero y se trata aparte para evitar calcular el logaritmo de cero.
     private static double entropyTerm(double p) { return p <= 0 ? 0 : -p * Math.log(p) / Math.log(2); }
     private static double clamp(double p) { return Math.max(0, Math.min(1, p)); }
 }

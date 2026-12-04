@@ -23,6 +23,15 @@ import java.security.NoSuchAlgorithmException;
 import java.util.*;
 
 /** Local authority. Invoke from a worker, not the Swing event dispatch thread. */
+// El motor concentra el estado de una partida local con participantes
+// humanos y artificiales.
+// Utiliza las mismas categorías de cartas y reglas de turno que el
+// juego.
+// Los resultados públicos se exponen mediante records para separar los
+// datos de presentación de las referencias internas.
+// Motor autónomo para partidas locales entre una persona y detectives artificiales.
+// Centraliza el estado de la partida y valida las acciones antes de aplicarlas.
+// La interfaz consume vistas públicas en lugar de acceder directamente a la solución.
 public final class LocalMatchEngine implements AutoCloseable {
     public enum Status { PLAYING, WON, NO_WINNER, CLOSED }
     public enum EventType { STARTED, DICE, MOVED, PASSAGE, SUGGESTED, ACCUSED, TURN_ENDED, TIMEOUT, CLOSED }
@@ -64,6 +73,12 @@ public final class LocalMatchEngine implements AutoCloseable {
     private record Command(int player, BotAction action) {} // null action is a timeout
     private static final int SAVE_MAGIC = 0x444D4F46, SAVE_VERSION = 1, MAX_COMMANDS = 10000;
     private final long seed;
+    // Cada comando del diario contiene el jugador y la acción aplicada; un
+    // valor nulo representa una expiración.
+    // El historial público se conserva por separado de la secuencia usada
+    // para reproducir comandos.
+    // El diario de comandos conserva las acciones aceptadas para poder reconstruir la partida.
+    // El historial público tiene una finalidad distinta: exponer los acontecimientos a la interfaz.
     private final List<Command> journal = new ArrayList<>();
     private final List<PublicEvent> publicHistory = new ArrayList<>();
     private SavedPresentation restoredPresentation = new SavedPresentation(60, "");
@@ -93,12 +108,25 @@ public final class LocalMatchEngine implements AutoCloseable {
     private BotSnapshot cachedSnapshot;
 
     /** Stable across reloading a saved case; not used by the game protocol. */
+    // El identificador estadístico se deriva de la semilla y de los
+    // participantes, no del identificador aleatorio de la sesión.
+    // Esto permite reconocer una partida local reproducida a partir de la
+    // misma configuración.
+    // La identidad estadística se deriva de la semilla y los participantes de la partida.
+    // No depende del identificador aleatorio de la instancia del motor.
     public UUID statisticsId() {
         return UUID.nameUUIDFromBytes(("deusto-offline-v1:" + seed + ":" + participants)
                 .getBytes(StandardCharsets.UTF_8));
     }
 
     public LocalMatchEngine(List<Participant> participants) { this(participants, new Random().nextLong()); }
+    // La inicialización comprueba el número de jugadores y que las fichas
+    // no se repitan.
+    // El catálogo relaciona las referencias del modelo artificial con las
+    // cartas del juego.
+    // El reparto utiliza un orden aleatorio reproducible con la semilla.
+    // La variante con semilla explícita permite reproducir las condiciones iniciales de la partida.
+    // Es especialmente útil cuando se recupera una sesión o se comparan pruebas del motor.
     public LocalMatchEngine(List<Participant> participants, long seed) {
         this.seed = seed;
         this.participants = List.copyOf(participants);
@@ -171,6 +199,12 @@ public final class LocalMatchEngine implements AutoCloseable {
                 ? Optional.of(snapshot()) : Optional.empty(), winner == null ? OptionalInt.empty() : OptionalInt.of(winner),
                 status == Status.WON || status == Status.NO_WINNER ? Optional.of(solutionTheory) : Optional.empty(), lastEvent, publicHistory);
     }
+    // La instantánea reúne las acciones permitidas del jugador actual y se
+    // reutiliza mientras no sea invalidada.
+    // El motor conserva las manos y la solución en sus estructuras
+    // internas.
+    // La instantánea describe las acciones legales que puede ejecutar el participante activo.
+    // Se reutiliza la versión almacenada mientras exista una instantánea válida.
     private BotSnapshot snapshot() {
         if (cachedSnapshot == null) {
             Player p = rounds.getCurrentPlayer();
@@ -182,18 +216,34 @@ public final class LocalMatchEngine implements AutoCloseable {
     private List<Player> eligible(Player investigator) {
         List<Player> eligible = new ArrayList<>();
         int index = players.indexOf(investigator);
+        // Se excluye al investigador del recorrido de posibles refutadores.
+        // La búsqueda visita a los demás en orden circular a partir de la
+        // posición del jugador actual.
+        // La refutación comienza por el participante siguiente al investigador.
+        // El recorrido circular conserva el orden de respuesta y omite a los jugadores eliminados.
         for (int offset = 1; offset < players.size(); offset++) {
             Player p = players.get((index + offset) % players.size());
             if (!p.isEliminated()) eligible.add(p);
         }
         return eligible;
     }
+    // El estado de partida debe seguir siendo PLAYING.
+    // La coincidencia del identificador humano se comprueba antes de
+    // llamar a apply, de modo que no pueda actuar por otro participante.
+    // La interfaz debe indicar la revisión desde la que se originó la acción.
+    // Si el estado ha cambiado o es el turno de un bot, se rechaza la petición sin ejecutarla.
     public synchronized Result submitHuman(long expectedRevision, BotAction action) {
         if (status != Status.PLAYING || revision != expectedRevision) return reject("Match ended or stale revision");
         if (rounds.getCurrentPlayer().getPlayerID() != humanId) return reject("Not the human turn");
         return apply(action);
     }
     /** Performs exactly one AI action. Schedule another step only if a bot is still active. */
+    // La operación comprueba que el jugador actual tenga un detective
+    // registrado.
+    // Una interrupción permite abandonar el cálculo antes o después de
+    // obtener la decisión.
+    // La decisión de un bot se obtiene y valida dentro de la operación sincronizada.
+    // Se comprueban tanto la revisión de la partida como los permisos del turno actual.
     public synchronized Result stepBot(long expectedRevision) {
         if (status != Status.PLAYING || revision != expectedRevision) return reject("Match ended or stale revision");
         Player p = rounds.getCurrentPlayer();
@@ -206,6 +256,12 @@ public final class LocalMatchEngine implements AutoCloseable {
         return apply(decision.get().action());
     }
     /** External timer calls this with its turn token. No AFK tracking or wall-clock timer here. */
+    // El número de turno permanece asociado a su temporizador aunque se
+    // ejecuten varias acciones dentro de él.
+    // Si las reglas exigen una acusación, la expiración elimina al
+    // participante.
+    // La expiración se vincula al número del turno y no a una revisión de acción.
+    // Un temporizador antiguo no debe provocar la finalización del turno siguiente.
     public synchronized Result expireTurn(long expectedTurn) {
         if (status != Status.PLAYING || turn != expectedTurn) return reject("Stale or ended turn");
         Player p = rounds.getCurrentPlayer();
@@ -218,10 +274,20 @@ public final class LocalMatchEngine implements AutoCloseable {
     private Result apply(BotAction action) {
         int id = rounds.getCurrentPlayer().getPlayerID();
         Result result = applyInternal(action);
+        // La aceptación se decide mediante el resultado de applyInternal.
+        // El identificador del jugador se recoge antes de ejecutar la acción,
+        // pues esta podría cambiar el turno.
+        // El diario solo conserva acciones que han superado la validación del motor.
+        // Las peticiones rechazadas no deben cambiar la secuencia de reproducción.
         if (result.accepted()) journal.add(new Command(id, action));
         return result;
     }
     private Result applyInternal(BotAction action) {
+        // La tirada, los movimientos y los pasadizos pasan después por sus
+        // propias comprobaciones de TurnRules.
+        // Una acción admitida genera el evento correspondiente del motor.
+        // Todas las acciones pasan por una comprobación común antes de entrar en su lógica específica.
+        // Esto evita que la interfaz humana y la estrategia artificial dispongan de reglas diferentes.
         if (!snapshot().allows(action, catalogue)) return reject("Illegal action for current turn");
         Player p = rounds.getCurrentPlayer();
         int id = p.getPlayerID();

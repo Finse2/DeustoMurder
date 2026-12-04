@@ -40,6 +40,13 @@ public class TurnTimerThread extends Thread {
         try {
             synchronized (this) {
                 if (stopped) return;
+                // El constructor exige un número positivo de segundos y dos callbacks
+                // no nulos.
+                // El hilo se configura como daemon para que no mantenga por sí solo el
+                // proceso en ejecución.
+                // La primera notificación comunica el tiempo inicial antes de comenzar
+                // la espera.
+                // Se utiliza un reloj monotónico para medir intervalos independientemente de cambios en la hora del sistema.
                 nextTickNanos = System.nanoTime() + SECOND_NANOS;
             }
             notifyTick(getRemainingSeconds());
@@ -49,6 +56,16 @@ public class TurnTimerThread extends Thread {
                 boolean expired;
 
                 synchronized (this) {
+                    // El monitor del propio hilo protege los indicadores y el tiempo
+                    // restante.
+                    // La espera durante una pausa libera el monitor hasta que otra
+                    // operación notifique un cambio. timedWait se utiliza cuando todavía
+                    // no se ha alcanzado el siguiente instante de descuento.
+                    // Se vuelve a calcular el tiempo al despertar.
+                    // Las operaciones que cambian el estado llaman a notifyAll para que el
+                    // hilo vuelva a evaluar sus condiciones de espera.
+                    // El hilo permanece esperando durante la pausa en vez de consultar continuamente el estado.
+                    // La condición se vuelve a comprobar al despertar, incluso tras un despertar espontáneo.
                     while (paused && !stopped) wait();
                     if (stopped) return;
 
@@ -58,6 +75,14 @@ public class TurnTimerThread extends Thread {
                         continue;
                     }
 
+                    // El reloj monotónico nanoTime evita depender de modificaciones de la
+                    // hora del sistema.
+                    // Si el hilo despierta tarde, se calcula cuántos segundos han
+                    // transcurrido desde el instante previsto.
+                    // El descuento se limita al tiempo restante y el siguiente vencimiento
+                    // se actualiza según los intervalos completos.
+                    // Si el hilo se despierta tarde, se contabilizan los segundos que ya han transcurrido.
+                    // Así se evita acumular retraso en la cuenta atrás a causa de la planificación del sistema.
                     long passedTicks = 1 + (-timeLeft / SECOND_NANOS);
                     remainingSeconds -= (int) Math.min(passedTicks, remainingSeconds);
                     nextTickNanos += passedTicks * SECOND_NANOS;
@@ -66,6 +91,14 @@ public class TurnTimerThread extends Thread {
                     if (expired) stopped = true;
                 }
 
+                // Los callbacks se ejecutan fuera del bloque sincronizado que
+                // actualiza el contador.
+                // Cuando llega a cero se marca el hilo como detenido antes de avisar
+                // de la expiración.
+                // El callback onExpired se ejecuta una vez y el método run termina.
+                // Una interrupción restaura el estado de interrupción del hilo.
+                // Los callbacks se ejecutan fuera del bloque sincronizado.
+                // Esto evita mantener ocupado el monitor mientras se notifica a otros componentes.
                 notifyTick(remaining);
                 if (expired) {
                     onExpired.run();
@@ -91,6 +124,13 @@ public class TurnTimerThread extends Thread {
     public synchronized void resumeTimer() {
         if (stopped || !paused) return;
         paused = false;
+        // Al reanudar se programa un nuevo intervalo completo de un segundo.
+        // Las llamadas de pausa y reanudación que no corresponden al estado
+        // actual se ignoran. stopTimer marca el estado detenido, despierta las
+        // esperas e interrumpe el hilo.
+        // Las consultas sincronizadas exponen la pausa y el tiempo restante.
+        // Al reanudar se programa un nuevo intervalo completo de un segundo.
+        // El tiempo transcurrido durante la pausa no se resta del contador.
         nextTickNanos = System.nanoTime() + SECOND_NANOS;
         notifyAll();
     }

@@ -16,12 +16,28 @@ public final class AccusationValidator {
             Card weapon,
             List<Card> solution
     ) {
+        // El método de comparación recibe los tres elementos de la acusación
+        // como referencias Card.
+        // La comprobación de tipos impide utilizar un arma donde debería
+        // figurar una sala.
+        // Los patrones del instanceof permiten trabajar después con las
+        // referencias concretas sin conversiones explícitas.
+        // Cada argumento tiene que pertenecer a la categoría de carta que representa.
+        // El pattern matching permite validar el tipo y obtener la referencia concreta en una misma operación.
         if (!(room instanceof Room selectedRoom)
                 || !(actor instanceof Actor selectedActor)
                 || !(weapon instanceof Weapon selectedWeapon)) {
             return false;
         }
 
+        // Antes de comparar nombres se verifica que la solución tenga la
+        // estructura requerida.
+        // Se rechazan nombres nulos o vacíos en cualquiera de los elementos
+        // seleccionados.
+        // La sala destinada a presentar acusaciones no constituye una
+        // ubicación válida de la solución del crimen.
+        // No se compara la acusación con una solución incompleta o mal formada.
+        // Esto distingue los datos válidos del caso de una selección de cartas incorrecta.
         if (!isValidSolution(solution)) {
             return false;
         }
@@ -33,6 +49,16 @@ public final class AccusationValidator {
             return false;
         }
 
+        // Los tres indicadores se inicializan por separado para que cada
+        // categoría deba coincidir.
+        // El switch sobre la carta de solución identifica si se trata de Room,
+        // Actor o Weapon.
+        // La comparación no depende de la posición de cada carta dentro de la
+        // lista.
+        // La acusación solo se considera correcta si coinciden simultáneamente
+        // los tres indicadores.
+        // La coincidencia se calcula por categoría, sin depender de la posición de cada carta en la lista.
+        // Una coincidencia parcial no es suficiente para resolver el caso.
         boolean correctRoom = false;
         boolean correctActor = false;
         boolean correctWeapon = false;
@@ -104,6 +130,14 @@ public final class AccusationValidator {
             }
         }
 
+        // isValidSolution exige exactamente tres cartas y rechaza referencias
+        // nulas.
+        // Durante el recorrido se contabilizan las categorías y se verifican
+        // sus nombres.
+        // Dos armas y una sala, por ejemplo, no satisfacen la composición
+        // requerida aunque la lista tenga tamaño tres.
+        // Comprobar el tamaño de la lista no garantiza por sí solo que la solución tenga tres tipos distintos.
+        // Los contadores aseguran que existe exactamente una carta de cada categoría.
         return rooms == 1 && actors == 1 && weapons == 1;
     }
 
@@ -111,6 +145,13 @@ public final class AccusationValidator {
         return name != null && !name.isBlank();
     }
 
+    // La función isValidName protege las comparaciones de cadenas frente a
+    // valores nulos y vacíos. sameName utiliza equalsIgnoreCase después de
+    // comprobar ambos argumentos.
+    // Esta clase únicamente valida la acusación; la eliminación o la
+    // victoria corresponde a la lógica de partida.
+    // Se comparan nombres válidos sin distinguir mayúsculas de minúsculas.
+    // De esta manera, la identidad de las cartas no depende de que sean la misma instancia Java.
     private boolean sameName(String first, String second) {
         return isValidName(first)
                 && isValidName(second)

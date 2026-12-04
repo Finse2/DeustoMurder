@@ -21,6 +21,15 @@ public class DeckManager {
             throw new IllegalArgumentException("The deck cannot be null or contain null cards");
         }
 
+        // El constructor rechaza colecciones nulas y cartas nulas antes de
+        // crear la copia.
+        // La lista interna constituye el conjunto de cartas todavía no
+        // extraídas.
+        // El estado inicial indica que no se ha repartido ninguna mano.
+        // shuffleDeck modifica esa lista interna y rechaza llamadas
+        // posteriores al reparto.
+        // La copia permite modificar el mazo sin alterar la colección entregada por el inicializador.
+        // El indicador dealt registra si ya se ha efectuado el reparto de la partida.
         deck = new ArrayList<>(cards);
         dealt = false;
     }
@@ -44,6 +53,14 @@ public class DeckManager {
             throw new IllegalStateException("Cards have already been dealt");
         }
 
+        // Una lista de participantes vacía tampoco es válida.
+        // El indicador dealt se comprueba antes de examinar a los jugadores.
+        // HashSet permite detectar participantes repetidos mientras se recorre
+        // la lista.
+        // La exigencia de manos vacías evita acumular cartas de una partida
+        // anterior.
+        // Se comprueba que las manos estén vacías y que no haya jugadores repetidos
+        // antes de retirar ninguna carta, evitando un reparto parcial por esos errores.
         Set<Player> uniquePlayers = new HashSet<>();
         for (Player player : players) {
             if (player == null || !uniquePlayers.add(player)) {
@@ -54,6 +71,14 @@ public class DeckManager {
             }
         }
 
+        // GameConfig centraliza la cantidad de cartas que corresponde a cada
+        // participante.
+        // El cálculo multiplica ese valor por el número de jugadores.
+        // El mensaje de error incluye las cantidades necesaria y disponible
+        // para facilitar el diagnóstico.
+        // Hasta superar esta validación no comienza la extracción.
+        // El tamaño mínimo del mazo depende del número de participantes.
+        // Se comprueba la capacidad total antes de comenzar a modificar las manos.
         int requiredCards = players.size() * GameConfig.CARDS_PER_PLAYER;
         if (deck.size() < requiredCards) {
             throw new IllegalStateException(
@@ -61,6 +86,15 @@ public class DeckManager {
             );
         }
 
+        // El bucle exterior controla cuántas cartas recibe cada mano; el
+        // interior recorre los jugadores en su orden original. removeFirst
+        // reduce el tamaño de la lista interna tras cada entrega.
+        // El indicador dealt pasa a verdadero cuando se ha completado el
+        // reparto entero.
+        // El método no vuelve a barajar automáticamente antes de entregar las
+        // cartas.
+        // Cada pasada entrega una carta a todos los participantes.
+        // Retirar la primera carta del mazo impide que una misma carta se reparta dos veces.
         for (int i = 0; i < GameConfig.CARDS_PER_PLAYER; i++) {
             for (Player player : players) {
                 player.addCard(deck.removeFirst());
@@ -73,6 +107,13 @@ public class DeckManager {
     // EXTRAER UNA ÚNICA VEZ LAS CARTAS QUE NO FUERON REPARTIDAS
 
     public List<Card> getRemainingCards() {
+        // getRemainingCards devuelve una copia del contenido que todavía no se
+        // ha repartido y después borra ese contenido interno. getDeck, por el
+        // contrario, consulta mediante una copia sin vaciar la lista.
+        // getRemainingDeckSize permite conocer el número actual de cartas sin
+        // copiar la colección.
+        // Las cartas que quedan tras el reparto se transfieren al llamador.
+        // Se vacía el mazo para que una segunda extracción no entregue las mismas pistas.
         List<Card> remaining = new ArrayList<>(deck);
         deck.clear();
         return remaining;

@@ -11,6 +11,14 @@ import java.awt.Point;
 import java.util.*;
 
 /** A deliberately small training case. No match, network, profile or achievement service. */
+// La sesión mantiene un jugador de entrenamiento y las colecciones de
+// cartas del propio tutorial.
+// El índice de capítulo y el paso determinan la interacción
+// disponible.
+// Los indicadores de avance no representan un resultado de una partida
+// multijugador.
+// Mantiene el estado de una sesión de aprendizaje separada de las partidas reales.
+// Reutiliza la configuración del tablero y los validadores para enseñar las reglas existentes.
 public final class TutorialSession {
     public static final int CHAPTERS=10, COLS=23, ROWS=22;
     public enum Display { CARDS, MAP, DICE, NOTES, THEORY, DOSSIER }
@@ -40,6 +48,13 @@ public final class TutorialSession {
         accusation=Arrays.stream(rooms).filter(r->GameSetup.isAccusationRoom(r.name())).findFirst().orElseThrow();
         accusationPosition=new Point(accusation.playerPositions().getFirst());
         RawRoom selected=null;Point origin=null;
+        // El constructor examina salas que dispongan de posiciones para
+        // jugadores y que no sean la sala de acusación.
+        // Comprueba distancias a partir de la geometría del tablero.
+        // Si no encuentra una ruta de entrenamiento válida se informa mediante
+        // una excepción.
+        // Se busca una sala de práctica alcanzable según la geometría real del tablero.
+        // La selección no depende exclusivamente de una posición fija para todos los diseños.
         for(RawRoom room:rooms){
             if(GameSetup.isAccusationRoom(room.name())||room.playerPositions().isEmpty())continue;
             Point pos=room.playerPositions().getFirst();player.getPiece().setPosition(pos.x,pos.y);
@@ -93,6 +108,13 @@ public final class TutorialSession {
     private List<Choice> markedChoices(String... labels){List<Choice> list=new ArrayList<>();for(int i=0;i<labels.length;i++)list.add(new Choice(labels[i],marks.contains(i)));return List.copyOf(list);}
     private boolean reject(String message){feedback=message;return false;}
     private boolean advance(String message){feedback=message;if(++step>=total())complete=true;return true;}
+    // reset limpia las marcas, elecciones, mensajes y desplazamientos del
+    // capítulo.
+    // La posición inicial se adapta al contenido que se quiere enseñar.
+    // El método display selecciona la representación de cartas, mapa,
+    // dados, notas, teoría o dossier según el estado de aprendizaje.
+    // La interacción de los dados solo se activa en los pasos que necesitan una tirada.
+    // El resto de la navegación conserva la secuencia prevista para cada capítulo.
     public boolean rollAction(){return !complete&&((chapter==3||chapter==4)&&step==0||chapter==9&&(step==2||step==9));}
     public boolean choose(int index){if(complete||index<0||index>=choices().size())return false;feedback="";
         switch(chapter){
@@ -107,19 +129,49 @@ public final class TutorialSession {
             default:return false;
         }
     }
+    // Antes de la tirada se comprueba que las reglas autoricen registrar
+    // los dados.
+    // La cantidad fija de siete movimientos corresponde a tres más cuatro.
+    // Para los capítulos que requieren desplazamiento se examinan las
+    // posiciones del tablero y se guardan las alcanzables.
+    // La tirada de entrenamiento es fija para que el recorrido y las instrucciones sean reproducibles.
+    // Las casillas alcanzables se calculan con el validador de movimientos del juego.
     private boolean roll(){if(chapter==9&&step==9){if(!rules.canEndTurn())return reject("End the current turn first.");rules.beginTurn(roomAt(position()));}if(!rules.registerDiceRoll())return reject("Dice already rolled or unavailable.");moves=7;reachable.clear();if(chapter==4||chapter==9){for(int y=0;y<ROWS;y++)for(int x=0;x<COLS;x++)if(validator.shortestDistance(player,List.of(player),x,y,moves)>0)reachable.add(new Point(x,y));}return advance("3 + 4 = 7 movement points.");}
     public boolean selectTile(Point p){if(p==null||complete||p.x<0||p.y<0||p.x>=COLS||p.y>=ROWS)return false;
         if(chapter==2){String room=areaAt(p);if(step==0)return room!=null?advance("Inspected "+room+"."):reject("Select a room, not a corridor.");if(step==1)return entrance(p)?advance("Entrance located."):reject("An entrance is marked in gold.");return GameSetup.isAccusationRoom(room)?advance("Accusation room located."):reject("Find the central accusation room.");}
         if(!(chapter==4&&step==1||chapter==9&&(step==3||step==10)))return reject("Complete the current action first.");
         String room=roomAt(p),area=areaAt(p),expected=targetRoom();Point target=p;
         if(room==null&&area!=null&&area.equalsIgnoreCase(expected)){RawRoom r=Arrays.stream(rooms).filter(x->x.name().equalsIgnoreCase(area)).findFirst().orElseThrow();target=r.playerPositions().stream().filter(reachable::contains).findFirst().orElse(p);room=roomAt(target);}
+        // La selección de destino distingue una posición de ficha de un área
+        // visual de sala.
+        // Cuando se pulsa una sala prevista se busca una posición alcanzable
+        // dentro de ella.
+        // También se verifica que el destino corresponda al objetivo
+        // pedagógico del paso actual.
+        // La selección de una casilla debe respetar el estado de turno y la distancia disponible.
+        // Una casilla visualmente accesible no se acepta si las reglas no permiten el movimiento.
         if(!rules.canMove()||!reachable.contains(target))return reject("Not reachable with the current roll. Use a gold destination or the indicated room.");
         if(!expected.equalsIgnoreCase(room))return reject("Legal destination, but this exercise requires "+expected+".");
         Point from=position();List<Point> path=path(from,target);if(path.isEmpty())return reject("No corridor route found for this destination.");if(!rules.registerMovement(room,rules.getCurrentRoom()!=null))return reject("Movement unavailable.");movement=path;setPosition(target);reachable.clear();moves=0;return advance("Entered "+room+".");}
     private boolean accuse(){if(!rules.requiresAccusation())return reject("Final accusations require the accusation room.");boolean correct=new AccusationValidator().isCorrectAccusation(roomChoice==0?solutionRoom:excludedRoom,actors.get(actorChoice),weapons.get(weaponChoice),solution);if(correct)return advance("CASE SOLVED — Correct accusation.");reset(chapter);return reject("Incorrect accusation: you would be eliminated. The training exercise has restarted; no real result was recorded.");}
     private void setPosition(Point p){player.getPiece().setPosition(p.x,p.y);}
+    // La cola de búsqueda visita los vecinos ortogonales dentro de las
+    // dimensiones del tablero.
+    // El mapa de padres sirve además para no visitar dos veces una misma
+    // posición.
+    // Cuando el origen está en una sala, la búsqueda comienza a partir de
+    // sus entradas accesibles.
+    // La ruta se reconstruye mediante una búsqueda en anchura que registra el padre de cada casilla.
+    // El recorrido sirve para representar el desplazamiento del jugador en el tutorial.
     private List<Point> path(Point from,Point to){RawRoom initial=validator.getRoomAt(from),destination=validator.getRoomAt(to);Map<Point,Point> parent=new HashMap<>();ArrayDeque<Point> queue=new ArrayDeque<>();parent.put(from,null);
         if(initial==null)queue.add(from);else for(Point[] e:initial.entrance())for(Point p:e)if(!blocked(p)&&!parent.containsKey(p)){parent.put(p,from);queue.add(p);}
         while(!queue.isEmpty()){Point p=queue.removeFirst();if(destination!=null&&destination.entrance().stream().flatMap(Arrays::stream).anyMatch(p::equals)){parent.put(to,p);break;}for(int[] d:new int[][]{{1,0},{-1,0},{0,1},{0,-1}}){Point n=new Point(p.x+d[0],p.y+d[1]);if(n.x>=0&&n.x<COLS&&n.y>=0&&n.y<ROWS&&!blocked(n)&&!parent.containsKey(n)){parent.put(n,p);queue.add(n);}}}
+        // Si el destino pertenece a una sala, alcanzar una de sus entradas
+        // permite conectar el recorrido con la posición final.
+        // La lista resultante se entrega como copia.
+        // Una acusación incorrecta reinicia el capítulo de entrenamiento y
+        // comunica la consecuencia que tendría en una partida real.
+        // Si el destino no fue visitado, no existe una ruta encontrada por la búsqueda.
+        // En caso contrario, se invierte la cadena de padres para obtener el camino desde el origen.
         if(!parent.containsKey(to))return List.of();List<Point> result=new ArrayList<>();for(Point p=to;p!=null;p=parent.get(p))result.add(p);Collections.reverse(result);return List.copyOf(result);}
 }
