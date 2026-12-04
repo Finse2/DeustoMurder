@@ -53,7 +53,7 @@ public final class GameServer {
 
     private int remainingMoves;
 
-    private static final int TURN_DURATION_SECONDS = 10;
+    private static final int TURN_DURATION_SECONDS = 150;
     private static final int MAX_CONSECUTIVE_AFK_TURNS = 3;
     private final AfkTracker afkTracker = new AfkTracker(MAX_CONSECUTIVE_AFK_TURNS);
     // The local host client was kicked, but the server must finish serving the guests.
