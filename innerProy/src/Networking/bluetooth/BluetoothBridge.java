@@ -74,18 +74,90 @@ public final class BluetoothBridge implements AutoCloseable {
                 + ". Run IntelliJ from the project root.");
     }
 
+    /** Run a bounded subprocess and forward diagnostics to the IntelliJ console. */
+    private static int runSetupCommand(List<String> command, long timeoutSeconds) throws IOException {
+        Process child = new ProcessBuilder(command).redirectErrorStream(true).start();
+        Thread reader = new Thread(() -> {
+            try (BufferedReader in = new BufferedReader(new InputStreamReader(
+                    child.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = in.readLine()) != null)
+                    System.err.println("[Bluetooth setup] " + line);
+            } catch (IOException ignored) { }
+        }, "bluetooth-setup-output");
+        reader.setDaemon(true);
+        reader.start();
+        try {
+            if (!child.waitFor(timeoutSeconds, TimeUnit.SECONDS))
+                throw new IOException("Bluetooth setup timed out. Check the console and internet connection.");
+            reader.join(2000);
+            return child.exitValue();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Bluetooth setup interrupted.", e);
+        } finally {
+            if (child.isAlive()) {
+                child.descendants().forEach(ProcessHandle::destroyForcibly);
+                child.destroyForcibly();
+            }
+        }
+    }
+
+    private static boolean requirementsReady(String python, Path checker) throws IOException {
+        try {
+            return runSetupCommand(List.of(python, checker.toString()), 30) == 0;
+        } catch (IOException e) {
+            if (Thread.currentThread().isInterrupted()) throw e;
+            System.err.println("[Bluetooth setup] Dependency probe failed: " + e.getMessage());
+            return false;
+        }
+    }
+
+    /** Called only by Bluetooth host/join workers, never by the normal Wi-Fi path. */
+    private static synchronized String ensurePython() throws IOException {
+        Path checker = tool("check_requirements.py");
+        String override = System.getenv("DEUSTOMURDER_BT_PYTHON");
+        if (override != null && !override.isBlank()) {
+            if (!requirementsReady(override, checker))
+                throw new IOException("DEUSTOMURDER_BT_PYTHON points to an incompatible environment. "
+                        + "Install BT3 dependencies there or remove the override to enable automatic setup.");
+            return override;
+        }
+
+        Path home = Path.of(System.getProperty("user.home"), ".deustomurder");
+        Path venv = home.resolve("ble-venv").resolve(isWindows() ? "Scripts/python.exe" : "bin/python");
+        String python = venv.toString();
+        Files.createDirectories(home);
+
+        // Also serialize setup across separate game processes on the same machine.
+        try (java.nio.channels.FileChannel channel = java.nio.channels.FileChannel.open(
+                home.resolve("ble-setup.lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+             java.nio.channels.FileLock ignored = channel.lock()) {
+            if (Files.isRegularFile(venv) && requirementsReady(python, checker)) return python;
+
+            System.err.println("[Bluetooth setup] Installing missing Bluetooth requirements. "
+                    + "First-time setup requires internet access.");
+            Path script = tool(isWindows() ? "setup-windows.ps1" : "setup-macos.sh");
+            List<String> command = isWindows()
+                    ? List.of("powershell.exe", "-NoProfile", "-NonInteractive",
+                    "-ExecutionPolicy", "Bypass", "-File", script.toString())
+                    : List.of("/bin/bash", script.toString());
+            int status = runSetupCommand(command, 600);
+            if (status != 0)
+                throw new IOException("Automatic Bluetooth setup failed (exit " + status
+                        + "). Check the console. Python 3.12 and Git must be installed.");
+            if (!Files.isRegularFile(venv) || !requirementsReady(python, checker))
+                throw new IOException("Bluetooth setup finished but requirements are still unavailable.");
+            return python;
+        }
+    }
+
     private static BluetoothBridge launchHelper(String... args) throws IOException {
         if (!isMac() && !isWindows())
             throw new IOException("Bluetooth is supported on macOS and Windows.");
         Path script = tool("ble_bridge.py");
-        String override = System.getenv("DEUSTOMURDER_BT_PYTHON");
-        Path venv = Path.of(System.getProperty("user.home"), ".deustomurder", "ble-venv",
-                isWindows() ? "Scripts/python.exe" : "bin/python");
         java.util.ArrayList<String> cmd = new java.util.ArrayList<>();
-        if (override != null && !override.isBlank()) cmd.add(override);
-        else if (Files.isRegularFile(venv)) cmd.add(venv.toString());
-        else throw new IOException("Bluetooth dependencies missing. Run tools/bluetooth/"
-                + (isWindows() ? "setup-windows.ps1" : "setup-macos.sh") + " once.");
+        cmd.add(ensurePython());
         cmd.add("-u");
         cmd.add(script.toString());
         cmd.addAll(List.of(args));
@@ -164,3 +236,4 @@ public final class BluetoothBridge implements AutoCloseable {
         catch (IllegalStateException ignored) { }
     }
 }
+ 

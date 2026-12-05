@@ -38,7 +38,7 @@ prepare_package_layout() {
   cp -R innerProy/ressources "$INPUT_DIR/innerProy/ressources"
   cp innerProy/src/game/achievements/data/*.csv "$INPUT_DIR/innerProy/src/game/achievements/data/"
   mkdir -p "$INPUT_DIR/tools/bluetooth"
-  cp tools/bluetooth/ble_bridge.py tools/bluetooth/setup-macos.sh "$INPUT_DIR/tools/bluetooth/"
+  cp tools/bluetooth/ble_bridge.py tools/bluetooth/check_requirements.py tools/bluetooth/setup-macos.sh "$INPUT_DIR/tools/bluetooth/"
   cp -L "$RQLITE" "$INPUT_DIR/native/rqlited"
   chmod +x "$INPUT_DIR/native/rqlited"
   if [ -f LICENSE ]; then cp LICENSE "$INPUT_DIR/DeustoMurder-LICENSE.txt"; fi
