@@ -17,21 +17,21 @@ public class ServerCode {
     ){}
 
     public record BluetoothInfo(Networking.bluetooth.BluetoothBridge.Endpoint endpoint, String hostname) {}
-    public static final String BLUETOOTH_PREFIX = "BT1:";
+    public static final String BLUETOOTH_PREFIX = "BT3:";
 
     public static String encodeBluetooth(Networking.bluetooth.BluetoothBridge.Endpoint endpoint, String hostname) {
         if (hostname == null || hostname.isBlank() || hostname.getBytes(StandardCharsets.UTF_8).length > 255)
             throw new IllegalArgumentException("Invalid hostname");
-        String data = endpoint.address() + "|" + endpoint.channel() + "|" + endpoint.token() + "|" + hostname;
+        String data = endpoint.serviceUuid() + "|" + endpoint.token() + "|" + hostname;
         return BLUETOOTH_PREFIX + Base64.getUrlEncoder().withoutPadding().encodeToString(data.getBytes(StandardCharsets.UTF_8));
     }
 
     public static BluetoothInfo decodeBluetooth(String code) {
         if (!code.startsWith(BLUETOOTH_PREFIX) || code.length() > 500) throw new IllegalArgumentException("Invalid Bluetooth invitation");
-        String[] parts = new String(Base64.getUrlDecoder().decode(code.substring(BLUETOOTH_PREFIX.length())), StandardCharsets.UTF_8).split("\\|", 4);
-        if (parts.length != 4 || parts[3].isBlank() || parts[3].getBytes(StandardCharsets.UTF_8).length > 255)
+        String[] parts = new String(Base64.getUrlDecoder().decode(code.substring(BLUETOOTH_PREFIX.length())), StandardCharsets.UTF_8).split("\\|", 3);
+        if (parts.length != 3 || parts[2].isBlank() || parts[2].getBytes(StandardCharsets.UTF_8).length > 255)
             throw new IllegalArgumentException("Invalid Bluetooth invitation");
-        return new BluetoothInfo(new Networking.bluetooth.BluetoothBridge.Endpoint(parts[0], Integer.parseInt(parts[1]), parts[2]), parts[3]);
+        return new BluetoothInfo(new Networking.bluetooth.BluetoothBridge.Endpoint(parts[0], parts[1]), parts[2]);
     }
 /**
      * The main method demonstrates the encoding and decoding of server information.

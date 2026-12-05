@@ -70,7 +70,7 @@ public final class Client {
             @Override public void onError(Exception exception) {
                 if (Client.this.listener != null) { Client.this.listener.onError(exception); }
             }
-        }, bluetoothTransport ? 30000 : 5000);
+        }, bluetoothTransport ? 90000 : 5000);
     }
 
     public void connect(String userName, String computerName) throws IOException {

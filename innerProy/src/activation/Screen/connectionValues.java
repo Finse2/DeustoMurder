@@ -11,7 +11,7 @@ public class connectionValues {
     private static Networking.bluetooth.BluetoothBridge.Endpoint bluetooth;
     public static Networking.bluetooth.BluetoothBridge.Endpoint getBluetooth() { return bluetooth; }
     public static void setBluetooth(Networking.bluetooth.BluetoothBridge.Endpoint endpoint, String host) {
-        setConnectionValues(endpoint.address(), endpoint.channel(), host);
+        setConnectionValues("Bluetooth", 0, host);
         bluetooth = endpoint;
     }
 

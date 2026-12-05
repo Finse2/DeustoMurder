@@ -43,7 +43,7 @@ try {
     Copy-Item -Path 'innerProy/src/game/achievements/data/*.csv' -Destination (Join-Path $InputDir 'innerProy/src/game/achievements/data')
     $BluetoothDir = Join-Path $InputDir 'tools/bluetooth'
     New-Item -ItemType Directory -Path $BluetoothDir -Force | Out-Null
-    Copy-Item -LiteralPath 'tools/bluetooth/windows_guest.py' -Destination $BluetoothDir
+    Copy-Item -LiteralPath 'tools/bluetooth/ble_bridge.py','tools/bluetooth/setup-windows.ps1' -Destination $BluetoothDir
     Copy-Item -LiteralPath $Rqlite -Destination (Join-Path $InputDir 'native/rqlited.exe')
     if (Test-Path 'LICENSE') { Copy-Item -LiteralPath 'LICENSE' -Destination (Join-Path $InputDir 'DeustoMurder-LICENSE.txt') }
     if ($env:RQLITE_LICENSE_PATH) { Copy-Item -LiteralPath $env:RQLITE_LICENSE_PATH -Destination (Join-Path $InputDir 'native/RQLITE-LICENSE.txt') }

@@ -10,14 +10,14 @@ import java.util.concurrent.TimeUnit;
 /** Platform-independent checks. Actual Bluetooth radio requires Mac + Windows. */
 public final class BluetoothTransportTest {
     public static void main(String[] args) throws Exception {
-        var endpoint = new BluetoothBridge.Endpoint("AA-BB-CC-DD-EE-FF", 7,
-                "0123456789abcdef0123456789abcdef");
+        String token = "0123456789abcdef0123456789abcdef";
+        var endpoint = new BluetoothBridge.Endpoint(BluetoothBridge.serviceFor(token), token);
         String code = ServerCode.encodeBluetooth(endpoint, "Mac | anfitrión");
         var decoded = ServerCode.decodeBluetooth(code);
         if (!decoded.endpoint().equals(endpoint) || !decoded.hostname().equals("Mac | anfitrión"))
             throw new AssertionError("Bluetooth invitation round trip");
         try {
-            ServerCode.decodeBluetooth("BT1:invalid");
+            ServerCode.decodeBluetooth("BT3:invalid");
             throw new AssertionError("Invalid invitation accepted");
         } catch (IllegalArgumentException expected) { }
         var wifi = ServerCode.decode(ServerCode.Encode("192.168.1.7", 5050, "Wi-Fi"));

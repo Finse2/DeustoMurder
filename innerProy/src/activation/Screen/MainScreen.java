@@ -519,7 +519,7 @@ public class MainScreen extends JFrame {
                     roster.setPortraitSender(client::updateLobbyPortrait);
 
                     // Wait for the server to assign our player ID
-                    int playerID = accepted.get(bridge == null ? 5 : 45, TimeUnit.SECONDS);
+                    int playerID = accepted.get(bridge == null ? 5 : 90, TimeUnit.SECONDS);
 
                     if (!client.isConnected()) {
                         throw new IOException(
@@ -881,6 +881,9 @@ public class MainScreen extends JFrame {
                         );
                     }
 
+                    if (code.startsWith("BT1:") || code.startsWith("BT2:")) {
+                        throw new IllegalArgumentException("Old Bluetooth invitation. Update both computers and create a new Bluetooth lobby.");
+                    }
                     if (code.startsWith(ServerCode.BLUETOOTH_PREFIX)) {
                         var info = ServerCode.decodeBluetooth(code);
                         connectionValues.setBluetooth(info.endpoint(), info.hostname());
@@ -1069,58 +1072,53 @@ public class MainScreen extends JFrame {
                 .findFirst()
                 .ifPresent(networkSelector::setSelectedItem);
 
-        JSlider transportSelector = new JSlider(0, 1, 0);
-        transportSelector.setOpaque(false);
-        transportSelector.setForeground(NoirTheme.GOLD);
-        transportSelector.setSnapToTicks(true);
-        transportSelector.setMajorTickSpacing(1);
-        transportSelector.setPaintLabels(true);
-        java.util.Hashtable<Integer, JLabel> transportLabels = new java.util.Hashtable<>();
-        JLabel wifiLabel = new JLabel("Wi-Fi");
-        JLabel bluetoothLabel = new JLabel("Bluetooth");
-        wifiLabel.setForeground(NoirTheme.TEXT);
-        bluetoothLabel.setForeground(NoirTheme.TEXT);
-        transportLabels.put(0, wifiLabel);
-        transportLabels.put(1, bluetoothLabel);
-        transportSelector.setLabelTable(transportLabels);
-        transportSelector.getAccessibleContext().setAccessibleName("Connection type: Wi-Fi or Bluetooth");
+        NoirComboBox<String> transportSelector =
+                new NoirComboBox<>(new String[]{"Wi-Fi", "Bluetooth"});
+        transportSelector.setSelectedIndex(0);
+        transportSelector.getAccessibleContext().setAccessibleName("Connection type");
 
         // CONFIGURATION FIELDS
 
-        JPanel fields = new JPanel();
-
-        fields.setLayout(
-                new BoxLayout(fields, BoxLayout.Y_AXIS)
-        );
+        JPanel fields = new JPanel(new GridBagLayout());
+        GridBagConstraints row = new GridBagConstraints();
+        row.gridx = 0;
+        row.gridy = 0;
+        row.weightx = 1;
+        row.fill = GridBagConstraints.HORIZONTAL;
+        row.anchor = GridBagConstraints.NORTHWEST;
 
         fields.setOpaque(false);
+        java.util.function.Consumer<Component> addRow = child -> {
+            fields.add(child, row);
+            row.gridy++;
+        };
 
-        fields.add(createConnectionField(
+        addRow.accept(createConnectionField(
                 "HOSTNAME",
                 "The name identifying your server.",
                 hostnameField
         ));
 
-        fields.add(Box.createVerticalStrut(12));
+        addRow.accept(Box.createVerticalStrut(12));
 
-        fields.add(createConnectionField(
+        addRow.accept(createConnectionField(
                 "NETWORK INTERFACE",
                 "Select the network your guests will use.",
                 networkSelector
         ));
 
-        fields.add(Box.createVerticalStrut(12));
+        addRow.accept(Box.createVerticalStrut(12));
 
-        fields.add(createConnectionField(
+        addRow.accept(createConnectionField(
                 "SERVER PORT",
                 "Enter 0 for automatic port allocation.",
                 portField
         ));
 
-        fields.add(Box.createVerticalStrut(12));
-        fields.add(createConnectionField(
+        addRow.accept(Box.createVerticalStrut(12));
+        addRow.accept(createConnectionField(
                 "CONNECTION TYPE",
-                "Wi-Fi or Bluetooth (experimental).",
+                "Choose the connection used for this lobby.",
                 transportSelector
         ));
 
@@ -1172,10 +1170,11 @@ public class MainScreen extends JFrame {
 
             String portText = portField.getText().trim();
 
-            boolean bluetooth = transportSelector.getValue() == 1;
+            boolean bluetooth = transportSelector.getSelectedIndex() == 1;
             networkSelector.setEnabled(!bluetooth);
+            portField.setEnabled(!bluetooth);
             if (bluetooth) {
-                endpointValue.setText("Bluetooth RFCOMM (automatic)");
+                endpointValue.setText("Bluetooth (automatic)");
                 return;
             }
             endpointValue.setText(
@@ -1189,7 +1188,7 @@ public class MainScreen extends JFrame {
             );
         };
 
-        transportSelector.addChangeListener(event -> updateEndpoint.run());
+        transportSelector.addActionListener(event -> updateEndpoint.run());
         networkSelector.addActionListener(
                 event -> updateEndpoint.run()
         );
@@ -1222,9 +1221,11 @@ public class MainScreen extends JFrame {
 
         updateEndpoint.run();
 
-        fields.add(Box.createVerticalStrut(15));
-        fields.add(endpointPanel);
-
+        // Keep the preview width independent of its text and share the form grid.
+        endpointPanel.setPreferredSize(new Dimension(400, endpointPanel.getPreferredSize().height));
+        endpointPanel.setMinimumSize(new Dimension(0, endpointPanel.getPreferredSize().height));
+        addRow.accept(Box.createVerticalStrut(15));
+        addRow.accept(endpointPanel);
         body.add(fields, BorderLayout.CENTER);
 
         // ACTION BUTTONS
@@ -1255,12 +1256,9 @@ public class MainScreen extends JFrame {
                         (NetworkAddress)
                                 networkSelector.getSelectedItem();
 
-                boolean bluetooth = transportSelector.getValue() == 1;
+                boolean bluetooth = transportSelector.getSelectedIndex() == 1;
                 if (!bluetooth && selected == null) {
                     throw new IllegalArgumentException("Select a network interface.");
-                }
-                if (bluetooth && !Networking.bluetooth.BluetoothBridge.isMac()) {
-                    throw new IllegalArgumentException("Experimental Bluetooth hosting currently requires macOS.");
                 }
 
                 String hostname =
@@ -1280,9 +1278,7 @@ public class MainScreen extends JFrame {
                     );
                 }
 
-                int port = Integer.parseInt(
-                        portField.getText().trim()
-                );
+                int port = bluetooth ? 0 : Integer.parseInt(portField.getText().trim());
 
                 if (port < 0 || port > 65535) {
                     throw new IllegalArgumentException(

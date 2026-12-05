@@ -146,7 +146,7 @@ public final class LobbyScreen extends JFrame {
         leave.addActionListener(e -> dispose());
         JButton serverInfo = button("Server", "Connection details", NoirActionButton.Style.SECONDARY);
         serverInfo.addActionListener(e -> NoirMessageDialog.showMessage(this, "SERVER INFORMATION",
-                hostname + "\n" + ip + (connectionValues.getBluetooth() == null ? "  ·  Port " : "  ·  Bluetooth channel ") + port, NoirMessageDialog.Type.INFO));
+                hostname + "\n" + (connectionValues.getBluetooth() == null ? ip + "  ·  Port " + port : "Bluetooth"), NoirMessageDialog.Type.INFO));
         copy.setEnabled(false);
         copy.addActionListener(e -> copyCode());
         controls.add(leave);
