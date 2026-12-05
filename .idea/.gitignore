@@ -1,34 +1,59 @@
-
 # Java compiled files
-
 *.class
 
-
 # Java build directories
-
 out/
 build/
 target/
 bin/
 
+# AppBuilder distributions
+dist/
 
 # IntelliJ IDEA
-
 .idea/shelf/
 .idea/workspace.xml
+.idea/workspace.xml.bak
 .idea/httpRequests/
 .idea/queries/
 .idea/dataSources/
 .idea/dataSources.local.xml
 
-
 # Operating system files
-
 .DS_Store
+.DS_Store?
+._*
+__MACOSX/
 Thumbs.db
+Desktop.ini
 
+# Python bytecode
+__pycache__/
+*.pyc
+*.pyo
+*$py.class
+
+# Python virtual environments
+.venv/
+venv/
+
+# Python cache
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
 # Logs and temporary files
-
 *.log
 *.tmp
+
+# SQLite temporary files
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+
+# Development artifacts
+/my_changes.txt
+/DeustoMurder-src.zip
+/FUSION_INFO.txt
+/clear
+/exit
