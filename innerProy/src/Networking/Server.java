@@ -10,7 +10,11 @@ public final class Server {
     private final GameServer server;
 
     public Server(int port) {
-        server = new GameServer(port);
+        this(port, false);
+    }
+
+    public Server(int port, boolean loopbackOnly) {
+        server = new GameServer(port, loopbackOnly);
     }
 
     public void start() {

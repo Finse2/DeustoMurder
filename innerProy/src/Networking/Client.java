@@ -51,21 +51,26 @@ public final class Client {
 
     private final GameClient client;
     private final Listener listener;
+    private final java.util.concurrent.atomic.AtomicReference<Networking.bluetooth.BluetoothBridge> bluetooth = new java.util.concurrent.atomic.AtomicReference<>();
     private final List<BiConsumer<String, String>> chatListeners = new CopyOnWriteArrayList<>();
     private final List<Consumer<ChatMessagePacket>> chatPacketListeners = new CopyOnWriteArrayList<>();
 
     public Client(String host, int port) { this(host, port, null); }
     public Client(String host, int port, Listener listener) {
+        this(host, port, listener, false);
+    }
+    public Client(String host, int port, Listener listener, boolean bluetoothTransport) {
         this.listener = listener;
         this.client = new GameClient(host, port, new GameClient.PacketListener() {
             @Override public void onPacket(Packet packet) { dispatch(packet); }
             @Override public void onDisconnected() {
+                closeBluetooth();
                 if (Client.this.listener != null) { Client.this.listener.onDisconnected(); }
             }
             @Override public void onError(Exception exception) {
                 if (Client.this.listener != null) { Client.this.listener.onError(exception); }
             }
-        });
+        }, bluetoothTransport ? 30000 : 5000);
     }
 
     public void connect(String userName, String computerName) throws IOException {
@@ -150,7 +155,17 @@ public final class Client {
     public void removeChatPacketListener(Consumer<ChatMessagePacket> listener) { chatPacketListeners.remove(listener); }
     public void addChatListener(BiConsumer<String, String> listener) { chatListeners.add(Objects.requireNonNull(listener)); }
     public void removeChatListener(BiConsumer<String, String> listener) { chatListeners.remove(listener); }
-    public void disconnect() { client.disconnect(); }
+    public void attachBluetooth(Networking.bluetooth.BluetoothBridge bridge) {
+        if (!bluetooth.compareAndSet(null, bridge)) {
+            bridge.close();
+            throw new IllegalStateException("Bluetooth helper already attached.");
+        }
+    }
+    private void closeBluetooth() {
+        Networking.bluetooth.BluetoothBridge bridge = bluetooth.getAndSet(null);
+        if (bridge != null) bridge.close();
+    }
+    public void disconnect() { try { client.disconnect(); } finally { closeBluetooth(); } }
     public boolean isConnected() {
         return client.isConnected();
     }

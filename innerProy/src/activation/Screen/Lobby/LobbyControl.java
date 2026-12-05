@@ -12,6 +12,7 @@ public final class LobbyControl implements AutoCloseable {
 
         private final Server server;
         private final Thread serverThread;
+        private Networking.bluetooth.BluetoothBridge bluetooth;
 /**
          * Private constructor for the LobbyControl class.
          * Initializes the server and its associated thread.
@@ -33,7 +34,10 @@ public final class LobbyControl implements AutoCloseable {
          */
         public static LobbyControl host(int port) throws IOException {
 
-            Server server = new Server(port);
+            return host(port, false);
+        }
+        public static LobbyControl host(int port, boolean loopbackOnly) throws IOException {
+            Server server = new Server(port, loopbackOnly);
             Thread thread = new Thread(server::start, "DeustoCluedo-server-01");
 
             thread.setDaemon(true);
@@ -73,9 +77,30 @@ public final class LobbyControl implements AutoCloseable {
         return server.getPort();
     }
 
+    public synchronized void attachBluetooth(Networking.bluetooth.BluetoothBridge bridge) {
+        if (!server.isRunning()) {
+            bridge.close();
+            throw new IllegalStateException("Server stopped before Bluetooth startup.");
+        }
+        bluetooth = bridge;
+        Thread watcher = new Thread(() -> {
+            try { serverThread.join(); }
+            catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+            finally { bridge.close(); }
+        }, "bluetooth-host-lifecycle");
+        watcher.setDaemon(true);
+        watcher.start();
+    }
+
+    public synchronized Networking.bluetooth.BluetoothBridge.Endpoint getBluetoothEndpoint() {
+        if (bluetooth == null) throw new IllegalStateException("Bluetooth host is not active.");
+        return bluetooth.endpoint();
+    }
+
     @Override
-    public void close() {
-            server.stop();
+    public synchronized void close() {
+        if (bluetooth != null) { bluetooth.close(); bluetooth = null; }
+        server.stop();
     }
 }
 

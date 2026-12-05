@@ -64,6 +64,7 @@ public final class GameServer {
     private long lobbyRevision;
     private final RandomGenerator castingRandom;
     private final int port;
+    private final boolean loopbackOnly;
     private final Map<Integer, ServersClientHandler> clients = new ConcurrentHashMap<>();
     private final AtomicInteger nextPlayerID = new AtomicInteger(1);
     private final ExecutorService clientExecutor = Executors.newCachedThreadPool();
@@ -76,6 +77,14 @@ public final class GameServer {
         this(port, hostProfileId, RandomGenerator.getDefault());
     }
     public GameServer(int port, UUID hostProfileId, RandomGenerator castingRandom) {
+        this(port, hostProfileId, castingRandom, false);
+    }
+    public GameServer(int port, boolean loopbackOnly) {
+        this(port, ApplicationContext.getInstance().isInitialized() ? ApplicationContext.getInstance().getLocalPlayerId() : null,
+                RandomGenerator.getDefault(), loopbackOnly);
+    }
+    private GameServer(int port, UUID hostProfileId, RandomGenerator castingRandom, boolean loopbackOnly) {
+        this.loopbackOnly = loopbackOnly;
         if (port < 0 || port > 65535) {
             throw new IllegalArgumentException("Port must be between 0 and 65535");
         }
@@ -94,7 +103,9 @@ public final class GameServer {
         if (running) {
             throw new IllegalStateException("Server is already running.");
         }
-        try (ServerSocket listeningSocket = new ServerSocket(port)) {
+        try (ServerSocket listeningSocket = loopbackOnly
+                ? new ServerSocket(port, 50, java.net.InetAddress.getByName("127.0.0.1"))
+                : new ServerSocket(port)) {
             serverSocket = listeningSocket;
             running = true;
             LocalServerRegistry.register(this);

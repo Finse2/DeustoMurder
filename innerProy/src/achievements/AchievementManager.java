@@ -673,9 +673,7 @@ public final class AchievementManager {
     // GET ACHIEVEMENT MODELS
     // ==============================
 
-    public List<Achievement> getAchievementModels(
-            UUID playerId
-    ) throws Exception {
+    public List<Achievement> getAchievementModels( UUID playerId ) throws Exception {
 
         AchievementCatalogue catalogue =
                 getCatalogue();
@@ -700,9 +698,7 @@ public final class AchievementManager {
                 .toList();
     }
 
-    public List<Achievement> getVisibleAchievementModels(
-            UUID playerId
-    ) throws Exception {
+    public List<Achievement> getVisibleAchievementModels( UUID playerId ) throws Exception {
 
         return getAchievementModels(playerId)
                 .stream()
@@ -710,9 +706,7 @@ public final class AchievementManager {
                 .toList();
     }
 
-    public List<Achievement> getUnlockedAchievementModels(
-            UUID playerId
-    ) throws Exception {
+    public List<Achievement> getUnlockedAchievementModels( UUID playerId ) throws Exception {
 
         return getAchievementModels(playerId)
                 .stream()
@@ -720,9 +714,7 @@ public final class AchievementManager {
                 .toList();
     }
 
-    public List<Achievement> getCompletedAchievementModels(
-            UUID playerId
-    ) throws Exception {
+    public List<Achievement> getCompletedAchievementModels( UUID playerId ) throws Exception {
 
         return getAchievementModels(playerId)
                 .stream()
@@ -730,16 +722,9 @@ public final class AchievementManager {
                 .toList();
     }
 
-    public Optional<Achievement> getAchievementModel(
+    public Optional<Achievement> getAchievementModel(UUID playerId, String achievementCode) throws Exception {
 
-            UUID playerId,
-
-            String achievementCode
-
-    ) throws Exception {
-
-        AchievementCatalogue catalogue =
-                getCatalogue();
+        AchievementCatalogue catalogue = getCatalogue();
 
         return achievementDAO
 
@@ -768,30 +753,16 @@ public final class AchievementManager {
     // Calculates progress without writing it.
     // ==============================
 
-    public long calculateCollectorProgress(
-            UUID playerId
-    ) throws Exception {
+    public long calculateCollectorProgress( UUID playerId ) throws Exception {
 
-        Map<String, AchievementLevel> levels =
-                new HashMap<>();
+        Map<String, AchievementLevel> levels = new HashMap<>();
 
-        for (Achievement achievement :
-                getAchievementModels(playerId)) {
+        for (Achievement achievement : getAchievementModels(playerId)) {
 
-            levels.put(
-
-                    achievement.getCode(),
-
-                    achievement.getLevel()
-            );
+            levels.put(achievement.getCode(), achievement.getLevel());
         }
 
-        return evaluator.evaluateCollector(
-
-                getCatalogue(),
-
-                levels
-        );
+        return evaluator.evaluateCollector(getCatalogue(), levels);
     }
 
     // ==============================
@@ -809,108 +780,53 @@ public final class AchievementManager {
     }
 
     public List<AchievementDAO.AchievementProgress>
-    getVisibleAchievements(UUID playerId)
-            throws Exception {
+    getVisibleAchievements(UUID playerId) throws Exception {
 
-        return achievementDAO
-                .getVisibleAchievements(playerId);
+        return achievementDAO.getVisibleAchievements(playerId);
     }
 
-    public List<AchievementDAO.AchievementProgress>
-    getUnlockedAchievements(UUID playerId)
-            throws Exception {
-
-        return achievementDAO
-                .getUnlockedAchievements(playerId);
+    public List<AchievementDAO.AchievementProgress> getUnlockedAchievements(UUID playerId) throws Exception {
+        return achievementDAO.getUnlockedAchievements(playerId);
     }
 
-    public List<AchievementDAO.AchievementProgress>
-    getCompletedAchievements(UUID playerId)
+    public List<AchievementDAO.AchievementProgress> getCompletedAchievements(UUID playerId)
             throws Exception {
 
-        return getPlayerAchievements(playerId)
-                .stream()
-
-                .filter(
-                        AchievementDAO
-                                .AchievementProgress::isCompleted
-                )
-
-                .toList();
+        return getPlayerAchievements(playerId).stream().filter(AchievementDAO.AchievementProgress::isCompleted).toList();
     }
 
     // ==============================
     // ACHIEVEMENT STATISTICS
     // ==============================
 
-    public double getCompletionPercentage(
-            UUID playerId
-    ) throws Exception {
-
-        return achievementDAO
-                .getCompletionPercentage(playerId);
+    public double getCompletionPercentage(UUID playerId) throws Exception {
+        return achievementDAO.getCompletionPercentage(playerId);
     }
 
-    public double getMasteryPercentage(
-            UUID playerId
-    ) throws Exception {
-
-        return achievementDAO
-                .getMasteryPercentage(playerId);
+    public double getMasteryPercentage(UUID playerId) throws Exception {
+        return achievementDAO.getMasteryPercentage(playerId);
     }
 
-    public double getMilestoneCompletionPercentage(
-            UUID playerId
-    ) throws Exception {
+    public double getMilestoneCompletionPercentage(UUID playerId) throws Exception {
 
-        List<Achievement> achievements =
-                getAchievementModels(playerId);
+        List<Achievement> achievements = getAchievementModels(playerId);
 
-        long unlocked = achievements.stream()
+        long unlocked = achievements.stream().mapToLong(Achievement::getUnlockedMilestones).sum();
 
-                .mapToLong(
-                        Achievement::getUnlockedMilestones
-                )
-
-                .sum();
-
-        return 100.0 * unlocked
-                / getCatalogue().getMilestoneCount();
+        return 100.0 * unlocked / getCatalogue().getMilestoneCount();
     }
 
     // ==============================
     // UNLOCK STATUS
     // ==============================
 
-    public boolean isUnlocked(
+    public boolean isUnlocked(UUID playerId, AchievementType type) throws Exception {
 
-            UUID playerId,
-
-            AchievementType type
-
-    ) throws Exception {
-
-        return isUnlocked(
-
-                playerId,
-
-                type.getCode()
-        );
+        return isUnlocked(playerId, type.getCode());
     }
 
-    public boolean isUnlocked(
+    public boolean isUnlocked(UUID playerId, String achievementCode) throws Exception {
 
-            UUID playerId,
-
-            String achievementCode
-
-    ) throws Exception {
-
-        return achievementDAO.isUnlocked(
-
-                playerId,
-
-                achievementCode
-        );
+        return achievementDAO.isUnlocked(playerId, achievementCode);
     }
 }

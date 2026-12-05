@@ -33,6 +33,7 @@ public final class GameClient {
     private final String host;
     private final int port;
     private final PacketListener listener;
+    private final int handshakeTimeoutMs;
     private volatile boolean connected;
     private volatile int playerID = -1;
     private volatile boolean lobbyState;
@@ -48,6 +49,12 @@ public final class GameClient {
     private Thread receiveThread;
 
     public GameClient(String host, int port, PacketListener listener) {
+        this(host, port, listener, HANDSHAKE_TIMEOUT_MS);
+    }
+
+    public GameClient(String host, int port, PacketListener listener, int handshakeTimeoutMs) {
+        if (handshakeTimeoutMs <= 0) throw new IllegalArgumentException("Invalid handshake timeout");
+        this.handshakeTimeoutMs = handshakeTimeoutMs;
         if (host == null || host.isBlank()) {
             throw new IllegalArgumentException("Host cannot be blank");
         }
@@ -75,7 +82,7 @@ public final class GameClient {
             } catch (SocketTimeoutException e) {
                 throw new IOException("Connection timed out: " + host + ":" + port, e);
             }
-            newSocket.setSoTimeout(HANDSHAKE_TIMEOUT_MS);
+            newSocket.setSoTimeout(handshakeTimeoutMs);
             ObjectOutputStream newOutput = new ObjectOutputStream(newSocket.getOutputStream());
             newOutput.flush();
             ObjectInputStream newInput;

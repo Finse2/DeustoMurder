@@ -37,6 +37,8 @@ prepare_package_layout() {
   "$JDK_BIN/jar" --create --file "$INPUT_DIR/$MAIN_JAR" -C build/appbuilder/classes .
   cp -R innerProy/ressources "$INPUT_DIR/innerProy/ressources"
   cp innerProy/src/game/achievements/data/*.csv "$INPUT_DIR/innerProy/src/game/achievements/data/"
+  mkdir -p "$INPUT_DIR/tools/bluetooth"
+  cp tools/bluetooth/mac_host.m tools/bluetooth/Info.plist "$INPUT_DIR/tools/bluetooth/"
   cp -L "$RQLITE" "$INPUT_DIR/native/rqlited"
   chmod +x "$INPUT_DIR/native/rqlited"
   if [ -f LICENSE ]; then cp LICENSE "$INPUT_DIR/DeustoMurder-LICENSE.txt"; fi

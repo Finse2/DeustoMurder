@@ -8,6 +8,12 @@ public class connectionValues {
     public static String ipAddress;
     public static int port;
     public static String hostName;
+    private static Networking.bluetooth.BluetoothBridge.Endpoint bluetooth;
+    public static Networking.bluetooth.BluetoothBridge.Endpoint getBluetooth() { return bluetooth; }
+    public static void setBluetooth(Networking.bluetooth.BluetoothBridge.Endpoint endpoint, String host) {
+        setConnectionValues(endpoint.address(), endpoint.channel(), host);
+        bluetooth = endpoint;
+    }
 
 
     /**
@@ -18,6 +24,7 @@ public class connectionValues {
      * @param host The host name to set.
      */
     public static void setConnectionValues(String ip, int portNumber, String host) {
+        bluetooth = null;
         ipAddress = ip;
         port = portNumber;
         hostName = host;

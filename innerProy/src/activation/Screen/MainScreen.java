@@ -351,14 +351,14 @@ public class MainScreen extends JFrame {
             @Override
             protected HostedSession doInBackground() throws Exception {
 
-                LobbyControl lobby = LobbyControl.host(port);
+                LobbyControl lobby = LobbyControl.host(port, connection.bluetooth());
                 int actualPort = lobby.getPort();
 
                 CompletableFuture<Integer> accepted = new CompletableFuture<>();
 
                 String computerName = System.getenv().getOrDefault("COMPUTERNAME", "Host-PC");
                 Client client = new Client(
-                        NetworkAddressResolver.resolveLocalIP(),
+                        connection.bluetooth() ? "127.0.0.1" : NetworkAddressResolver.resolveLocalIP(),
                         actualPort,
                         lobbyListener(
                                 roster, accepted, HostUserName, computerName
@@ -371,6 +371,9 @@ public class MainScreen extends JFrame {
 
                     int playerID = accepted.get(5, TimeUnit.SECONDS);
 
+                    if (connection.bluetooth()) {
+                        lobby.attachBluetooth(Networking.bluetooth.BluetoothBridge.host(actualPort));
+                    }
                     return new HostedSession(lobby, client, playerID);
 
                 } catch (Exception e) {
@@ -393,11 +396,12 @@ public class MainScreen extends JFrame {
                     hostedLobby = session.lobby();
                     hostClient = session.client();
                     hostRoster = roster;
-                    connectionValues.setConnectionValues(
-                            connection.ip(),
-                            hostedLobby.getPort(),
-                            connection.hostname()
-                    );
+                    if (connection.bluetooth()) {
+                        connectionValues.setBluetooth(hostedLobby.getBluetoothEndpoint(), connection.hostname());
+                    } else {
+                        connectionValues.setConnectionValues(
+                                connection.ip(), hostedLobby.getPort(), connection.hostname());
+                    }
 
                     System.out.println("Server started successfully.");
                     System.out.println("Host connected successfully.");
@@ -484,6 +488,7 @@ public class MainScreen extends JFrame {
 
         String ipAddress = connectionValues.getIpAddress();
         int port = connectionValues.getPort();
+        var bluetoothEndpoint = connectionValues.getBluetooth();
 
         joiningServer = true;
         startTransition();
@@ -500,15 +505,21 @@ public class MainScreen extends JFrame {
                         new CompletableFuture<>();
 
                 String computerName = System.getenv().getOrDefault("COMPUTERNAME", "Unknown-PC");
-                Client client = new Client(ipAddress, port,
-                        lobbyListener(roster, accepted, ClientUserName, computerName));
+                var bridge = bluetoothEndpoint == null ? null :
+                        Networking.bluetooth.BluetoothBridge.join(bluetoothEndpoint);
+                Client client = null;
                 try {
+                    client = new Client(bridge == null ? ipAddress : "127.0.0.1",
+                            bridge == null ? port : bridge.localPort(),
+                            lobbyListener(roster, accepted, ClientUserName, computerName),
+                            bridge != null);
+                    if (bridge != null) client.attachBluetooth(bridge);
                     client.connectWithPortrait(ClientUserName, computerName,
                             LobbyRoster.portraitPixels(readImage(PROFILE_PATH)));
                     roster.setPortraitSender(client::updateLobbyPortrait);
 
                     // Wait for the server to assign our player ID
-                    int playerID = accepted.get(5, TimeUnit.SECONDS);
+                    int playerID = accepted.get(bridge == null ? 5 : 45, TimeUnit.SECONDS);
 
                     if (!client.isConnected()) {
                         throw new IOException(
@@ -522,7 +533,8 @@ public class MainScreen extends JFrame {
                     return client;
 
                 } catch (Exception e) {
-                    client.disconnect();
+                    if (client != null) client.disconnect();
+                    if (bridge != null) bridge.close();
                     throw e;
                 }
             }
@@ -869,6 +881,14 @@ public class MainScreen extends JFrame {
                         );
                     }
 
+                    if (code.startsWith(ServerCode.BLUETOOTH_PREFIX)) {
+                        var info = ServerCode.decodeBluetooth(code);
+                        connectionValues.setBluetooth(info.endpoint(), info.hostname());
+                        result[0] = new connectionValues();
+                        dialog.dispose();
+                        return;
+                    }
+
                     ServerCode.ServerInfo info =
                             ServerCode.decode(code);
 
@@ -990,31 +1010,11 @@ public class MainScreen extends JFrame {
         final ConnectionResult[] result = {null};
 
         List<NetworkAddress> addresses;
-
         try {
             addresses = NetworkAddressResolver.resolveAll();
-
         } catch (Exception ex) {
-
-            showNoirMessage(
-                    this, null,
-                    "Could not detect network interfaces: "
-                            + ex.getMessage(),
-                    CustomOptionPane.ERROR
-            );
-
-            return null;
-        }
-
-        if (addresses.isEmpty()) {
-
-            showNoirMessage(
-                    this, null,
-                    "No usable network interfaces found.",
-                    CustomOptionPane.ERROR
-            );
-
-            return null;
+            addresses = List.of();
+            System.err.println("Could not detect network interfaces: " + ex.getMessage());
         }
 
         // NOIR DIALOG
@@ -1069,6 +1069,22 @@ public class MainScreen extends JFrame {
                 .findFirst()
                 .ifPresent(networkSelector::setSelectedItem);
 
+        JSlider transportSelector = new JSlider(0, 1, 0);
+        transportSelector.setOpaque(false);
+        transportSelector.setForeground(NoirTheme.GOLD);
+        transportSelector.setSnapToTicks(true);
+        transportSelector.setMajorTickSpacing(1);
+        transportSelector.setPaintLabels(true);
+        java.util.Hashtable<Integer, JLabel> transportLabels = new java.util.Hashtable<>();
+        JLabel wifiLabel = new JLabel("Wi-Fi");
+        JLabel bluetoothLabel = new JLabel("Bluetooth");
+        wifiLabel.setForeground(NoirTheme.TEXT);
+        bluetoothLabel.setForeground(NoirTheme.TEXT);
+        transportLabels.put(0, wifiLabel);
+        transportLabels.put(1, bluetoothLabel);
+        transportSelector.setLabelTable(transportLabels);
+        transportSelector.getAccessibleContext().setAccessibleName("Connection type: Wi-Fi or Bluetooth");
+
         // CONFIGURATION FIELDS
 
         JPanel fields = new JPanel();
@@ -1099,6 +1115,13 @@ public class MainScreen extends JFrame {
                 "SERVER PORT",
                 "Enter 0 for automatic port allocation.",
                 portField
+        ));
+
+        fields.add(Box.createVerticalStrut(12));
+        fields.add(createConnectionField(
+                "CONNECTION TYPE",
+                "Wi-Fi or Bluetooth (experimental).",
+                transportSelector
         ));
 
         // ENDPOINT PREVIEW
@@ -1149,6 +1172,12 @@ public class MainScreen extends JFrame {
 
             String portText = portField.getText().trim();
 
+            boolean bluetooth = transportSelector.getValue() == 1;
+            networkSelector.setEnabled(!bluetooth);
+            if (bluetooth) {
+                endpointValue.setText("Bluetooth RFCOMM (automatic)");
+                return;
+            }
             endpointValue.setText(
                     selected == null
                             ? "No network selected"
@@ -1160,6 +1189,7 @@ public class MainScreen extends JFrame {
             );
         };
 
+        transportSelector.addChangeListener(event -> updateEndpoint.run());
         networkSelector.addActionListener(
                 event -> updateEndpoint.run()
         );
@@ -1225,10 +1255,12 @@ public class MainScreen extends JFrame {
                         (NetworkAddress)
                                 networkSelector.getSelectedItem();
 
-                if (selected == null) {
-                    throw new IllegalArgumentException(
-                            "Select a network interface."
-                    );
+                boolean bluetooth = transportSelector.getValue() == 1;
+                if (!bluetooth && selected == null) {
+                    throw new IllegalArgumentException("Select a network interface.");
+                }
+                if (bluetooth && !Networking.bluetooth.BluetoothBridge.isMac()) {
+                    throw new IllegalArgumentException("Experimental Bluetooth hosting currently requires macOS.");
                 }
 
                 String hostname =
@@ -1259,9 +1291,10 @@ public class MainScreen extends JFrame {
                 }
 
                 result[0] = new ConnectionResult(
-                        selected.ipAddress(),
+                        bluetooth ? "127.0.0.1" : selected.ipAddress(),
                         port,
-                        hostname
+                        hostname,
+                        bluetooth
                 );
 
                 dialog.dispose();
@@ -2521,7 +2554,8 @@ public class MainScreen extends JFrame {
 record ConnectionResult(
         String ip,
         int port,
-        String hostname
+        String hostname,
+        boolean bluetooth
 ){}
 /**
  * A record to represent a setting option and its corresponding value.
