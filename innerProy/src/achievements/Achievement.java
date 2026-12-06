@@ -7,7 +7,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
-//lmao
+//lmao init commit
 
 public final class Achievement {
 
