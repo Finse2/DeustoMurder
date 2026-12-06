@@ -423,8 +423,6 @@ public class MainScreen extends JFrame {
                             transitionFailed(ex.getMessage());
                         }
                     });
-
-
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     transitionFailed("Hosting interrupted.");
@@ -479,7 +477,6 @@ public class MainScreen extends JFrame {
         if (username == null || username.isBlank()) {
             return;
         }
-
         ClientUserName = username.trim();
 
         String ipAddress = connectionValues.getIpAddress();
@@ -490,14 +487,11 @@ public class MainScreen extends JFrame {
         setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
 
         LobbyRoster roster = new LobbyRoster();
-
         new SwingWorker<Client, Void>() {
-
             @Override
             protected Client doInBackground() throws Exception {
 
-                CompletableFuture<Integer> accepted =
-                        new CompletableFuture<>();
+                CompletableFuture<Integer> accepted = new CompletableFuture<>();
 
                 String computerName = System.getenv().getOrDefault("COMPUTERNAME", "Unknown-PC");
                 Client client = new Client(ipAddress, port,
@@ -512,13 +506,11 @@ public class MainScreen extends JFrame {
 
                     if (!client.isConnected()) {
                         throw new IOException(
-                                "Connection lost while joining."
-                        );
+                                "Connection lost while joining.");
                     }
 
                     System.out.println("Joined server successfully.");
                     System.out.println("Assigned Player ID: " + playerID);
-
                     return client;
 
                 } catch (Exception e) {
@@ -531,16 +523,13 @@ public class MainScreen extends JFrame {
             protected void done() {
 
                 setCursor(Cursor.getDefaultCursor());
-
                 try {
                     Client client = get();
-
                     if (!client.isConnected()) {
                         throw new IOException(
                                 "The server disconnected."
                         );
                     }
-
                     joinedClient = client;
                     joinedRoster = roster;
 
@@ -552,7 +541,6 @@ public class MainScreen extends JFrame {
                             );
                             return;
                         }
-
                         try {
                             openJoinedLobby();
                             joiningServer = false;
@@ -603,7 +591,6 @@ public class MainScreen extends JFrame {
     private connectionValues ClientConnection() {
 
         final connectionValues[] result = {null};
-
         NoirDialog dialog = new NoirDialog(
                 this,
                 "JOIN GAME",
@@ -688,12 +675,8 @@ public class MainScreen extends JFrame {
 
         codeInformation.setBorder(
                 BorderFactory.createCompoundBorder(
-                        BorderFactory.createLineBorder(
-                                NoirTheme.INNER_BORDER
-                        ),
-                        BorderFactory.createEmptyBorder(
-                                12, 12, 12, 12
-                        )
+                        BorderFactory.createLineBorder(NoirTheme.INNER_BORDER),
+                        BorderFactory.createEmptyBorder(12, 12, 12, 12)
                 )
         );
 
@@ -708,9 +691,7 @@ public class MainScreen extends JFrame {
 
         JPanel manualPanel = new JPanel();
 
-        manualPanel.setLayout(
-                new BoxLayout(manualPanel, BoxLayout.Y_AXIS)
-        );
+        manualPanel.setLayout(new BoxLayout(manualPanel, BoxLayout.Y_AXIS));
 
         manualPanel.setOpaque(false);
 
@@ -746,20 +727,17 @@ public class MainScreen extends JFrame {
 
         CardLayout cardLayout = new CardLayout();
 
-        JPanel connectionPanels =
-                new JPanel(cardLayout);
+        JPanel connectionPanels = new JPanel(cardLayout);
 
         connectionPanels.setOpaque(false);
 
         connectionPanels.add(codePanel, "CODE");
         connectionPanels.add(manualPanel, "MANUAL");
-
         cardLayout.show(connectionPanels, "CODE");
 
         methodSelector.addActionListener(event -> {
 
-            boolean useCode =
-                    methodSelector.getSelectedIndex() == 0;
+            boolean useCode = methodSelector.getSelectedIndex() == 0;
 
             cardLayout.show(
                     connectionPanels,
@@ -782,27 +760,18 @@ public class MainScreen extends JFrame {
 
 
         TextTrigger forbiddenCode = new TextTrigger(
-
                 "221B",
-
                 () -> recordLoreDiscovery(
-
                         dialog,
-
                         LoreDiscovery.BAKER_STREET,
-
                         () -> new BakerStreetDialog(dialog).open()
                 )
         );
 
         TextTrigger architectCode = new TextTrigger(
-
                 "0xF1",
-
                 () -> {
-
                     if (!loreDiscoveryPending) {
-
                         new ArchitectDialog(
                                 dialog,
                                 loreManager
@@ -828,27 +797,19 @@ public class MainScreen extends JFrame {
                         NoirActionButton.Style.PRIMARY
                 );
 
-        cancel.addActionListener(
-                event -> dialog.dispose()
-        );
+        cancel.addActionListener(event -> dialog.dispose());
 
         confirm.addActionListener(event -> {
 
             try {
-
                 String hostname;
                 String ipAddress;
                 int port;
-
-                boolean useCode =
-                        methodSelector.getSelectedIndex() == 0;
+                boolean useCode = methodSelector.getSelectedIndex() == 0;
 
                 if (useCode) {
-
                     // CONNECTION USING INVITATION CODE
-
-                    String code =
-                            codeField.getText().trim();
+                    String code = codeField.getText().trim();
 
                     // THE FORBIDDEN CODE — EASTER EGG
 
@@ -863,14 +824,10 @@ public class MainScreen extends JFrame {
                     // NORMAL INVITATION VALIDATION
 
                     if (code.isBlank()) {
-
-                        throw new IllegalArgumentException(
-                                "Enter an invitation code."
-                        );
+                        throw new IllegalArgumentException("Enter an invitation code.");
                     }
 
-                    ServerCode.ServerInfo info =
-                            ServerCode.decode(code);
+                    ServerCode.ServerInfo info = ServerCode.decode(code);
 
                     hostname = info.hostname();
                     ipAddress = info.ip();
@@ -880,38 +837,23 @@ public class MainScreen extends JFrame {
 
                     // MANUAL CONNECTION
 
-                    hostname =
-                            hostnameField.getText().trim();
-
-                    ipAddress =
-                            ipField.getText().trim();
-
-                    port = Integer.parseInt(
-                            portField.getText().trim()
-                    );
+                    hostname = hostnameField.getText().trim();
+                    ipAddress = ipField.getText().trim();
+                    port = Integer.parseInt(portField.getText().trim());
                 }
 
                 // VALIDATION
 
                 if (hostname.isBlank()) {
-
-                    throw new IllegalArgumentException(
-                            "Hostname cannot be empty."
-                    );
+                    throw new IllegalArgumentException("Hostname cannot be empty.");
                 }
 
                 if (ipAddress.isBlank()) {
-
-                    throw new IllegalArgumentException(
-                            "IP address cannot be empty."
-                    );
+                    throw new IllegalArgumentException("IP address cannot be empty.");
                 }
 
                 if (port < 1 || port > 65535) {
-
-                    throw new IllegalArgumentException(
-                            "Port must be between 1 and 65535."
-                    );
+                    throw new IllegalArgumentException("Port must be between 1 and 65535.");
                 }
 
                 // STORE CONNECTION INFORMATION
@@ -923,11 +865,9 @@ public class MainScreen extends JFrame {
                 );
 
                 result[0] = new connectionValues();
-
                 dialog.dispose();
 
             } catch (NumberFormatException ex) {
-
                 showNoirMessage(
                         dialog,
                         null,
@@ -936,7 +876,6 @@ public class MainScreen extends JFrame {
                 );
 
             } catch (Exception ex) {
-
                 showNoirMessage(
                         dialog,
                         null,
@@ -947,9 +886,7 @@ public class MainScreen extends JFrame {
             }
         });
 
-        JPanel actions = new JPanel(
-                new GridLayout(1, 2, 10, 0)
-        );
+        JPanel actions = new JPanel(new GridLayout(1, 2, 10, 0));
 
         actions.setOpaque(false);
 
@@ -1007,13 +944,11 @@ public class MainScreen extends JFrame {
         }
 
         if (addresses.isEmpty()) {
-
             showNoirMessage(
                     this, null,
                     "No usable network interfaces found.",
                     CustomOptionPane.ERROR
             );
-
             return null;
         }
 
@@ -1025,7 +960,6 @@ public class MainScreen extends JFrame {
                 "Establish your multiplayer investigation.",
                 Dialog.ModalityType.APPLICATION_MODAL
         );
-
         dialog.setDefaultCloseOperation(
                 JDialog.DISPOSE_ON_CLOSE
         );
@@ -1033,33 +967,26 @@ public class MainScreen extends JFrame {
         // MAIN BODY
 
         JPanel body = new JPanel(new BorderLayout(0, 15));
-
         body.setOpaque(false);
 
         // DEFAULT HOSTNAME
 
         String computerName = System.getenv("COMPUTERNAME");
-
         if (computerName == null || computerName.isBlank()) {
             computerName = System.getenv("HOSTNAME");
         }
-
         if (computerName == null || computerName.isBlank()) {
             computerName = "DeustoMurder";
         }
 
         // NOIR INPUT COMPONENTS
 
-        NoirTextField hostnameField =
-                new NoirTextField(computerName);
+        NoirTextField hostnameField = new NoirTextField(computerName);
 
-        NoirTextField portField =
-                new NoirTextField("5050");
+        NoirTextField portField = new NoirTextField("5050");
 
         NoirComboBox<NetworkAddress> networkSelector =
-                new NoirComboBox<>(
-                        addresses.toArray(NetworkAddress[]::new)
-                );
+                new NoirComboBox<>(addresses.toArray(NetworkAddress[]::new));
 
         addresses.stream()
                 .filter(address ->
@@ -1073,9 +1000,7 @@ public class MainScreen extends JFrame {
 
         JPanel fields = new JPanel();
 
-        fields.setLayout(
-                new BoxLayout(fields, BoxLayout.Y_AXIS)
-        );
+        fields.setLayout(new BoxLayout(fields, BoxLayout.Y_AXIS));
 
         fields.setOpaque(false);
 
@@ -1120,8 +1045,7 @@ public class MainScreen extends JFrame {
                 )
         );
 
-        JLabel endpointTitle =
-                new JLabel("SELECTED ENDPOINT");
+        JLabel endpointTitle = new JLabel("SELECTED ENDPOINT");
 
         endpointTitle.setFont(NoirTheme.SUBTITLE_FONT);
         endpointTitle.setForeground(NoirTheme.GOLD);
@@ -1142,13 +1066,11 @@ public class MainScreen extends JFrame {
         );
 
         Runnable updateEndpoint = () -> {
-
             NetworkAddress selected =
                     (NetworkAddress)
                             networkSelector.getSelectedItem();
 
             String portText = portField.getText().trim();
-
             endpointValue.setText(
                     selected == null
                             ? "No network selected"
@@ -1160,9 +1082,7 @@ public class MainScreen extends JFrame {
             );
         };
 
-        networkSelector.addActionListener(
-                event -> updateEndpoint.run()
-        );
+        networkSelector.addActionListener(event -> updateEndpoint.run());
 
         portField.getDocument().addDocumentListener(
                 new javax.swing.event.DocumentListener() {
@@ -1191,10 +1111,8 @@ public class MainScreen extends JFrame {
         );
 
         updateEndpoint.run();
-
         fields.add(Box.createVerticalStrut(15));
         fields.add(endpointPanel);
-
         body.add(fields, BorderLayout.CENTER);
 
         // ACTION BUTTONS
@@ -1216,14 +1134,10 @@ public class MainScreen extends JFrame {
         cancel.addActionListener(
                 event -> dialog.dispose()
         );
-
         confirm.addActionListener(event -> {
-
             try {
 
-                NetworkAddress selected =
-                        (NetworkAddress)
-                                networkSelector.getSelectedItem();
+                NetworkAddress selected = (NetworkAddress) networkSelector.getSelectedItem();
 
                 if (selected == null) {
                     throw new IllegalArgumentException(
@@ -1231,21 +1145,16 @@ public class MainScreen extends JFrame {
                     );
                 }
 
-                String hostname =
-                        hostnameField.getText().trim();
+                String hostname = hostnameField.getText().trim();
 
                 if (hostname.isBlank()) {
-                    throw new IllegalArgumentException(
-                            "Hostname cannot be empty."
-                    );
+                    throw new IllegalArgumentException("Hostname cannot be empty.");
                 }
 
                 if (hostname.getBytes(
                         java.nio.charset.StandardCharsets.UTF_8
                 ).length > 255) {
-                    throw new IllegalArgumentException(
-                            "Hostname is too long."
-                    );
+                    throw new IllegalArgumentException("Hostname is too long.");
                 }
 
                 int port = Integer.parseInt(
@@ -1253,9 +1162,7 @@ public class MainScreen extends JFrame {
                 );
 
                 if (port < 0 || port > 65535) {
-                    throw new IllegalArgumentException(
-                            "Port must be between 0 and 65535."
-                    );
+                    throw new IllegalArgumentException("Port must be between 0 and 65535.");
                 }
 
                 result[0] = new ConnectionResult(
@@ -1263,11 +1170,9 @@ public class MainScreen extends JFrame {
                         port,
                         hostname
                 );
-
                 dialog.dispose();
 
             } catch (NumberFormatException ex) {
-
                 showNoirMessage(
                         dialog, null,
                         "Please enter a valid numeric port.",
@@ -1275,7 +1180,6 @@ public class MainScreen extends JFrame {
                 );
 
             } catch (Exception ex) {
-
                 showNoirMessage(
                         dialog, null,
                         ex.getMessage(),
@@ -1289,27 +1193,21 @@ public class MainScreen extends JFrame {
         );
 
         actions.setOpaque(false);
-
         actions.add(cancel);
         actions.add(confirm);
-
         body.add(actions, BorderLayout.SOUTH);
 
         // OPEN DIALOG
 
         dialog.setBody(body);
-
         dialog.getRootPane().setDefaultButton(confirm);
-
         dialog.pack();
-
         dialog.setSize(
                 Math.max(620, dialog.getWidth()),
                 dialog.getHeight()
         );
 
         dialog.open();
-
         return result[0];
     }
 
@@ -1325,24 +1223,13 @@ public class MainScreen extends JFrame {
         );
 
         panel.setOpaque(false);
-
         JLabel titleLabel = new JLabel(title);
-
         titleLabel.setFont(NoirTheme.SUBTITLE_FONT);
         titleLabel.setForeground(NoirTheme.GOLD);
-
-        JLabel descriptionLabel =
-                new JLabel(description);
-
+        JLabel descriptionLabel = new JLabel(description);
         descriptionLabel.setFont(NoirTheme.BODY_FONT);
-        descriptionLabel.setForeground(
-                NoirTheme.SECONDARY_TEXT
-        );
-
-        component.setPreferredSize(
-                new Dimension(400, 38)
-        );
-
+        descriptionLabel.setForeground(NoirTheme.SECONDARY_TEXT);
+        component.setPreferredSize(new Dimension(400, 38));
         panel.add(titleLabel, BorderLayout.NORTH);
         panel.add(component, BorderLayout.CENTER);
         panel.add(descriptionLabel, BorderLayout.SOUTH);
@@ -1355,7 +1242,6 @@ public class MainScreen extends JFrame {
         );
 
         panel.setAlignmentX(Component.LEFT_ALIGNMENT);
-
         return panel;
     }
 
@@ -1559,38 +1445,30 @@ public class MainScreen extends JFrame {
     private void changeProfilePicture() {
         changeProfilePicture(this);
     }
-
     private BufferedImage changeProfilePicture(Component parent) {
 
         JFileChooser chooser = new JFileChooser();
-
         chooser.setDialogTitle("Choose Profile Picture");
-
         chooser.setFileFilter(new FileNameExtensionFilter(
                 "Image files (*.png, *.jpg, *.jpeg)",
                 "png", "jpg", "jpeg"
         ));
 
         chooser.setAcceptAllFileFilterUsed(false);
-
         if (chooser.showOpenDialog(parent)
                 != JFileChooser.APPROVE_OPTION) {
             return null;
         }
-
         try {
             BufferedImage selected =
                     ImageIO.read(chooser.getSelectedFile());
-
             if (selected == null) {
                 throw new IOException(
                         "Unsupported or damaged image file."
                 );
             }
 
-            BufferedImage picture =
-                    resizeIfNecessary(selected, 512);
-
+            BufferedImage picture = resizeIfNecessary(selected, 512);
             Files.createDirectories(PROFILE_PATH.getParent());
 
             if (!ImageIO.write(
@@ -1623,7 +1501,6 @@ public class MainScreen extends JFrame {
                         get();
 
                     } catch (Exception ex) {
-
                         showNoirMessage(
                                 parent.isShowing()
                                         ? parent
@@ -1729,7 +1606,6 @@ public class MainScreen extends JFrame {
             @Override public void onError(Exception error) {
                 accepted.completeExceptionally(error);
             }
-
             @Override public void onGameStarted(GameStartPacket packet) {
                 SwingUtilities.invokeLater(() -> {
                     if (roster != hostRoster && roster != joinedRoster) return;
@@ -1775,7 +1651,6 @@ public class MainScreen extends JFrame {
                     ApplicationContext context = ApplicationContext.getInstance();
                     profileId = context.getLocalPlayerId();
                     recovery = context.getAchievementRecoveryService();
-
                     // Journal before revealing the results screen, so closing the
                     // window cannot normally lose an already-received reward.
                     recovery.enqueue(result, profileId, localID);
@@ -2243,7 +2118,6 @@ public class MainScreen extends JFrame {
                         && visibleLobby == null
                         && visibleGame == null
         );
-
         int[] konamiCode = {
 
                 KeyEvent.VK_UP,
@@ -2261,30 +2135,15 @@ public class MainScreen extends JFrame {
                 KeyEvent.VK_B,
                 KeyEvent.VK_A
         };
-
         easterEggManager.register(
-
                 new KeySequenceTrigger(
-
                         konamiCode,
-
                         3000,
-
                         () -> SwingUtilities.invokeLater(
-
                                 () -> recordLoreDiscovery(
-
                                         this,
-
                                         LoreDiscovery.CLASSIFIED_FILES,
-
-                                        () -> new SecretDossierDialog(
-                                                this
-                                        ).open()
-                                )
-                        )
-                )
-        );
+                                        () -> new SecretDossierDialog(this).open()))));
 
 
         addWindowFocusListener(new WindowAdapter() {
@@ -2325,7 +2184,6 @@ public class MainScreen extends JFrame {
         // 2. Load the available characters.
 
         List<Actor> actors = GameSetup.createActors();
-
         Game game = new Game();
 
         // 3. Define the starting positions.
@@ -2342,21 +2200,17 @@ public class MainScreen extends JFrame {
         // 4. Convert lobby members into game players.
 
         for (int i = 0; i < members.size(); i++) {
-
             LobbyRoster.Entry member = members.get(i);
-
             if (member.character() < 0
                     || member.character() >= actors.size()
                     || member.slot() < 0
                     || member.slot() >= startPositions.length) {
-
                 throw new IllegalStateException(
                         "Invalid character or slot assignment."
                 );
             }
 
             Actor actor = actors.get(member.character());
-
             Player player = new Player(
                     actor,
                     new ArrayList<>(),
@@ -2367,7 +2221,6 @@ public class MainScreen extends JFrame {
             // Preserve the server-assigned player ID.
 
             player.setPlayerID(member.playerID());
-
             game.addPlayer(player);
 
             int[] position = startPositions[member.slot()];
@@ -2405,13 +2258,10 @@ public class MainScreen extends JFrame {
         // 7. Identify the local player.
 
         String localPlayer = members.stream()
-                .filter(member ->
-                        member.playerID() == client.getPlayerID()
-                )
+                .filter(member -> member.playerID() == client.getPlayerID())
                 .map(LobbyRoster.Entry::name)
                 .findFirst()
-                .orElseThrow(() -> new IllegalStateException(
-                        "Local player not found in the lobby."
+                .orElseThrow(() -> new IllegalStateException("Local player not found in the lobby."
                 ));
 
         // 8. Initialize multiplayer chat.
@@ -2419,9 +2269,7 @@ public class MainScreen extends JFrame {
         List<String> playerNames = members.stream()
                 .map(LobbyRoster.Entry::name)
                 .toList();
-
         Chat chat = new Chat(playerNames, localPlayer);
-
         chat.bind(client);
 
         // 9. Retrieve the local game history.
@@ -2463,21 +2311,15 @@ public class MainScreen extends JFrame {
             LoreDiscovery discovery,
             Runnable onSuccess
     ) {
-
         if (loreDiscoveryPending) {
-
             return;
         }
-
         loreDiscoveryPending = true;
 
         new SwingWorker<Void, Void>() {
-
             @Override
             protected Void doInBackground() {
-
                 loreManager.discover(discovery);
-
                 return null;
             }
 
@@ -2485,22 +2327,16 @@ public class MainScreen extends JFrame {
             protected void done() {
 
                 loreDiscoveryPending = false;
-
                 if (!owner.isShowing()) {
-
                     return;
                 }
 
                 try {
-
                     get();
-
                     onSuccess.run();
 
                 } catch (Exception exception) {
-
                     exception.printStackTrace();
-
                     NoirMessageDialog.showMessage(owner, "ARCHIVE ERROR",
                             "Investigation progress could not be saved. Please try again.", NoirMessageDialog.Type.ERROR);
                 }
@@ -2513,7 +2349,6 @@ public class MainScreen extends JFrame {
     private void setGameActionHandler(
             Consumer<GameActionPacket> handler
     ) {
-
         gameActionHandler = handler != null ? handler : packet -> {};}
 }
 

@@ -1,5 +1,8 @@
 package activation.Screen;
 
+import utils.AllFonts;
+import utils.AllThemes;
+
 import javax.swing.*;
 import javax.swing.table.*;
 import java.awt.*;
@@ -13,22 +16,22 @@ public class CluedoTableTheme {
 
     // Theme colors
     private static final Color BACKGROUND =
-            new Color(20, 22, 27);
+            AllThemes.AzulOscuro3DM;
 
     private static final Color ALT_ROW =
-            new Color(33, 32, 36);
+            AllThemes.MoradoOscuroDM;
 
     private static final Color HEADER =
-            new Color(45, 35, 30);
+            AllThemes.MarronOscuro4DM;
 
     private static final Color GOLD =
-            new Color(215, 180, 125);
+            AllThemes.BeigeDM;
 
     private static final Color TEXT =
-            new Color(235, 220, 195);
+            AllThemes.CremaDM;
 
     private static final Color SELECTED =
-            new Color(95, 45, 50);
+            AllThemes.GranateDM;
 /**
      * Styles a JTable with the Cluedo theme.
      * This method customizes the appearance of the table, including row colors, header styles, and scroll pane settings.
@@ -183,7 +186,6 @@ public class CluedoTableTheme {
                 );
             }
         }
-
         return scrollPane;
     }
     /**
@@ -204,10 +206,8 @@ public class CluedoTableTheme {
             panel.setBorder(BorderFactory.createEmptyBorder(5,10,5,10));
 
             JLabel label = new JLabel(value == null ? "" : value.toString());
-
-            label.setFont(new Font("Georgia", Font.PLAIN, 15));
+            label.setFont(AllFonts.GEORGIA_PLAIN_15);
             label.setForeground(isSelected ? Color.WHITE : column == 0 ? GOLD : TEXT);
-
             if (column == 0) {
                 panel.add(label, BorderLayout.CENTER);
             } else {
@@ -223,13 +223,12 @@ public class CluedoTableTheme {
         table.getColumnModel().getColumn(1).setCellRenderer(panelRenderer);
         JTextField editorField = new JTextField();
 
-        editorField.setBackground(new Color(55,43,39));
+        editorField.setBackground(AllThemes.MarronOscuro2DM);
         editorField.setForeground(TEXT);
         editorField.setCaretColor(GOLD);
 
-        editorField.setFont(new Font("Georgia", Font.PLAIN, 15));
+        editorField.setFont(AllFonts.GEORGIA_PLAIN_15);
         editorField.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(GOLD, 1),BorderFactory.createEmptyBorder(5, 12, 5, 12)));
-
         table.getColumnModel().getColumn(1).setCellEditor(new DefaultCellEditor(editorField));
 
         return scrollPane;

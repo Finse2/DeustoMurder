@@ -50,7 +50,6 @@ public final class LobbyScene extends JPanel implements AutoCloseable {
     private BiConsumer<Integer, String> completionListener;
 
     public LobbyScene() { this(null); }
-
     public LobbyScene(Path resourceRoot) {
         assets = new LobbyAssets(resourceRoot);
         setOpaque(true);
@@ -81,10 +80,8 @@ public final class LobbyScene extends JPanel implements AutoCloseable {
     public void setRoster(List<LobbyRoster.Entry> players, Integer arrivingLocalId) {
         reconcile(players, arrivingLocalId, false);
     }
-
     /** Network snapshots carry explicit late-join information, even if several updates preceded the first paint. */
     public void setLiveRoster(List<LobbyRoster.Entry> players) { reconcile(players, null, true); }
-
     private void reconcile(List<LobbyRoster.Entry> players, Integer local, boolean live) {
         if (closed) return;
         Set<Integer> present = new HashSet<>();
@@ -116,12 +113,10 @@ public final class LobbyScene extends JPanel implements AutoCloseable {
         cast.sort(DEPTH);
         repaint();
     }
-
     private static boolean validAssignment(LobbyRoster.Entry p) {
         return p.slot() >= 0 && p.slot() < CourtyardPath.SLOTS.length
                 && p.character() >= 0 && p.character() < LobbyAssets.CHARACTERS.length;
     }
-
     private void requestCharacter(int character) {
         if (requested[character]) return;
         requested[character] = true;

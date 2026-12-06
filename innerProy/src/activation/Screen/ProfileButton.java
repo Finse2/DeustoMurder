@@ -7,6 +7,8 @@ import java.awt.geom.Arc2D;
 import java.awt.event.HierarchyEvent;
 import java.awt.image.BufferedImage;
 
+//La parte de las animaciones fue hecha por ChatGPT
+
 public class ProfileButton extends JButton {
     private BufferedImage picture;
     private double hoverProgress;
@@ -33,7 +35,6 @@ public class ProfileButton extends JButton {
             }
         });
     }
-
     private void updateAnimationState() {
         if (isShowing()) {
             if (!hoverTimer.isRunning()) {
@@ -99,7 +100,6 @@ public class ProfileButton extends JButton {
         super.addNotify();
         SwingUtilities.invokeLater(this::updateAnimationState);
     }
-
     public void setPicture(BufferedImage picture) {
         this.picture = picture;
         repaint();
@@ -121,7 +121,6 @@ public class ProfileButton extends JButton {
             Ellipse2D circle = new Ellipse2D.Double(x, y, size, size);
             g2.setColor(new Color(25, 20, 20));
             g2.fill(circle);
-
             if (picture != null) {
                 Shape clip = g2.getClip();
                 g2.clip(circle);
@@ -153,7 +152,6 @@ public class ProfileButton extends JButton {
             g2.dispose();
         }
     }
-
     @Override
     public void removeNotify() {
         hoverTimer.stop();

@@ -68,11 +68,9 @@ public final class LobbyScreen extends JFrame {
     private boolean savingSettings;
 
     public LobbyScreen(LobbyRoster roster) { this(roster, false, null); }
-
     public LobbyScreen(LobbyRoster roster, boolean host, Runnable onStartGame) {
         this(roster, host, onStartGame, null);
     }
-
     public LobbyScreen(LobbyRoster roster, boolean host, Runnable onStartGame, Rectangle initialBounds) {
         this(roster, host, onStartGame, initialBounds, null, null);
     }
@@ -88,7 +86,6 @@ public final class LobbyScreen extends JFrame {
         setSize(1160, 800);
         setLocationRelativeTo(null);
         if (initialBounds != null) setBounds(initialBounds);
-
         scene.setLayout(new BorderLayout());
         JPanel header = new CinematicPanel(true);
         header.setLayout(new BorderLayout(12, 0));
@@ -359,7 +356,6 @@ public final class LobbyScreen extends JFrame {
             }
         }.execute();
     }
-
     private void changePicture() {
         if (savingPicture || disposed) return;
         NoirFileChooser chooser = new NoirFileChooser(true);
@@ -417,18 +413,15 @@ public final class LobbyScreen extends JFrame {
     private void error(String message) {
         NoirMessageDialog.showMessage(this, "INVESTIGATION ERROR", message, NoirMessageDialog.Type.ERROR);
     }
-
     private static JLabel label(String text, Font font, Color color) {
         JLabel label = new JLabel(text);
         label.setFont(font);
         label.setForeground(color);
         return label;
     }
-
     private static JButton button(String text, String subtitle, NoirActionButton.Style style) {
         return new CourtyardCommand(text, subtitle, style);
     }
-
     private static final class CinematicPanel extends JPanel {
         private final boolean header;
 
@@ -436,7 +429,6 @@ public final class LobbyScreen extends JFrame {
             this.header = header;
             setOpaque(false);
         }
-
         @Override protected void paintComponent(Graphics graphics) {
             super.paintComponent(graphics);
             int w = getWidth(), h = getHeight();
@@ -459,7 +451,6 @@ public final class LobbyScreen extends JFrame {
 
     private static final class RosterMarks extends JComponent {
         private int occupied, capacity = 4;
-
         RosterMarks() {
             setPreferredSize(new Dimension(76, 19));
             setToolTipText("Investigator slots");

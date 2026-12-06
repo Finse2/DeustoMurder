@@ -1,5 +1,8 @@
 package activation.Screen;
 
+import utils.AllFonts;
+import utils.AllThemes;
+
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
@@ -9,11 +12,10 @@ public class CustomOptionPane extends JDialog {
 
     // Color themes
 
-    public static final Color DEFAULT = new Color(53, 48, 63);
-    public static final Color ERROR = new Color(84, 48, 48);
-    public static final Color SUCCESS = new Color(41, 69, 55);
-    public static final Color WARNING = new Color(101, 81, 59);
-    public static final Color INFO = new Color(44, 64, 89);
+    public static final Color DEFAULT = AllThemes.MoradoOscuroDM;
+    public static final Color ERROR = AllThemes.MarronOscuro3DM;
+    public static final Color SUCCESS = AllThemes.VerdeDM;
+    public static final Color WARNING = AllThemes.MielDM;
 
     // Return values
 
@@ -34,17 +36,13 @@ public class CustomOptionPane extends JDialog {
     private static final int RADIUS = 24;
     private static final int BORDER_SIZE = 3;
     private static final int IMAGE_SIZE = 64;
-
     private final Color backgroundColor;
     private final Color borderColor;
     private final Color textColor;
-
     private final JPanel buttonPanel;
     private final JPanel contentPanel;
     private final JPanel messagePanel;
-
     private JTextField inputField;
-
     private String inputResult = null;
     private int selectedOption = CLOSED_OPTION;
 
@@ -70,7 +68,6 @@ public class CustomOptionPane extends JDialog {
             String text,
             Color background
     ) {
-
         super(
                 parent == null
                         ? null
@@ -79,8 +76,7 @@ public class CustomOptionPane extends JDialog {
                 ModalityType.APPLICATION_MODAL
         );
 
-        this.backgroundColor =
-                background == null ? DEFAULT : background;
+        this.backgroundColor = background == null ? DEFAULT : background;
 
         this.borderColor = backgroundColor.darker();
 
@@ -196,7 +192,7 @@ public class CustomOptionPane extends JDialog {
 
         JTextArea message = new JTextArea(text);
 
-        message.setFont(new Font("Arial", Font.PLAIN, 15));
+        message.setFont(AllFonts.ARIAL_PLAIN_13);
         message.setForeground(textColor);
         message.setOpaque(false);
         message.setEditable(false);
@@ -387,7 +383,6 @@ public class CustomOptionPane extends JDialog {
             public void mouseDragged(MouseEvent e) {
 
                 Point current = e.getLocationOnScreen();
-
                 setLocation(
                         getX() + current.x - mousePosition.x,
                         getY() + current.y - mousePosition.y
@@ -399,10 +394,8 @@ public class CustomOptionPane extends JDialog {
 
         titleBar.addMouseListener(dragListener);
         titleBar.addMouseMotionListener(dragListener);
-
         title.addMouseListener(dragListener);
         title.addMouseMotionListener(dragListener);
-
         return titleBar;
     }
 
@@ -412,19 +405,16 @@ public class CustomOptionPane extends JDialog {
             String text,
             Runnable action
     ) {
-
         JButton button = new JButton(text) {
 
             @Override
             protected void paintComponent(Graphics g) {
 
                 Graphics2D g2 = (Graphics2D) g.create();
-
                 g2.setRenderingHint(
                         RenderingHints.KEY_ANTIALIASING,
                         RenderingHints.VALUE_ANTIALIAS_ON
                 );
-
                 Color color = borderColor;
 
                 if (getModel().isPressed()) {
@@ -437,7 +427,6 @@ public class CustomOptionPane extends JDialog {
                 }
 
                 g2.setColor(color);
-
                 g2.fillRoundRect(
                         0, 0,
                         getWidth(),
@@ -452,7 +441,7 @@ public class CustomOptionPane extends JDialog {
         };
 
         button.setForeground(getContrastColor(borderColor));
-        button.setFont(new Font("Arial", Font.BOLD, 13));
+        button.setFont(AllFonts.ARIAL_BOLD_12);
 
         button.setPreferredSize(new Dimension(90, 34));
 
@@ -478,14 +467,11 @@ public class CustomOptionPane extends JDialog {
         buttonPanel.removeAll();
 
         JButton ok = createButton("OK", () -> {
-
             selectedOption = OK_OPTION;
-
             dispose();
         });
 
         buttonPanel.add(ok);
-
         getRootPane().setDefaultButton(ok);
     }
 
@@ -494,17 +480,12 @@ public class CustomOptionPane extends JDialog {
     private void configureInputDialog() {
 
         buttonPanel.removeAll();
-
         inputField = new JTextField();
-
-        inputField.setFont(
-                new Font("Arial", Font.PLAIN, 15)
-        );
+        inputField.setFont(AllFonts.ARIAL_PLAIN_13);
 
         inputField.setBackground(borderColor);
         inputField.setForeground(getContrastColor(borderColor));
         inputField.setCaretColor(getContrastColor(borderColor));
-
         inputField.setPreferredSize(new Dimension(200, 35));
 
         inputField.setBorder(
@@ -524,7 +505,6 @@ public class CustomOptionPane extends JDialog {
 
             inputResult = null;
             selectedOption = CANCEL_OPTION;
-
             dispose();
         });
 
@@ -560,55 +540,45 @@ public class CustomOptionPane extends JDialog {
         JButton yes = createButton("Yes", () -> {
 
             selectedOption = YES_OPTION;
-
             dispose();
         });
 
         JButton no = createButton("No", () -> {
 
             selectedOption = NO_OPTION;
-
             dispose();
         });
 
         JButton cancel = createButton("Cancel", () -> {
 
             selectedOption = CANCEL_OPTION;
-
             dispose();
         });
 
         JButton ok = createButton("OK", () -> {
 
             selectedOption = OK_OPTION;
-
             dispose();
         });
 
         switch (optionType) {
 
             case YES_NO_OPTION -> {
-
                 buttonPanel.add(no);
                 buttonPanel.add(yes);
-
                 getRootPane().setDefaultButton(no);
             }
 
             case YES_NO_CANCEL_OPTION -> {
-
                 buttonPanel.add(cancel);
                 buttonPanel.add(no);
                 buttonPanel.add(yes);
-
                 getRootPane().setDefaultButton(cancel);
             }
 
             case OK_CANCEL_OPTION -> {
-
                 buttonPanel.add(cancel);
                 buttonPanel.add(ok);
-
                 getRootPane().setDefaultButton(cancel);
             }
 
@@ -661,9 +631,7 @@ public class CustomOptionPane extends JDialog {
     public void showDialog() {
 
         pack();
-
         setLocationRelativeTo(getOwner());
-
         setVisible(true);
     }
 
@@ -673,7 +641,6 @@ public class CustomOptionPane extends JDialog {
             ImageIcon image,
             String text
     ) {
-
         showMessageDialog(null, image, text, DEFAULT);
     }
 
@@ -731,9 +698,7 @@ public class CustomOptionPane extends JDialog {
         );
 
         dialog.configureInputDialog();
-
         dialog.showDialog();
-
         return dialog.inputResult;
     }
 
@@ -744,7 +709,6 @@ public class CustomOptionPane extends JDialog {
             String text,
             int optionType
     ) {
-
         return showConfirmDialog(
                 null, image, text, DEFAULT, optionType
         );
@@ -756,7 +720,6 @@ public class CustomOptionPane extends JDialog {
             Color background,
             int optionType
     ) {
-
         return showConfirmDialog(
                 null, image, text, background, optionType
         );
@@ -773,11 +736,8 @@ public class CustomOptionPane extends JDialog {
         CustomOptionPane dialog = new CustomOptionPane(
                 parent, image, text, background
         );
-
         dialog.configureConfirmDialog(optionType);
-
         dialog.showDialog();
-
         return dialog.selectedOption;
     }
 
@@ -786,32 +746,26 @@ public class CustomOptionPane extends JDialog {
     public static void main(String[] args) {
 
         SwingUtilities.invokeLater(() -> {
-
             ImageIcon icon = new ImageIcon(
                     utils.AppPaths.resolve("innerProy/ressources/settings.png").toString()
             );
-
             showMessageDialog(
                     icon,
                     "Welcome to Deusto Cluedo!",
                     SUCCESS
             );
-
             String username = showInputDialog(
                     icon,
                     "What is your username?",
                     DEFAULT
             );
-
             System.out.println("Username: " + username);
-
             int answer = showConfirmDialog(
                     icon,
                     "Are you sure you want to exit the game?",
                     WARNING,
                     YES_NO_CANCEL_OPTION
             );
-
             System.out.println("Selected option: " + answer);
 
         });

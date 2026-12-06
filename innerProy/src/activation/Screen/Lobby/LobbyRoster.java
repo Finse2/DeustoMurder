@@ -86,7 +86,6 @@ public final class LobbyRoster {
         portraits.clear();
         publish();
     }
-
     public synchronized void markMatchStarted() {
         if (disconnected || matchStarted) return;
         matchStarted = true;
@@ -94,11 +93,9 @@ public final class LobbyRoster {
         expectedReturnPlayers = 0;
         notifyChanged();
     }
-
     /** Called only for a server acknowledgement of the current completed match. */
     public synchronized void applyLobbyReturn(LobbyReturnPacket packet) {
-        if (disconnected || packet == null
-                || (!packet.isConfirmed() && !packet.isStatus())) return;
+        if (disconnected || packet == null || (!packet.isConfirmed() && !packet.isStatus())) return;
         if (packet.isConfirmed()) matchStarted = false;
         returnedPlayers = packet.getReturnedPlayers();
         expectedReturnPlayers = packet.getExpectedPlayers();
@@ -108,14 +105,11 @@ public final class LobbyRoster {
     public synchronized boolean isWaitingForReturns() {
         return returnedPlayers < expectedReturnPlayers;
     }
-
     public synchronized int getReturnedPlayers() { return returnedPlayers; }
     public synchronized int getExpectedReturnPlayers() { return expectedReturnPlayers; }
-
     public synchronized boolean isMatchStarted() { return matchStarted; }
     public synchronized boolean isDisconnected() { return disconnected; }
     public synchronized List<Entry> snapshot() { return snapshot; }
-
     public synchronized void setOnChanged(Runnable callback) {
         onChanged = callback;
         notifyChanged();
@@ -125,16 +119,13 @@ public final class LobbyRoster {
         snapshot = players.values().stream().sorted(Comparator.comparingInt(Entry::playerID)).toList();
         notifyChanged();
     }
-
     private void notifyChanged() {
         if (onChanged == null || notificationPending) return;
         notificationPending = true;
-        SwingUtilities.invokeLater(() -> {
-            Runnable callback;
+        SwingUtilities.invokeLater(() -> {Runnable callback;
             synchronized (this) {
                 notificationPending = false;
-                callback = onChanged;
-            }
+                callback = onChanged;}
             if (callback != null) callback.run();
         });
     }
@@ -142,7 +133,6 @@ public final class LobbyRoster {
     public synchronized void setPortraitSender(Consumer<int[]> sender) {
         if (!disconnected) portraitSender = sender;
     }
-
     /** Preserve the order of saves even when a previous socket write is still pending. */
     public synchronized void updateLocalPicture(BufferedImage image) {
         Consumer<int[]> sender = portraitSender;

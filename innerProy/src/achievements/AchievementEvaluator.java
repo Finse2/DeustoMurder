@@ -8,9 +8,7 @@ import static achievements.MatchAchievementTracker.*;
 
 public final class AchievementEvaluator {
 
-    // ==============================
     // PERSISTENT CAREER MATCH MODEL
-    // ==============================
 
     public record CareerMatch(
 
@@ -30,24 +28,16 @@ public final class AchievementEvaluator {
             opponents = Set.copyOf(opponents);
 
             if (opponents.contains(playerId)) {
-
-                throw new IllegalArgumentException(
-                        "Player cannot be their own opponent."
-                );
+                throw new IllegalArgumentException("Player cannot be their own opponent.");
             }
-
             if (winnerId != null
                     && !winnerId.equals(playerId)
                     && !opponents.contains(winnerId)) {
 
-                throw new IllegalArgumentException(
-                        "Winner did not participate."
-                );
+                throw new IllegalArgumentException("Winner did not participate.");
             }
 
-            if (firstTurnBlindVictory
-                    && !Objects.equals(playerId, winnerId)) {
-
+            if (firstTurnBlindVictory && !Objects.equals(playerId, winnerId)) {
                 throw new IllegalArgumentException(
                         "Blind victory requires a win."
                 );
@@ -55,57 +45,41 @@ public final class AchievementEvaluator {
         }
 
         public boolean won() {
-
-            return Objects.equals(
-                    playerId, winnerId
-            );
+            return Objects.equals(playerId, winnerId);
         }
 
         public static CareerMatch from(
                 MatchSnapshot match,
                 UUID playerId
         ) {
-
             return new CareerMatch(
-
                     match.matchId(),
-
                     playerId,
-
                     match.winnerId(),
-
                     match.getOpponents(playerId),
-
                     match.isFirstTurnBlindVictory(playerId)
             );
         }
     }
 
-    // ==============================
     // EVALUATE COMPLETED MATCH
-    //
     // Returns INCREMENTAL progress.
-    // ==============================
+
 
     public Map<String, Long> evaluateMatch(
             MatchSnapshot match,
             UUID playerId
     ) {
-
         Objects.requireNonNull(match);
         Objects.requireNonNull(playerId);
 
-        PlayerSnapshot player =
-                match.requirePlayer(playerId);
+        PlayerSnapshot player = match.requirePlayer(playerId);
 
-        Map<String, Long> progress =
-                new LinkedHashMap<>();
+        Map<String, Long> progress = new LinkedHashMap<>();
 
         boolean won = match.isWinner(playerId);
 
-        // ==============================
         // DETECTIVE ACHIEVEMENTS
-        // ==============================
 
         award(progress, WIN_GAMES, won);
 
@@ -118,7 +92,6 @@ public final class AchievementEvaluator {
         award(
                 progress,
                 WIN_WITHIN_5_TURNS,
-
                 won
                         && player.winningAccusationTurn() > 0
                         && player.winningAccusationTurn() <= 5
@@ -127,7 +100,6 @@ public final class AchievementEvaluator {
         award(
                 progress,
                 WIN_WITH_NO_MORE_THAN_3_SUGGESTIONS,
-
                 won && player.suggestionsMade() <= 3
         );
 
@@ -138,49 +110,41 @@ public final class AchievementEvaluator {
                 won && match.totalRounds() >= 30
         );
 
-        // ==============================
+
         // EXPLORATION ACHIEVEMENTS
-        // ==============================
 
         award(
                 progress,
                 TOTAL_TILES_MOVES,
                 player.tilesMoved()
         );
-
         award(
                 progress,
                 VISIT_EVERY_ROOM_IN_A_MATCH,
                 match.visitedEveryRoom(playerId)
         );
-
         award(
                 progress,
                 ENTER_THE_SAME_ROOM_5_TIMES_IN_ONE_MATCH,
                 player.maximumRoomVisits() >= 5
         );
-
         award(
                 progress,
                 ROLL_DOUBLE_SIXES,
                 player.doubleSixes()
         );
-
         award(
                 progress,
                 ROLL_DOUBLE_ONES,
                 player.doubleOnes()
         );
-
         award(
                 progress,
                 ROLL_DOUBLE_ONES_3_TIMES_IN_ONE_MATCH,
                 player.hasTripleSnakeEyes()
         );
 
-        // ==============================
         // MULTIPLAYER ACHIEVEMENTS
-        // ==============================
 
         award(
                 progress,
@@ -207,9 +171,9 @@ public final class AchievementEvaluator {
                 won && player.cardsRevealed() == 0
         );
 
-        // ==============================
+
         // FUNNY AND UNLUCKY
-        // ==============================
+
 
         award(
                 progress,
@@ -235,9 +199,9 @@ public final class AchievementEvaluator {
                 player.firstTurnWrongAccusation()
         );
 
-        // ==============================
+
         // CAREER ACHIEVEMENTS
-        // ==============================
+
 
         award(progress, TOTAL_COMPLETED_MATCHES, 1);
 
@@ -253,9 +217,9 @@ public final class AchievementEvaluator {
                 player.totalAccusations()
         );
 
-        // ==============================
+
         // SECRET DETECTIVE ACHIEVEMENTS
-        // ==============================
+
 
         award(
                 progress,
@@ -283,9 +247,8 @@ public final class AchievementEvaluator {
                 won && player.ultimateBetrayal()
         );
 
-        // ==============================
+
         // SECRET FUNNY ACHIEVEMENTS
-        // ==============================
 
         award(
                 progress,
@@ -311,9 +274,8 @@ public final class AchievementEvaluator {
                 player.suspectedBy().size() >= 3
         );
 
-        // ==============================
         // SECRET LUCK ACHIEVEMENTS
-        // ==============================
+
 
         award(
                 progress,
@@ -340,9 +302,8 @@ public final class AchievementEvaluator {
                 match.everyoneAccusedIncorrectly()
         );
 
-        // ==============================
+
         // ULTRA SECRET ACHIEVEMENTS
-        // ==============================
 
         award(
                 progress,
@@ -366,14 +327,13 @@ public final class AchievementEvaluator {
         return Collections.unmodifiableMap(progress);
     }
 
-    // ==============================
+
     // EVALUATE ALL MATCH PARTICIPANTS
-    // ==============================
+
 
     public Map<UUID, Map<String, Long>> evaluateMatch(
             MatchSnapshot match
     ) {
-
         Objects.requireNonNull(match);
 
         Map<UUID, Map<String, Long>> result =
@@ -390,22 +350,18 @@ public final class AchievementEvaluator {
         return Collections.unmodifiableMap(result);
     }
 
-    // ==============================
+
     // EVALUATE CAREER HISTORY
-    //
     // Returns ABSOLUTE progress.
-    //
     // History must contain completed matches,
     // ordered from oldest to newest.
-    // ==============================
+
 
     public Map<String, Long> evaluateCareer(
-
             UUID playerId,
             List<CareerMatch> history
 
     ) {
-
         Objects.requireNonNull(playerId);
 
         history = List.copyOf(history);
@@ -433,19 +389,12 @@ public final class AchievementEvaluator {
         UUID previousWinner = null;
 
         for (CareerMatch match : history) {
-
             if (!match.playerId().equals(playerId)) {
-
-                throw new IllegalArgumentException(
-                        "Career history contains another player."
-                );
+                throw new IllegalArgumentException("Career history contains another player.");
             }
 
             if (!processedMatches.add(match.matchId())) {
-
-                throw new IllegalArgumentException(
-                        "Duplicate match in career history."
-                );
+                throw new IllegalArgumentException("Duplicate match in career history.");
             }
 
             distinctOpponents.addAll(
@@ -453,7 +402,6 @@ public final class AchievementEvaluator {
             );
 
             if (match.won()) {
-
                 // WINNING STREAK
 
                 winStreak++;
@@ -468,7 +416,6 @@ public final class AchievementEvaluator {
                 // RECURRING RIVALS
 
                 for (UUID opponent : match.opponents()) {
-
                     victoriesAgainst.merge(
                             opponent,
                             1L,
@@ -479,9 +426,7 @@ public final class AchievementEvaluator {
                 // REVENGE VICTORY
 
                 if (previousWinner != null
-
                         && !previousWinner.equals(playerId)
-
                         && match.opponents()
                         .contains(previousWinner)) {
 
@@ -505,7 +450,6 @@ public final class AchievementEvaluator {
             // LUCK OF THE GODS
 
             if (match.firstTurnBlindVictory()) {
-
                 blindWinStreak++;
 
                 bestBlindWinStreak = Math.max(
@@ -514,13 +458,10 @@ public final class AchievementEvaluator {
                 );
 
             } else {
-
                 blindWinStreak = 0;
             }
-
             previousWinner = match.winnerId();
         }
-
         long mostVictoriesAgainstOpponent =
                 victoriesAgainst.values()
                         .stream()
@@ -528,8 +469,7 @@ public final class AchievementEvaluator {
                         .max()
                         .orElse(0);
 
-        Map<String, Long> progress =
-                new LinkedHashMap<>();
+        Map<String, Long> progress = new LinkedHashMap<>();
 
         progress.put(
                 CONSECUTIVE_WINS.getCode(),
@@ -564,14 +504,11 @@ public final class AchievementEvaluator {
         return Collections.unmodifiableMap(progress);
     }
 
-    // ==============================
+
     // ACHIEVEMENT COLLECTOR
-    //
     // Returns ABSOLUTE milestone progress.
-    // ==============================
 
     public long evaluateCollector(
-
             AchievementCatalogue catalogue,
 
             Map<String, AchievementLevel> unlockedLevels
@@ -616,9 +553,8 @@ public final class AchievementEvaluator {
         return milestones;
     }
 
-    // ==============================
     // PROGRESS HELPERS
-    // ==============================
+
 
     private void award(
 
@@ -642,7 +578,6 @@ public final class AchievementEvaluator {
             long amount
 
     ) {
-
         award(
                 progress,
                 type.getCode(),
@@ -655,9 +590,7 @@ public final class AchievementEvaluator {
             Map<String, Long> progress,
             String code,
             boolean condition
-
     ) {
-
         award(
                 progress,
                 code,
@@ -674,10 +607,8 @@ public final class AchievementEvaluator {
     ) {
 
         if (amount < 0) {
-
             throw new IllegalArgumentException(
-                    "Achievement progress cannot be negative."
-            );
+                    "Achievement progress cannot be negative.");
         }
 
         if (amount > 0) {

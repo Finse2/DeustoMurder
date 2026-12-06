@@ -24,34 +24,22 @@ public final class Main {
             OfflineMatchScreen.main(args);
             return;
         }
-
         ApplicationContext context;
 
         try (StartupConsole console = new StartupConsole()) {
             console.stage("Preparing application context");
             context = ApplicationContext.getInstance();
             console.done("Application context initialized");
-
             console.stage("Initializing database and verifying schema");
 
             try {
-                context.initialize(
-                        AdminBootstrap.provisionIfRequested().orElse(null)
-                );
+                context.initialize(AdminBootstrap.provisionIfRequested().orElse(null));
             } catch (Exception e) {
                 LOGGER.log(Level.SEVERE, "Application initialization failed.", e);
                 context.shutdown();
-
-                SwingUtilities.invokeLater(() ->
-                        showError(
-                                "Could not initialize DeustoMurder.",
-                                e,
-                                "Startup Error"
-                        )
-                );
+                SwingUtilities.invokeLater(() -> showError("Could not initialize DeustoMurder.", e, "Startup Error"));
                 return;
             }
-
             console.done("Database initialization completed");
             console.stage("Loading investigator identity");
 
@@ -59,9 +47,7 @@ public final class Main {
 
             console.done("Local investigator: " + player);
 
-            Runtime.getRuntime().addShutdownHook(
-                    new Thread(context::shutdown, "Application-Shutdown")
-            );
+            Runtime.getRuntime().addShutdownHook(new Thread(context::shutdown, "Application-Shutdown"));
 
             console.done("Shutdown hook registered");
             console.welcome();
@@ -69,7 +55,6 @@ public final class Main {
 
         SwingUtilities.invokeLater(() -> {
             int volume;
-
             try {
                 volume = SettingsManager.getInstance()
                         .getSettings()
@@ -78,25 +63,17 @@ public final class Main {
                 volume = 65;
             }
 
-            StartupIntro.playAndReveal(volume, () -> {
-                MainScreen menu = new MainScreen();
+            StartupIntro.playAndReveal(volume, () -> {MainScreen menu = new MainScreen();
                 StartupMenuPresentation.install(menu);
-
                 if (!menu.isVisible()) {
-                    menu.setVisible(true);
-                }
-
+                    menu.setVisible(true);}
                 return menu;
 
             }, e -> {
                 LOGGER.log(Level.SEVERE, "Could not open the main menu.", e);
                 context.shutdown();
 
-                showError(
-                        "Could not open the main menu.",
-                        e,
-                        "Application Error"
-                );
+                showError("Could not open the main menu.", e, "Application Error");
             });
         });
     }

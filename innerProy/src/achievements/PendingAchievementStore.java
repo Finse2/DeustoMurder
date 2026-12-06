@@ -45,8 +45,7 @@ public final class PendingAchievementStore {
         Files.createDirectories(target.getParent());
         if (Files.exists(target)) {
             if (!read(target).equals(pending)) {
-                throw new IOException("Conflicting pending result: " + pending.matchId());
-            }
+                throw new IOException("Conflicting pending result: " + pending.matchId());}
             return;
         }
         byte[] body = encode(pending);
@@ -201,7 +200,6 @@ public final class PendingAchievementStore {
         }
         return buffer.toByteArray();
     }
-
     private static int bounded(int n, int min, int max, String field) throws IOException {
         if (n < min || n > max) throw new IOException("Invalid " + field + ": " + n);
         return n;

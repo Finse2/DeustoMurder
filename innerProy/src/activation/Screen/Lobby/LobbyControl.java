@@ -35,12 +35,10 @@ public final class LobbyControl implements AutoCloseable {
 
             Server server = new Server(port);
             Thread thread = new Thread(server::start, "DeustoCluedo-server-01");
-
             thread.setDaemon(true);
             thread.start();
 
             long timeout = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
-
             try {
                 while (!server.isRunning()) {
                     if (!thread.isAlive()) {
@@ -50,7 +48,6 @@ public final class LobbyControl implements AutoCloseable {
                     if (System.nanoTime() >= timeout) {
                         throw new IOException("Timeout while starting the server");
                     }
-
                     Thread.sleep(25);
                     }
                 } catch (InterruptedException e){

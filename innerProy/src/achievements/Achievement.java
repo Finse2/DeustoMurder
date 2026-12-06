@@ -7,7 +7,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
-//lmao
 
 public final class Achievement {
 
@@ -23,9 +22,7 @@ public final class Achievement {
 
     private final Long updatedAt;
 
-    // ==============================
     // CONSTRUCTOR
-    // ==============================
 
     public Achievement(
             UUID playerId,
@@ -41,56 +38,38 @@ public final class Achievement {
         this.level = Objects.requireNonNull(level);
 
         if (progress < 0) {
-            throw new IllegalArgumentException(
-                    "Achievement progress cannot be negative."
-            );
+            throw new IllegalArgumentException("Achievement progress cannot be negative.");
         }
 
-        if (level != AchievementLevel.LOCKED
-                && definition.getTier(level).isEmpty()) {
+        if (level != AchievementLevel.LOCKED && definition.getTier(level).isEmpty()) {
 
-            throw new IllegalArgumentException(
-                    "Unsupported achievement level: " + level
-            );
+            throw new IllegalArgumentException("Unsupported achievement level: " + level);
         }
-
         this.progress = progress;
         this.unlockedAt = unlockedAt;
         this.updatedAt = updatedAt;
     }
 
-    // ==============================
     // DATABASE CONVERSION
-    // ==============================
+
 
     public static Achievement fromProgress(
             AchievementDAO.AchievementProgress progress,
             AchievementCatalogue catalogue
     ) {
-
         return new Achievement(
-
                 progress.playerId(),
-
-                catalogue.require(
-                        progress.definition().code()
-                ),
-
+                catalogue.require(progress.definition().code()),
                 progress.progress(),
-
-                AchievementLevel.valueOf(
-                        progress.level()
-                ),
-
+                AchievementLevel.valueOf(progress.level()),
                 progress.unlockedAt(),
-
                 progress.updatedAt()
         );
     }
 
-    // ==============================
+
     // IDENTITY
-    // ==============================
+
 
     public UUID getPlayerId() {
         return playerId;
@@ -120,9 +99,9 @@ public final class Achievement {
         return definition.description();
     }
 
-    // ==============================
+
     // ACHIEVEMENT STATE
-    // ==============================
+
 
     public long getProgress() {
         return progress;
@@ -156,9 +135,9 @@ public final class Achievement {
         return definition.isSingleLevel();
     }
 
-    // ==============================
+
     // CURRENT TIER
-    // ==============================
+
 
     public Optional<AchievementCatalogue.Tier> getCurrentTier() {
         return definition.getTier(level);
@@ -178,17 +157,14 @@ public final class Achievement {
                 .orElse(definition.description());
     }
 
-    // ==============================
+
     // NEXT TIER
-    // ==============================
+
 
     public Optional<AchievementCatalogue.Tier> getNextTier() {
-
         return definition.tiers()
                 .stream()
-                .filter(tier ->
-                        tier.level().isHigherThan(level)
-                )
+                .filter(tier -> tier.level().isHigherThan(level))
                 .findFirst();
     }
 
@@ -199,31 +175,24 @@ public final class Achievement {
     }
 
     public Optional<Long> getNextRequirement() {
-
-        return getNextTier()
-                .map(AchievementCatalogue.Tier::requirement);
+        return getNextTier().map(AchievementCatalogue.Tier::requirement);
     }
 
     public long getRemainingProgress() {
-
         return getNextRequirement()
-                .map(requirement ->
-                        Math.max(0L, requirement - progress)
-                )
+                .map(requirement -> Math.max(0L, requirement - progress))
                 .orElse(0L);
     }
 
-    // ==============================
+
     // PROGRESSION
-    // ==============================
+
 
     public int getUnlockedMilestones() {
 
         return (int) definition.tiers()
                 .stream()
-                .filter(tier ->
-                        level.isAtLeast(tier.level())
-                )
+                .filter(tier -> level.isAtLeast(tier.level()))
                 .count();
     }
 
@@ -256,14 +225,11 @@ public final class Achievement {
                 .map(AchievementCatalogue.Tier::requirement)
                 .orElse(0L);
 
-        long nextRequirement =
-                getNextRequirement().orElseThrow();
+        long nextRequirement = getNextRequirement().orElseThrow();
 
-        long interval =
-                nextRequirement - currentRequirement;
+        long interval = nextRequirement - currentRequirement;
 
-        long relativeProgress =
-                Math.max(0L, progress - currentRequirement);
+        long relativeProgress = Math.max(0L, progress - currentRequirement);
 
         return Math.min(
                 100.0,
@@ -278,25 +244,20 @@ public final class Achievement {
                 / getTotalMilestones();
     }
 
-    // ==============================
+
     // TIMESTAMPS
-    // ==============================
+
 
     public Optional<Instant> getUnlockedAt() {
-
-        return Optional.ofNullable(unlockedAt)
-                .map(Instant::ofEpochMilli);
+        return Optional.ofNullable(unlockedAt).map(Instant::ofEpochMilli);
     }
 
     public Optional<Instant> getUpdatedAt() {
-
-        return Optional.ofNullable(updatedAt)
-                .map(Instant::ofEpochMilli);
+        return Optional.ofNullable(updatedAt).map(Instant::ofEpochMilli);
     }
 
-    // ==============================
+
     // VISUAL ASSETS
-    // ==============================
 
     public Optional<String> getIconPath() {
 
@@ -307,34 +268,18 @@ public final class Achievement {
 
     public Optional<String> getBorderPath() {
 
-        String base =
-                "ressources/Achievements_Images/borders/";
+        String base = "ressources/Achievements_Images/borders/";
 
         return switch (level) {
-
             case LOCKED -> Optional.empty();
-
-            case BRONZE -> Optional.of(
-                    base + "BRONCE_STAGE_1.png"
-            );
-
-            case GOLD -> Optional.of(
-                    base + "ORO_STAGE_2.png"
-            );
-
-            case DIAMOND -> Optional.of(
-                    base + "DIAMANTE_STAGE_3.png"
-            );
-
-            case CHAMP -> Optional.of(
-                    base + "CAMPEON_STAGE_4.png"
-            );
+            case BRONZE -> Optional.of(base + "BRONCE_STAGE_1.png");
+            case GOLD -> Optional.of(base + "ORO_STAGE_2.png");
+            case DIAMOND -> Optional.of(base + "DIAMANTE_STAGE_3.png");
+            case CHAMP -> Optional.of(base + "CAMPEON_STAGE_4.png");
         };
     }
 
-    // ==============================
     // DEBUGGING
-    // ==============================
 
     @Override
     public String toString() {

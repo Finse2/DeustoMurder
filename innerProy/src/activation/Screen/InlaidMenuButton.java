@@ -1,5 +1,7 @@
 package activation.Screen;
 
+import utils.AllThemes;
+
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
@@ -21,13 +23,10 @@ public class InlaidMenuButton extends JPanel {
     public InlaidMenuButton(String text, Runnable action) {
         this.text = text;
         this.action = action;
-
         setOpaque(false);
         setFocusable(true);
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-
         setPreferredSize(new Dimension(230,60));
-
         MouseAdapter mouse = new MouseAdapter() {
             @Override
             public void mouseEntered(MouseEvent e) {
@@ -62,14 +61,12 @@ public class InlaidMenuButton extends JPanel {
 
         getInputMap(WHEN_FOCUSED).put(KeyStroke.getKeyStroke("ENTER"), "activate");
         getInputMap(WHEN_FOCUSED).put(KeyStroke.getKeyStroke("SPACE"), "activate");
-
         getActionMap().put("activate", new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
                 action.run();
             }
         });
-
         getAccessibleContext().setAccessibleName(text);
     }
 
@@ -78,7 +75,6 @@ public class InlaidMenuButton extends JPanel {
         super.paintComponent(g);
 
         Graphics2D g2 = (Graphics2D) g.create();
-
         g2.setRenderingHint(
                 RenderingHints.KEY_ANTIALIASING,
                 RenderingHints.VALUE_ANTIALIAS_ON
@@ -94,7 +90,7 @@ public class InlaidMenuButton extends JPanel {
         g2.fillRoundRect(2, 2, w - 4, h - 4, 15, 15);
 
         // Dark inner upper edge
-        g2.setColor(new Color(0, 0, 0, 150));
+        g2.setColor(AllThemes.NegroDM);
         g2.drawLine(12, 3, w - 12, 3);
         g2.drawLine(3, 12, 3, h - 12);
 

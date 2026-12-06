@@ -9,11 +9,9 @@ public enum AchievementLevel {
     CHAMP(4);
 
     private final int rank;
-
     AchievementLevel(int rank) {
         this.rank = rank;
     }
-
     public int getRank() {
         return rank;
     }
@@ -46,12 +44,8 @@ public enum AchievementLevel {
                 return level;
             }
         }
-
-        throw new IllegalArgumentException(
-                "Invalid achievement rank: " + rank
-        );
+        throw new IllegalArgumentException("Invalid achievement rank: " + rank);
     }
-
     public String getDisplayName() {
         return switch (this) {
             case LOCKED -> "Locked";

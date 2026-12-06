@@ -20,7 +20,6 @@ public final class AchievementRecoveryService implements AutoCloseable {
         List<AchievementManager.AchievementUnlock> apply(
                 GameOverPacket packet, UUID playerId, int sessionId) throws Exception;
     }
-
     public record RecoveryReport(List<AchievementManager.AchievementUnlock> unlocks,
                                  int remaining, Exception failure) {
         public RecoveryReport { unlocks = List.copyOf(unlocks); }
@@ -107,7 +106,6 @@ public final class AchievementRecoveryService implements AutoCloseable {
                     report.failure());
         }
     }
-
     @Override public synchronized void close() {
         if (scheduler != null) {
             scheduler.shutdownNow();
