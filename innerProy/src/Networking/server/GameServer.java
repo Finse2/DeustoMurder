@@ -30,6 +30,7 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.random.RandomGenerator;
+//Clase hecha con ayuda de ChatGPT
 public final class GameServer {
     private UUID completedLobbyMatchId;
     private final Set<Integer> returnedLobbyPlayers = new HashSet<>();
@@ -40,6 +41,9 @@ public final class GameServer {
     private final TurnRules turnRules = new TurnRules();
     private final ServerMovementValidator movementValidator = new ServerMovementValidator();
     private int remainingMoves;
+    private static final int REFUTATION_TIMEOUT_SECONDS = 20;
+    private PendingRefutation pendingRefutation;
+    private int refutationSequence;
     private static final int TURN_DURATION_SECONDS = 150;
     private static final int MAX_CONSECUTIVE_AFK_TURNS = 3;
     private final AfkTracker afkTracker = new AfkTracker(MAX_CONSECUTIVE_AFK_TURNS);
@@ -295,6 +299,21 @@ public final class GameServer {
             advanceTurn(true);
             return;
         }
+        if (pendingRefutation != null && System.nanoTime() - pendingRefutation.deadlineNanos() >= 0L) {
+            resolvePendingRefutationAutomatically();
+        }
+        if (action.getActionType() == GameActionType.SELECT_REFUTATION_CARD) {
+            handleRefutationChoice(action, handler);
+            return;
+        }
+        if (pendingRefutation != null) {
+            if (action.getActionType() == GameActionType.END_TURN) {
+                rejectAction(handler, GameActionType.END_TURN_REJECTED, "Wait until the suggestion has been resolved.");
+            } else {
+                sendSystemMessage(handler, "Wait until the suggestion has been resolved.");
+            }
+            return;
+        }
         switch (action.getActionType()) {
             case ROLL_DICE -> handleDiceRoll(handler);
             case MOVE_PLAYER -> handleMoveRequest(action, handler);
@@ -471,39 +490,122 @@ public final class GameServer {
         broadcastSystemMessage(current.getName() + " suspects " + actorName + " with " + weaponName + " in " + roomName + ".");
         resolveSuggestion(current, theory, handler);
     }
+    private record PendingRefutation(int requestID, Player investigator, Player refuter,
+                                     Theory theory, List<Card> candidates, long deadlineNanos) {
+        private PendingRefutation {
+            candidates = List.copyOf(candidates);
+        }
+    }
+
     private void resolveSuggestion(Player investigator, Theory theory, ServersClientHandler investigatorHandler) {
+        if (activeGame == null || activeGame.isGameOver() || investigator.isEliminated()
+                || activeGame.getCurrentPlayer() != investigator
+                || clients.get(investigator.getPlayerID()) != investigatorHandler) {
+            return;
+        }
         List<Player> order = activeGame.getRoundManager().getPlayers();
         int investigatorIndex = order.indexOf(investigator);
         for (int offset = 1; offset < order.size(); offset++) {
-            int index = (investigatorIndex + offset) % order.size();
-            Player opponent = order.get(index);
-            if (opponent.isEliminated()) {
-                continue;
-            }
+            Player opponent = order.get((investigatorIndex + offset) % order.size());
+            if (opponent.isEliminated()) continue;
             ServersClientHandler opponentHandler = clients.get(opponent.getPlayerID());
-            if (opponentHandler == null || !opponentHandler.hasJoined()) {
-                continue;
+            if (opponentHandler == null || !opponentHandler.hasJoined()) continue;
+            List<Card> matches = opponent.getCards().stream()
+                    .filter(card -> matchesTheory(card, theory)).toList();
+            if (matches.isEmpty()) continue;
+
+            long now = System.nanoTime();
+            long available = turnDeadlineNanos == 0L ? 0L
+                    : Math.min(TimeUnit.SECONDS.toNanos(REFUTATION_TIMEOUT_SECONDS),
+                    Math.max(0L, turnDeadlineNanos - now));
+            if (matches.size() == 1 || available == 0L) {
+                publishRefutation(investigator, opponent, matches.getFirst(), investigatorHandler);
+                return;
             }
-            Card matchingCard = null;
-            for (Card card : opponent.getCards()) {
-                if (matchesTheory(card, theory)) {
-                    matchingCard = card;
-                    break;
-                }
-            }
-            if (matchingCard == null) {
-                continue;
-            }
-            GameStartPacket.CardData data = encodeCard(matchingCard);
-            Card revealedCard = matchingCard;
-            trackAchievement(tracker -> tracker.recordCardRevealed(opponent.getPlayerID(), investigator.getPlayerID(), revealedCard));
-            investigatorHandler.sendPacket(new GameActionPacket(GameActionType.SUGGESTION_REFUTED, investigator.getPlayerID(), opponent.getPlayerID(), 0, null, null, null, data.type(), data.name()));
-            broadcastExcept(new GameActionPacket(GameActionType.SUGGESTION_REFUTED, investigator.getPlayerID(), opponent.getPlayerID(), 0), investigatorHandler);
-            broadcastSystemMessage(opponent.getName() + " has refuted " + investigator.getName() + "'s suggestion.");
+            int requestID = Math.incrementExact(refutationSequence);
+            refutationSequence = requestID;
+            pendingRefutation = new PendingRefutation(requestID, investigator, opponent,
+                    theory, matches, now + available);
+            int seconds = (int) ((available + 999_999_999L) / 1_000_000_000L);
+            opponentHandler.sendPacket(new GameActionPacket(GameActionType.REFUTATION_CHOICE_REQUEST,
+                    opponent.getPlayerID(), requestID, seconds,
+                    theory.actor().getName(), theory.weapon().getName(), theory.room().getName(),
+                    null, null));
+            sendSystemMessage(investigatorHandler, "Waiting for a detective to choose evidence.");
             return;
         }
         broadcast(new GameActionPacket(GameActionType.SUGGESTION_NOT_REFUTED, investigator.getPlayerID(), 0, 0));
         broadcastSystemMessage("No detective was able to refute the suggestion.");
+    }
+
+    private void handleRefutationChoice(GameActionPacket action, ServersClientHandler handler) {
+        PendingRefutation pending = pendingRefutation;
+        if (pending == null || pending.requestID() != action.getX()
+                || pending.refuter().getPlayerID() != handler.getPlayerID()
+                || pending.refuter().isEliminated()) {
+            sendSystemMessage(handler, "No matching refutation request is pending.");
+            return;
+        }
+        if (System.nanoTime() - pending.deadlineNanos() >= 0L) {
+            resolvePendingRefutationAutomatically();
+            return;
+        }
+        for (Card candidate : pending.candidates()) {
+            GameStartPacket.CardData data = encodeCard(candidate);
+            if (data.type().equalsIgnoreCase(action.getCardType())
+                    && data.name().equalsIgnoreCase(action.getCardName())
+                    && pending.refuter().getCards().contains(candidate)) {
+                finishPendingRefutation(pending, candidate);
+                return;
+            }
+        }
+        handler.sendPacket(new GameActionPacket(GameActionType.REFUTATION_CHOICE_REJECTED,
+                handler.getPlayerID(), pending.requestID(), 0));
+        sendSystemMessage(handler, "Select a card from the eligible evidence.");
+    }
+
+    private void resolvePendingRefutationAutomatically() {
+        PendingRefutation pending = pendingRefutation;
+        if (pending != null) finishPendingRefutation(pending, pending.candidates().getFirst());
+    }
+
+    private void finishPendingRefutation(PendingRefutation pending, Card card) {
+        if (pendingRefutation != pending) return;
+        clearPendingRefutation();
+        if (activeGame == null || activeGame.isGameOver()
+                || activeGame.getCurrentPlayer() != pending.investigator()
+                || pending.investigator().isEliminated()) return;
+        ServersClientHandler investigatorHandler = clients.get(pending.investigator().getPlayerID());
+        if (investigatorHandler == null || !investigatorHandler.hasJoined()) return;
+        ServersClientHandler refuterHandler = clients.get(pending.refuter().getPlayerID());
+        if (pending.refuter().isEliminated() || refuterHandler == null || !refuterHandler.hasJoined()
+                || !pending.candidates().contains(card) || !pending.refuter().getCards().contains(card)) {
+            resolveSuggestion(pending.investigator(), pending.theory(), investigatorHandler);
+            return;
+        }
+        publishRefutation(pending.investigator(), pending.refuter(), card, investigatorHandler);
+    }
+
+    private void clearPendingRefutation() {
+        PendingRefutation pending = pendingRefutation;
+        pendingRefutation = null;
+        if (pending == null) return;
+        ServersClientHandler target = clients.get(pending.refuter().getPlayerID());
+        if (target != null && target.hasJoined()) {
+            target.sendPacket(new GameActionPacket(GameActionType.REFUTATION_CHOICE_CLOSED,
+                    pending.refuter().getPlayerID(), pending.requestID(), 0));
+        }
+    }
+
+    private void publishRefutation(Player investigator, Player opponent, Card matchingCard,
+                                   ServersClientHandler investigatorHandler) {
+        GameStartPacket.CardData data = encodeCard(matchingCard);
+        trackAchievement(tracker -> tracker.recordCardRevealed(opponent.getPlayerID(), investigator.getPlayerID(), matchingCard));
+        investigatorHandler.sendPacket(new GameActionPacket(GameActionType.SUGGESTION_REFUTED,
+                investigator.getPlayerID(), opponent.getPlayerID(), 0, null, null, null, data.type(), data.name()));
+        broadcastExcept(new GameActionPacket(GameActionType.SUGGESTION_REFUTED,
+                investigator.getPlayerID(), opponent.getPlayerID(), 0), investigatorHandler);
+        broadcastSystemMessage(opponent.getName() + " has refuted " + investigator.getName() + "'s suggestion.");
     }
     private void handleAccusation(GameActionPacket action, ServersClientHandler handler) {
         Player current = actingPlayer(handler);
@@ -561,6 +663,15 @@ public final class GameServer {
         if (current == null) {
             stopTurnTimer();
             return;
+        }
+        if (pendingRefutation != null) {
+            if (current.isEliminated()) {
+                clearPendingRefutation();
+            } else if (timeExpired) {
+                resolvePendingRefutationAutomatically();
+            } else {
+                return;
+            }
         }
         stopTurnTimer();
         int previousPlayerID = current.getPlayerID();
@@ -623,6 +734,9 @@ public final class GameServer {
         if (sequence != turnSequence || activeGame == null || activeGame.isGameOver() || !matchManager.isInProgress()) {
             return;
         }
+        if (pendingRefutation != null && System.nanoTime() - pendingRefutation.deadlineNanos() >= 0L) {
+            resolvePendingRefutationAutomatically();
+        }
         long remainingNanos = Math.max(0L, turnDeadlineNanos - System.nanoTime());
         int remainingSeconds = (int) Math.ceil(remainingNanos / 1_000_000_000.0);
         broadcastTurnTimer(remainingSeconds);
@@ -674,6 +788,7 @@ public final class GameServer {
         return value.trim();
     }
     private synchronized void closeActiveGame() {
+        clearPendingRefutation();
         stopTurnTimer();
         remainingMoves = 0;
         if (achievementTracker != null) {
@@ -761,6 +876,10 @@ public final class GameServer {
         }
         returnedLobbyPlayers.remove(handler.getPlayerID());
         afkTracker.removePlayer(handler.getPlayerID());
+        if (pendingRefutation != null
+                && pendingRefutation.investigator().getPlayerID() == handler.getPlayerID()) {
+            clearPendingRefutation();
+        }
         if (!running || !handler.hasJoined()) {
             return;
         }
@@ -780,6 +899,10 @@ public final class GameServer {
                     advanceTurn(false);
                 }
             }
+        }
+        if (activeGame != null && !activeGame.isGameOver() && pendingRefutation != null
+                && pendingRefutation.refuter().getPlayerID() == handler.getPlayerID()) {
+            resolvePendingRefutationAutomatically();
         }
         broadcastLobbyState();
         broadcastLobbyReturnStatus();

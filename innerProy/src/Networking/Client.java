@@ -110,6 +110,15 @@ public final class Client {
     public void makeAccusation(String actorName, String weaponName, String roomName) {
         sendGameAction(GameActionType.MAKE_ACCUSATION, actorName, weaponName, roomName);
     }
+    public void selectRefutationCard(int requestID, String cardType, String cardName) {
+        requireConnection();
+        if (requestID <= 0 || cardType == null || cardType.isBlank()
+                || cardName == null || cardName.isBlank()) {
+            throw new IllegalArgumentException("A valid refutation choice is required.");
+        }
+        client.sendPacket(new GameActionPacket(GameActionType.SELECT_REFUTATION_CARD,
+                client.getPlayerID(), requestID, 0, null, null, null, cardType, cardName));
+    }
     private void requireConnection() {
         if (!client.isConnected()) { throw new IllegalStateException("Client is not connected."); }
     }

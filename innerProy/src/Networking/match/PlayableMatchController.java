@@ -21,6 +21,7 @@ import model.board.Tile;
 import ui.chat.Chat;
 import ui.match.AccusationCard;
 import ui.match.BoardLayout;
+import ui.match.RefutationDialog;
 import ui.match.cardDisplayer.PlayersCardsRenderer;
 import ui.match.inGameScreen.GameActionsPanel;
 import ui.match.inGameScreen.InGameScreen;
@@ -46,6 +47,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
+//Clase hecha con ayuda de ChatGPT
 public final class PlayableMatchController implements AutoCloseable {
 
     private enum Step {
@@ -87,6 +89,8 @@ public final class PlayableMatchController implements AutoCloseable {
 
     private Player displayedPlayer;
     private Player localPlayer;
+    private RefutationDialog refutationDialog;
+    private int refutationRequestID = -1;
 
     private Map<Point, Integer> reachable = Map.of();
 
@@ -840,6 +844,10 @@ public final class PlayableMatchController implements AutoCloseable {
                                 "This suggestion is not permitted."
                         );
 
+                case REFUTATION_CHOICE_REQUEST -> openRefutationChoice(packet);
+                case REFUTATION_CHOICE_CLOSED -> closeRefutationChoice(packet);
+                case REFUTATION_CHOICE_REJECTED -> retryRefutationChoice(packet);
+
                 case SUGGESTION_REFUTED ->
                         applySuggestionRefuted(packet);
 
@@ -1478,6 +1486,54 @@ public final class PlayableMatchController implements AutoCloseable {
         }
     }
 
+    private void openRefutationChoice(GameActionPacket packet) {
+        if (packet.getPlayerID() != localPlayerID || localPlayer == null
+                || localPlayer.isEliminated() || currentPlayerID == localPlayerID
+                || step != Step.WAIT_SUGGESTION || remainingTurnSeconds <= 0
+                || packet.getX() <= 0 || packet.getY() <= 0) return;
+        if (refutationDialog != null && refutationRequestID == packet.getX()) return;
+        closeRefutationChoice();
+        List<Card> matches = localPlayer.getCards().stream()
+                .filter(card -> matchesRefutationCard(card, packet)).toList();
+        if (matches.isEmpty()) {
+            System.err.println("[MATCH] No matching local card for refutation request.");
+            return;
+        }
+        int requestID = packet.getX();
+        refutationRequestID = requestID;
+        String theory = packet.getActorName() + " / " + packet.getWeaponName() + " / " + packet.getRoomName();
+        refutationDialog = new RefutationDialog(screen, playerName(currentPlayerID), theory, matches,
+                Math.min(packet.getY(), remainingTurnSeconds), card ->
+                client.selectRefutationCard(requestID, card.getCardType(), RefutationDialog.nameOf(card)));
+        refutationDialog.setVisible(true);
+    }
+
+    private boolean matchesRefutationCard(Card card, GameActionPacket packet) {
+        return card instanceof Actor actor && actor.getName().equalsIgnoreCase(packet.getActorName())
+                || card instanceof Weapon weapon && weapon.getName().equalsIgnoreCase(packet.getWeaponName())
+                || card instanceof Room room && room.getName().equalsIgnoreCase(packet.getRoomName());
+    }
+
+    private void closeRefutationChoice(GameActionPacket packet) {
+        if (packet.getPlayerID() == localPlayerID && packet.getX() == refutationRequestID) {
+            closeRefutationChoice();
+        }
+    }
+
+    private void retryRefutationChoice(GameActionPacket packet) {
+        if (packet.getPlayerID() == localPlayerID && packet.getX() == refutationRequestID
+                && refutationDialog != null) {
+            refutationDialog.allowRetry();
+        }
+    }
+
+    private void closeRefutationChoice() {
+        RefutationDialog dialog = refutationDialog;
+        refutationDialog = null;
+        refutationRequestID = -1;
+        if (dialog != null) dialog.dispose();
+    }
+
     private void applySuggestionRefuted(
             GameActionPacket packet
     ) {
@@ -1485,6 +1541,7 @@ public final class PlayableMatchController implements AutoCloseable {
             return;
         }
 
+        closeRefutationChoice();
         int investigatorID = packet.getPlayerID();
         int refutingPlayerID = packet.getX();
 
@@ -1577,6 +1634,7 @@ public final class PlayableMatchController implements AutoCloseable {
             return;
         }
 
+        closeRefutationChoice();
         screen.showNotification(
                 NoirToastManager.Type.INFO,
                 "NO REFUTATION",
@@ -1631,6 +1689,9 @@ public final class PlayableMatchController implements AutoCloseable {
         }
 
         eliminated.eliminate();
+        if (playerID == localPlayerID || playerID == currentPlayerID) {
+            closeRefutationChoice();
+        }
 
         board.removePiece(
                 eliminated.getPiece()
@@ -1710,6 +1771,7 @@ public final class PlayableMatchController implements AutoCloseable {
     }
 
     private void finishMatchInterface() {
+        closeRefutationChoice();
         step = Step.OVER;
         previousStep = null;
 
@@ -1741,6 +1803,7 @@ public final class PlayableMatchController implements AutoCloseable {
         if (closed || step == Step.OVER) {
             return;
         }
+        closeRefutationChoice();
 
         Player current = findPlayer(currentPlayerID);
 
@@ -1903,6 +1966,7 @@ public final class PlayableMatchController implements AutoCloseable {
         );
 
         if (remainingTurnSeconds == 0) {
+            closeRefutationChoice();
 
             disableActions();
             clearReachableTiles();
