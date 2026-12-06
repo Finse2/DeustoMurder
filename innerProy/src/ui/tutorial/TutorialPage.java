@@ -1,3 +1,4 @@
+// En esta clase ha colaborado ChatGPT.
 package ui.tutorial;
 
 import java.util.List;
@@ -34,9 +35,9 @@ record TutorialPage(String title,String subtitle,String introduction,String deta
                     "Use the passage before rolling the dice. It replaces normal movement. You may then make a suggestion in the destination room and finish your turn without rolling.",
                     "A passage is an alternative to rolling, not an extra move.","The hidden connections","Touch CRAI, Decanato, Cafeteria or Maquinas to trace a passage."),
             new TutorialPage("A whispered suspicion","The art of refutation",
-                    "After entering a room this turn, you may suggest a suspect and weapon together with that very room. Only one suggestion is permitted per turn. Starting in a room does not by itself allow a suggestion.",
-                    "Eligible opponents are checked in turn order. The first who can refute the theory reveals a matching card privately to you. The revealed card is not part of the solution.",
-                    "No refutation is not proof: your own hand and eliminated players also matter.","A private revelation","Touch the sealed reply to see how a refutation works."),
+                    "Enter a room this turn to suggest a suspect, a weapon and that room. Only one suggestion is allowed. Starting inside a room does not count as entering it.",
+                    "The first eligible rival with matching evidence refutes. If you hold several matching cards, choose one within 20 seconds or the remaining turn time, whichever is shorter. One match or timeout is handled automatically.",
+                    "Only the investigator sees your chosen card. Silence is not proof.","Choose your evidence","Touch David or Teclado to seal one private reply. Try either freely."),
             new TutorialPage("The detective's notes","The discipline of deduction",
                     "Keep a record of the cards you know. Your own cards, the public clues and the cards privately shown to you can be excluded from the hidden solution. Mark confirmed information in the notebook.",
                     "Uncertain possibilities should remain open. A suggestion that nobody refutes is not automatically true. Eliminated players keep their cards hidden, even though they no longer take turns.",

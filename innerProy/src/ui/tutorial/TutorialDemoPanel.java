@@ -1,3 +1,4 @@
+// En esta clase ha colaborado ChatGPT.
 package ui.tutorial;
 
 import model.board.BoardFactory;
@@ -52,11 +53,14 @@ public final class TutorialDemoPanel extends JPanel {
     private void stopDice(){if(dice!=null){DiceRollPanel old=dice;dice=null;old.setOnRollComplete(null);remove(old);revalidate();}}
     @Override public void removeNotify(){deactivate();super.removeNotify();}
     private Point2D logical(MouseEvent e){return new Point2D.Double(e.getX()*W/(double)Math.max(1,getWidth()),e.getY()*H/(double)Math.max(1,getHeight()));}
-    private int hotspotCount(){return switch(chapter){case 1->3;case 2->ROOMS.length;case 6,9->2;case 8->6;default->1;};}
+    private int hotspotCount(){return switch(chapter){case 1->3;case 2->ROOMS.length;case 6,7,9->2;case 8->6;default->1;};}
     private int hit(Point2D p){double x=p.getX(),y=p.getY();if(chapter<0||running||dice!=null)return -1;
         if(chapter==1){for(int i=0;i<3;i++)if(new Rectangle(35+i*148,62,134,212).contains(p))return i;return -1;}
         if(chapter==2||chapter==6){for(int i=0;i<ROOMS.length;i++){int[] a=ROOMS[i].area();if(new Rectangle(BX+a[0]*CELL,BY+a[1]*CELL,a[2]*CELL,a[3]*CELL).contains(p)||entranceHit(ROOMS[i],p)){if(chapter==2)return i;return switch(i){case 0,9->0;case 2,7->1;default->-1;};}}return -1;}
-        if(chapter==7)return new Rectangle(55,258,390,90).contains(p)?0:-1;
+        if(chapter==7){
+            for(int i=0;i<2;i++) if(new Rectangle(35+i*148,64,134,195).contains(p)) return i;
+            return -1;
+        }
         if(chapter==8){int i=(int)((y-52)/48);return y>=52&&y<340&&x>=55&&x<=445?i:-1;}
         if(chapter==9){for(int i=0;i<2;i++)if(new Rectangle(63+i*226,85,148,220).contains(p))return i;return -1;}
         return x>=20&&x<=480&&y>=20&&y<=365?0:-1;
@@ -88,7 +92,35 @@ public final class TutorialDemoPanel extends JPanel {
             case 4->{if(!rolling){die(g,132,108,100,selected<0?1:3,-.13);die(g,270,115,100,selected<0?1:4,.13);center(g,selected<0?"Two six-sided dice":"3 + 4 = 7 moves",SERIF.deriveFont(Font.BOLD,27f),CREAM,250,302);}caption=rolling?"Illustrative roll in motion…":"Example result, never a real match roll.";}
             case 5->{g.drawImage(r.map(),0,0,null);g.setColor(new Color(246,195,84,120));for(int[] q:PATH)g.fillRect(BX+q[0]*CELL,BY+q[1]*CELL,CELL,CELL);g.setColor(CREAM);g.setStroke(new BasicStroke(2,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));for(int i=1;i<PATH.length;i++)g.drawLine(px(PATH[i-1][0]),py(PATH[i-1][1]),px(PATH[i][0]),py(PATH[i][1]));double n=t*(PATH.length-1);int i=Math.min(PATH.length-2,(int)n);double f=n-i;piece(g,px(PATH[i][0])+(px(PATH[i+1][0])-px(PATH[i][0]))*f,py(PATH[i][1])+(py(PATH[i+1][1])-py(PATH[i][1]))*f);caption=p>=1?"CRAI entered through its doorway.":"Illustration: four steps into CRAI.";}
             case 6->{g.drawImage(r.map(),0,0,null);int pair=selected>=0?selected:0;int[][] ends=pair==0?new int[][]{{3,2},{20,19}}:new int[][]{{19,2},{3,19}};double x=px(ends[0][0]),y=py(ends[0][1]),xx=px(ends[1][0]),yy=py(ends[1][1]);g.setColor(new Color(247,207,129));g.setStroke(new BasicStroke(2.5f,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND,10,new float[]{5,6},0));g.draw(new QuadCurve2D.Double(x,y,250,190,xx,yy));double a=1-t;piece(g,a*a*x+2*a*t*250+t*t*xx,a*a*y+2*a*t*190+t*t*yy);caption=pair==0?"CRAI ↔ Decanato":"Cafeteria ↔ Maquinas";}
-            case 7->{for(int i=0;i<3;i++)card(g,r,CARD_NAMES[i],i,35+i*148,32,134,195,1,false);g.setColor(GOLD);g.drawLine(250,238,250,260);if(p<.45){envelope(g,143,266,214,78,hover>=0);}else{g.setComposite(AlphaComposite.SrcOver.derive((float)Math.min(1,(p-.45)*3)));g.setColor(new Color(212,184,129));g.fillRoundRect(67,267,366,75,6,6);center(g,"PRIVATE REPLY: TECLADO",SERIF.deriveFont(Font.BOLD,19f),INK,250,300);center(g,"The weapon is now excluded.",SERIF.deriveFont(15f),INK,250,325);g.setComposite(AlphaComposite.SrcOver);}caption="Only the suggesting investigator sees the card.";}
+            case 7->{
+                center(g,"RIVAL'S SUGGESTION: DAVID / TECLADO / CRAI",MONO.deriveFont(11f),GOLD,250,27);
+                center(g,"Your hand contains two matching cards",SERIF.deriveFont(Font.ITALIC,15f),CREAM,250,50);
+                for(int i=0;i<3;i++){
+                    boolean chosen=i==selected;
+                    card(g,r,CARD_NAMES[i],i,35+i*148,64,134,195,1,i<2&&(hover==i||chosen));
+                    if(i==2){g.setColor(new Color(10,8,7,160));g.fillRoundRect(35+i*148,64,134,195,7,7);}
+                    center(g,i==2?"NOT IN YOUR HAND":chosen?"SELECTED":"MATCHING",MONO.deriveFont(10f),i==2?GOLD:CREAM,102+i*148,278);
+                }
+                if(selected<0){envelope(g,143,295,214,78,false);caption="Select one of your matching cards.";}
+                else{
+                    double lift=Math.min(1,t*2), send=Math.max(0,(t-.45)/.55);
+                    if(p<.65){
+                        envelope(g,143,295,214,78,true);
+                        int fromX=35+selected*148+67;
+                        int x=(int)Math.round(fromX+(250-fromX)*lift);
+                        int y=(int)Math.round(150+(334-150)*lift);
+                        int w=(int)Math.round(74*(1-.45*send)),h=(int)Math.round(100*(1-.45*send));
+                        card(g,r,CARD_NAMES[selected],selected,x-w/2,y-h/2,w,h,1,false);
+                    }else{
+                        g.setComposite(AlphaComposite.SrcOver.derive((float)Math.min(1,(p-.65)/.35)));
+                        g.setColor(new Color(212,184,129));g.fillRoundRect(57,295,386,78,6,6);
+                        center(g,"PRIVATE REPLY: "+CARD_NAMES[selected].toUpperCase(java.util.Locale.ROOT),SERIF.deriveFont(Font.BOLD,19f),INK,250,324);
+                        center(g,"The other matching card stays secret.",SERIF.deriveFont(14f),INK,250,350);
+                        g.setComposite(AlphaComposite.SrcOver);
+                    }
+                    caption=p<1?"Sealing one card for the investigator…":"One card revealed. Try the other to replay.";
+                }
+            }
             case 8->{g.setColor(new Color(216,189,140));g.fillRect(46,27,408,332);g.setColor(FADED);g.drawRect(52,33,396,320);for(int i=0;i<6;i++){int y=52+i*48;g.setColor(new Color(104,75,45,95));g.drawLine(62,y+41,438,y+41);g.setColor(hover==i?WINE:INK);g.drawRect(72,y+12,21,21);text(g,NOTE_NAMES[i],SERIF.deriveFont(23f),INK,113,y+31);if((mask&(1<<i))!=0){double v=selected==i?t:1;g.setColor(WINE);g.setStroke(new BasicStroke(2.6f));g.drawLine(74,y+22,81,y+30);g.drawLine(81,y+30,91,y+14);g.drawLine(109,y+24,109+(int)(170*v),y+24);}}caption="Illustrative notes only. Mark any line freely.";}
             case 9->{
                 center(g,"THE VERDICT OF THE ARCHIVE",MONO.deriveFont(13f),GOLD,250,42);

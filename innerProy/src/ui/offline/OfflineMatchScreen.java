@@ -1,3 +1,4 @@
+// En esta clase ha colaborado ChatGPT.
 package ui.offline;
 
 import game.ai.core.BotDifficulty;
@@ -20,6 +21,7 @@ import game.history.GameEvent;
 import ui.chat.Chat;
 import ui.audio.MusicManager;
 import ui.match.AccusationCard;
+import ui.match.RefutationDialog;
 import ui.match.cardDisplayer.PlayersCardsRenderer;
 import ui.match.cardDisplayer.PlayersHandsRendererHeader;
 import ui.match.inGameScreen.InGameScreen;
@@ -54,6 +56,7 @@ public final class OfflineMatchScreen {
     private static final Color INK = NoirTheme.BACKGROUND, SURFACE = NoirTheme.SURFACE, GOLD = NoirTheme.GOLD, IVORY = NoirTheme.TEXT, MUTED = NoirTheme.SECONDARY_TEXT;
     private static final Font BODY = NoirTheme.BODY_FONT;
     private static final int TURN_SECONDS = 150;
+    private static final int REFUTATION_SECONDS = 20;
     private static final Path DEFAULT_SAVE = Path.of(System.getProperty("user.home"), ".deustoCluedo", "offline", "investigation.dmoff");
     private final JFrame parentMenu;
     private final LocalMatchEngine engine;
@@ -76,6 +79,8 @@ public final class OfflineMatchScreen {
     private SwingWorker<?,?> worker;
     private Timer animationFallback;
     private Runnable diceFinished;
+    private RefutationDialog refutationDialog;
+    private long refutationDeadline;
 
     public static void main(String[] args) { SwingUtilities.invokeLater(() -> open(null)); }
     public static void open(JFrame owner) {
@@ -272,7 +277,7 @@ public final class OfflineMatchScreen {
         return state.humanActions().stream().flatMap(s -> s.moves().stream()).filter(m -> m.x()==tile.x && m.y()==tile.y).findFirst().orElse(null);
     }
     private boolean canInteract() {
-        return !busy && !closed && !failed && !updating && !screen.isTurnTransitionActive() && state.humanTurn() && System.nanoTime()<deadline;
+        return !busy && !closed && !failed && !updating && state.refutationChoice().isEmpty() && !screen.isTurnTransitionActive() && state.humanTurn() && System.nanoTime()<deadline;
     }
     private void human(BotAction action) {
         if(!canInteract() || state.humanActions().map(s -> !s.allows(action,catalogue)).orElse(true)) return;
@@ -283,6 +288,14 @@ public final class OfflineMatchScreen {
         long now=System.nanoTime(); int seconds=(int)Math.max(0,Math.ceil((deadline-now)/1_000_000_000.0));
         hud.updateTimer(seconds,TURN_SECONDS);
         if(busy || updating || screen.isTurnTransitionActive()) return;
+        if(state.refutationChoice().isPresent()) {
+            RefutationChoice choice = state.refutationChoice().orElseThrow();
+            if(now >= refutationDeadline || seconds == 0) {
+                closeRefutationDialog();
+                execute(() -> engine.resolveRefutationAutomatically(choice.revision()));
+            }
+            return;
+        }
         if(seconds==0) { long turn=state.turn(); execute(() -> engine.expireTurn(turn)); }
         else if(!state.humanTurn() && now>=nextBotAt) { long revision=state.revision(); execute(() -> engine.stepBot(revision)); }
         else if(lastInteractive!=canInteract()) updateActions();
@@ -312,6 +325,8 @@ public final class OfflineMatchScreen {
                     Result r=get();
                     if(!r.accepted()) {
                         busy=false; state=r.view(); updateActions();
+                        if (state.refutationChoice().isPresent() && refutationDialog != null) refutationDialog.allowRetry();
+                        else if (state.refutationChoice().isEmpty()) closeRefutationDialog();
                         screen.showNotification(NoirToastManager.Type.WARNING,"ACTION REJECTED",r.message());
                         nextBotAt=System.nanoTime()+1_000_000_000L; return;
                     }
@@ -320,7 +335,17 @@ public final class OfflineMatchScreen {
                                 "The local result could not be archived.");
                         statisticsError.printStackTrace();
                     }
-                    View previous=state, next=r.view(); Event event=next.lastEvent();
+                    View previous=state, next=r.view();
+                    if (next.refutationChoice().isPresent()) {
+                        // The previous event has already been presented; do not animate or record it again.
+                        state = next;
+                        busy = false;
+                        showRefutationChoice(next.refutationChoice().orElseThrow());
+                        updateActions();
+                        return;
+                    }
+                    closeRefutationDialog();
+                    Event event=next.lastEvent();
                     if(event.type()==EventType.DICE) animateDice(event,() -> present(previous,next));
                     else if(event.type()==EventType.MOVED || event.type()==EventType.PASSAGE) animateMove(next,() -> present(previous,next));
                     else present(previous,next);
@@ -329,6 +354,36 @@ public final class OfflineMatchScreen {
         };
         worker=task; task.execute();
     }
+    private void showRefutationChoice(RefutationChoice choice) {
+        closeRefutationDialog();
+        refutationDeadline = Math.min(deadline, System.nanoTime() + REFUTATION_SECONDS * 1_000_000_000L);
+        List<Card> eligible = choice.eligibleCards().stream().map(OfflineMatchScreen::renderCard).toList();
+        if (System.nanoTime() >= refutationDeadline) {
+            execute(() -> engine.resolveRefutationAutomatically(choice.revision()));
+            return;
+        }
+        PublicPlayer investigator = player(state, choice.investigatorId());
+        String name = investigator == null ? "Detective" : investigator.name();
+        refutationDialog = new RefutationDialog(screen, name, theoryText(choice.theory()), eligible,
+                refutationDeadline, card -> {
+            if (closed || failed || busy || updating || state.refutationChoice().isEmpty()
+                    || state.refutationChoice().orElseThrow().revision() != choice.revision())
+                throw new IllegalStateException("Refutation is no longer available");
+            if (System.nanoTime() >= refutationDeadline) {
+                closeRefutationDialog();
+                execute(() -> engine.resolveRefutationAutomatically(choice.revision()));
+                return;
+            }
+            CardRef selected = DeustoBotAdapter.card(card);
+            execute(() -> engine.selectRefutationCard(choice.revision(), selected));
+        });
+        refutationDialog.open();
+    }
+
+    private void closeRefutationDialog() {
+        if (refutationDialog != null) { refutationDialog.dispose(); refutationDialog = null; }
+    }
+
     private void animateDice(Event e,Runnable done) {
         rolledTotal=e.firstDie()+e.secondDie();
         hud.setPhase("ROLLING DICE"); actions.clearDiceResult();
@@ -412,6 +467,7 @@ public final class OfflineMatchScreen {
         history.record(type,p==null?null:p.id(),p==null?"System":p.name(),describe(v,entry));
     }
     private void startTurn(View next) {
+        closeRefutationDialog();
         deadline=System.nanoTime()+TURN_SECONDS*1_000_000_000L;
         nextBotAt=System.nanoTime()+550_000_000L; rolledTotal=0;
         actions.closeInvestigationDialogs(); actions.clearDiceResult();
@@ -439,18 +495,19 @@ public final class OfflineMatchScreen {
         actions.getAccusationButton().setEnabled(s!=null&&s.mustAccuse());
         actions.getEndTurnButton().setEnabled(s!=null&&s.canEnd());
         actions.setSuggestionRoom(s!=null&&s.canSuggest()?s.currentRoom():null);
-        saveButton.setEnabled(!busy&&!closed&&!failed&&!updating&&state.status()==Status.PLAYING);
+        saveButton.setEnabled(!busy&&!closed&&!failed&&!updating&&state.status()==Status.PLAYING&&state.refutationChoice().isEmpty());
         Set<Point> points=new HashSet<>(); if(s!=null) s.moves().forEach(m -> points.add(new Point(m.x(),m.y())));
         board.setReachableTiles(points);
-        hud.setPhase(state.status()!=Status.PLAYING?"CASE CLOSED":failed?"INVESTIGATION ERROR":busy?"PROCESSING":!state.humanTurn()?"AI INVESTIGATING":s!=null&&s.mustAccuse()?"FINAL ACCUSATION REQUIRED":s!=null&&s.canSuggest()?"MAKE A SUGGESTION":s!=null&&s.canRoll()?"ROLL THE DICE":s!=null&&!s.moves().isEmpty()?"SELECT DESTINATION":"END YOUR TURN");
+        hud.setPhase(state.status()!=Status.PLAYING?"CASE CLOSED":failed?"INVESTIGATION ERROR":busy?"PROCESSING":state.refutationChoice().isPresent()?"CHOOSE PRIVATE EVIDENCE":!state.humanTurn()?"AI INVESTIGATING":s!=null&&s.mustAccuse()?"FINAL ACCUSATION REQUIRED":s!=null&&s.canSuggest()?"MAKE A SUGGESTION":s!=null&&s.canRoll()?"ROLL THE DICE":s!=null&&!s.moves().isEmpty()?"SELECT DESTINATION":"END YOUR TURN");
     }
     private void fail(Exception ex) {
         if(closed || failed) return;
         failed=true; busy=false; clock.stop(); stopFallback(); diceFinished=null;
+        closeRefutationDialog();
         actions.closeInvestigationDialogs(); updateActions(); error(screen,message(ex));
     }
     private void save() {
-        if(busy || closed || failed || updating || state.status()!=Status.PLAYING) return;
+        if(busy || closed || failed || updating || state.status()!=Status.PLAYING || state.refutationChoice().isPresent()) return;
         updating=true; updateActions(); Path target=null;
         try {
             if(!confirm(screen,"ARCHIVE INVESTIGATION","Optional notes for your saved case",scroll(notes),"CHOOSE FILE",false)) return;
@@ -481,6 +538,7 @@ public final class OfflineMatchScreen {
     private void cleanup() {
         if(closed) return;
         closed=true; clock.stop(); stopFallback(); diceFinished=null;
+        closeRefutationDialog();
         actions.closeInvestigationDialogs(); screen.stopTurnTransition(); board.cancelMovementAnimation();
         if(worker!=null) worker.cancel(true);
         closeAsync(engine);

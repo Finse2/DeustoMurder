@@ -30,13 +30,24 @@ public final class RefutationDialog extends NoirDialog {
 
     public RefutationDialog(Window owner, String investigator, String theory, List<Card> eligibleCards,
                             int seconds, Consumer<Card> onChoice) {
+        this(owner, investigator, theory, eligibleCards, deadlineAfter(seconds), onChoice);
+    }
+
+    private static long deadlineAfter(int seconds) {
+        if (seconds <= 0) throw new IllegalArgumentException("A positive deadline is required");
+        return System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds);
+    }
+
+    /** Local matches use the same monotonic deadline for the dialog and engine presentation. */
+    public RefutationDialog(Window owner, String investigator, String theory, List<Card> eligibleCards,
+                            long absoluteDeadlineNanos, Consumer<Card> onChoice) {
         super(owner, "REFUTE THE SUGGESTION", investigator + " is investigating. Choose one card.",
                 Dialog.ModalityType.MODELESS);
         Objects.requireNonNull(onChoice);
-        if (eligibleCards == null || eligibleCards.isEmpty() || seconds <= 0) {
-            throw new IllegalArgumentException("A refutation requires eligible cards and a deadline");
+        if (eligibleCards == null || eligibleCards.isEmpty()) {
+            throw new IllegalArgumentException("A refutation requires eligible cards");
         }
-        deadlineNanos = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds);
+        deadlineNanos = absoluteDeadlineNanos;
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         JPanel body = new JPanel(new BorderLayout(0, 14));
         body.setOpaque(false);
@@ -166,7 +177,7 @@ public final class RefutationDialog extends NoirDialog {
         }
         boolean confirmEnabled = enabled && selected != null;
         if (reveal.isEnabled() != confirmEnabled) reveal.setEnabled(confirmEnabled);
-        String message = seconds == 0 ? "Time expired — waiting for the server."
+        String message = seconds == 0 ? "Time expired — waiting for confirmation."
                 : submitting ? "Waiting for confirmation…" : "SELECT ONE CARD  ·  " + seconds + "s";
         if (!message.equals(status.getText())) status.setText(message);
     }
