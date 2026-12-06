@@ -1,3 +1,4 @@
+// En esta clase ha colaborado ChatGPT.
 package game.offline;
 
 import game.accusations.AccusationValidator;
@@ -58,10 +59,24 @@ public final class LocalMatchEngine implements AutoCloseable {
                 throw new IllegalArgumentException("Invalid presentation metadata");
         }
     }
+    /** A private request to the human refuter, outside their normal turn. */
+    public record RefutationChoice(long revision, int investigatorId, Theory theory, List<CardRef> eligibleCards) {
+        public RefutationChoice { eligibleCards = List.copyOf(eligibleCards); }
+    }
+    private record PendingRefutation(RefutationChoice choice, List<Integer> passedPlayers) {
+        private PendingRefutation { passedPlayers = List.copyOf(passedPlayers); }
+    }
     public record View(UUID matchId, long revision, long turn, Status status, Integer currentPlayerId,
                        int humanId, List<PublicPlayer> players, List<CardRef> ownCards, List<CardRef> publicClues,
                        Optional<BotSnapshot> humanActions, OptionalInt winnerId, Optional<Theory> finalSolution,
-                       Event lastEvent, List<PublicEvent> history) {
+                       Event lastEvent, List<PublicEvent> history, Optional<RefutationChoice> refutationChoice) {
+        public View(UUID matchId, long revision, long turn, Status status, Integer currentPlayerId,
+                    int humanId, List<PublicPlayer> players, List<CardRef> ownCards, List<CardRef> publicClues,
+                    Optional<BotSnapshot> humanActions, OptionalInt winnerId, Optional<Theory> finalSolution,
+                    Event lastEvent, List<PublicEvent> history) {
+            this(matchId, revision, turn, status, currentPlayerId, humanId, players, ownCards, publicClues,
+                    humanActions, winnerId, finalSolution, lastEvent, history, Optional.empty());
+        }
         public View {
             players = List.copyOf(players); ownCards = List.copyOf(ownCards); publicClues = List.copyOf(publicClues); history = List.copyOf(history);
         }
@@ -70,8 +85,10 @@ public final class LocalMatchEngine implements AutoCloseable {
     public record Result(boolean accepted, String message, View view) {}
 
     private static final int[][] START_POSITIONS = {{0,5},{22,5},{22,15},{0,16}};
-    private record Command(int player, BotAction action) {} // null action is a timeout
-    private static final int SAVE_MAGIC = 0x444D4F46, SAVE_VERSION = 1, MAX_COMMANDS = 10000;
+    private record Command(int player, BotAction action, CardRef selectedRefutation) {
+        private Command(int player, BotAction action) { this(player, action, null); }
+    } // null action is a timeout
+    private static final int SAVE_MAGIC = 0x444D4F46, SAVE_VERSION = 2, MAX_COMMANDS = 10000;
     private final long seed;
     // Cada comando del diario contiene el jugador y la acción aplicada; un
     // valor nulo representa una expiración.
@@ -106,6 +123,7 @@ public final class LocalMatchEngine implements AutoCloseable {
     private int remainingMoves;
     private Event lastEvent;
     private BotSnapshot cachedSnapshot;
+    private PendingRefutation pendingRefutation;
 
     /** Stable across reloading a saved case; not used by the game protocol. */
     // El identificador estadístico se deriva de la semilla y de los
@@ -195,9 +213,10 @@ public final class LocalMatchEngine implements AutoCloseable {
                     p.getPiece().getY(), movement.getRoomName(p), p.isEliminated(), p.getCards().size());
         }).toList();
         return new View(matchId, revision, turn, status, current == null ? null : current.getPlayerID(), humanId,
-                publicPlayers, humanCards, clues, current != null && current.getPlayerID() == humanId
+                publicPlayers, humanCards, clues, pendingRefutation == null && current != null && current.getPlayerID() == humanId
                 ? Optional.of(snapshot()) : Optional.empty(), winner == null ? OptionalInt.empty() : OptionalInt.of(winner),
-                status == Status.WON || status == Status.NO_WINNER ? Optional.of(solutionTheory) : Optional.empty(), lastEvent, publicHistory);
+                status == Status.WON || status == Status.NO_WINNER ? Optional.of(solutionTheory) : Optional.empty(), lastEvent, publicHistory,
+                pendingRefutation == null ? Optional.empty() : Optional.of(pendingRefutation.choice()));
     }
     // La instantánea reúne las acciones permitidas del jugador actual y se
     // reutiliza mientras no sea invalidada.
@@ -233,6 +252,7 @@ public final class LocalMatchEngine implements AutoCloseable {
     // La interfaz debe indicar la revisión desde la que se originó la acción.
     // Si el estado ha cambiado o es el turno de un bot, se rechaza la petición sin ejecutarla.
     public synchronized Result submitHuman(long expectedRevision, BotAction action) {
+        if (pendingRefutation != null) return reject("Resolve the pending refutation first");
         if (status != Status.PLAYING || revision != expectedRevision) return reject("Match ended or stale revision");
         if (rounds.getCurrentPlayer().getPlayerID() != humanId) return reject("Not the human turn");
         return apply(action);
@@ -245,6 +265,7 @@ public final class LocalMatchEngine implements AutoCloseable {
     // La decisión de un bot se obtiene y valida dentro de la operación sincronizada.
     // Se comprueban tanto la revisión de la partida como los permisos del turno actual.
     public synchronized Result stepBot(long expectedRevision) {
+        if (pendingRefutation != null) return reject("Resolve the pending refutation first");
         if (status != Status.PLAYING || revision != expectedRevision) return reject("Match ended or stale revision");
         Player p = rounds.getCurrentPlayer();
         if (!bots.containsKey(p.getPlayerID())) return reject("Waiting for human");
@@ -264,6 +285,8 @@ public final class LocalMatchEngine implements AutoCloseable {
     // Un temporizador antiguo no debe provocar la finalización del turno siguiente.
     public synchronized Result expireTurn(long expectedTurn) {
         if (status != Status.PLAYING || turn != expectedTurn) return reject("Stale or ended turn");
+        // Resolve evidence first; the presentation can then expire this same turn.
+        if (pendingRefutation != null) return resolveRefutationAutomatically(pendingRefutation.choice().revision());
         Player p = rounds.getCurrentPlayer();
         if (rules.shouldEliminateOnTimeout()) p.eliminate();
         advanceTurn();
@@ -271,18 +294,22 @@ public final class LocalMatchEngine implements AutoCloseable {
         journal.add(new Command(p.getPlayerID(), null));
         return result;
     }
-    private Result apply(BotAction action) {
+    private Result apply(BotAction action) { return apply(action, null, false); }
+
+    private Result apply(BotAction action, CardRef replayChoice, boolean replaying) {
+        if (pendingRefutation != null) return reject("Resolve the pending refutation first");
         int id = rounds.getCurrentPlayer().getPlayerID();
-        Result result = applyInternal(action);
+        Result result = applyInternal(action, replayChoice, replaying);
         // La aceptación se decide mediante el resultado de applyInternal.
         // El identificador del jugador se recoge antes de ejecutar la acción,
         // pues esta podría cambiar el turno.
         // El diario solo conserva acciones que han superado la validación del motor.
         // Las peticiones rechazadas no deben cambiar la secuencia de reproducción.
-        if (result.accepted()) journal.add(new Command(id, action));
+        // An unresolved suggestion is journaled only when its private answer is accepted.
+        if (result.accepted() && pendingRefutation == null) journal.add(new Command(id, action, replayChoice));
         return result;
     }
-    private Result applyInternal(BotAction action) {
+    private Result applyInternal(BotAction action, CardRef replayChoice, boolean replaying) {
         // La tirada, los movimientos y los pasadizos pasan después por sus
         // propias comprobaciones de TurnRules.
         // Una acción admitida genera el evento correspondiente del motor.
@@ -319,16 +346,26 @@ public final class LocalMatchEngine implements AutoCloseable {
             }
             case SUGGEST -> {
                 Theory theory = action.theory();
-                if (!rules.registerSuggestion(theory.room().name())) return reject("Suggestion unavailable");
                 List<Integer> passed = new ArrayList<>();
-                Integer refuter = null; CardRef revealed = null;
+                Integer refuter = null;
+                List<CardRef> matching = List.of();
                 for (Player opponent : eligible(p)) {
-                    var match = refs(opponent.getCards()).stream().filter(theory.cards()::contains).findFirst();
-                    if (match.isPresent()) { refuter = opponent.getPlayerID(); revealed = match.get(); break; }
+                    matching = refs(opponent.getCards()).stream().filter(theory.cards()::contains).toList();
+                    if (!matching.isEmpty()) { refuter = opponent.getPlayerID(); break; }
                     passed.add(opponent.getPlayerID());
                 }
-                controller.publishEvidence(matchId, new RefutationObservation(revision + 1, id, theory, passed, refuter, revealed));
-                return accept(EventType.SUGGESTED, id, null, null, theory, passed, refuter, id == humanId ? revealed : null, null);
+                boolean humanChoice = Objects.equals(refuter, humanId) && matching.size() > 1 && !bots.containsKey(humanId);
+                if (replayChoice != null && (!replaying || !humanChoice || !matching.contains(replayChoice)))
+                    return reject("Invalid saved refutation");
+                if (!rules.registerSuggestion(theory.room().name())) return reject("Suggestion unavailable");
+                if (humanChoice && !replaying) {
+                    pendingRefutation = new PendingRefutation(new RefutationChoice(revision, id, theory, matching), passed);
+                    cachedSnapshot = null;
+                    // No evidence is published and no new history event exists until one card is chosen.
+                    return new Result(true, "Waiting for private refutation", view());
+                }
+                CardRef revealed = replayChoice != null ? replayChoice : matching.isEmpty() ? null : matching.getFirst();
+                return publishSuggestion(id, theory, passed, refuter, revealed);
             }
             case ACCUSE -> {
                 Theory theory = action.theory();
@@ -344,6 +381,37 @@ public final class LocalMatchEngine implements AutoCloseable {
         }
         throw new IllegalStateException("Unknown action");
     }
+    /** Accept exactly one card from the current human's private eligible list. */
+    public synchronized Result selectRefutationCard(long expectedRevision, CardRef card) {
+        if (status != Status.PLAYING || pendingRefutation == null || revision != expectedRevision
+                || pendingRefutation.choice().revision() != expectedRevision)
+            return reject("No current refutation request");
+        RefutationChoice choice = pendingRefutation.choice();
+        Player current = rounds.getCurrentPlayer();
+        Player human = players.get(humanId);
+        if (current == null || current.getPlayerID() != choice.investigatorId() || human.isEliminated()
+                || card == null || !choice.eligibleCards().contains(card) || !refs(human.getCards()).contains(card))
+            return reject("Choose a matching card from your hand");
+        PendingRefutation pending = pendingRefutation;
+        pendingRefutation = null;
+        Result result = publishSuggestion(choice.investigatorId(), choice.theory(), pending.passedPlayers(), humanId, card);
+        journal.add(new Command(choice.investigatorId(), BotAction.suggest(choice.theory()), card));
+        return result;
+    }
+
+    public synchronized Result resolveRefutationAutomatically(long expectedRevision) {
+        if (pendingRefutation == null || pendingRefutation.choice().revision() != expectedRevision)
+            return reject("No current refutation request");
+        return selectRefutationCard(expectedRevision, pendingRefutation.choice().eligibleCards().getFirst());
+    }
+
+    private Result publishSuggestion(int investigator, Theory theory, List<Integer> passed, Integer refuter, CardRef revealed) {
+        // Each bot receives only the evidence it is entitled to know; the human view stays private as before.
+        controller.publishEvidence(matchId, new RefutationObservation(revision + 1, investigator, theory, passed, refuter, revealed));
+        return accept(EventType.SUGGESTED, investigator, null, null, theory, passed, refuter,
+                investigator == humanId ? revealed : null, null);
+    }
+
     private void observeEntry(int id, String room) {
         ArtificialDetective bot = bots.get(id);
         if (bot != null && rules.hasEnteredRoom() && room != null) bot.observeRoomEntry(room);
@@ -355,7 +423,7 @@ public final class LocalMatchEngine implements AutoCloseable {
         turn++;
         rules.beginTurn(movement.getRoomName(rounds.getCurrentPlayer()));
     }
-    private void finish(Status terminal) { status = terminal; rounds.stopTurns(); controller.close(); bots.clear(); }
+    private void finish(Status terminal) { pendingRefutation = null; status = terminal; rounds.stopTurns(); controller.close(); bots.clear(); }
     private Event event(EventType type, int id, Integer first, Integer second, Theory theory, List<Integer> passed,
                         Integer refuter, CardRef reveal, Boolean correct) {
         return new Event(revision, type, id, first, second, theory, passed, refuter, reveal, correct);
@@ -379,6 +447,7 @@ public final class LocalMatchEngine implements AutoCloseable {
     public synchronized void save(Path target, SavedPresentation presentation) throws IOException {
         Objects.requireNonNull(presentation);
         if (status != Status.PLAYING) throw new IOException("Only ongoing matches can be saved");
+        if (pendingRefutation != null) throw new IOException("Resolve the pending refutation before saving");
         if (journal.size() > MAX_COMMANDS) throw new IOException("Save exceeds journal limit");
         target = target.toAbsolutePath();
         Files.createDirectories(target.getParent());
@@ -392,7 +461,7 @@ public final class LocalMatchEngine implements AutoCloseable {
                 }
                 out.writeInt(journal.size());
                 for (Command command : journal) writeCommand(out, command);
-                out.writeUTF(fingerprint());
+                out.writeUTF(fingerprint(SAVE_VERSION));
                 out.writeInt(presentation.secondsRemaining()); out.writeUTF(presentation.notes());
             }
             try { Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING); }
@@ -403,7 +472,9 @@ public final class LocalMatchEngine implements AutoCloseable {
         if (Files.size(path) > 4_000_000) throw new IOException("Save exceeds size limit");
         LocalMatchEngine match = null;
         try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(path)))) {
-            if (in.readInt() != SAVE_MAGIC || in.readInt() != SAVE_VERSION) throw new IOException("Unsupported save format");
+            if (in.readInt() != SAVE_MAGIC) throw new IOException("Unsupported save format");
+            int version = in.readInt();
+            if (version != 1 && version != SAVE_VERSION) throw new IOException("Unsupported save format");
             long seed = in.readLong(); int count = in.readInt();
             if (count < 2 || count > 4) throw new IOException("Invalid roster size");
             List<Participant> roster = new ArrayList<>();
@@ -416,13 +487,13 @@ public final class LocalMatchEngine implements AutoCloseable {
             match = new LocalMatchEngine(roster, seed);
             for (int i = 0; i < steps; i++) {
                 if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException("Load interrupted");
-                Command command = readCommand(in);
+                Command command = readCommand(in, version);
                 if (match.status != Status.PLAYING || match.rounds.getCurrentPlayer().getPlayerID() != command.player())
                     throw new IOException("Invalid replay turn at action " + i);
-                Result result = command.action() == null ? match.expireTurn(match.turn) : match.apply(command.action());
+                Result result = command.action() == null ? match.expireTurn(match.turn) : match.apply(command.action(), command.selectedRefutation(), true);
                 if (!result.accepted()) throw new IOException("Invalid replay action " + i + ": " + result.message());
             }
-            if (match.status != Status.PLAYING || !match.fingerprint().equals(in.readUTF()))
+            if (match.status != Status.PLAYING || !match.fingerprint(version).equals(in.readUTF()))
                 throw new IOException("Save is corrupt or incompatible with current rules");
             match.restoredPresentation = new SavedPresentation(in.readInt(), in.readUTF());
             if (in.read() != -1) throw new IOException("Unexpected trailing save data");
@@ -442,8 +513,13 @@ public final class LocalMatchEngine implements AutoCloseable {
             out.writeBoolean(m.roomName() != null); if (m.roomName() != null) out.writeUTF(m.roomName()); out.writeBoolean(m.accusationRoom());
         }
         if (action.theory() != null) for (CardRef c : action.theory().cards()) out.writeUTF(c.name());
+        if (action.type() == BotAction.Type.SUGGEST) {
+            CardRef selected = command.selectedRefutation();
+            out.writeBoolean(selected != null);
+            if (selected != null) { out.writeUTF(selected.kind().name()); out.writeUTF(selected.name()); }
+        }
     }
-    private static Command readCommand(DataInputStream in) throws IOException {
+    private static Command readCommand(DataInputStream in, int version) throws IOException {
         int player = in.readInt(); String type = in.readUTF();
         if ("TIMEOUT".equals(type)) return new Command(player, null);
         BotAction action = switch (BotAction.Type.valueOf(type)) {
@@ -454,11 +530,15 @@ public final class LocalMatchEngine implements AutoCloseable {
                 yield type.equals("SUGGEST") ? BotAction.suggest(t) : BotAction.accuse(t);
             }
         };
-        return new Command(player, action);
+        CardRef selected = null;
+        if (version >= 2 && action.type() == BotAction.Type.SUGGEST && in.readBoolean())
+            selected = new CardRef(CardKind.valueOf(in.readUTF()), in.readUTF());
+        return new Command(player, action, selected);
     }
-    private String fingerprint() {
+    private String fingerprint(int version) {
         View v = view();
         String data = v.revision()+"|"+v.turn()+"|"+v.status()+"|"+v.currentPlayerId()+"|"+v.players()+"|"+v.ownCards()+"|"+v.publicClues()+"|"+v.lastEvent()+"|"+remainingMoves+"|"+rules.hasRolledDice()+"|"+rules.hasCompletedMovement()+"|"+rules.hasMadeSuggestion()+"|"+rules.hasUsedSecretPassage()+"|"+publicHistory;
+        if (version >= 2) data += "|" + journal;
         try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data.getBytes(StandardCharsets.UTF_8))); }
         catch (NoSuchAlgorithmException ex) { throw new IllegalStateException(ex); }
     }
