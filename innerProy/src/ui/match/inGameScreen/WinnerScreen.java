@@ -19,6 +19,7 @@ public final class WinnerScreen extends JFrame {
     private final FadePanel evidence;
     private int elapsedMs;
     private final JButton returnButton;
+    private final String returnLabel;
 
     /**
      * @param result        verified final match result received from the server
@@ -27,16 +28,58 @@ public final class WinnerScreen extends JFrame {
      *                      closes this window only after server confirmation
      *                      (nullable for standalone previews)
      */
-    public WinnerScreen(GameOverPacket result, int localPlayerID, Runnable onReturn) {
-        Objects.requireNonNull(result, "Game over packet is required");
+    public WinnerScreen(
+            GameOverPacket result,
+            int localPlayerID,
+            Runnable onReturn
+    ) {
+        this(
+                requireFinished(result).getWinnerID(),
+                result.getWinnerName(),
+                result.getMurderer(),
+                result.getWeapon(),
+                result.getRoom(),
+                localPlayerID,
+                "RETURN TO LOBBY",
+                onReturn
+        );
+    }
+
+    private static GameOverPacket requireFinished(
+            GameOverPacket result
+    ) {
+        Objects.requireNonNull(result);
+
         if (!result.getGameOver()) {
-            throw new IllegalArgumentException("Cannot show a winner while the game is running");
+            throw new IllegalArgumentException(
+                    "The match is still running."
+            );
         }
 
-        boolean hasWinner = result.getWinnerID() >= 0;
-        boolean localPlayerWon = hasWinner && result.getWinnerID() == localPlayerID;
-        String winnerName = readable(result.getWinnerName(), "No winner");
+        return result;
+    }
 
+    public WinnerScreen(
+            int winnerID,
+            String rawWinnerName,
+            String murderer,
+            String weapon,
+            String room,
+            int localPlayerID,
+            String returnLabel,
+            Runnable onReturn
+    ) {
+        this.returnLabel = Objects.requireNonNull(returnLabel);
+
+        boolean hasWinner = winnerID >= 0;
+
+        boolean localPlayerWon =
+                hasWinner && winnerID == localPlayerID;
+
+        String winnerName = readable(
+                rawWinnerName,
+                "No winner"
+        );
         setTitle("Deusto Cluedo | Case Closed");
         setSize(1120, 790);
         setMinimumSize(new Dimension(850, 640));
@@ -86,12 +129,26 @@ public final class WinnerScreen extends JFrame {
         cards.setAlignmentX(Component.CENTER_ALIGNMENT);
         cards.setPreferredSize(new Dimension(870, 170));
         cards.setMaximumSize(new Dimension(870, 170));
-        cards.add(new CaseCard("01", "MURDERER", readable(result.getMurderer(), "Not revealed")));
-        cards.add(new CaseCard("02", "WEAPON", readable(result.getWeapon(), "Not revealed")));
-        cards.add(new CaseCard("03", "LOCATION", readable(result.getRoom(), "Not revealed")));
+        cards.add(new CaseCard(
+                "01",
+                "MURDERER",
+                readable(murderer, "Not revealed")
+        ));
+
+        cards.add(new CaseCard(
+                "02",
+                "WEAPON",
+                readable(weapon, "Not revealed")
+        ));
+
+        cards.add(new CaseCard(
+                "03",
+                "LOCATION",
+                readable(room, "Not revealed")
+        ));
         evidence.add(cards);
 
-        returnButton = new JButton("RETURN TO LOBBY");
+        returnButton = new JButton(returnLabel);
         returnButton.setFont(AllFonts.GEORGIA_BOLD_15);
         returnButton.setForeground(AllThemes.CremaDM);
         returnButton.setBackground(AllThemes.GranateDM);
@@ -161,7 +218,12 @@ public final class WinnerScreen extends JFrame {
     /** Keep the result visible until the server confirms the return. */
     public void setReturning(boolean returning) {
         returnButton.setEnabled(!returning);
-        returnButton.setText(returning ? "RETURNING..." : "RETURN TO LOBBY");
+
+        returnButton.setText(
+                returning
+                        ? "RETURNING..."
+                        : returnLabel
+        );
     }
 
     @Override

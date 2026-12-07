@@ -49,7 +49,23 @@ public final class ProfileDialog extends NoirDialog {
 
         setBody(createBody());
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setSize(620, 720);
+        Rectangle available =
+                GraphicsEnvironment
+                        .getLocalGraphicsEnvironment()
+                        .getMaximumWindowBounds();
+
+        setResizable(true);
+
+        setMinimumSize(new Dimension(
+                Math.min(460, available.width),
+                Math.min(480, available.height)
+        ));
+
+        setSize(
+                Math.min(660, available.width - 40),
+                Math.min(780, available.height - 40)
+        );
+
         setLocationRelativeTo(owner);
     }
 

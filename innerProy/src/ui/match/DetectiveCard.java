@@ -9,6 +9,7 @@ import ui.noir.NoirDialog;
 import ui.noir.NoirCheckBox;
 import ui.noir.NoirScrollBarUI;
 import ui.noir.NoirConfirmDialog;
+import game.core.GameSetup;
 
 import javax.swing.*;
 import java.awt.*;
@@ -75,12 +76,10 @@ public class DetectiveCard extends JPanel {
 
         // LOCATIONS
 
-        String[] roomNames = new String[rooms.size()];
-
-        for (int i = 0; i < rooms.size(); i++) {
-
-            roomNames[i] = rooms.get(i).getName();
-        }
+        String[] roomNames = rooms.stream()
+                .filter(room -> !GameSetup.isAccusationRoom(room.getName()))
+                .map(Room::getName)
+                .toArray(String[]::new);
 
         addSection(paper, "03 / LOCATIONS", roomNames);
 

@@ -91,6 +91,7 @@ public final class AchievementCard extends JPanel {
         return label;
     }
 
+
     private static JTextArea description(String text, int rows) {
         JTextArea area = new JTextArea(text, rows, 0);
         area.setFont(NoirTheme.BODY_FONT);

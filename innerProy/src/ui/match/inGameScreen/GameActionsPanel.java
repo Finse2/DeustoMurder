@@ -552,7 +552,7 @@ public final class GameActionsPanel extends JPanel {
         DetectiveCard card = new DetectiveCard(
                 GameSetup.createActors(),
                 GameSetup.createWeapons(),
-                GameSetup.createRooms()
+                GameSetup.createRoomCards()
         );
 
         detectiveDialog.setBody(card);

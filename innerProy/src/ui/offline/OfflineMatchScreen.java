@@ -50,6 +50,7 @@ import java.util.*;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
+import ui.match.inGameScreen.WinnerScreen;
 
 /** Local controller for the same InGameScreen used by online matches. */
 public final class OfflineMatchScreen {
@@ -81,6 +82,7 @@ public final class OfflineMatchScreen {
     private Runnable diceFinished;
     private RefutationDialog refutationDialog;
     private long refutationDeadline;
+    private final Set<CardRef> revealedEvidence = new LinkedHashSet<>();
 
     public static void main(String[] args) { SwingUtilities.invokeLater(() -> open(null)); }
     public static void open(JFrame owner) {
@@ -196,7 +198,16 @@ public final class OfflineMatchScreen {
         screen.updateEvidenceCount(initial.ownCards().size());
         notes.setEditable(true);
         notes.setText(presentation.notes());
-        for (PublicEvent e : initial.history()) record(initial, e);
+
+        for (PublicEvent entry : initial.history()) {
+            record(initial, entry);
+            Event event = entry.event();
+
+            if (event.type() == EventType.SUGGESTED && event.playerId()== initial.humanId() && event.privateReveal() != null) {
+                registerPrivateEvidence(initial, event.privateReveal());
+            }
+        }
+
         actions.setOnDiceRequested(() -> human(BotAction.roll()));
         actions.setOnDiceRolled((a,b) -> { if (diceFinished != null) diceFinished.run(); });
         actions.setOnSecretPassageRequested(() -> human(BotAction.passage()));
@@ -432,27 +443,137 @@ public final class OfflineMatchScreen {
             else if(e.type()==EventType.MOVED || e.type()==EventType.PASSAGE) hud.setRemainingMoves(0);
             notifyEvent(next,e);
             busy=false; nextBotAt=System.nanoTime()+450_000_000L; updateActions();
-            if(next.status()!=Status.PLAYING && !terminalShown) {
-                terminalShown=true; clock.stop(); screen.stopTurnTransition();
-                history.record(GameEvent.Type.GAME_FINISHED,null,"System","Investigation finished.");
-                String result=next.status()==Status.WON?player(next,next.winnerId().orElseThrow()).name()+" has solved the murder.":"The case ended without a winner.";
-                SwingUtilities.invokeLater(() -> { if(!closed) notice(screen,"CASE CLOSED","Investigation results",result+"\nSolution: "+next.finalSolution().map(OfflineMatchScreen::theoryText).orElse("—"),false); });
+            if ((next.status() == Status.WON || next.status() == Status.NO_WINNER) && !terminalShown) {
+                terminalShown = true;
+                clock.stop();
+                screen.stopTurnTransition();
+                history.record(
+                        GameEvent.Type.GAME_FINISHED,
+                        null,
+                        "System",
+                        "Investigation finished."
+                );
+                showWinnerScreen(next);
             }
         } catch(RuntimeException ex) { fail(ex); }
     }
-    private void notifyEvent(View v,Event e) {
-        PublicPlayer p=player(v,e.playerId()); String name=p==null?"Detective":p.name();
-        if(e.type()==EventType.SUGGESTED) {
-            if(e.privateReveal()!=null && e.playerId()==v.humanId()) {
-                screen.showNotification(NoirToastManager.Type.SUCCESS,"PRIVATE EVIDENCE REVEALED",player(v,e.refuterId()).name()+" revealed "+e.privateReveal().name()+".");
-            } else if(e.refuterId()!=null) screen.showNotification(NoirToastManager.Type.INFO,"SUGGESTION REFUTED",player(v,e.refuterId()).name()+" refuted "+name+".");
-            else screen.showNotification(NoirToastManager.Type.INFO,"NO REFUTATION",name+"'s suggestion was not refuted.");
-        } else if(e.type()==EventType.ACCUSED) {
-            if(Boolean.TRUE.equals(e.correctAccusation())) screen.showNotification(NoirToastManager.Type.SUCCESS,"CASE SOLVED",name+" has solved the murder.");
-            else screen.notifyAccusationIncorrect(name);
-        } else if(e.type()==EventType.TIMEOUT) screen.showNotification(NoirToastManager.Type.WARNING,"TURN EXPIRED",name+" ran out of time.");
-        else if(e.type()==EventType.PASSAGE) screen.showNotification(NoirToastManager.Type.INFO,"SECRET PASSAGE",name+" used a secret passage.");
+
+    private void showWinnerScreen(View result) {
+        if (closed) {
+            return;
+        }
+        if (result.status() != Status.WON
+                && result.status() != Status.NO_WINNER) {
+            return;
+        }
+        int winnerId = result.winnerId().orElse(-1);
+        PublicPlayer winner = winnerId >= 0 ? player(result, winnerId) : null;
+        String winnerName = winner == null ? "No winner" : winner.name();
+        boolean humanWon = winnerId == result.humanId() && result.status() == Status.WON;
+        Theory solution = result.finalSolution().orElseThrow(() -> new IllegalStateException("Finished match has no final solution."));
+        WinnerScreen winnerScreen = new WinnerScreen(
+                winnerId,
+                winnerName,
+                solution.actor().name(),
+                solution.weapon().name(),
+                solution.room().name(),
+                result.humanId(),
+                "RETURN TO MAIN MENU",
+                null
+        );
+        winnerScreen.setLocationRelativeTo(screen);
+        winnerScreen.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosed(WindowEvent e) {
+                returnToMenu();
+            }
+        });
+
+        // Release the offline match without reopening the menu.
+        cleanup(false);
+
+        // Dispose the previous investigation window.
+        screen.dispose();
+
+        // Display the result.
+        winnerScreen.setVisible(true);
+
+        // Play result music after disposing the board.
+        MusicManager music = MusicManager.getInstance();
+
+        if (humanWon) {
+            music.playVictoryMusic();
+        } else {
+            music.playDefeatMusic();
+        }
     }
+
+    private void notifyEvent(View v, Event e) {
+        PublicPlayer p = player(v, e.playerId());
+        String name = p == null ? "Detective" : p.name();
+        switch(e.type()) {
+            case SUGGESTED -> handleSuggestionResult(v,e);
+            case ACCUSED -> {
+                if (Boolean.TRUE.equals(e.correctAccusation())) {
+                    screen.showNotification(NoirToastManager.Type.SUCCESS, "CASE SOLVED", name + " has Solved the murder.");
+                } else {
+                    screen.notifyAccusationIncorrect(name);
+                }
+            }
+            case TIMEOUT -> screen.showNotification(NoirToastManager.Type.ERROR, "TURN EXPIRED", name + " ran out of time.");
+
+            case PASSAGE -> screen.showNotification(NoirToastManager.Type.INFO, "SECRET PASSAGE", name + " used a secret passage.");
+
+            default -> {}
+        }
+    }
+
+    private void handleSuggestionResult(View v, Event e) {
+        PublicPlayer Investigator = player(v, e.playerId());
+
+        String InvestigatorName = Investigator == null ? "Detective" : Investigator.name();
+
+        screen.getChat().addSystemMessage(InvestigatorName + " suggests: " + theoryText(e.theory()));
+
+        if (e.refuterId() == null) {
+            String message = InvestigatorName + "'s suggestion could not be refuted.";
+            screen.getChat().addSystemMessage(message);
+            screen.showNotification(NoirToastManager.Type.INFO, "NO REFUTATION",message);
+            return;
+        }
+
+        PublicPlayer refuter = player(v, e.refuterId());
+        String refuterName = refuter == null ? "Detective" : refuter.name();
+        String publicMessage = refuterName + " has refuted " + InvestigatorName + "'s suggestion.";
+        screen.getChat().addSystemMessage(publicMessage);
+
+        if (e.playerId() == v.humanId() && e.privateReveal() != null) {
+            CardRef evidence = e.privateReveal();
+            registerPrivateEvidence(v, evidence);
+            String privateMessage = refuterName + " revealed " + evidence.name() + " ("+ evidence.kind() + ").";
+            screen.getChat().addSystemMessage("[PRIVATE] " + privateMessage);
+            screen.showNotification(NoirToastManager.Type.SUCCESS, "Private Evidence Revealed",privateMessage);
+            notice(screen, "PRIVATE EVIDENCE REVEALED", "Only you can see this evidence", privateMessage,false);
+        } else {
+            screen.showNotification(NoirToastManager.Type.INFO, "SUGGESTION REFUTED",publicMessage);
+        }
+    }
+
+    private void registerPrivateEvidence(View v, CardRef evidence) {
+        if (evidence == null) {
+            return;
+        }
+        if (!revealedEvidence.add(evidence)) {
+            return;
+        }
+        Player human = displayPlayers.get(v.humanId());
+        if (human != null){
+            human.addDetectiveNote(renderCard(evidence));
+        }
+    }
+
+
+
     private void record(View v,PublicEvent entry) {
         Event e=entry.event(); PublicPlayer p=player(v,e.playerId());
         GameEvent.Type type=switch(e.type()) {
@@ -465,6 +586,12 @@ public final class OfflineMatchScreen {
             default -> GameEvent.Type.CUSTOM;
         };
         history.record(type,p==null?null:p.id(),p==null?"System":p.name(),describe(v,entry));
+        if (e.type() == EventType.SUGGESTED && e.refuterId() != null) {
+            PublicPlayer refuter = player(v, e.refuterId());
+            String refuterName = refuter == null ? "Detective" : refuter.name();
+            String investigatorName = p == null ? "Detective" : p.name();
+            history.record(GameEvent.Type.SUGGESTION_REFUTED, e.refuterId(),refuterName, refuterName + " refuted " + investigatorName + "'s suggestion.");
+        }
     }
     private void startTurn(View next) {
         closeRefutationDialog();
@@ -536,17 +663,39 @@ public final class OfflineMatchScreen {
         if(answer) { cleanup(); screen.dispose(); }
     }
     private void cleanup() {
-        if(closed) return;
-        closed=true; clock.stop(); stopFallback(); diceFinished=null;
+        cleanup(true);
+    }
+    private void cleanup(boolean reopenMenu) {
+        if (closed) {
+            return;
+        }
+        closed = true;
+        clock.stop();
+        stopFallback();
+        diceFinished = null;
         closeRefutationDialog();
-        actions.closeInvestigationDialogs(); screen.stopTurnTransition(); board.cancelMovementAnimation();
-        if(worker!=null) worker.cancel(true);
+        actions.closeInvestigationDialogs();
+        screen.stopTurnTransition();
+        board.cancelMovementAnimation();
+        if (worker != null) {
+            worker.cancel(true);
+        }
         closeAsync(engine);
-        SwingUtilities.invokeLater(() -> { if(parentMenu!=null) {
-            parentMenu.setVisible(true);
-            MusicManager.getInstance().setMenuIntensity(1f);
-            MusicManager.getInstance().playMenuMusic();
-        } else open(null); });
+        if (reopenMenu) {
+            returnToMenu();
+        }
+    }
+    private void returnToMenu() {
+        SwingUtilities.invokeLater(() -> {
+            MusicManager music = MusicManager.getInstance();
+            music.setMenuIntensity(1f);
+            music.playMenuMusic();
+            if (parentMenu != null) {
+                parentMenu.setVisible(true);
+            } else {
+                open(null);
+            }
+        });
     }
     private static void closeAsync(LocalMatchEngine engine) { Thread t=new Thread(engine::close,"Offline-Cleanup"); t.setDaemon(true); t.start(); }
     private static PublicPlayer player(View view,int id) { return view.players().stream().filter(p -> p.id()==id).findFirst().orElse(null); }

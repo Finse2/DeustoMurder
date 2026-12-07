@@ -54,6 +54,15 @@ public final class NoirToastManager {
             this.symbol = symbol;
         }
     }
+    private static void layoutRecursively(Container container) {
+        container.doLayout();
+
+        for (Component component : container.getComponents()) {
+            if (component instanceof Container child) {
+                layoutRecursively(child);
+            }
+        }
+    }
     public NoirToastManager(JLayeredPane layeredPane) {
         this.layeredPane = layeredPane;
         layeredPane.addComponentListener(
@@ -76,14 +85,22 @@ public final class NoirToastManager {
             );
             return;
         }
+        if ((title == null || title.isBlank())
+                && (message == null || message.isBlank())) {
+            return;
+        }
+        Type safeType = type == null ? Type.INFO : type;
+        String safeTitle = title == null || title.isBlank()
+                ? "NOTIFICATION" : title;
+        String safeMessage = message == null ? "" : message;
         while (notifications.size() >= MAX_TOASTS) {
             ToastPanel oldest = notifications.get(0);
             removeToast(oldest);
         }
         ToastPanel toast = new ToastPanel(
-                type,
-                title,
-                message
+                safeType,
+                safeTitle,
+                safeMessage
         );
         notifications.add(toast);
         layeredPane.add(
@@ -92,6 +109,7 @@ public final class NoirToastManager {
                 0
         );
         updatePositions();
+        layeredPane.revalidate();
         toast.start();
         syncVisibility();
         layeredPane.repaint();
@@ -119,6 +137,7 @@ public final class NoirToastManager {
                     width,
                     HEIGHT
             );
+            layoutRecursively(toast);
             y += HEIGHT + GAP;
         }
         layeredPane.repaint();

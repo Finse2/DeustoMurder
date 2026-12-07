@@ -1121,15 +1121,44 @@ public final class InGameScreen extends JFrame {
 
     /** The top-right control area: profile, settings and quit. */
     private JPanel createHeaderControlsPanel() {
-        JPanel header = new JPanel(new GridLayout(1, 3, 6, 0));
-        BufferedImage portrait = null;
-        try {
-            portrait = ImageIO.read(utils.AppPaths.resolve("innerProy/ressources/DefaultProfile.jpg").toFile());
-            if (portrait != null) portrait = resizeIfNecessary(portrait, 160);
-        } catch (IOException ignored) { }
-        header.add(InvestigationSkin.command("PROFILE", "Case file", "profile", portrait, this::openProfileStats));
-        header.add(InvestigationSkin.command("SETTINGS", "Preferences", "settings", null, this::openSettings));
-        header.add(InvestigationSkin.command("QUIT", "Leave game", "quit", null, this::exitGame));
+
+        JPanel header = new JPanel(
+                new GridLayout(1, 3, 6, 0)
+        );
+
+        header.setOpaque(false);
+
+        BufferedImage portrait =
+                ui.profile.ProfileStatistics.loadPortrait();
+
+        if (portrait != null) {
+            portrait = resizeIfNecessary(portrait, 160);
+        }
+
+        header.add(InvestigationSkin.command(
+                "PROFILE",
+                "Case file",
+                "profile",
+                portrait,
+                this::openProfileStats
+        ));
+
+        header.add(InvestigationSkin.command(
+                "SETTINGS",
+                "Preferences",
+                "settings",
+                null,
+                this::openSettings
+        ));
+
+        header.add(InvestigationSkin.command(
+                "QUIT",
+                "Leave game",
+                "quit",
+                null,
+                this::exitGame
+        ));
+
         return header;
     }
 
@@ -1911,28 +1940,72 @@ public final class InGameScreen extends JFrame {
             Color playerColor
     ) {
 
-        Image portrait = null;
-        for (ActorsData data : ActorsData.values()) {
-            if (data.getName().equalsIgnoreCase(name)) {
-                portrait = data.getMainBackgroundImage();
-                if (portrait == null) portrait = data.getFrontCircleImage();
-                break;
+        Image portrait = roster.snapshot()
+                .stream()
+                .filter(entry ->
+                        Objects.equals(entry.name(), name))
+                .map(LobbyRoster.Entry::picture)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
+
+        if (portrait == null) {
+
+            if (Objects.equals(
+                    name,
+                    getChat().getLocalPlayer()
+            )) {
+                portrait =
+                        ui.profile.ProfileStatistics.loadPortrait();
             }
         }
+
+        if (portrait == null) {
+
+            for (ActorsData data : ActorsData.values()) {
+
+                if (data.getName().equalsIgnoreCase(name)) {
+
+                    portrait = data.getMainBackgroundImage();
+
+                    if (portrait == null) {
+                        portrait = data.getFrontCircleImage();
+                    }
+
+                    break;
+                }
+            }
+        }
+
         final Image image = portrait;
+
         JComponent avatar = new JComponent() {
+
             @Override
             protected void paintComponent(Graphics g) {
-                int size = Math.min(getWidth(), getHeight()) - 6;
-                PlayerTokenRenderer.paint(g, (getWidth() - size) / 2,
-                        (getHeight() - size) / 2, size, playerColor, image,
-                        name != null && Objects.equals(name, activePlayerName));
+
+                int size = Math.min(
+                        getWidth(),
+                        getHeight()
+                ) - 6;
+
+                if (size <= 0) {
+                    return;
+                }
+
+                PlayerTokenRenderer.paint(
+                        g,
+                        (getWidth() - size) / 2,
+                        (getHeight() - size) / 2,
+                        size,
+                        playerColor,
+                        image,
+                        Objects.equals(name, activePlayerName)
+                );
             }
         };
 
-        avatar.setPreferredSize(
-                new Dimension(36, 36)
-        );
+        avatar.setPreferredSize(new Dimension(36, 36));
 
         return avatar;
     }
@@ -2184,29 +2257,76 @@ public final class InGameScreen extends JFrame {
     }
 
     public void openProfileStats() {
+
         if (!SwingUtilities.isEventDispatchThread()) {
             SwingUtilities.invokeLater(this::openProfileStats);
             return;
         }
-        if (loadingProfile) return;
+
+        if (loadingProfile || !isShowing()) {
+            return;
+        }
+
         loadingProfile = true;
+
         String fallback = getChat().getLocalPlayer();
-        new SwingWorker<ProfileData, Void>() {
-            @Override protected ProfileData doInBackground() throws Exception {
-                return ui.profile.ProfileStatistics.load(fallback);
+
+        record LoadedProfile(
+                ProfileData data,
+                BufferedImage portrait
+        ) {}
+
+        new SwingWorker<LoadedProfile, Void>() {
+
+            @Override
+            protected LoadedProfile doInBackground()
+                    throws Exception {
+
+                return new LoadedProfile(
+                        ui.profile.ProfileStatistics.load(fallback),
+                        ui.profile.ProfileStatistics.loadPortrait()
+                );
             }
-            @Override protected void done() {
-                loadingProfile = false;
-                if (!isDisplayable()) return;
+
+            @Override
+            protected void done() {
+
                 try {
-                    ProfileDialog dialog = new ProfileDialog(InGameScreen.this, get(),
-                            ui.profile.ProfileStatistics.loadPortrait());
-                    dialog.setVisible(true);
+
+                    if (!isShowing()) {
+                        return;
+                    }
+
+                    LoadedProfile profile = get();
+
+                    ProfileDialog dialog = new ProfileDialog(
+                            InGameScreen.this,
+                            profile.data(),
+                            profile.portrait()
+                    );
+
+                    dialog.setLocationRelativeTo(
+                            InGameScreen.this
+                    );
+
+                    dialog.open();
+
                 } catch (Exception ex) {
-                    showNotification(NoirToastManager.Type.ERROR, "PROFILE UNAVAILABLE",
-                            "Could not load your investigation statistics.");
+
+                    ex.printStackTrace();
+
+                    showNotification(
+                            NoirToastManager.Type.ERROR,
+                            "PROFILE UNAVAILABLE",
+                            "Could not load your investigation profile."
+                    );
+
+                } finally {
+
+                    loadingProfile = false;
                 }
             }
+
         }.execute();
     }
 
