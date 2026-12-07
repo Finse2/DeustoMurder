@@ -1705,6 +1705,17 @@ public final class BoardLayout extends JPanel {
         );
     }
 
+    /** Identify the actual piece by its match ID, not its display name. */
+    public Point findPlayerFocusPointById(int playerId) {
+        for (Piece piece : pieces) {
+            if (piece.getOwner() != null && !piece.getOwner().isEliminated()
+                    && piece.getOwner().getPlayerID() == playerId) {
+                return focusPoint(piece);
+            }
+        }
+        return null;
+    }
+
     public Point findPlayerFocusPoint(String name) {
         return focusPoint(
                 findFocusPiece(name)

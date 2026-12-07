@@ -1546,6 +1546,7 @@ public final class PlayableMatchController implements AutoCloseable {
         int refutingPlayerID = packet.getX();
 
         String refutingName = playerName(refutingPlayerID);
+        Card animationFace = null;
 
         if (investigatorID == localPlayerID
                 && packet.getCardType() != null
@@ -1560,6 +1561,7 @@ public final class PlayableMatchController implements AutoCloseable {
                 );
 
                 decorateCards(List.of(revealed));
+                animationFace = revealed;
 
                 boolean alreadyKnown =
                         revealedCards.stream().anyMatch(card ->
@@ -1620,6 +1622,8 @@ public final class PlayableMatchController implements AutoCloseable {
             );
         }
 
+        // Presentation only: do not delay or modify authoritative network state.
+        screen.animateRefutation(refutingPlayerID, investigatorID, animationFace, null);
         step = Step.FINISHED;
         previousStep = null;
 

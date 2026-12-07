@@ -74,6 +74,7 @@ public final class OfflineMatchScreen {
     private final DiceRollPanel dice;
     private final JButton saveButton;
     private View state;
+    private long animatedRefutationRevision = -1;
     private boolean busy, closed, terminalShown, updating, failed, lastInteractive;
     private long deadline, nextBotAt;
     private int rolledTotal;
@@ -359,7 +360,15 @@ public final class OfflineMatchScreen {
                     Event event=next.lastEvent();
                     if(event.type()==EventType.DICE) animateDice(event,() -> present(previous,next));
                     else if(event.type()==EventType.MOVED || event.type()==EventType.PASSAGE) animateMove(next,() -> present(previous,next));
-                    else present(previous,next);
+                    else if (event.type() == EventType.SUGGESTED && event.refuterId() != null) {
+                        Card face = event.playerId() == next.humanId() && event.privateReveal() != null
+                                ? renderCard(event.privateReveal()) : null;
+                        // busy remains true until the animation completes, so no bot action can overtake it.
+                        if (screen.animateRefutation(event.refuterId(), event.playerId(), face,
+                                () -> present(previous, next))) {
+                            animatedRefutationRevision = event.revision();
+                        } else present(previous, next);
+                    } else present(previous,next);
                 } catch(Exception ex) { fail(ex); }
             }
         };
@@ -553,7 +562,10 @@ public final class OfflineMatchScreen {
             String privateMessage = refuterName + " revealed " + evidence.name() + " ("+ evidence.kind() + ").";
             screen.getChat().addSystemMessage("[PRIVATE] " + privateMessage);
             screen.showNotification(NoirToastManager.Type.SUCCESS, "Private Evidence Revealed",privateMessage);
-            notice(screen, "PRIVATE EVIDENCE REVEALED", "Only you can see this evidence", privateMessage,false);
+            // Keep the original accessible dialog if animation is disabled or unavailable.
+            if (animatedRefutationRevision != e.revision()) {
+                notice(screen, "PRIVATE EVIDENCE REVEALED", "Only you can see this evidence", privateMessage,false);
+            }
         } else {
             screen.showNotification(NoirToastManager.Type.INFO, "SUGGESTION REFUTED",publicMessage);
         }

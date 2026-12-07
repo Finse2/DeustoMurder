@@ -1,6 +1,21 @@
 package ui.match.inGameScreen;
 
 import Networking.packets.GameOverPacket;
+import game.core.GameSetup;
+import model.Actor;
+import model.Card;
+import model.Room;
+import model.Weapon;
+import ui.match.cardDisplayer.CardRenderer;
+import utils.AllPaths.DefaultCardModels.ActorsData;
+import utils.AllPaths.DefaultCardModels.WeaponsData;
+import utils.AllPaths.DefaultCardModels.RoomsData;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.text.Normalizer;
+import java.util.Locale;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import utils.AllFonts;
 import utils.AllThemes;
 
@@ -18,6 +33,7 @@ public final class WinnerScreen extends JFrame {
     private final FadePanel headline;
     private final FadePanel evidence;
     private int elapsedMs;
+    private long revealStartedAt;
     private final JButton returnButton;
     private final String returnLabel;
 
@@ -81,19 +97,26 @@ public final class WinnerScreen extends JFrame {
                 "No winner"
         );
         setTitle("Deusto Cluedo | Case Closed");
+        setUndecorated(true);
+        setResizable(false);
         setSize(1120, 790);
-        setMinimumSize(new Dimension(850, 640));
         setLocationRelativeTo(null);
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
+        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         GradientBackground background = new GradientBackground();
         background.setLayout(new GridBagLayout());
-        setContentPane(background);
+        // Scroll on short displays rather than clipping the final cards or return button.
+        JScrollPane viewport = new JScrollPane(background);
+        viewport.setBorder(null);
+        viewport.getVerticalScrollBar().setUnitIncrement(16);
+        viewport.getViewport().setBackground(AllThemes.NegroDM);
+        viewport.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+        setContentPane(viewport);
 
         JPanel content = new JPanel();
         content.setOpaque(false);
         content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
-        content.setBorder(new EmptyBorder(28, 40, 28, 40));
+        content.setBorder(new EmptyBorder(16, 30, 16, 30));
 
         headline = new FadePanel();
         headline.setLayout(new BoxLayout(headline, BoxLayout.Y_AXIS));
@@ -127,25 +150,14 @@ public final class WinnerScreen extends JFrame {
         JPanel cards = new JPanel(new GridLayout(1, 3, 17, 0));
         cards.setOpaque(false);
         cards.setAlignmentX(Component.CENTER_ALIGNMENT);
-        cards.setPreferredSize(new Dimension(870, 170));
-        cards.setMaximumSize(new Dimension(870, 170));
-        cards.add(new CaseCard(
-                "01",
-                "MURDERER",
-                readable(murderer, "Not revealed")
-        ));
-
-        cards.add(new CaseCard(
-                "02",
-                "WEAPON",
-                readable(weapon, "Not revealed")
-        ));
-
-        cards.add(new CaseCard(
-                "03",
-                "LOCATION",
-                readable(room, "Not revealed")
-        ));
+        cards.setPreferredSize(new Dimension(900, 400));
+        cards.setMaximumSize(new Dimension(900, 400));
+        CaseCard[] solutionCards = {
+                new CaseCard("MURDERER", murderer),
+                new CaseCard("WEAPON", weapon),
+                new CaseCard("LOCATION", room)
+        };
+        for (CaseCard card : solutionCards) cards.add(card);
         evidence.add(cards);
 
         returnButton = new JButton(returnLabel);
@@ -169,22 +181,32 @@ public final class WinnerScreen extends JFrame {
         });
 
         content.add(headline);
-        content.add(Box.createVerticalStrut(30));
+        content.add(Box.createVerticalStrut(18));
         content.add(evidence);
-        content.add(Box.createVerticalStrut(33));
+        content.add(Box.createVerticalStrut(18));
         content.add(returnButton);
 
         background.add(content);
 
-        revealTimer = new Timer(30, e -> {
-            elapsedMs += 30;
+        revealTimer = new Timer(16, e -> {
+            elapsedMs = (int) Math.min(3000L,
+                    (System.nanoTime() - revealStartedAt) / 1_000_000L);
             headline.setOpacity(Math.min(1f, elapsedMs / 650f));
-            evidence.setOpacity(Math.min(1f, Math.max(0f, (elapsedMs - 450f) / 700f)));
-            if (elapsedMs >= 1200) {
+            evidence.setOpacity(Math.min(1f, Math.max(0f, (elapsedMs - 450f) / 400f)));
+            for (int i = 0; i < solutionCards.length; i++) {
+                solutionCards[i].setReveal((elapsedMs - 850 - i * 320) / 620.0);
+            }
+            if (elapsedMs >= 2110) {
                 ((Timer) e.getSource()).stop();
             }
         });
-        revealTimer.start();
+        revealTimer.setCoalesce(true);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override public void windowOpened(java.awt.event.WindowEvent e) {
+                revealStartedAt = System.nanoTime();
+                revealTimer.start();
+            }
+        });
 
     }
     public static void main(String[] args) {
@@ -224,6 +246,20 @@ public final class WinnerScreen extends JFrame {
                         ? "RETURNING..."
                         : returnLabel
         );
+    }
+    @Override
+    public void setVisible(boolean visible) {
+
+        if (visible && !isVisible()) {
+
+            GraphicsConfiguration configuration =
+                    getGraphicsConfiguration();
+
+            setExtendedState(JFrame.NORMAL);
+            setBounds(configuration.getBounds());
+        }
+
+        super.setVisible(visible);
     }
 
     @Override
@@ -287,32 +323,148 @@ public final class WinnerScreen extends JFrame {
         }
     }
 
-    private static final class CaseCard extends JPanel {
-        CaseCard(String number, String category, String solution) {
-            setOpaque(false);
-            setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-            setBorder(new EmptyBorder(20, 12, 16, 12));
+    /** Resolve only cards named by the authoritative final result. */
+    private static Card resolveSolutionCard(String category, String name) {
+        if (name == null || name.isBlank()) return null;
+        switch (category) {
+            case "MURDERER":
+                for (Actor actor : GameSetup.createActors()) {
+                    if (!sameCardName(actor.getName(), name)) continue;
+                    for (ActorsData art : ActorsData.values()) {
+                        if (sameCardName(art.getName(), actor.getName())) {
+                            actor.setNameToRender(actor.getName());
+                            actor.setRenderImages(art.getMainBackgroundImage(), art.getFrontCircleImage());
+                            actor.setCardBackGroundColor(art.getColor().darker().darker());
+                            return actor;
+                        }
+                    }
+                }
+                break;
+            case "WEAPON":
+                for (Weapon weapon : GameSetup.createWeapons()) {
+                    if (!sameCardName(weapon.getName(), name)) continue;
+                    for (WeaponsData art : WeaponsData.values()) {
+                        if (sameCardName(art.getName(), weapon.getName())) {
+                            weapon.setNameToRender(weapon.getName());
+                            weapon.setRenderImages(art.getMainBackgroundImage(), art.getFrontCircleImage());
+                            weapon.setCardBackGroundColor(new Color(60, 35, 25));
+                            return weapon;
+                        }
+                    }
+                }
+                break;
+            case "LOCATION":
+                // The accusation room is not in the card deck.
+                for (Room room : GameSetup.createRoomCards()) {
+                    if (!sameCardName(room.getName(), name)) continue;
+                    RoomsData art = RoomsData.fromRoomName(room.getName());
+                    room.setNameToRender(room.getName());
+                    room.setRenderImages(art.getMainBackgroundImage(), art.getFrontCircleImage());
+                    room.setCardBackGroundColor(new Color(20, 50, 70));
+                    return room;
+                }
+                break;
+            default:
+                break;
+        }
+        return null;
+    }
 
-            add(centeredLabel(number, AllFonts.GEORGIA_BOLD_19, AllThemes.DoradorDM));
-            add(Box.createVerticalStrut(8));
-            add(centeredLabel(category, AllFonts.SANS_SERIF_BOLD_12, AllThemes.CremaDM));
-            add(Box.createVerticalStrut(17));
-            int fontSize = solution.length() > 18 ? 15 : 20;
-            add(centeredLabel(solution, new Font("Georgia", Font.BOLD, fontSize), AllThemes.CremaDM));
+    private static boolean sameCardName(String first, String second) {
+        return normalizeCardName(first).equals(normalizeCardName(second));
+    }
+
+    private static String normalizeCardName(String name) {
+        return Normalizer.normalize(name.trim(), Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT);
+    }
+
+    /** Read-only animated card; no card selection or hand mutation. */
+    private static final class CaseCard extends JPanel {
+        private static final int CARD_WIDTH = 186;
+        private static final int CARD_HEIGHT = 260;
+        private final BufferedImage face;
+        private final BufferedImage back;
+        private final String solution;
+        private final String category;
+        private double reveal;
+
+        CaseCard(String category, String solution) {
+            this.category = category;
+            this.solution = readable(solution, "Not revealed");
+            setOpaque(false);
+            setToolTipText(category + " / " + this.solution);
+            BufferedImage frontImage = null;
+            BufferedImage backImage = null;
+            try {
+                Card card = resolveSolutionCard(category, solution);
+                if (card != null) {
+                    CardRenderer renderer = new CardRenderer(card, CARD_HEIGHT, CARD_WIDTH, 0);
+                    frontImage = renderer.renderSnapshot(false);
+                    backImage = renderer.renderSnapshot(true);
+                } else if (solution != null && !solution.isBlank()) {
+                    Logger.getLogger(WinnerScreen.class.getName()).warning(
+                            "Unknown final solution card: " + category + " / " + solution);
+                }
+            } catch (IOException | RuntimeException | LinkageError failure) {
+                // A missing image must never prevent access to the match result.
+                Logger.getLogger(WinnerScreen.class.getName()).log(Level.WARNING,
+                        "Cannot render final solution card: " + category + " / " + this.solution, failure);
+            }
+            face = frontImage;
+            back = backImage;
         }
 
-        @Override
-        protected void paintComponent(Graphics graphics) {
-            Graphics2D g2 = (Graphics2D) graphics.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            Shape box = new RoundRectangle2D.Float(1, 1, getWidth() - 3, getHeight() - 3, 20, 20);
-            g2.setColor(AllThemes.MoradoOscuroDM);
-            g2.fill(box);
-            g2.setColor(AllThemes.MielDM);
-            g2.setStroke(new BasicStroke(1.2f));
-            g2.draw(box);
-            g2.dispose();
+        void setReveal(double progress) {
+            reveal = Math.max(0.0, Math.min(1.0, progress));
+            repaint();
+        }
+
+        @Override protected void paintComponent(Graphics graphics) {
             super.paintComponent(graphics);
+            Graphics2D g = (Graphics2D) graphics.create();
+            try {
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                g.setFont(AllFonts.SANS_SERIF_BOLD_12);
+                g.setColor(AllThemes.CremaDM);
+                g.drawString(category, (getWidth() - g.getFontMetrics().stringWidth(category)) / 2, 16);
+                double scale = Math.min((getWidth() - 12.0) / (CARD_WIDTH + 8),
+                        (getHeight() - 30.0) / (CARD_HEIGHT + 8));
+                if (scale <= 0) return;
+                double eased = reveal * reveal * (3 - 2 * reveal);
+                double flip = Math.max(0.035, Math.abs(Math.cos(Math.PI * eased)));
+                g.translate(getWidth() / 2.0, 25 + (CARD_HEIGHT + 8) * scale / 2.0);
+                g.scale(scale * flip, scale);
+                g.translate(-(CARD_WIDTH + 8) / 2.0, -(CARD_HEIGHT + 8) / 2.0);
+                boolean showFace = reveal >= .5;
+                BufferedImage artwork = showFace ? face : back;
+                if (artwork != null) {
+                    g.drawImage(artwork, 0, 0, null);
+                } else {
+                    paintFallback(g, showFace);
+                }
+            } finally {
+                g.dispose();
+            }
+        }
+
+        private void paintFallback(Graphics2D g, boolean showFace) {
+            Shape shape = new RoundRectangle2D.Double(2, 2, CARD_WIDTH, CARD_HEIGHT, 14, 14);
+            g.setPaint(new GradientPaint(0, 0, AllThemes.GranateDM,
+                    0, CARD_HEIGHT, AllThemes.MoradoOscuroDM));
+            g.fill(shape);
+            g.setColor(AllThemes.DoradorDM);
+            g.draw(shape);
+            g.setFont(new Font("Georgia", Font.BOLD, 24));
+            String text = showFace ? solution : "✦";
+            while (g.getFontMetrics().stringWidth(text) > CARD_WIDTH - 18 && g.getFont().getSize() > 10) {
+                g.setFont(g.getFont().deriveFont(g.getFont().getSize2D() - 1f));
+            }
+            g.clip(shape);
+            g.drawString(text, 2 + (CARD_WIDTH - g.getFontMetrics().stringWidth(text)) / 2,
+                    CARD_HEIGHT / 2);
         }
     }
 }

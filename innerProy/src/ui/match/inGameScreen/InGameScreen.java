@@ -85,6 +85,7 @@ public final class InGameScreen extends JFrame {
     private final GameActionsPanel actionsPanel;
     private JScrollPane boardScrollPane;
     private JLayeredPane boardLayer;
+    private EvidenceFlightOverlay evidenceFlight;
     private final NoirCurtainPanel curtainPanel = new NoirCurtainPanel();
     private NoirToastManager toastManager;
     private final TurnTransitionOverlay turnTransitionOverlay = new TurnTransitionOverlay();
@@ -1178,6 +1179,36 @@ public final class InGameScreen extends JFrame {
         }
     }
 
+    /** Public transfers pass null; only the investigator receives an actual card. */
+    public boolean animateRefutation(int refuterId, int investigatorId, Card privateCard,
+                                      Runnable completed) {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            throw new IllegalStateException("Evidence animation must run on the EDT");
+        }
+        if (!isShowing() || boardLayer == null || boardLayer.getWidth() < 80
+                || boardLayer.getHeight() < 80 || !gameSettings.isMovementAnimations()) return false;
+        cancelEvidenceFlight();
+        evidenceFlight = new EvidenceFlightOverlay(boardLayer,
+                () -> evidencePoint(refuterId), () -> evidencePoint(investigatorId), privateCard, () -> {
+                    evidenceFlight = null;
+                    if (completed != null) completed.run();
+                });
+        evidenceFlight.start();
+        return true;
+    }
+
+    private Point evidencePoint(int playerId) {
+        Point point = board.findPlayerFocusPointById(playerId);
+        return point == null ? null : SwingUtilities.convertPoint(board, point, boardLayer);
+    }
+
+    private void cancelEvidenceFlight() {
+        if (evidenceFlight != null) {
+            evidenceFlight.cancel();
+            evidenceFlight = null;
+        }
+    }
+
     public void clearNotifications() {
 
         if (toastManager != null) {
@@ -2249,6 +2280,7 @@ public final class InGameScreen extends JFrame {
                 fullscreenManager.setFullscreen(false);
             }
         }
+        cancelEvidenceFlight();
         responsiveTimer.stop();
         if (networkPingTimer != null) { networkPingTimer.stop(); networkPingTimer = null; }
         stopPlayerFocus();

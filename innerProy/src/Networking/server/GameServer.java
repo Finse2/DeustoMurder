@@ -518,7 +518,7 @@ public final class GameServer {
             long available = turnDeadlineNanos == 0L ? 0L
                     : Math.min(TimeUnit.SECONDS.toNanos(REFUTATION_TIMEOUT_SECONDS),
                     Math.max(0L, turnDeadlineNanos - now));
-            if (matches.size() == 1 || available == 0L) {
+            if (available == 0L) {
                 publishRefutation(investigator, opponent, matches.getFirst(), investigatorHandler);
                 return;
             }

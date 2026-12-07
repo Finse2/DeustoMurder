@@ -69,6 +69,11 @@ public final class RefutationDialog extends NoirDialog {
                 refresh();
             });
         }
+        // A single eligible card still requires explicit confirmation.
+        if (eligibleCards.size() == 1) {
+            selected = eligibleCards.getFirst();
+            options.getFirst().setSelected(true);
+        }
         body.add(cards, BorderLayout.CENTER);
         JPanel footer = new JPanel(new BorderLayout(0, 10));
         footer.setOpaque(false);

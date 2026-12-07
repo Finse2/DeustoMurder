@@ -704,6 +704,26 @@ public class CardRenderer extends JPanel {
         );
     }
 
+    /** Render the real card artwork for a read-only presentation outside the hand. */
+    public BufferedImage renderSnapshot(boolean back) {
+        BufferedImage snapshot = new BufferedImage(width + 8, height + 8,
+                BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = snapshot.createGraphics();
+        try {
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                    RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                    RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                    RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g.translate(2, 2);
+            paintInspectionFace(g, back);
+        } finally {
+            g.dispose();
+        }
+        return snapshot;
+    }
+
     void paintInspectionFace(
             Graphics2D graphics,
             boolean back

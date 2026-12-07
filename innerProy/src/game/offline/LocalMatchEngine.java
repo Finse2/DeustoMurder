@@ -354,7 +354,7 @@ public final class LocalMatchEngine implements AutoCloseable {
                     if (!matching.isEmpty()) { refuter = opponent.getPlayerID(); break; }
                     passed.add(opponent.getPlayerID());
                 }
-                boolean humanChoice = Objects.equals(refuter, humanId) && matching.size() > 1 && !bots.containsKey(humanId);
+                boolean humanChoice = Objects.equals(refuter, humanId) && !matching.isEmpty() && !bots.containsKey(humanId);
                 if (replayChoice != null && (!replaying || !humanChoice || !matching.contains(replayChoice)))
                     return reject("Invalid saved refutation");
                 if (!rules.registerSuggestion(theory.room().name())) return reject("Suggestion unavailable");
