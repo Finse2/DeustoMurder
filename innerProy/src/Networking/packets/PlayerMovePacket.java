@@ -3,12 +3,16 @@ package Networking.packets;
 import Networking.Server;
 import Networking.common.Packet;
 import Networking.common.PacketType;
+
+import java.io.Serial;
+
 /**
  * This class represents a packet that is sent when a player moves in the game.
  * It contains the new position of the player and the distance they moved.
  * This packet is used to update the positions of players on the client-side.
  */
 public final class PlayerMovePacket extends Packet {
+    @Serial
     private static final long serialVersionUID = Server.serialVersionUID;
 
     private final int playerPosX;

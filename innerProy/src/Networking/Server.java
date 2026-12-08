@@ -18,7 +18,7 @@ public final class Server implements Serializable {
 
     /** Serial version identifier. */
     @Serial
-    private static final long serialVersionUID = 1L;
+    public static final long serialVersionUID = 1L;
 
     /** Underlying server instance responsible for managing network connections. */
     private final GameServer server;

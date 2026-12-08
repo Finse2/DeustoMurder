@@ -4,10 +4,12 @@ import Networking.common.Packet;
 import Networking.common.PacketType;
 import Networking.common.ChatChannel;
 
+import java.io.Serial;
 import java.util.Objects;
 
 public final class ChatMessagePacket extends Packet {
 
+    @Serial
     private static final long serialVersionUID = 1L;
 
     private final int senderID;

@@ -6,8 +6,11 @@ import Networking.common.Packet;
 import Networking.common.PacketType;
 import Networking.common.GameActionType;
 
+import java.io.Serial;
+
 public final class GameActionPacket extends Packet {
 
+    @Serial
     private static final long serialVersionUID = Server.serialVersionUID;
 
     private final GameActionType actionType;

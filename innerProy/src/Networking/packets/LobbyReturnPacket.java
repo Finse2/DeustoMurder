@@ -4,13 +4,14 @@ import Networking.Server;
 import Networking.common.Packet;
 import Networking.common.PacketType;
 
+import java.io.Serial;
 import java.util.Objects;
 import java.util.UUID;
 
 public final class LobbyReturnPacket extends Packet {
 
-    private static final long serialVersionUID =
-            Server.serialVersionUID;
+    @Serial
+    private static final long serialVersionUID = Server.serialVersionUID;
 
     public enum Phase {
         REQUEST,

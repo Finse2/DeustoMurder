@@ -2,12 +2,15 @@ package Networking.packets;
 
 import Networking.common.Packet;
 import Networking.common.PacketType;
+
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.List;
 import java.util.UUID;
 
 /** A complete, ordered revision of the server's four physical lobby slots. */
 public final class LobbyStatePacket extends Packet {
+    @Serial
     private static final long serialVersionUID = 1L;
     public static final int CAPACITY = 4;
     public static final int CHARACTER_COUNT = 6;

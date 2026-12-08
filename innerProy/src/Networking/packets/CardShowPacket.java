@@ -3,6 +3,7 @@ package Networking.packets;
 import Networking.common.Packet;
 import Networking.common.PacketType;
 
+import java.io.Serial;
 import java.io.Serializable;
 /*
 * The following class is a packet that is sent when a user needs to show a card to another user.
@@ -10,6 +11,7 @@ import java.io.Serializable;
 * and the target user's ID. This packet is used to facilitate the communication between users in the networking environment.
 * */
 public final class CardShowPacket extends Packet {
+    @Serial
     private static final long serialVersionUID = 1L;
 
     private final String user;

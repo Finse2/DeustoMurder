@@ -5,6 +5,7 @@ import Networking.Server;
 import Networking.common.Packet;
 import Networking.common.PacketType;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.List;
 import java.util.Objects;
@@ -12,8 +13,8 @@ import java.util.UUID;
 
 public final class GameStartPacket extends Packet {
 
-    private static final long serialVersionUID =
-            Server.serialVersionUID;
+    @Serial
+    private static final long serialVersionUID = Server.serialVersionUID;
 
     public record CardData(
             String type,
