@@ -7,6 +7,7 @@ import Networking.common.PacketType;
 import Networking.match.NetworkMatchResult;
 import Networking.match.NetworkAchievementResult;
 
+import java.io.Serial;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -14,8 +15,8 @@ public final class GameOverPacket extends Packet {
 
     private final NetworkAchievementResult achievementResult;
 
-    private static final long serialVersionUID =
-            Server.serialVersionUID;
+    @Serial
+    private static final long serialVersionUID = Server.serialVersionUID;
 
     private final boolean gameOver;
     private final String winner;

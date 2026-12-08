@@ -149,8 +149,6 @@ public final class LobbyReturnPacket extends Packet {
     }
 
     public boolean areAllPlayersReturned() {
-        return (phase == Phase.CONFIRMED
-                || phase == Phase.STATUS)
-                && returnedPlayers == expectedPlayers;
+        return (phase == Phase.CONFIRMED || phase == Phase.STATUS) && returnedPlayers == expectedPlayers;
     }
 }

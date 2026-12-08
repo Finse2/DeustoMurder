@@ -21,8 +21,7 @@ public final class LobbyStatePacket extends Packet {
             // Earlier snapshot writers inferred the character from the physical slot.
             int slotLimit = character == null ? CHARACTER_COUNT : CAPACITY;
             if (character == null) character = slot;
-            if (profileId == null || slot < 0 || slot >= slotLimit
-                    || character < 0 || character >= CHARACTER_COUNT) {
+            if (profileId == null || slot < 0 || slot >= slotLimit || character < 0 || character >= CHARACTER_COUNT) {
                 throw new IllegalArgumentException("Invalid lobby assignment");
             }
             portrait = LobbyPortraitPacket.copyPixels(portrait);

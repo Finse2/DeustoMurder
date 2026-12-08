@@ -16,10 +16,7 @@ public final class GameStartPacket extends Packet {
     @Serial
     private static final long serialVersionUID = Server.serialVersionUID;
 
-    public record CardData(
-            String type,
-            String name
-    ) implements Serializable {}
+    public record CardData(String type, String name) implements Serializable {}
 
     private final boolean startGame;
     private final UUID matchId;

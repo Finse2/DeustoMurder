@@ -7,9 +7,11 @@ import Networking.common.PacketType;
 import java.io.Serial;
 
 /**
- * This class represents a packet that is sent when a player moves in the game.
- * It contains the new position of the player and the distance they moved.
- * This packet is used to update the positions of players on the client-side.
+ * Represents a packet :<br>
+ *      sent when : player moves in the game.<br>
+ * It   contains  : new position of the player + the distance they moved.<br>
+ * <br>
+ * Note : This packet is used to update the positions of players on the client-side.<br>
  */
 public final class PlayerMovePacket extends Packet {
     @Serial
@@ -22,7 +24,6 @@ public final class PlayerMovePacket extends Packet {
 
     /**
      * Constructor for the PlayerMovePacket class.
-     *
      * @param playerPosX The new X position of the player.
      * @param playerPosY The new Y position of the player.
      * @param moveDistance The distance the player moved.
@@ -35,10 +36,9 @@ public final class PlayerMovePacket extends Packet {
         this.moveDistance = moveDistance;
         this.playerID = playerID;
     }
-/**
+    /**
      * Getter method for the playerPosX field.
-     *
-     * @return The new X position of the player.
+     * @return new X position of the player.
      */
     public int getPlayerPosX() {
         return playerPosX;
@@ -46,8 +46,7 @@ public final class PlayerMovePacket extends Packet {
 
     /**
      * Getter method for the playerPosY field.
-     *
-     * @return The new Y position of the player.
+     * @return new Y position of the player.
      */
     public int getPlayerPosY() {
         return playerPosY;
@@ -55,8 +54,7 @@ public final class PlayerMovePacket extends Packet {
 
     /**
      * Getter method for the moveDistance field.
-     *
-     * @return The distance the player moved.
+     * @return distance the player moved.
      */
     public int getMoveDistance() {
         return moveDistance;
@@ -64,8 +62,7 @@ public final class PlayerMovePacket extends Packet {
 
     /**
      * Getter method for the playerID field.
-     *
-     * @return The ID of the player who moved.
+     * @return ID of the player who moved.
      */
     public int getPlayerID() {
         return playerID;
