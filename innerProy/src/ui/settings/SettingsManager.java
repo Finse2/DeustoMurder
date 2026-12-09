@@ -119,6 +119,7 @@ public final class SettingsManager {
 
         GameSettings current = getSettings();
 
+        AnimationFrameRate.apply(current.getRenderFps());
         applyAudioSettings(current);
 
         notifyListeners(current);

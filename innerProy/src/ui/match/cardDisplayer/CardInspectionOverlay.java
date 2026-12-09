@@ -3,6 +3,8 @@
 package ui.match.cardDisplayer;
 
 
+import ui.settings.AnimationFrameRate;
+
 import javax.imageio.ImageIO;
 import javax.swing.*;
 import java.awt.*;
@@ -76,8 +78,7 @@ public final class CardInspectionOverlay extends JComponent {
 
 
     /** Timer stored as <code>Timer</code>. */
-    private final Timer timer =
-            new Timer(16, e -> tick());
+    private final Timer timer = AnimationFrameRate.timer(e -> tick());
 
 
     /** Resize listener stored as <code>ComponentAdapter</code>. */

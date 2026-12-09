@@ -5,6 +5,7 @@ import ui.noir.NoirSlider;
 import ui.noir.NoirToggleSwitch;
 import ui.noir.NoirTextField;
 import ui.noir.NoirScrollBarUI;
+import ui.noir.NoirComboBox;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.image.BufferedImage;
@@ -38,7 +39,7 @@ public final class SettingsDialog extends NoirDialog {
     /** Slide ms stored as <code>int</code>. */
     private static final int SLIDE_MS = 240;
     /** Navigation timer stored as <code>Timer</code>. */
-    private final Timer navigationTimer = new Timer(16, e -> updateNavigationSlide());
+    private final Timer navigationTimer = AnimationFrameRate.timer(e -> updateNavigationSlide());
     /** Content panel stored as <code>JPanel</code>. */
     private final JPanel contentPanel = new JPanel(cardLayout) {
         @Override protected void paintChildren(Graphics graphics) {
@@ -67,6 +68,7 @@ public final class SettingsDialog extends NoirDialog {
     private final NoirSlider soundSlider;
     /** Brightness slider stored as <code>NoirSlider</code>. */
     private final NoirSlider brightnessSlider;
+    private final NoirComboBox<Integer> fpsSelector;
     /** Mute switch stored as <code>NoirToggleSwitch</code>. */
     private final NoirToggleSwitch muteSwitch;
     /** Fullscreen switch stored as <code>NoirToggleSwitch</code>. */
@@ -125,6 +127,10 @@ public final class SettingsDialog extends NoirDialog {
                 initial.isMuted()
         );
         // DISPLAY
+        fpsSelector = new NoirComboBox<>(AnimationFrameRate.options());
+        fpsSelector.setSelectedItem(initial.getRenderFps());
+        fpsSelector.getAccessibleContext().setAccessibleName("Animation FPS");
+        fpsSelector.setToolTipText("Target visual refresh rate; actual FPS depends on your computer.");
         brightnessSlider = new NoirSlider(
                 20, 100, initial.getBrightness()
         );
@@ -395,6 +401,22 @@ public final class SettingsDialog extends NoirDialog {
                 "Expand the investigation window.",
                 fullscreenSwitch
         ));
+        panel.add(Box.createVerticalStrut(14));
+        JPanel fpsRow = new JPanel();
+        fpsRow.setLayout(new BoxLayout(fpsRow, BoxLayout.Y_AXIS));
+        fpsRow.setOpaque(false);
+        JLabel fpsLabel = createLabel("Animation FPS");
+        fpsLabel.setLabelFor(fpsSelector);
+        fpsRow.add(fpsLabel);
+        fpsRow.add(Box.createVerticalStrut(4));
+        fpsSelector.setAlignmentX(Component.LEFT_ALIGNMENT);
+        fpsSelector.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+        fpsRow.add(fpsSelector);
+        fpsRow.add(Box.createVerticalStrut(4));
+        fpsRow.add(createDescription("Higher FPS is smoother but uses more CPU."));
+        fpsRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+        fpsRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 90));
+        panel.add(fpsRow);
         panel.add(Box.createVerticalGlue());
         return panel;
     }
@@ -560,7 +582,7 @@ public final class SettingsDialog extends NoirDialog {
         /** Mute stored as <code>AbstractButton</code>. */
         private final AbstractButton mute;
         /** Timer stored as <code>Timer</code>. */
-        private final Timer timer = new Timer(16, e -> tick());
+        private final Timer timer = AnimationFrameRate.timer(e -> tick());
         /** Started at stored as <code>long</code>. */
         private long startedAt, lastChange;
         /** Last value stored as <code>int</code>. */
@@ -838,6 +860,7 @@ public final class SettingsDialog extends NoirDialog {
         musicSlider.setValue(defaults.getMusicVolume());
         soundSlider.setValue(defaults.getSoundVolume());
         brightnessSlider.setValue(defaults.getBrightness());
+        fpsSelector.setSelectedItem(defaults.getRenderFps());
         muteSwitch.setSelected(defaults.isMuted());
         fullscreenSwitch.setSelected(defaults.isFullscreen());
         highlightSwitch.setSelected(defaults.isHighlightMoves());
@@ -896,6 +919,8 @@ public final class SettingsDialog extends NoirDialog {
         updatedSettings.setBrightness(
                 brightnessSlider.getValue()
         );
+        Integer selectedFps = (Integer) fpsSelector.getSelectedItem();
+        updatedSettings.setRenderFps(selectedFps == null ? AnimationFrameRate.DEFAULT_FPS : selectedFps);
         updatedSettings.setFullscreen(
                 fullscreenSwitch.isSelected()
         );

@@ -1,6 +1,7 @@
 package ui;
 
 import ui.noir.NoirTheme;
+import ui.settings.AnimationFrameRate;
 
 import javax.swing.*;
 import java.awt.*;
@@ -49,10 +50,7 @@ public final class TurnTransitionOverlay extends JPanel {
         setFocusable(false);
         setVisible(false);
 
-        timer = new Timer(
-                16,
-                event -> updateAnimation()
-        );
+        timer = AnimationFrameRate.timer(event -> updateAnimation());
     }
 
     // START TRANSITION

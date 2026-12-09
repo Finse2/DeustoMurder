@@ -51,6 +51,7 @@ public final class GameSettings {
 
     /** Brightness stored as <code>int</code>. */
     private int brightness;
+    private int renderFps;
     /** Fullscreen stored as <code>boolean</code>. */
     private boolean fullscreen;
 
@@ -106,6 +107,7 @@ public final class GameSettings {
 
         setBrightness(other.getBrightness());
         setFullscreen(other.isFullscreen());
+        setRenderFps(other.getRenderFps());
 
         setHighlightMoves(other.isHighlightMoves());
         setMovementAnimations(other.isMovementAnimations());
@@ -226,6 +228,13 @@ public final class GameSettings {
      */
     public void setFullscreen(boolean fullscreen) {
         this.fullscreen = fullscreen;
+    }
+
+    /** Local animation refresh target, not a gameplay tick rate. */
+    public int getRenderFps() { return renderFps; }
+
+    public void setRenderFps(int value) {
+        renderFps = AnimationFrameRate.normalize(value);
     }
 
     // GAMEPLAY GETTERS AND SETTERS
@@ -356,6 +365,8 @@ public final class GameSettings {
      * Loads the value or state handled by this method.
      */
     public void load() {
+        setRenderFps(PREFS.getInt("renderFps",
+                Integer.getInteger("deusto.game.renderFps", AnimationFrameRate.DEFAULT_FPS)));
 
         setMusicVolume(
                 PREFS.getInt(
@@ -438,6 +449,7 @@ public final class GameSettings {
      * Saves the value or state handled by this method.
      */
     public void save() {
+        PREFS.putInt("renderFps", renderFps);
 
         PREFS.putInt(
                 "musicVolume", musicVolume
@@ -505,6 +517,7 @@ public final class GameSettings {
         muted = DEFAULT_MUTED;
 
         brightness = DEFAULT_BRIGHTNESS;
+        renderFps = AnimationFrameRate.DEFAULT_FPS;
         fullscreen = DEFAULT_FULLSCREEN;
 
         highlightMoves = DEFAULT_HIGHLIGHT_MOVES;

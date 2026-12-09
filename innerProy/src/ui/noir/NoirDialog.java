@@ -19,7 +19,7 @@ public class NoirDialog extends JDialog {
     /** Animated header stored as <code>JPanel</code>. */
     private JPanel animatedHeader;
     /** Title reveal timer stored as <code>Timer</code>. */
-    private final Timer titleRevealTimer = new Timer(16, e -> updateTitleReveal());
+    private final Timer titleRevealTimer = ui.settings.AnimationFrameRate.timer(e -> updateTitleReveal());
     /** Fade duration stored as <code>int</code>. */
     private static final int FADE_DURATION = 240;
     /** Initial opacity stored as <code>float</code>. */
@@ -27,7 +27,7 @@ public class NoirDialog extends JDialog {
     /** Fade started at stored as <code>long</code>. */
     private long fadeStartedAt;
     /** Fade timer stored as <code>Timer</code>. */
-    private final Timer fadeTimer = new Timer(16, e -> updateFadeAnimation());
+    private final Timer fadeTimer = ui.settings.AnimationFrameRate.timer(e -> updateFadeAnimation());
     /** Close ms stored as <code>int</code>. */
     private static final int CLOSE_MS = 220;
     /** Close started at stored as <code>long</code>. */
@@ -41,7 +41,7 @@ public class NoirDialog extends JDialog {
     /** Native close fade stored as <code>boolean</code>. */
     private boolean nativeCloseFade;
     /** Close timer stored as <code>Timer</code>. */
-    private final Timer closeTimer = new Timer(16, e -> updateCloseAnimation());
+    private final Timer closeTimer = ui.settings.AnimationFrameRate.timer(e -> updateCloseAnimation());
     /**
      * Creates a new <code>NoirDialog</code>.
      *

@@ -1,5 +1,6 @@
 package ui.match;
 
+import ui.settings.AnimationFrameRate;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
@@ -38,7 +39,7 @@ public final class RoomInspectionOverlay extends JComponent {
     private final Component previousFocus;
 
     /** Timer stored as <code>Timer</code>. */
-    private final Timer timer = new Timer(16, e -> tick());
+    private final Timer timer = AnimationFrameRate.timer(e -> tick());
 
     /** Resize listener stored as <code>ComponentAdapter</code>. */
     private final ComponentAdapter resizeListener = new ComponentAdapter() {

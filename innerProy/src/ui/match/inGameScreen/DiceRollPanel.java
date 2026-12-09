@@ -2,6 +2,7 @@ package ui.match.inGameScreen;
 
 import game.dice.Dice;
 import ui.SoundEffect;
+import ui.settings.AnimationFrameRate;
 
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
@@ -112,7 +113,7 @@ public final class DiceRollPanel extends JPanel {
     public DiceRollPanel(Dice dice, Random random) {
         this.dice = Objects.requireNonNull(dice, "dice");
         this.random = Objects.requireNonNull(random, "random");
-        this.timer = new Timer(FRAME_MS, event -> tick());
+        this.timer = AnimationFrameRate.timer(event -> tick());
 
         setOpaque(false);
         setFocusable(true);

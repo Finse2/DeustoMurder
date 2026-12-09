@@ -43,10 +43,7 @@ public final class PlayerMovementAnimator {
      */
     public PlayerMovementAnimator() {
 
-        timer = new Timer(
-                FRAME_DELAY,
-                event -> updateAnimation()
-        );
+        timer = ui.settings.AnimationFrameRate.timer(event -> updateAnimation());
     }
 
     // START ANIMATION

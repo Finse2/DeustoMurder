@@ -24,7 +24,7 @@ public final class MatchLoadingScreen extends JWindow {
     /** Panel stored as <code>LoadingPanel</code>. */
     private final LoadingPanel panel = new LoadingPanel();
     /** Animation stored as <code>Timer</code>. */
-    private final Timer animation = new Timer(16, e -> animate());
+    private final Timer animation = ui.settings.AnimationFrameRate.timer(e -> animate());
     /** Ready at stored as <code>long</code>. */
     private long readyAt = -1;
     /** Finished at stored as <code>long</code>. */

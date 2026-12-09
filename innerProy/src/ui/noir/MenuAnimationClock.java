@@ -2,6 +2,7 @@ package ui.noir;
 
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
+import ui.settings.AnimationFrameRate;
 import java.util.ArrayList;
 import java.util.Locale;
 import java.util.logging.Level;
@@ -13,18 +14,12 @@ public final class MenuAnimationClock {
     private static final Logger LOG = Logger.getLogger(MenuAnimationClock.class.getName());
     /** Debug stored as <code>boolean</code>. */
     private static final boolean DEBUG = Boolean.getBoolean("deusto.menu.debugPerformance");
-    /** Fps stored as <code>int</code>. */
-    private static final int FPS = Math.max(30, Math.min(240, Integer.getInteger("deusto.menu.renderFps",
-            Math.max(60, Math.max(Integer.getInteger("deusto.menu.selectorFps", 0),
-                    Integer.getInteger("deusto.menu.identityFps", 0))))));
-    /** Delay stored as <code>int</code>. */
-    private static final int DELAY = Math.max(1, (int)Math.round(1000.0 / FPS));
     /** Active stored as <code>ArrayList&lt;Subscription&gt;</code>. */
     private static final ArrayList<Subscription> ACTIVE = new ArrayList<>();
     /** Snapshot stored as <code>Subscription[]</code>. */
     private static Subscription[] snapshot = new Subscription[0];
     /** Clock stored as <code>Timer</code>. */
-    private static final Timer CLOCK = new Timer(DELAY, e -> pulse());
+    private static final Timer CLOCK = AnimationFrameRate.timer(e -> pulse());
     /** Stats start stored as <code>long</code>. */
     private static long statsStart, updateNanos, maxUpdateNanos;
     /** Pulses stored as <code>int</code>. */
@@ -41,7 +36,7 @@ public final class MenuAnimationClock {
      *
      * @return the resulting <code>int</code> value
      */
-    public static int targetFps() { return FPS; }
+    public static int targetFps() { return AnimationFrameRate.targetFps(); }
     /**
      * Returns the result of the subscribe operation.
      *
@@ -132,7 +127,7 @@ public final class MenuAnimationClock {
         pulses++;
         if (now - statsStart >= 2_000_000_000L) {
             System.out.printf(Locale.ROOT, "[Menu clock] target=%d | pulses/s=%.1f | clients=%d | update avg=%.2f ms | max=%.2f ms%n",
-                    FPS, pulses * 1e9 / (now - statsStart), snapshot.length,
+                    targetFps(), pulses * 1e9 / (now - statsStart), snapshot.length,
                     updateNanos / (pulses * 1e6), maxUpdateNanos / 1e6);
             statsStart = now; updateNanos = maxUpdateNanos = 0; pulses = 0;
         }
