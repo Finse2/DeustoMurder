@@ -11,22 +11,90 @@ import game.ai.pathfinding.PathPlanner.Routes;
 // Routes.EMPTY representa la ausencia de rutas adicionales.
 // Instantánea de las posibilidades de actuación de un bot en una revisión concreta.
 // Describe las acciones que el motor permite, en lugar de delegar las reglas de la partida en la estrategia.
+/**
+ * Represents the data record for bot snapshot.
+ * @param matchId match ID (<code>UUID</code>)
+ * @param playerId player ID (<code>int</code>)
+ * @param revision revision (<code>long</code>)
+ * @param activeTurn active turn (<code>boolean</code>)
+ * @param currentRoom current room (<code>String</code>)
+ * @param remainingMoves remaining moves (<code>int</code>)
+ * @param canRoll can roll (<code>boolean</code>)
+ * @param canSuggest can suggest (<code>boolean</code>)
+ * @param mustAccuse must accuse (<code>boolean</code>)
+ * @param canEnd can end (<code>boolean</code>)
+ * @param passageDestination passage destination (<code>String</code>)
+ * @param moves moves (<code>List&lt;MoveOption&gt;</code>)
+ * @param routes routes (<code>Routes</code>)
+ * @param refutationOrder refutation order (<code>Optional&lt;List&lt;Integer&gt;&gt;</code>)
+ */
 public record BotSnapshot(UUID matchId, int playerId, long revision, boolean activeTurn,
                           String currentRoom, int remainingMoves, boolean canRoll,
                           boolean canSuggest, boolean mustAccuse, boolean canEnd,
                           String passageDestination, List<MoveOption> moves, Routes routes, Optional<List<Integer>> refutationOrder) {
+    /**
+     * Creates a new <code>BotSnapshot</code>.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     * @param playerId player ID (<code>int</code>)
+     * @param revision revision (<code>long</code>)
+     * @param activeTurn active turn (<code>boolean</code>)
+     * @param currentRoom current room (<code>String</code>)
+     * @param remainingMoves remaining moves (<code>int</code>)
+     * @param canRoll can roll (<code>boolean</code>)
+     * @param canSuggest can suggest (<code>boolean</code>)
+     * @param mustAccuse must accuse (<code>boolean</code>)
+     * @param canEnd can end (<code>boolean</code>)
+     * @param passageDestination passage destination (<code>String</code>)
+     * @param moves moves (<code>List&lt;MoveOption&gt;</code>)
+     * @param routes routes (<code>Routes</code>)
+     */
     public BotSnapshot(UUID matchId, int playerId, long revision, boolean activeTurn,
                        String currentRoom, int remainingMoves, boolean canRoll, boolean canSuggest,
                        boolean mustAccuse, boolean canEnd, String passageDestination, List<MoveOption> moves, Routes routes) {
         this(matchId, playerId, revision, activeTurn, currentRoom, remainingMoves, canRoll, canSuggest,
                 mustAccuse, canEnd, passageDestination, moves, routes, Optional.empty());
     }
+    /**
+     * Creates a new <code>BotSnapshot</code>.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     * @param playerId player ID (<code>int</code>)
+     * @param revision revision (<code>long</code>)
+     * @param activeTurn active turn (<code>boolean</code>)
+     * @param currentRoom current room (<code>String</code>)
+     * @param remainingMoves remaining moves (<code>int</code>)
+     * @param canRoll can roll (<code>boolean</code>)
+     * @param canSuggest can suggest (<code>boolean</code>)
+     * @param mustAccuse must accuse (<code>boolean</code>)
+     * @param canEnd can end (<code>boolean</code>)
+     * @param passageDestination passage destination (<code>String</code>)
+     * @param moves moves (<code>List&lt;MoveOption&gt;</code>)
+     */
     public BotSnapshot(UUID matchId, int playerId, long revision, boolean activeTurn,
                        String currentRoom, int remainingMoves, boolean canRoll, boolean canSuggest,
                        boolean mustAccuse, boolean canEnd, String passageDestination, List<MoveOption> moves) {
         this(matchId, playerId, revision, activeTurn, currentRoom, remainingMoves, canRoll, canSuggest,
                 mustAccuse, canEnd, passageDestination, moves, Routes.EMPTY);
     }
+    /**
+     * Creates a new <code>BotSnapshot</code>.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     * @param playerId player ID (<code>int</code>)
+     * @param revision revision (<code>long</code>)
+     * @param activeTurn active turn (<code>boolean</code>)
+     * @param currentRoom current room (<code>String</code>)
+     * @param remainingMoves remaining moves (<code>int</code>)
+     * @param canRoll can roll (<code>boolean</code>)
+     * @param canSuggest can suggest (<code>boolean</code>)
+     * @param mustAccuse must accuse (<code>boolean</code>)
+     * @param canEnd can end (<code>boolean</code>)
+     * @param passageDestination passage destination (<code>String</code>)
+     * @param moves moves (<code>List&lt;MoveOption&gt;</code>)
+     * @param routes routes (<code>Routes</code>)
+     * @param refutationOrder refutation order (<code>Optional&lt;List&lt;Integer&gt;&gt;</code>)
+     */
     public BotSnapshot {
         Objects.requireNonNull(matchId);
         if (revision < 0 || remainingMoves < 0) throw new IllegalArgumentException("Invalid state");
@@ -87,6 +155,13 @@ public record BotSnapshot(UUID matchId, int playerId, long revision, boolean act
     // que ignora las mayúsculas y minúsculas.
     // Comprueba una propuesta de la estrategia contra los permisos de esta revisión.
     // Las teorías deben pertenecer al catálogo y las sospechas deben respetar la sala actual.
+    /**
+     * Returns the result of the allows operation.
+     *
+     * @param action action (<code>BotAction</code>)
+     * @param catalogue catalogue (<code>CardCatalogue</code>)
+     * @return the result of the check
+     */
     public boolean allows(BotAction action, CardCatalogue catalogue) {
         if (!activeTurn || action == null) return false;
         return switch (action.type()) {

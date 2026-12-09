@@ -11,20 +11,35 @@ import java.awt.image.BufferedImage;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+/**
+ * Represents the settings dialog.
+ * Extends <code>NoirDialog</code>.
+ */
 public final class SettingsDialog extends NoirDialog {
+    /** Label font stored as <code>Font</code>. */
     private static final Font LABEL_FONT =
             new Font("Georgia", Font.BOLD, 14);
+    /** Description font stored as <code>Font</code>. */
     private static final Font DESCRIPTION_FONT =
             new Font("Georgia", Font.PLAIN, 12);
+    /** Settings stored as <code>GameSettings</code>. */
     private final GameSettings settings;
+    /** Card layout stored as <code>CardLayout</code>. */
     private final CardLayout cardLayout =
             new CardLayout();
+    /** Selected category stored as <code>String</code>. */
     private String selectedCategory;
+    /** Previous page stored as <code>BufferedImage</code>. */
     private BufferedImage previousPage;
+    /** Slide started at stored as <code>long</code>. */
     private long slideStartedAt;
+    /** Slide direction stored as <code>int</code>. */
     private int slideDirection = 1;
+    /** Slide ms stored as <code>int</code>. */
     private static final int SLIDE_MS = 240;
+    /** Navigation timer stored as <code>Timer</code>. */
     private final Timer navigationTimer = new Timer(16, e -> updateNavigationSlide());
+    /** Content panel stored as <code>JPanel</code>. */
     private final JPanel contentPanel = new JPanel(cardLayout) {
         @Override protected void paintChildren(Graphics graphics) {
             super.paintChildren(graphics);
@@ -43,23 +58,48 @@ public final class SettingsDialog extends NoirDialog {
             super.removeNotify();
         }
     };
+    /** Navigation buttons stored as <code>Map&lt;String, JButton&gt;</code>. */
     private final Map<String, JButton> navigationButtons =
             new LinkedHashMap<>();
+    /** Music slider stored as <code>NoirSlider</code>. */
     private final NoirSlider musicSlider;
+    /** Sound slider stored as <code>NoirSlider</code>. */
     private final NoirSlider soundSlider;
+    /** Brightness slider stored as <code>NoirSlider</code>. */
     private final NoirSlider brightnessSlider;
+    /** Mute switch stored as <code>NoirToggleSwitch</code>. */
     private final NoirToggleSwitch muteSwitch;
+    /** Fullscreen switch stored as <code>NoirToggleSwitch</code>. */
     private final NoirToggleSwitch fullscreenSwitch;
+    /** Highlight switch stored as <code>NoirToggleSwitch</code>. */
     private final NoirToggleSwitch highlightSwitch;
+    /** Animations switch stored as <code>NoirToggleSwitch</code>. */
     private final NoirToggleSwitch animationsSwitch;
+    /** Player name field stored as <code>NoirTextField</code>. */
     private final NoirTextField playerNameField;
+    /** Server address field stored as <code>NoirTextField</code>. */
     private final NoirTextField serverAddressField;
+    /** Server port field stored as <code>NoirTextField</code>. */
     private final NoirTextField serverPortField;
+    /** Status label stored as <code>JLabel</code>. */
     private final JLabel statusLabel = new JLabel(" ");
+    /** On applied stored as <code>Runnable</code>. */
     private final Runnable onApplied;
+    /**
+     * Creates a new <code>SettingsDialog</code>.
+     *
+     * @param owner owner (<code>Window</code>)
+     */
     public SettingsDialog(Window owner) {
         this(owner, SettingsManager.getInstance().getSettings(), null);
     }
+    /**
+     * Creates a new <code>SettingsDialog</code>.
+     *
+     * @param owner owner (<code>Window</code>)
+     * @param settings settings (<code>GameSettings</code>)
+     * @param onApplied on applied (<code>Runnable</code>)
+     */
     public SettingsDialog(
             Window owner,
             GameSettings settings,
@@ -115,6 +155,12 @@ public final class SettingsDialog extends NoirDialog {
         setLocationRelativeTo(owner);
         selectCategory("Audio");
     }
+    /**
+     * Creates the scrollable section.
+     *
+     * @param panel panel (<code>JPanel</code>)
+     * @return the resulting <code>JScrollPane</code> value
+     */
     private JScrollPane createScrollableSection(JPanel panel) {
         JScrollPane scroll = new JScrollPane(panel);
         scroll.setOpaque(false);
@@ -137,6 +183,11 @@ public final class SettingsDialog extends NoirDialog {
         return scroll;
     }
     // MAIN LAYOUT
+    /**
+     * Creates the body.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createBody() {
         JPanel body = new JPanel(
                 new BorderLayout(18, 18)
@@ -174,6 +225,11 @@ public final class SettingsDialog extends NoirDialog {
         return body;
     }
     // NAVIGATION
+    /**
+     * Creates the navigation.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createNavigation() {
         JPanel navigation = new JPanel();
         navigation.setLayout(
@@ -199,6 +255,12 @@ public final class SettingsDialog extends NoirDialog {
         navigation.add(Box.createVerticalGlue());
         return navigation;
     }
+    /**
+     * Creates the navigation button.
+     *
+     * @param name name (<code>String</code>)
+     * @return the resulting <code>JButton</code> value
+     */
     private JButton createNavigationButton(String name) {
         JButton button = createButton(name, false);
         button.setHorizontalAlignment(
@@ -216,18 +278,34 @@ public final class SettingsDialog extends NoirDialog {
         navigationButtons.put(name, button);
         return button;
     }
+    /**
+     * Returns the result of <code>Math.max</code>.
+     *
+     * @return the resulting <code>double</code> value
+     */
     private double slideProgress() {
         return Math.max(0, Math.min(1, (System.nanoTime() - slideStartedAt) / (SLIDE_MS * 1_000_000.0)));
     }
+    /**
+     * Updates the navigation slide.
+     */
     private void updateNavigationSlide() {
         if (!contentPanel.isShowing() || slideProgress() >= 1) finishNavigationSlide();
         else contentPanel.repaint();
     }
+    /**
+     * Finishes the navigation slide.
+     */
     private void finishNavigationSlide() {
         navigationTimer.stop();
         previousPage = null;
         contentPanel.repaint();
     }
+    /**
+     * Selects the category.
+     *
+     * @param category category (<code>String</code>)
+     */
     private void selectCategory(String category) {
         if (!navigationButtons.containsKey(category)) return;
         if (!Objects.equals(selectedCategory, category)) {
@@ -265,6 +343,11 @@ public final class SettingsDialog extends NoirDialog {
         }
     }
     // AUDIO SETTINGS
+    /**
+     * Creates the audio panel.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createAudioPanel() {
         JPanel panel = createSection(
                 "AUDIO",
@@ -291,6 +374,11 @@ public final class SettingsDialog extends NoirDialog {
         return panel;
     }
     // DISPLAY SETTINGS
+    /**
+     * Creates the display panel.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createDisplayPanel() {
         JPanel panel = createSection(
                 "DISPLAY",
@@ -311,6 +399,11 @@ public final class SettingsDialog extends NoirDialog {
         return panel;
     }
     // GAMEPLAY SETTINGS
+    /**
+     * Creates the gameplay panel.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createGameplayPanel() {
         JPanel panel = createSection(
                 "GAMEPLAY",
@@ -331,6 +424,11 @@ public final class SettingsDialog extends NoirDialog {
         return panel;
     }
     // NETWORK SETTINGS
+    /**
+     * Creates the network panel.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createNetworkPanel() {
         JPanel panel = createSection(
                 "NETWORK",
@@ -357,6 +455,13 @@ public final class SettingsDialog extends NoirDialog {
         return panel;
     }
     // SECTION CONTAINER
+    /**
+     * Creates the section.
+     *
+     * @param title title (<code>String</code>)
+     * @param description description (<code>String</code>)
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createSection(
             String title,
             String description
@@ -389,6 +494,14 @@ public final class SettingsDialog extends NoirDialog {
         return panel;
     }
     // SLIDER ROW
+    /**
+     * Creates the slider row.
+     *
+     * @param title title (<code>String</code>)
+     * @param description description (<code>String</code>)
+     * @param slider slider (<code>NoirSlider</code>)
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createSliderRow(
             String title,
             String description,
@@ -435,14 +548,30 @@ public final class SettingsDialog extends NoirDialog {
         row.setAlignmentX(Component.LEFT_ALIGNMENT);
         return row;
     }
+    /**
+     * Represents the sound wave icon.
+     * Extends <code>JComponent</code>.
+     */
     private static final class SoundWaveIcon extends JComponent {
+        /** Wave ns stored as <code>long</code>. */
         private static final long WAVE_NS = 750_000_000L;
+        /** Slider stored as <code>JSlider</code>. */
         private final JSlider slider;
+        /** Mute stored as <code>AbstractButton</code>. */
         private final AbstractButton mute;
+        /** Timer stored as <code>Timer</code>. */
         private final Timer timer = new Timer(16, e -> tick());
+        /** Started at stored as <code>long</code>. */
         private long startedAt, lastChange;
+        /** Last value stored as <code>int</code>. */
         private int lastValue;
 
+        /**
+         * Creates a new <code>SoundWaveIcon</code>.
+         *
+         * @param slider slider (<code>JSlider</code>)
+         * @param mute mute (<code>AbstractButton</code>)
+         */
         SoundWaveIcon(JSlider slider, AbstractButton mute) {
             this.slider = slider;
             this.mute = mute;
@@ -472,22 +601,41 @@ public final class SettingsDialog extends NoirDialog {
             });
         }
 
+        /**
+         * Returns the result of the silent operation.
+         *
+         * @return the result of the check
+         */
         private boolean silent() {
             return mute.isSelected() || slider.getValue() <= slider.getMinimum();
         }
 
+        /**
+         * Performs the tick operation.
+         */
         private void tick() {
             if (!isShowing() || silent() || System.nanoTime() - lastChange >= WAVE_NS) stop();
             repaint();
         }
 
+        /**
+         * Stops the value or state handled by this method.
+         */
         private void stop() { timer.stop(); startedAt = lastChange = 0; repaint(); }
 
+        /**
+         * Removes the notify.
+         */
         @Override public void removeNotify() {
             stop();
             super.removeNotify();
         }
 
+        /**
+         * Paints the component.
+         *
+         * @param graphics graphics (<code>Graphics</code>)
+         */
         @Override protected void paintComponent(Graphics graphics) {
             Graphics2D g = (Graphics2D) graphics.create();
             try {
@@ -519,6 +667,14 @@ public final class SettingsDialog extends NoirDialog {
             } finally { g.dispose(); }
         }
 
+        /**
+         * Returns the result of the blend tab sound operation.
+         *
+         * @param a a (<code>Color</code>)
+         * @param b b (<code>Color</code>)
+         * @param p p (<code>double</code>)
+         * @return the resulting <code>Color</code> value
+         */
         private static Color blendTabSound(Color a, Color b, double p) {
             return new Color((int) Math.round(a.getRed() + (b.getRed() - a.getRed()) * p),
                     (int) Math.round(a.getGreen() + (b.getGreen() - a.getGreen()) * p),
@@ -526,6 +682,14 @@ public final class SettingsDialog extends NoirDialog {
         }
     }
     // TOGGLE ROW
+    /**
+     * Creates the toggle row.
+     *
+     * @param title title (<code>String</code>)
+     * @param description description (<code>String</code>)
+     * @param toggle toggle (<code>NoirToggleSwitch</code>)
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createToggleRow(
             String title,
             String description,
@@ -575,6 +739,14 @@ public final class SettingsDialog extends NoirDialog {
         return row;
     }
     // TEXT FIELD ROW
+    /**
+     * Creates the text row.
+     *
+     * @param title title (<code>String</code>)
+     * @param description description (<code>String</code>)
+     * @param field field (<code>NoirTextField</code>)
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createTextRow(
             String title,
             String description,
@@ -603,6 +775,11 @@ public final class SettingsDialog extends NoirDialog {
         return row;
     }
     // FOOTER
+    /**
+     * Creates the footer.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createFooter() {
         JPanel footer = new JPanel(
                 new BorderLayout(0, 8)
@@ -652,6 +829,9 @@ public final class SettingsDialog extends NoirDialog {
         return footer;
     }
     // RESTORE DEFAULT VALUES
+    /**
+     * Restores the defaults.
+     */
     private void restoreDefaults() {
         GameSettings defaults = SettingsManager.getInstance().getSettings();
         defaults.resetDefaults();
@@ -675,6 +855,9 @@ public final class SettingsDialog extends NoirDialog {
         );
     }
     // VALIDATE AND SAVE
+    /**
+     * Applies the settings.
+     */
     private void applySettings() {
         String address = serverAddressField.getText().trim();
         int port;
@@ -740,12 +923,23 @@ public final class SettingsDialog extends NoirDialog {
             onApplied.run();
         }
     }
+    /**
+     * Shows the error.
+     *
+     * @param message message (<code>String</code>)
+     */
     private void showError(String message) {
         statusLabel.setForeground(NoirTheme.DANGER);
         statusLabel.setText(message);
         selectCategory("Network");
     }
     // REUSABLE LABELS
+    /**
+     * Creates the label.
+     *
+     * @param text text (<code>String</code>)
+     * @return the resulting <code>JLabel</code> value
+     */
     private JLabel createLabel(String text) {
         JLabel label = new JLabel(text);
         label.setFont(LABEL_FONT);
@@ -753,6 +947,12 @@ public final class SettingsDialog extends NoirDialog {
         label.setAlignmentX(Component.LEFT_ALIGNMENT);
         return label;
     }
+    /**
+     * Creates the description.
+     *
+     * @param text text (<code>String</code>)
+     * @return the resulting <code>JLabel</code> value
+     */
     private JLabel createDescription(String text) {
         JLabel label = new JLabel(text);
         label.setFont(DESCRIPTION_FONT);
@@ -761,6 +961,13 @@ public final class SettingsDialog extends NoirDialog {
         return label;
     }
     // CUSTOM NOIR BUTTONS
+    /**
+     * Creates the button.
+     *
+     * @param text text (<code>String</code>)
+     * @param primary primary (<code>boolean</code>)
+     * @return the resulting <code>JButton</code> value
+     */
     private JButton createButton(
             String text,
             boolean primary

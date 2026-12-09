@@ -24,72 +24,126 @@ import java.util.function.Predicate;
 /** Vista Swing de un Chat. No guarda mensajes ni gestiona sockets. */
 public final class ChatRenderer extends JPanel {
 
+    /** Local command handler stored as <code>Predicate&lt;String&gt;</code>. */
     private Predicate<String> localCommandHandler = message -> false;
+    /** Background stored as <code>Color</code>. */
     private static final Color BACKGROUND = NoirTheme.CHAT_BACKGROUND;
+    /** Gold stored as <code>Color</code>. */
     private static final Color GOLD = NoirTheme.GOLD;
+    /** Text stored as <code>Color</code>. */
     private static final Color TEXT = NoirTheme.TEXT;
+    /** Secondary text stored as <code>Color</code>. */
     private static final Color SECONDARY_TEXT = NoirTheme.SECONDARY_TEXT;
+    /** Button background stored as <code>Color</code>. */
     private static final Color BUTTON_BACKGROUND = NoirTheme.SURFACE;
+    /** Hover background stored as <code>Color</code>. */
     private static final Color HOVER_BACKGROUND = NoirTheme.HOVER;
+    /** Border color stored as <code>Color</code>. */
     private static final Color BORDER_COLOR = NoirTheme.BORDER;
+    /** Online color stored as <code>Color</code>. */
     private static final Color ONLINE_COLOR = NoirTheme.CHAT_ONLINE;
 
+    /** Grouping seconds stored as <code>int</code>. */
     private static final int GROUPING_SECONDS = 120;
+    /** Chat stored as <code>Chat</code>. */
     private final Chat chat;
+    /** Message model stored as <code>DefaultListModel&lt;ChatHistory.Message&gt;</code>. */
     private final DefaultListModel<ChatHistory.Message> messageModel = new DefaultListModel<>();
+    /** Message list stored as <code>SmoothMessageList&lt;ChatHistory.Message&gt;</code>. */
     private final SmoothMessageList<ChatHistory.Message> messageList = new SmoothMessageList<>(messageModel);
+    /** Input stored as <code>JTextField</code>. */
     private final JTextField input = createMessageInput();
+    /** Participant count stored as <code>JLabel</code>. */
     private final JLabel participantCount = new JLabel();
 
+    /** Active channel stored as <code>ChatChannel</code>. */
     private ChatChannel activeChannel = ChatChannel.GENERAL;
+    /** Unread messages stored as <code>Map&lt;ChatChannel, Integer&gt;</code>. */
     private final Map<ChatChannel, Integer> unreadMessages = new java.util.EnumMap<>(ChatChannel.class);
+    /** Private unread messages stored as <code>Map&lt;String, Integer&gt;</code>. */
     private final Map<String, Integer> privateUnreadMessages = new java.util.HashMap<>();
+    /** Channel layout stored as <code>CardLayout</code>. */
     private final CardLayout channelLayout = new CardLayout();
+    /** Channels panel stored as <code>JPanel</code>. */
     private final JPanel channelsPanel = new JPanel(channelLayout);
+    /** Channel buttons stored as <code>Map&lt;ChatChannel, JButton&gt;</code>. */
     private final Map<ChatChannel, JButton> channelButtons =
             new java.util.EnumMap<>(ChatChannel.class);
 
     // PRIVATE CHANNEL
+    /** Private model stored as <code>DefaultListModel&lt;ChatHistory.Message&gt;</code>. */
     private final DefaultListModel<ChatHistory.Message> privateModel =
             new DefaultListModel<>();
 
+    /** Private list stored as <code>SmoothMessageList&lt;ChatHistory.Message&gt;</code>. */
     private final SmoothMessageList<ChatHistory.Message> privateList = new SmoothMessageList<>(privateModel);
 
+    /** Recipient selector stored as <code>NoirComboBox&lt;String&gt;</code>. */
     private final NoirComboBox<String> recipientSelector =
             new NoirComboBox<>();
 
+    /** Private input stored as <code>JTextField</code>. */
     private final JTextField privateInput = createMessageInput();
 
+    /** Updating recipients stored as <code>boolean</code>. */
     private boolean updatingRecipients;
+    /** Update private send button stored as <code>Runnable</code>. */
     private Runnable updatePrivateSendButton = () -> {};
 
     // SYSTEM CHANNEL
+    /** System model stored as <code>DefaultListModel&lt;ChatHistory.Message&gt;</code>. */
     private final DefaultListModel<ChatHistory.Message> systemModel =
             new DefaultListModel<>();
 
+    /** System list stored as <code>SmoothMessageList&lt;ChatHistory.Message&gt;</code>. */
     private final SmoothMessageList<ChatHistory.Message> systemList = new SmoothMessageList<>(systemModel);
 
     // MESSAGE NOTIFICATION
+    /** Activity label stored as <code>JLabel</code>. */
     private final JLabel activityLabel = new JLabel(" ");
+    /** Activity timer stored as <code>Timer</code>. */
     private Timer activityTimer;
+    /** Shine duration stored as <code>int</code>. */
     private static final int SHINE_DURATION = 550;
+    /** Message shines stored as <code>Map&lt;ChatHistory.Message, Long&gt;</code>. */
     private final Map<ChatHistory.Message, Long> messageShines = new java.util.IdentityHashMap<>();
+    /** Message shine timer stored as <code>Timer</code>. */
     private final Timer messageShineTimer = new Timer(16, e -> updateMessageShines());
+    /** Badge animations stored as <code>Map&lt;ChatChannel, Long&gt;</code>. */
     private final Map<ChatChannel, Long> badgeAnimations = new java.util.EnumMap<>(ChatChannel.class);
+    /** Badge timer stored as <code>Timer</code>. */
     private final Timer badgeTimer = new Timer(16, e -> updateBadgeAnimations());
+    /** Channel tabs stored as <code>JPanel</code>. */
     private JPanel channelTabs;
+    /** Tab position stored as <code>double</code>. */
     private double tabPosition = ChatChannel.GENERAL.ordinal();
+    /** Tab hover stored as <code>Map&lt;ChatChannel, Double&gt;</code>. */
     private final Map<ChatChannel, Double> tabHover = new java.util.EnumMap<>(ChatChannel.class);
+    /** Tab timer stored as <code>Timer</code>. */
     private final Timer tabTimer = new Timer(16, e -> updateTabAnimation());
+    /** Idle period ms stored as <code>long</code>. */
     private static final long IDLE_PERIOD_MS = 4000;
+    /** Idle motion ms stored as <code>double</code>. */
     private static final double IDLE_MOTION_MS = 1200;
+    /** Idle started at stored as <code>long</code>. */
     private long idleStartedAt, idleFrameAt;
+    /** Channel activation ns stored as <code>long</code>. */
     private static final long CHANNEL_ACTIVATION_NS = 1_100_000_000L;
+    /** System activation ns stored as <code>long</code>. */
     private static final long SYSTEM_ACTIVATION_NS = 1_900_000_000L;
+    /** System access text stored as <code>String</code>. */
     private static final String SYSTEM_ACCESS_TEXT = "ACCESS ALLOWED";
+    /** Channel activation started at stored as <code>long</code>. */
     private long channelActivationStartedAt;
+    /** Animating channel stored as <code>ChatChannel</code>. */
     private ChatChannel animatingChannel;
 
+    /**
+     * Returns the result of the activation progress operation.
+     *
+     * @param channel channel (<code>ChatChannel</code>)
+     * @return the resulting <code>double</code> value
+     */
     private double activationProgress(ChatChannel channel) {
         if (animatingChannel != channel || channelActivationStartedAt == 0) return 1;
         return Math.max(0, Math.min(1,
@@ -97,11 +151,24 @@ public final class ChatRenderer extends JPanel {
                         (channel == ChatChannel.SYSTEM ? SYSTEM_ACTIVATION_NS : CHANNEL_ACTIVATION_NS)));
     }
 
+    /**
+     * Returns the result of the ease operation.
+     *
+     * @param value value (<code>double</code>)
+     * @return the resulting <code>double</code> value
+     */
     private static double ease(double value) {
         double t = Math.max(0, Math.min(1, value));
         return t * t * (3 - 2 * t);
     }
 
+    /**
+     * Returns the result of the idle progress operation.
+     *
+     * @param channel channel (<code>ChatChannel</code>)
+     * @param extraDelay extra delay (<code>long</code>)
+     * @return the resulting <code>double</code> value
+     */
     private double idleProgress(ChatChannel channel, long extraDelay) {
         JButton button = channelButtons.get(channel);
         if (channel == activeChannel || idleStartedAt == 0 || button == null || !button.isShowing()
@@ -112,6 +179,12 @@ public final class ChatRenderer extends JPanel {
         return Math.min(1, ((elapsed - offset) % IDLE_PERIOD_MS) / IDLE_MOTION_MS);
     }
 
+    /**
+     * Starts the message shine.
+     *
+     * @param message message (<code>ChatHistory.Message</code>)
+     * @param list list (<code>JList&lt;ChatHistory.Message&gt;</code>)
+     */
     private void startMessageShine(ChatHistory.Message message, JList<ChatHistory.Message> list) {
         if (!list.isShowing()) return;
         messageShines.put(message, System.nanoTime());
@@ -120,6 +193,9 @@ public final class ChatRenderer extends JPanel {
         list.repaint();
     }
 
+    /**
+     * Updates the message shines.
+     */
     private void updateMessageShines() {
         long now = System.nanoTime();
         messageShines.entrySet().removeIf(entry -> now - entry.getValue() >= SHINE_DURATION * 1_000_000L);
@@ -129,6 +205,9 @@ public final class ChatRenderer extends JPanel {
         privateList.repaint();
     }
 
+    /**
+     * Clears the message shines.
+     */
     private void clearMessageShines() {
         messageShineTimer.stop();
         messageShines.clear();
@@ -136,12 +215,20 @@ public final class ChatRenderer extends JPanel {
         privateList.repaint();
     }
 
+    /**
+     * Performs the animate badge operation.
+     *
+     * @param channel channel (<code>ChatChannel</code>)
+     */
     private void animateBadge(ChatChannel channel) {
         if (!isShowing()) return;
         badgeAnimations.put(channel, System.nanoTime());
         badgeTimer.start();
     }
 
+    /**
+     * Updates the badge animations.
+     */
     private void updateBadgeAnimations() {
         long now = System.nanoTime();
         badgeAnimations.entrySet().removeIf(entry -> now - entry.getValue() >= 320_000_000L);
@@ -150,6 +237,12 @@ public final class ChatRenderer extends JPanel {
         if (badgeAnimations.isEmpty()) badgeTimer.stop();
     }
 
+    /**
+     * Returns the badge scale.
+     *
+     * @param channel channel (<code>ChatChannel</code>)
+     * @return the badge scale
+     */
     private double getBadgeScale(ChatChannel channel) {
         Long start = badgeAnimations.get(channel);
         if (start == null) return 1;
@@ -157,12 +250,23 @@ public final class ChatRenderer extends JPanel {
         return 1 + .26 * Math.sin(Math.PI * t) * (1 - .5 * t);
     }
 
+    /**
+     * Returns the result of the blend tab color operation.
+     *
+     * @param a a (<code>Color</code>)
+     * @param b b (<code>Color</code>)
+     * @param p p (<code>double</code>)
+     * @return the resulting <code>Color</code> value
+     */
     private static Color blendTabColor(Color a, Color b, double p) {
         return new Color((int) Math.round(a.getRed() + (b.getRed() - a.getRed()) * p),
                 (int) Math.round(a.getGreen() + (b.getGreen() - a.getGreen()) * p),
                 (int) Math.round(a.getBlue() + (b.getBlue() - a.getBlue()) * p));
     }
 
+    /**
+     * Updates the tab animation.
+     */
     private void updateTabAnimation() {
         double target = activeChannel.ordinal();
         boolean showing = isShowing();
@@ -195,6 +299,9 @@ public final class ChatRenderer extends JPanel {
         if (channelTabs != null) channelTabs.repaint();
     }
 
+    /**
+     * Removes the notify.
+     */
     @Override public void removeNotify() {
         clearMessageShines();
         badgeTimer.stop();
@@ -209,10 +316,21 @@ public final class ChatRenderer extends JPanel {
         super.removeNotify();
     }
 
+    /**
+     * Creates a new <code>ChatRenderer</code>.
+     *
+     * @param chat chat (<code>Chat</code>)
+     */
     public ChatRenderer(Chat chat) {
         this(chat, Map.of());
     }
 
+    /**
+     * Creates a new <code>ChatRenderer</code>.
+     *
+     * @param chat chat (<code>Chat</code>)
+     * @param playerColors player colors (<code>Map&lt;String, Color&gt;</code>)
+     */
     public ChatRenderer(Chat chat, Map<String, Color> playerColors) {
         super(new BorderLayout(0, 2));
         this.chat = Objects.requireNonNull(chat, "chat");
@@ -377,6 +495,11 @@ public final class ChatRenderer extends JPanel {
         }
     }
 
+    /**
+     * Performs the increment private unread operation.
+     *
+     * @param player player (<code>String</code>)
+     */
     private void incrementPrivateUnread(String player) {
 
         if (player == null || player.isBlank()) {
@@ -393,6 +516,11 @@ public final class ChatRenderer extends JPanel {
         animateBadge(ChatChannel.PRIVATE);
     }
 
+    /**
+     * Clears the private unread.
+     *
+     * @param player player (<code>String</code>)
+     */
     private void clearPrivateUnread(String player) {
 
         if (player == null) {
@@ -404,6 +532,13 @@ public final class ChatRenderer extends JPanel {
         refreshPrivateNotifications();
     }
 
+    /**
+     * Returns the private unread count.
+     * Delegates to <code>privateUnreadMessages.getOrDefault</code>.
+     *
+     * @param player player (<code>String</code>)
+     * @return the private unread count
+     */
     private int getPrivateUnreadCount(String player) {
 
         return privateUnreadMessages.getOrDefault(
@@ -412,6 +547,9 @@ public final class ChatRenderer extends JPanel {
         );
     }
 
+    /**
+     * Refreshes the private notifications.
+     */
     private void refreshPrivateNotifications() {
 
         int total = 0;
@@ -436,6 +574,11 @@ public final class ChatRenderer extends JPanel {
         recipientSelector.repaint();
     }
 
+    /**
+     * Creates the chat header.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createChatHeader() {
 
         JPanel header = new JPanel();
@@ -568,6 +711,11 @@ public final class ChatRenderer extends JPanel {
         return header;
     }
 
+    /**
+     * Creates the chat icon.
+     *
+     * @return the resulting <code>JComponent</code> value
+     */
     private JComponent createChatIcon() {
 
         JComponent icon = new JComponent() {
@@ -631,6 +779,11 @@ public final class ChatRenderer extends JPanel {
         return icon;
     }
 
+    /**
+     * Creates the channel tabs.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createChannelTabs() {
 
         JPanel tabs = new JPanel(new GridLayout(1, 3, 4, 0)) {
@@ -689,6 +842,12 @@ public final class ChatRenderer extends JPanel {
         return tabs;
     }
 
+    /**
+     * Creates the channel button.
+     *
+     * @param channel channel (<code>ChatChannel</code>)
+     * @return the resulting <code>JButton</code> value
+     */
     private JButton createChannelButton(ChatChannel channel) {
 
         String label = switch (channel) {
@@ -837,6 +996,12 @@ public final class ChatRenderer extends JPanel {
         return button;
     }
 
+    /**
+     * Creates the emoji button.
+     *
+     * @param target target (<code>JTextField</code>)
+     * @return the resulting <code>JButton</code> value
+     */
     private JButton createEmojiButton(JTextField target) {
 
         JButton button = new JButton() {
@@ -967,6 +1132,14 @@ public final class ChatRenderer extends JPanel {
         return button;
     }
 
+    /**
+     * Draws the channel icon.
+     *
+     * @param graphics graphics (<code>Graphics2D</code>)
+     * @param channel channel (<code>ChatChannel</code>)
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     */
     private void drawChannelIcon(
             Graphics2D graphics,
             ChatChannel channel,
@@ -1005,6 +1178,13 @@ public final class ChatRenderer extends JPanel {
         g2.dispose();
     }
 
+    /**
+     * Paints the general idle.
+     *
+     * @param g graphics context used for rendering
+     * @param first first (<code>double</code>)
+     * @param second second (<code>double</code>)
+     */
     private static void paintGeneralIdle(Graphics2D g, double first, double second) {
         Graphics2D person = (Graphics2D) g.create();
         person.translate(0, -1.6 * Math.sin(2 * Math.PI * first));
@@ -1018,6 +1198,12 @@ public final class ChatRenderer extends JPanel {
         person.dispose();
     }
 
+    /**
+     * Paints the high five.
+     *
+     * @param g graphics context used for rendering
+     * @param t t (<code>double</code>)
+     */
     private static void paintHighFive(Graphics2D g, double t) {
         double visibility = Math.min(ease(t / .12), ease((1 - t) / .16));
         Graphics2D original = (Graphics2D) g.create();
@@ -1060,6 +1246,12 @@ public final class ChatRenderer extends JPanel {
         people.dispose();
     }
 
+    /**
+     * Paints the lock.
+     *
+     * @param g graphics context used for rendering
+     * @param opening opening (<code>double</code>)
+     */
     private static void paintLock(Graphics2D g, double opening) {
         g.drawRoundRect(2, 7, 14, 10, 3, 3);
         Graphics2D arch = (Graphics2D) g.create();
@@ -1072,6 +1264,12 @@ public final class ChatRenderer extends JPanel {
         g.drawLine(9, 12, 9, 15);
     }
 
+    /**
+     * Paints the unlock.
+     *
+     * @param g graphics context used for rendering
+     * @param t t (<code>double</code>)
+     */
     private static void paintUnlock(Graphics2D g, double t) {
         paintLock(g, ease((t - .48) / .24));
         if (t >= .94) return;
@@ -1092,12 +1290,26 @@ public final class ChatRenderer extends JPanel {
         key.dispose();
     }
 
+    /**
+     * Returns the result of the system terminal text operation.
+     *
+     * @param progress progress (<code>double</code>)
+     * @return the resulting <code>String</code> value
+     */
     private static String systemTerminalText(double progress) {
         double typing = Math.max(0, Math.min(1, (progress - .18) / .62));
         int count = (int) Math.floor(typing * SYSTEM_ACCESS_TEXT.length());
         return SYSTEM_ACCESS_TEXT.substring(0, Math.min(count, SYSTEM_ACCESS_TEXT.length()));
     }
 
+    /**
+     * Paints the system terminal.
+     *
+     * @param graphics graphics (<code>Graphics2D</code>)
+     * @param active active (<code>boolean</code>)
+     * @param progress progress (<code>double</code>)
+     * @param idle idle (<code>double</code>)
+     */
     private static void paintSystemTerminal(Graphics2D graphics, boolean active,
                                             double progress, double idle) {
         Graphics2D g = (Graphics2D) graphics.create();
@@ -1151,6 +1363,11 @@ public final class ChatRenderer extends JPanel {
         } finally { g.dispose(); }
     }
 
+    /**
+     * Performs the switch channel operation.
+     *
+     * @param channel channel (<code>ChatChannel</code>)
+     */
     private void switchChannel(ChatChannel channel) {
         messageList.cancelAnimations();
         privateList.cancelAnimations();
@@ -1227,6 +1444,11 @@ public final class ChatRenderer extends JPanel {
         channelsPanel.repaint();
     }
 
+    /**
+     * Performs the increment unread operation.
+     *
+     * @param channel channel (<code>ChatChannel</code>)
+     */
     private void incrementUnread(ChatChannel channel) {
 
         int current = unreadMessages.getOrDefault(channel, 0);
@@ -1241,6 +1463,11 @@ public final class ChatRenderer extends JPanel {
         }
     }
 
+    /**
+     * Clears the unread.
+     *
+     * @param channel channel (<code>ChatChannel</code>)
+     */
     private void clearUnread(ChatChannel channel) {
 
         unreadMessages.put(channel, 0);
@@ -1252,10 +1479,22 @@ public final class ChatRenderer extends JPanel {
         }
     }
 
+    /**
+     * Returns the unread count.
+     * Delegates to <code>unreadMessages.getOrDefault</code>.
+     *
+     * @param channel channel (<code>ChatChannel</code>)
+     * @return the unread count
+     */
     private int getUnreadCount(ChatChannel channel) {
         return unreadMessages.getOrDefault(channel, 0);
     }
 
+    /**
+     * Creates the message input.
+     *
+     * @return the resulting <code>JTextField</code> value
+     */
     private JTextField createMessageInput() {
 
         JTextField field = new JTextField() {
@@ -1365,16 +1604,32 @@ public final class ChatRenderer extends JPanel {
         return field;
     }
 
+    /**
+     * Creates the send button.
+     *
+     * @return the resulting <code>AnimatedSendButton</code> value
+     */
     private AnimatedSendButton createSendButton() {
         return new AnimatedSendButton();
     }
 
+    /**
+     * Represents the animated send button.
+     * Extends <code>JButton</code>.
+     */
     private static final class AnimatedSendButton extends JButton {
+        /** Send ms stored as <code>int</code>. */
         private static final int SEND_MS = 1000;
+        /** Progress stored as <code>double</code>. */
         private double progress = 1;
+        /** Last frame stored as <code>long</code>. */
         private long lastFrame;
+        /** Timer stored as <code>Timer</code>. */
         private final Timer timer = new Timer(16, e -> tick());
 
+        /**
+         * Creates a new <code>AnimatedSendButton</code>.
+         */
         AnimatedSendButton() {
             setPreferredSize(new Dimension(40, 38));
             setOpaque(false);
@@ -1391,6 +1646,9 @@ public final class ChatRenderer extends JPanel {
             });
         }
 
+        /**
+         * Performs the play send animation operation.
+         */
         void playSendAnimation() {
             if (!isShowing()) return;
             progress = 0;
@@ -1399,6 +1657,9 @@ public final class ChatRenderer extends JPanel {
             repaint();
         }
 
+        /**
+         * Performs the tick operation.
+         */
         private void tick() {
             if (!isShowing()) { finish(); return; }
             long now = System.nanoTime();
@@ -1409,17 +1670,31 @@ public final class ChatRenderer extends JPanel {
             else repaint();
         }
 
+        /**
+         * Finishes the value or state handled by this method.
+         */
         private void finish() {
             timer.stop();
             progress = 1;
             repaint();
         }
 
+        /**
+         * Removes the notify.
+         */
         @Override public void removeNotify() {
             finish();
             super.removeNotify();
         }
 
+        /**
+         * Returns the result of the blend operation.
+         *
+         * @param a a (<code>Color</code>)
+         * @param b b (<code>Color</code>)
+         * @param p p (<code>double</code>)
+         * @return the resulting <code>Color</code> value
+         */
         private static Color blend(Color a, Color b, double p) {
             p = Math.max(0, Math.min(1, p));
             return new Color((int) Math.round(a.getRed() + (b.getRed() - a.getRed()) * p),
@@ -1427,6 +1702,11 @@ public final class ChatRenderer extends JPanel {
                     (int) Math.round(a.getBlue() + (b.getBlue() - a.getBlue()) * p));
         }
 
+        /**
+         * Paints the component.
+         *
+         * @param graphics graphics (<code>Graphics</code>)
+         */
         @Override protected void paintComponent(Graphics graphics) {
             Graphics2D g = (Graphics2D) graphics.create();
             try {
@@ -1491,6 +1771,11 @@ public final class ChatRenderer extends JPanel {
         }
     }
 
+    /**
+     * Performs the style scroll bar operation.
+     *
+     * @param scrollBar scroll bar (<code>JScrollBar</code>)
+     */
     private void styleScrollBar(JScrollBar scrollBar) {
 
         scrollBar.setPreferredSize(new Dimension(9, 9));
@@ -1499,6 +1784,11 @@ public final class ChatRenderer extends JPanel {
         scrollBar.setUI(new NoirScrollBarUI());
     }
 
+    /**
+     * Sends the message.
+     *
+     * @param sendButton send button (<code>AnimatedSendButton</code>)
+     */
     private void sendMessage(AnimatedSendButton sendButton) {
 
         String message = input.getText().strip();
@@ -1534,6 +1824,11 @@ public final class ChatRenderer extends JPanel {
         }
     }
 
+    /**
+     * Performs the animate message received operation.
+     *
+     * @param channel channel (<code>ChatChannel</code>)
+     */
     private void animateMessageReceived(ChatChannel channel) {
 
         if (activityTimer != null) {
@@ -1604,6 +1899,11 @@ public final class ChatRenderer extends JPanel {
         activityTimer.start();
     }
 
+    /**
+     * Shows the message.
+     *
+     * @param message message (<code>ChatHistory.Message</code>)
+     */
     private void showMessage(ChatHistory.Message message) {
 
         Runnable update = () -> {
@@ -1703,6 +2003,9 @@ public final class ChatRenderer extends JPanel {
         }
     }
 
+    /**
+     * Updates the participant count.
+     */
     private void updateParticipantCount() {
         int participants = chat.getParticipants().size();
         participantCount.setText(
@@ -1710,10 +2013,22 @@ public final class ChatRenderer extends JPanel {
         );
     }
 
+    /**
+     * Returns the chat.
+     * Reads <code>chat</code>.
+     *
+     * @return the chat
+     */
     public Chat getChat() {
         return chat;
     }
 
+    /**
+     * Returns the displayed message count.
+     * Delegates to <code>messageModel.size</code>.
+     *
+     * @return the displayed message count
+     */
     public int getDisplayedMessageCount() {
         return messageModel.size();
     }
@@ -1722,38 +2037,54 @@ public final class ChatRenderer extends JPanel {
     private static final class BubbleRenderer extends JPanel
             implements ListCellRenderer<ChatHistory.Message> {
 
+        /** Time stored as <code>DateTimeFormatter</code>. */
         private static final DateTimeFormatter TIME =
                 DateTimeFormatter.ofPattern("HH:mm");
 
+        /** Other bubble stored as <code>Color</code>. */
         private static final Color OTHER_BUBBLE =
                 NoirTheme.CHAT_OTHER_BUBBLE;
 
+        /** My bubble stored as <code>Color</code>. */
         private static final Color MY_BUBBLE =
                 NoirTheme.CHAT_MY_BUBBLE;
 
+        /** Local player stored as <code>String</code>. */
         private final String localPlayer;
+        /** Player colors stored as <code>Map&lt;String, Color&gt;</code>. */
         private final Map<String, Color> playerColors;
 
+        /** Sender label stored as <code>JLabel</code>. */
         private final JLabel senderLabel = new JLabel();
+        /** Time label stored as <code>JLabel</code>. */
         private final JLabel timeLabel = new JLabel();
 
+        /** Message label stored as <code>JTextPane</code>. */
         private final JTextPane messageLabel = new JTextPane();
 
+        /** Message container stored as <code>JPanel</code>. */
         private final JPanel messageContainer =
                 new JPanel(new BorderLayout(0, 4));
 
+        /** Header stored as <code>JPanel</code>. */
         private final JPanel header =
                 new JPanel(new BorderLayout(6, 0));
 
+        /** Mine stored as <code>boolean</code>. */
         private boolean mine;
+        /** Grouped stored as <code>boolean</code>. */
         private boolean grouped = false;
+        /** Shine progress stored as <code>double</code>. */
         private double shineProgress = 1.0;
 
+        /** Avatar name stored as <code>String</code>. */
         private String avatarName = "";
+        /** Avatar color stored as <code>Color</code>. */
         private Color avatarColor = GOLD;
 
         // ROUNDED MESSAGE BUBBLE
 
+        /** Bubble stored as <code>JPanel</code>. */
         private final JPanel bubble =
                 new JPanel(new BorderLayout()) {
 
@@ -1805,6 +2136,7 @@ public final class ChatRenderer extends JPanel {
 
         // PLAYER AVATAR
 
+        /** Avatar stored as <code>JComponent</code>. */
         private final JComponent avatar = new JComponent() {
 
             @Override
@@ -1834,6 +2166,12 @@ public final class ChatRenderer extends JPanel {
 
         // CONSTRUCTOR
 
+        /**
+         * Creates a new <code>BubbleRenderer</code>.
+         *
+         * @param localPlayer local player (<code>String</code>)
+         * @param playerColors player colors (<code>Map&lt;String, Color&gt;</code>)
+         */
         private BubbleRenderer(
                 String localPlayer,
                 Map<String, Color> playerColors
@@ -1894,6 +2232,14 @@ public final class ChatRenderer extends JPanel {
             messageContainer.add(bubble, BorderLayout.CENTER);
         }
 
+        /**
+         * Returns the result of the should group message operation.
+         *
+         * @param list list (<code>JList&lt;? extends ChatHistory.Message&gt;</code>)
+         * @param current current (<code>ChatHistory.Message</code>)
+         * @param index index (<code>int</code>)
+         * @return the result of the check
+         */
         private boolean shouldGroupMessage(
                 JList<? extends ChatHistory.Message> list,
                 ChatHistory.Message current,
@@ -1950,6 +2296,12 @@ public final class ChatRenderer extends JPanel {
 
         // IMPROVE PLAYER COLOR CONTRAST
 
+        /**
+         * Returns the result of the readable operation.
+         *
+         * @param color color (<code>Color</code>)
+         * @return the resulting <code>Color</code> value
+         */
         private static Color readable(Color color) {
 
             double brightness =
@@ -1970,6 +2322,16 @@ public final class ChatRenderer extends JPanel {
 
         // RENDER MESSAGE
 
+        /**
+         * Returns the list cell renderer component.
+         *
+         * @param list list (<code>JList&lt;? extends ChatHistory.Message&gt;</code>)
+         * @param message message (<code>ChatHistory.Message</code>)
+         * @param index index (<code>int</code>)
+         * @param selected selected (<code>boolean</code>)
+         * @param focused focused (<code>boolean</code>)
+         * @return the list cell renderer component
+         */
         @Override
         public Component getListCellRendererComponent(
                 JList<? extends ChatHistory.Message> list,
@@ -2203,6 +2565,12 @@ public final class ChatRenderer extends JPanel {
         }
     }
 
+    /**
+     * Creates the private channel panel.
+     *
+     * @param playerColors player colors (<code>Map&lt;String, Color&gt;</code>)
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createPrivateChannelPanel(
             Map<String, Color> playerColors
     ) {
@@ -2326,6 +2694,12 @@ public final class ChatRenderer extends JPanel {
         return panel;
     }
 
+    /**
+     * Performs the configure message list operation.
+     *
+     * @param list list (<code>JList&lt;ChatHistory.Message&gt;</code>)
+     * @param playerColors player colors (<code>Map&lt;String, Color&gt;</code>)
+     */
     private void configureMessageList(
             JList<ChatHistory.Message> list,
             Map<String, Color> playerColors
@@ -2371,6 +2745,12 @@ public final class ChatRenderer extends JPanel {
                 });
     }
 
+    /**
+     * Creates the chat scroll.
+     *
+     * @param component component (<code>JComponent</code>)
+     * @return the resulting <code>JScrollPane</code> value
+     */
     private JScrollPane createChatScroll(JComponent component) {
 
         JScrollPane scroll = new JScrollPane(
@@ -2391,12 +2771,18 @@ public final class ChatRenderer extends JPanel {
         return scroll;
     }
 
+    /**
+     * Performs the style recipient selector operation.
+     */
     private void styleRecipientSelector() {
         recipientSelector.setPreferredSize(new Dimension(150, 34));
         recipientSelector.setMaximumRowCount(8);
         recipientSelector.setToolTipText("Select an investigator");
     }
 
+    /**
+     * Refreshes the recipients.
+     */
     private void refreshRecipients() {
 
         String selected =
@@ -2448,6 +2834,9 @@ public final class ChatRenderer extends JPanel {
         updatePrivateSendButton.run();
     }
 
+    /**
+     * Performs the append private messages operation.
+     */
     private void appendPrivateMessages() {
         String recipient = (String) recipientSelector.getSelectedItem();
         if (recipient == null) return;
@@ -2460,6 +2849,9 @@ public final class ChatRenderer extends JPanel {
         for (int i = privateModel.size(); i < history.size(); i++) privateList.appendMessage(history.get(i));
     }
 
+    /**
+     * Refreshes the private conversation.
+     */
     private void refreshPrivateConversation() {
         privateList.cancelAnimations();
 
@@ -2489,6 +2881,11 @@ public final class ChatRenderer extends JPanel {
         }
     }
 
+    /**
+     * Sends the private message.
+     *
+     * @param sendButton send button (<code>AnimatedSendButton</code>)
+     */
     private void sendPrivateMessage(AnimatedSendButton sendButton) {
 
         String recipient =
@@ -2516,6 +2913,11 @@ public final class ChatRenderer extends JPanel {
         }
     }
 
+    /**
+     * Creates the system channel panel.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createSystemChannelPanel() {
 
         JPanel panel = new JPanel(new BorderLayout(0, 4));
@@ -2555,16 +2957,27 @@ public final class ChatRenderer extends JPanel {
         return panel;
     }
 
+    /**
+     * Represents the system message renderer.
+     * Extends <code>JPanel</code>.
+     * Implements <code>ListCellRenderer&lt;ChatHistory.Message&gt;</code>.
+     */
     private static final class SystemMessageRenderer
             extends JPanel
             implements ListCellRenderer<ChatHistory.Message> {
 
+        /** Title stored as <code>JLabel</code>. */
         private final JLabel title = new JLabel("SYSTEM");
 
+        /** Time stored as <code>JLabel</code>. */
         private final JLabel time = new JLabel();
 
+        /** Content stored as <code>JTextArea</code>. */
         private final JTextArea content = new JTextArea();
 
+        /**
+         * Creates a new <code>SystemMessageRenderer</code>.
+         */
         public SystemMessageRenderer() {
 
             super(new BorderLayout(0, 5));
@@ -2609,6 +3022,16 @@ public final class ChatRenderer extends JPanel {
             add(content, BorderLayout.CENTER);
         }
 
+        /**
+         * Returns the list cell renderer component.
+         *
+         * @param list list (<code>JList&lt;? extends ChatHistory.Message&gt;</code>)
+         * @param message message (<code>ChatHistory.Message</code>)
+         * @param index index (<code>int</code>)
+         * @param selected selected (<code>boolean</code>)
+         * @param focused focused (<code>boolean</code>)
+         * @return the list cell renderer component
+         */
         @Override
         public Component getListCellRendererComponent(
                 JList<? extends ChatHistory.Message> list,
@@ -2643,16 +3066,25 @@ public final class ChatRenderer extends JPanel {
         }
     }
 
+    /**
+     * Represents the recipient renderer.
+     * Extends <code>JPanel</code>.
+     * Implements <code>ListCellRenderer&lt;String&gt;</code>.
+     */
     private final class RecipientRenderer
             extends JPanel
             implements ListCellRenderer<String> {
 
+        /** Name label stored as <code>JLabel</code>. */
         private final JLabel nameLabel = new JLabel();
 
+        /** Unread label stored as <code>JLabel</code>. */
         private final JLabel unreadLabel = new JLabel();
 
+        /** Player name stored as <code>String</code>. */
         private String playerName = "";
 
+        /** Avatar stored as <code>JComponent</code>. */
         private final JComponent avatar = new JComponent() {
 
             @Override
@@ -2669,6 +3101,9 @@ public final class ChatRenderer extends JPanel {
             }
         };
 
+        /**
+         * Creates a new <code>RecipientRenderer</code>.
+         */
         private RecipientRenderer() {
 
             super(new BorderLayout(8, 0));
@@ -2702,6 +3137,16 @@ public final class ChatRenderer extends JPanel {
             add(unreadLabel, BorderLayout.EAST);
         }
 
+        /**
+         * Returns the list cell renderer component.
+         *
+         * @param list list (<code>JList&lt;? extends String&gt;</code>)
+         * @param value value (<code>String</code>)
+         * @param index index (<code>int</code>)
+         * @param selected selected (<code>boolean</code>)
+         * @param focused focused (<code>boolean</code>)
+         * @return the list cell renderer component
+         */
         @Override
         public Component getListCellRendererComponent(
                 JList<? extends String> list,
@@ -2742,6 +3187,12 @@ public final class ChatRenderer extends JPanel {
             return this;
         }
     }
+    /**
+     * Sets the local command handler.
+     * Updates <code>this.localCommandHandler</code>.
+     *
+     * @param handler handler (<code>Predicate&lt;String&gt;</code>)
+     */
     public void setLocalCommandHandler(
             Predicate<String> handler
     ) {

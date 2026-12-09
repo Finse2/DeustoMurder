@@ -25,12 +25,23 @@ import ui.match.cardDisplayer.PlayersCardsRenderer;
 import ui.match.cardDisplayer.PlayersHandsRendererHeader;
 import ui.match.inGameScreen.InGameScreen;
 
+/**
+ * Represents the in game screen mock.
+ */
 public class InGameScreenMock {
 
+    /** Test username stored as <code>String</code>. */
     private static final String TEST_USERNAME = "Eris";
 
+    /** Roster stored as <code>LobbyRoster</code>. */
     private final LobbyRoster roster = new LobbyRoster();
 
+    /**
+     * Creates a new <code>InGameScreenMock</code>.
+     *
+     * @param board board (<code>BoardLayout</code>)
+     * @param actors actors (<code>List&lt;Actor&gt;</code>)
+     */
     public InGameScreenMock(
             BoardLayout board,
             List<Actor> actors
@@ -38,6 +49,13 @@ public class InGameScreenMock {
         this(board, actors, new GameHistory());
     }
 
+    /**
+     * Creates a new <code>InGameScreenMock</code>.
+     *
+     * @param board board (<code>BoardLayout</code>)
+     * @param actors actors (<code>List&lt;Actor&gt;</code>)
+     * @param history history (<code>GameHistory</code>)
+     */
     public InGameScreenMock(
             BoardLayout board,
             List<Actor> actors,
@@ -122,6 +140,12 @@ public class InGameScreenMock {
         System.out.println("===========================");
     }
 
+    /**
+     * Entry point for <code>InGameScreenMock</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args) throws Exception {
 
         // Configure the database.

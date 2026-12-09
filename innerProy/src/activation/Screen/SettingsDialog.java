@@ -16,30 +16,49 @@ import java.awt.*;
 import java.util.Map;
 import java.util.UUID;
 
+/**
+ * Represents the settings dialog.
+ * Extends <code>JDialog</code>.
+ */
 public final class SettingsDialog extends JDialog {
 
+    /** Context stored as <code>ApplicationContext</code>. */
     private final ApplicationContext context;
 
+    /** Settings service stored as <code>SettingsService</code>. */
     private final SettingsService settingsService;
 
+    /** Profile service stored as <code>PlayerProfileService</code>. */
     private final PlayerProfileService profileService;
 
+    /** Player ID stored as <code>UUID</code>. */
     private final UUID playerId;
 
+    /** Model stored as <code>SettingsTableModel</code>. */
     private final SettingsTableModel model;
 
+    /** Table stored as <code>JTable</code>. */
     private final JTable table;
 
+    /** Status stored as <code>JLabel</code>. */
     private final JLabel status;
 
+    /** Save button stored as <code>JButton</code>. */
     private final JButton saveButton;
 
+    /** Reset button stored as <code>JButton</code>. */
     private final JButton resetButton;
 
+    /** Reload button stored as <code>JButton</code>. */
     private final JButton reloadButton;
 
     // SETTINGS DISPLAYED IN THE TABLE
 
+    /**
+     * Represents the data record for setting row.
+     * @param label label (<code>String</code>)
+     * @param key key (<code>SettingKey</code>)
+     */
     private record SettingRow(
 
             String label,
@@ -48,6 +67,7 @@ public final class SettingsDialog extends JDialog {
 
     ) {}
 
+    /** Rows stored as <code>SettingRow[]</code>. */
     private static final SettingRow[] ROWS = {
 
             new SettingRow(
@@ -118,6 +138,11 @@ public final class SettingsDialog extends JDialog {
 
     // CONSTRUCTOR
 
+    /**
+     * Creates a new <code>SettingsDialog</code>.
+     *
+     * @param owner owner (<code>JFrame</code>)
+     */
     public SettingsDialog(JFrame owner) {
 
         super(
@@ -209,6 +234,9 @@ public final class SettingsDialog extends JDialog {
 
     // INITIALIZE UI
 
+    /**
+     * Initializes the interface.
+     */
     private void initializeInterface() {
 
         setDefaultCloseOperation(
@@ -281,6 +309,9 @@ public final class SettingsDialog extends JDialog {
 
     // LOAD SETTINGS
 
+    /**
+     * Loads the settings.
+     */
     private void loadSettings() {
 
         setBusy(true, "Loading settings...");
@@ -356,6 +387,9 @@ public final class SettingsDialog extends JDialog {
 
     // SAVE SETTINGS
 
+    /**
+     * Saves the settings.
+     */
     private void saveSettings() {
 
         if (table.isEditing()
@@ -480,6 +514,9 @@ public final class SettingsDialog extends JDialog {
 
     // RESTORE DEFAULT VALUES
 
+    /**
+     * Restores the defaults.
+     */
     private void restoreDefaults() {
 
         if (table.isEditing()) {
@@ -520,6 +557,11 @@ public final class SettingsDialog extends JDialog {
 
     // VALIDATION
 
+    /**
+     * Validates the values.
+     *
+     * @param values values (<code>Object[]</code>)
+     */
     private void validateValues(
             Object[] values
     ) {
@@ -562,6 +604,13 @@ public final class SettingsDialog extends JDialog {
 
     // CONVERT DATABASE VALUES
 
+    /**
+     * Converts the value.
+     *
+     * @param key key (<code>SettingKey</code>)
+     * @param value value (<code>String</code>)
+     * @return the resulting <code>Object</code> value
+     */
     private static Object convertValue(
 
             SettingKey key,
@@ -587,6 +636,12 @@ public final class SettingsDialog extends JDialog {
 
     // BUSY STATE
 
+    /**
+     * Sets the busy.
+     *
+     * @param busy busy (<code>boolean</code>)
+     * @param message message (<code>String</code>)
+     */
     private void setBusy(
             boolean busy,
             String message
@@ -605,6 +660,11 @@ public final class SettingsDialog extends JDialog {
 
     // ERROR HANDLING
 
+    /**
+     * Shows the error.
+     *
+     * @param e e (<code>Exception</code>)
+     */
     private void showError(Exception e) {
 
         Throwable cause =
@@ -626,6 +686,12 @@ public final class SettingsDialog extends JDialog {
 
     // BUTTON STYLING
 
+    /**
+     * Creates the button.
+     *
+     * @param text text (<code>String</code>)
+     * @return the resulting <code>JButton</code> value
+     */
     private static JButton createButton(
             String text
     ) {
@@ -656,14 +722,25 @@ public final class SettingsDialog extends JDialog {
 
     // TABLE MODEL
 
+    /**
+     * Represents the settings table model.
+     * Extends <code>AbstractTableModel</code>.
+     */
     private static final class SettingsTableModel
             extends AbstractTableModel {
 
+        /** Values stored as <code>Object[]</code>. */
         private Object[] values =
                 new Object[ROWS.length];
 
+        /** Loaded stored as <code>boolean</code>. */
         private boolean loaded;
 
+        /**
+         * Sets the values.
+         *
+         * @param values values (<code>Object[]</code>)
+         */
         public void setValues(
                 Object[] values
         ) {
@@ -675,28 +752,56 @@ public final class SettingsDialog extends JDialog {
             fireTableDataChanged();
         }
 
+        /**
+         * Sets the loaded.
+         * Updates <code>this.loaded</code>.
+         *
+         * @param loaded loaded (<code>boolean</code>)
+         */
         public void setLoaded(boolean loaded) {
 
             this.loaded = loaded;
         }
 
+        /**
+         * Returns the result of <code>values.clone</code>.
+         *
+         * @return the resulting <code>Object[]</code> value
+         */
         public Object[] copyValues() {
 
             return values.clone();
         }
 
+        /**
+         * Returns the row count.
+         * Reads <code>ROWS.length</code>.
+         *
+         * @return the row count
+         */
         @Override
         public int getRowCount() {
 
             return ROWS.length;
         }
 
+        /**
+         * Returns the column count.
+         *
+         * @return the column count
+         */
         @Override
         public int getColumnCount() {
 
             return 2;
         }
 
+        /**
+         * Returns the column name.
+         *
+         * @param column column (<code>int</code>)
+         * @return the column name
+         */
         @Override
         public String getColumnName(
                 int column
@@ -707,6 +812,13 @@ public final class SettingsDialog extends JDialog {
                     : "Value";
         }
 
+        /**
+         * Reports whether cell editable applies.
+         *
+         * @param row row (<code>int</code>)
+         * @param column column (<code>int</code>)
+         * @return whether cell editable applies
+         */
         @Override
         public boolean isCellEditable(
                 int row,
@@ -716,6 +828,13 @@ public final class SettingsDialog extends JDialog {
             return loaded && column == 1;
         }
 
+        /**
+         * Returns the value at.
+         *
+         * @param row row (<code>int</code>)
+         * @param column column (<code>int</code>)
+         * @return the value at
+         */
         @Override
         public Object getValueAt(
                 int row,
@@ -730,6 +849,13 @@ public final class SettingsDialog extends JDialog {
             return values[row];
         }
 
+        /**
+         * Sets the value at.
+         *
+         * @param value value (<code>Object</code>)
+         * @param row row (<code>int</code>)
+         * @param column column (<code>int</code>)
+         */
         @Override
         public void setValueAt(
                 Object value,

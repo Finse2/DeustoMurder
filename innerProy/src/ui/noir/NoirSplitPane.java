@@ -7,7 +7,18 @@ import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
+/**
+ * Represents the noir split pane.
+ * Extends <code>JSplitPane</code>.
+ */
 public final class NoirSplitPane extends JSplitPane {
+    /**
+     * Creates a new <code>NoirSplitPane</code>.
+     *
+     * @param orientation orientation (<code>int</code>)
+     * @param first first (<code>Component</code>)
+     * @param second second (<code>Component</code>)
+     */
     public NoirSplitPane(int orientation, Component first, Component second) {
         super(orientation, first, second);
         setBackground(NoirTheme.BACKGROUND);
@@ -25,13 +36,27 @@ public final class NoirSplitPane extends JSplitPane {
         getAccessibleContext().setAccessibleName("Adjust panel distribution");
     }
 
+    /**
+     * Represents the noir divider.
+     * Extends <code>BasicSplitPaneDivider</code>.
+     */
     private static final class NoirDivider extends BasicSplitPaneDivider {
+        /** Hovered stored as <code>boolean</code>. */
         private boolean hovered, dragging;
+        /** Glow stored as <code>double</code>. */
         private double glow, from, target;
+        /** Started stored as <code>long</code>. */
         private long started;
+        /** Timer stored as <code>Timer</code>. */
         private final Timer timer = new Timer(16, e -> animate());
+        /** Light stored as <code>Color</code>. */
         private static final Color LIGHT = new Color(246, 216, 167);
 
+        /**
+         * Creates a new <code>NoirDivider</code>.
+         *
+         * @param ui UI (<code>BasicSplitPaneUI</code>)
+         */
         NoirDivider(BasicSplitPaneUI ui) {
             super(ui);
             setBorder(null);
@@ -62,10 +87,18 @@ public final class NoirSplitPane extends JSplitPane {
             });
         }
 
+        /**
+         * Returns the result of the vertical operation.
+         *
+         * @return the result of the check
+         */
         private boolean vertical() {
             return splitPane.getOrientation() == JSplitPane.VERTICAL_SPLIT;
         }
 
+        /**
+         * Performs the transition operation.
+         */
         private void transition() {
             target = !splitPane.isEnabled() ? 0 : dragging ? 1 : hovered ? 0.65 : 0;
             if (!isShowing()) {
@@ -79,6 +112,9 @@ public final class NoirSplitPane extends JSplitPane {
             timer.restart();
         }
 
+        /**
+         * Performs the animate operation.
+         */
         private void animate() {
             double t = Math.min(1, (System.nanoTime() - started) / 180_000_000.0);
             glow = from + (target - from) * (1 - Math.pow(1 - t, 3));
@@ -89,6 +125,9 @@ public final class NoirSplitPane extends JSplitPane {
             repaint();
         }
 
+        /**
+         * Removes the notify.
+         */
         @Override public void removeNotify() {
             timer.stop();
             hovered = dragging = false;
@@ -96,6 +135,11 @@ public final class NoirSplitPane extends JSplitPane {
             super.removeNotify();
         }
 
+        /**
+         * Paints the value or state handled by this method.
+         *
+         * @param graphics graphics (<code>Graphics</code>)
+         */
         @Override public void paint(Graphics graphics) {
             Graphics2D g = (Graphics2D) graphics.create();
             try {
@@ -137,6 +181,14 @@ public final class NoirSplitPane extends JSplitPane {
             } finally { g.dispose(); }
         }
 
+        /**
+         * Returns the result of the blend operation.
+         *
+         * @param a a (<code>Color</code>)
+         * @param b b (<code>Color</code>)
+         * @param p p (<code>double</code>)
+         * @return the resulting <code>Color</code> value
+         */
         private static Color blend(Color a, Color b, double p) {
             return new Color((int)Math.round(a.getRed() + (b.getRed() - a.getRed()) * p),
                     (int)Math.round(a.getGreen() + (b.getGreen() - a.getGreen()) * p),

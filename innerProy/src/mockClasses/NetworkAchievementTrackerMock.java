@@ -8,8 +8,16 @@ import java.util.*;
 
 import static achievements.AchievementEvent.*;
 
+/**
+ * Represents the network achievement tracker mock.
+ */
 public final class NetworkAchievementTrackerMock {
 
+    /**
+     * Entry point for <code>NetworkAchievementTrackerMock</code>.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
 
         System.out.println(
@@ -256,6 +264,12 @@ public final class NetworkAchievementTrackerMock {
         );
     }
 
+    /**
+     * Checks the value or state handled by this method.
+     *
+     * @param condition condition (<code>boolean</code>)
+     * @param message message (<code>String</code>)
+     */
     private static void check(
 
             boolean condition,
@@ -274,6 +288,12 @@ public final class NetworkAchievementTrackerMock {
         System.out.println("[PASS] " + message);
     }
 
+    /**
+     * Performs the expect failure operation.
+     *
+     * @param action action (<code>Runnable</code>)
+     * @param message message (<code>String</code>)
+     */
     private static void expectFailure(
 
             Runnable action,

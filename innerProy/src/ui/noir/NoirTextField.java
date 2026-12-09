@@ -11,12 +11,25 @@ import javax.swing.event.DocumentListener;
 import javax.swing.text.BadLocationException;
 import javax.swing.text.DefaultCaret;
 
+/**
+ * Represents the noir text field.
+ * Extends <code>JTextField</code>.
+ */
 public final class NoirTextField extends JTextField {
+    /** Focus progress stored as <code>double</code>. */
     private double focusProgress;
+    /** Typing started at stored as <code>long</code>. */
     private long typingStartedAt;
+    /** Glow duration stored as <code>long</code>. */
     private static final long GLOW_DURATION = 500_000_000L;
+    /** Focus timer stored as <code>Timer</code>. */
     private final Timer focusTimer = new Timer(16, e -> updateAnimation());
 
+    /**
+     * Creates a new <code>NoirTextField</code>.
+     *
+     * @param text text (<code>String</code>)
+     */
     public NoirTextField(String text) {
         super(text);
         setFont(new Font("Georgia", Font.PLAIN, 13));
@@ -50,6 +63,9 @@ public final class NoirTextField extends JTextField {
         });
     }
 
+    /**
+     * Performs the pulse caret operation.
+     */
     private void pulseCaret() {
         if (!isShowing() || !hasFocus()) return;
         typingStartedAt = System.nanoTime();
@@ -57,12 +73,20 @@ public final class NoirTextField extends JTextField {
         repaint();
     }
 
+    /**
+     * Returns the result of the typing glow operation.
+     *
+     * @return the resulting <code>double</code> value
+     */
     private double typingGlow() {
         if (typingStartedAt == 0) return 0;
         double p = Math.min(1, (System.nanoTime() - typingStartedAt) / (double) GLOW_DURATION);
         return (1 - p) * (1 - p);
     }
 
+    /**
+     * Starts the animation.
+     */
     private void startAnimation() {
         if (!hasFocus()) typingStartedAt = 0;
         if (isShowing()) focusTimer.start();
@@ -73,6 +97,9 @@ public final class NoirTextField extends JTextField {
         }
     }
 
+    /**
+     * Updates the animation.
+     */
     private void updateAnimation() {
         double target = hasFocus() ? 1.0 : 0.0;
         focusProgress += (target - focusProgress) * 0.22;
@@ -83,6 +110,11 @@ public final class NoirTextField extends JTextField {
         repaint();
     }
 
+    /**
+     * Paints the border.
+     *
+     * @param g graphics context used for rendering
+     */
     @Override protected void paintBorder(Graphics g) {
         super.paintBorder(g);
         if (getWidth() < 3 || getHeight() < 3) return;
@@ -99,7 +131,16 @@ public final class NoirTextField extends JTextField {
         g2.dispose();
     }
 
+    /**
+     * Represents the glow caret.
+     * Extends <code>DefaultCaret</code>.
+     */
     private final class GlowCaret extends DefaultCaret {
+        /**
+         * Paints the value or state handled by this method.
+         *
+         * @param graphics graphics (<code>Graphics</code>)
+         */
         @Override public void paint(Graphics graphics) {
             if (!isVisible() || !hasFocus() || !isEnabled() || !isEditable()) return;
             Rectangle2D location;
@@ -130,6 +171,12 @@ public final class NoirTextField extends JTextField {
             } finally { g.dispose(); }
         }
 
+        /**
+         * Performs the damage operation.
+         * Execution is synchronized on the method's monitor.
+         *
+         * @param r r (<code>Rectangle</code>)
+         */
         @Override protected synchronized void damage(Rectangle r) {
             if (r == null) return;
             x = r.x - 4;
@@ -140,6 +187,9 @@ public final class NoirTextField extends JTextField {
         }
     }
 
+    /**
+     * Removes the notify.
+     */
     @Override public void removeNotify() {
         focusTimer.stop();
         focusProgress = 0.0;

@@ -14,27 +14,55 @@ import java.util.UUID;
 
 /** Local-profile achievement operations. The terminal authorizes ROOT before invoking these. */
 public final class AdminAchievementCommands {
+    /** Collector stored as <code>String</code>. */
     private static final String COLLECTOR =
             AchievementType.TOTAL_ACHIEVEMENT_MILESTONES_UNLOCKED.getCode();
 
+    /** Manager stored as <code>AchievementManager</code>. */
     private final AchievementManager manager;
+    /** Player ID stored as <code>UUID</code>. */
     private final UUID playerId;
 
+    /**
+     * Creates a new <code>AdminAchievementCommands</code>.
+     *
+     * @param manager manager (<code>AchievementManager</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     */
     public AdminAchievementCommands(AchievementManager manager, UUID playerId) {
         this.manager = Objects.requireNonNull(manager);
         this.playerId = Objects.requireNonNull(playerId);
     }
 
+    /**
+     * Returns the result of the for local profile operation.
+     *
+     * @return the resulting <code>AdminAchievementCommands</code> value
+     */
     public static AdminAchievementCommands forLocalProfile() {
         ApplicationContext context = ApplicationContext.getInstance();
         return new AdminAchievementCommands(
                 context.getAchievementManager(), context.getLocalPlayerId());
     }
 
+    /**
+     * Returns the result of the player ID operation.
+     * Reads <code>playerId</code>.
+     *
+     * @return the resulting <code>UUID</code> value
+     */
     public UUID playerId() {
         return playerId;
     }
 
+    /**
+     * Executes the value or state handled by this method.
+     *
+     * @param command command (<code>AdminCommand</code>)
+     * @param arguments arguments (<code>String[]</code>)
+     * @return the resulting <code>AdminCommandResult</code> value
+     * @throws Exception if the operation reports this exception
+     */
     public AdminCommandResult execute(AdminCommand command, String[] arguments) throws Exception {
         Objects.requireNonNull(arguments);
         return switch (command) {
@@ -75,6 +103,12 @@ public final class AdminAchievementCommands {
         };
     }
 
+    /**
+     * Loads the value or state handled by this method.
+     *
+     * @return the resulting <code>List&lt;Achievement&gt;</code> value
+     * @throws Exception if the operation reports this exception
+     */
     private List<Achievement> load() throws Exception {
         List<Achievement> models = manager.getAchievementModels(playerId);
         if (models.size() != manager.getCatalogue().getFamilyCount()) {
@@ -83,6 +117,12 @@ public final class AdminAchievementCommands {
         return models;
     }
 
+    /**
+     * Returns the result of the directory operation.
+     *
+     * @return the resulting <code>String</code> value
+     * @throws Exception if the operation reports this exception
+     */
     private String directory() throws Exception {
         StringBuilder out = new StringBuilder("\n=== CLASSIFIED ACHIEVEMENT DIRECTORY ===\n")
                 .append("LOCAL PROFILE: ").append(playerId).append("\n\n");
@@ -98,6 +138,13 @@ public final class AdminAchievementCommands {
         return out.append('\n').append(summary(models)).append('\n').toString();
     }
 
+    /**
+     * Grants the one.
+     *
+     * @param arguments arguments (<code>String[]</code>)
+     * @return the resulting <code>AdminCommandResult</code> value
+     * @throws Exception if the operation reports this exception
+     */
     private AdminCommandResult grantOne(String[] arguments) throws Exception {
         String code = arguments[0].toUpperCase(Locale.ROOT);
         AchievementCatalogue.Entry entry = manager.getCatalogue().find(code).orElse(null);
@@ -132,6 +179,13 @@ public final class AdminAchievementCommands {
                 + "Match statistics unchanged.\n");
     }
 
+    /**
+     * Grants the value or state handled by this method.
+     *
+     * @param before before (<code>Achievement</code>)
+     * @param level level (<code>AchievementLevel</code>)
+     * @throws Exception if the operation reports this exception
+     */
     private void grant(Achievement before, AchievementLevel level) throws Exception {
         long requirement = before.getDefinition().getTier(level).orElseThrow().requirement();
         // Existing DAO uses MAX for absolute progress and never downgrades a tier.
@@ -141,11 +195,22 @@ public final class AdminAchievementCommands {
         }
     }
 
+    /**
+     * Performs the synchronize collector operation.
+     *
+     * @throws Exception if the operation reports this exception
+     */
     private void synchronizeCollector() throws Exception {
         long progress = manager.calculateCollectorProgress(playerId);
         manager.updateAchievement(playerId, COLLECTOR, progress);
     }
 
+    /**
+     * Grants the all.
+     *
+     * @return the resulting <code>AdminCommandResult</code> value
+     * @throws Exception if the operation reports this exception
+     */
     private AdminCommandResult grantAll() throws Exception {
         List<Achievement> before = load();
         int prior = before.stream().mapToInt(Achievement::getUnlockedMilestones).sum();
@@ -169,6 +234,13 @@ public final class AdminAchievementCommands {
                 + "Match statistics unchanged.\n");
     }
 
+    /**
+     * Returns the result of the summary operation.
+     *
+     * @param models models (<code>List&lt;Achievement&gt;</code>)
+     * @return the resulting <code>String</code> value
+     * @throws Exception if the operation reports this exception
+     */
     private String summary(List<Achievement> models) throws Exception {
         long mastered = models.stream().filter(Achievement::isCompleted).count();
         int milestones = models.stream().mapToInt(Achievement::getUnlockedMilestones).sum();

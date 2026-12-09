@@ -10,6 +10,12 @@ import java.util.Base64;
  * This class is useful for generating and interpreting the server code that can be shared with other clients to connect to a specific server.
  */
 public class ServerCode {
+    /**
+     * Represents the data record for server info.
+     * @param ip IP (<code>String</code>)
+     * @param port port (<code>int</code>)
+     * @param hostname hostname (<code>String</code>)
+     */
     public record ServerInfo(
             String ip,
             int port,

@@ -7,7 +7,18 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Ellipse2D;
 
+/**
+ * Represents the noir slider.
+ * Extends <code>JSlider</code>.
+ */
 public final class NoirSlider extends JSlider {
+    /**
+     * Creates a new <code>NoirSlider</code>.
+     *
+     * @param min min (<code>int</code>)
+     * @param max max (<code>int</code>)
+     * @param value value (<code>int</code>)
+     */
     public NoirSlider(int min, int max, int value) {
         super(min, max, value);
         setOpaque(false);
@@ -18,10 +29,18 @@ public final class NoirSlider extends JSlider {
         setUI(new NoirSliderUI(this));
     }
 
+    /**
+     * Represents the noir slider UI.
+     * Extends <code>BasicSliderUI</code>.
+     */
     private static final class NoirSliderUI extends BasicSliderUI {
+        /** Progress stored as <code>double</code>. */
         private double progress;
+        /** Hover stored as <code>boolean</code>. */
         private boolean hover, pressed;
+        /** Animation stored as <code>Timer</code>. */
         private final Timer animation = new Timer(16, e -> animate());
+        /** Feedback stored as <code>MouseAdapter</code>. */
         private final MouseAdapter feedback = new MouseAdapter() {
             private void update(MouseEvent e) {
                 hover = thumbRect.contains(e.getPoint());
@@ -41,14 +60,29 @@ public final class NoirSlider extends JSlider {
             }
         };
 
+        /**
+         * Creates a new <code>NoirSliderUI</code>.
+         *
+         * @param slider slider (<code>JSlider</code>)
+         */
         private NoirSliderUI(JSlider slider) { super(slider); }
 
+        /**
+         * Performs the install listeners operation.
+         *
+         * @param slider slider (<code>JSlider</code>)
+         */
         @Override protected void installListeners(JSlider slider) {
             super.installListeners(slider);
             slider.addMouseListener(feedback);
             slider.addMouseMotionListener(feedback);
         }
 
+        /**
+         * Performs the uninstall listeners operation.
+         *
+         * @param slider slider (<code>JSlider</code>)
+         */
         @Override protected void uninstallListeners(JSlider slider) {
             animation.stop();
             slider.removeMouseListener(feedback);
@@ -56,6 +90,9 @@ public final class NoirSlider extends JSlider {
             super.uninstallListeners(slider);
         }
 
+        /**
+         * Performs the animate operation.
+         */
         private void animate() {
             if (!slider.isShowing()) {
                 hover = pressed = false;
@@ -72,8 +109,18 @@ public final class NoirSlider extends JSlider {
             slider.repaint();
         }
 
+        /**
+         * Returns the thumb size.
+         *
+         * @return the thumb size
+         */
         @Override protected Dimension getThumbSize() { return new Dimension(20, 20); }
 
+        /**
+         * Paints the track.
+         *
+         * @param graphics graphics (<code>Graphics</code>)
+         */
         @Override public void paintTrack(Graphics graphics) {
             Graphics2D g2 = (Graphics2D) graphics.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -89,6 +136,11 @@ public final class NoirSlider extends JSlider {
             g2.dispose();
         }
 
+        /**
+         * Paints the thumb.
+         *
+         * @param graphics graphics (<code>Graphics</code>)
+         */
         @Override public void paintThumb(Graphics graphics) {
             Graphics2D g2 = (Graphics2D) graphics.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -114,6 +166,11 @@ public final class NoirSlider extends JSlider {
             g2.dispose();
         }
 
+        /**
+         * Paints the focus.
+         *
+         * @param graphics graphics (<code>Graphics</code>)
+         */
         @Override public void paintFocus(Graphics graphics) {
             graphics.setColor(NoirTheme.GOLD);
             graphics.drawRoundRect(focusRect.x, focusRect.y, Math.max(0, focusRect.width - 1),

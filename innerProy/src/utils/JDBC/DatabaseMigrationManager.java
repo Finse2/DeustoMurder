@@ -11,39 +11,82 @@ import java.util.logging.Logger;
 
 import utils.JDBC.migrations.*;
 
+/**
+ * Represents the database migration manager.
+ */
 public final class DatabaseMigrationManager {
 
+    /** Logger stored as <code>Logger</code>. */
     private static final Logger LOGGER =
             Logger.getLogger(
                     DatabaseMigrationManager.class.getName()
             );
 
+    /** Base version stored as <code>int</code>. */
     private static final int BASE_VERSION = 1;
 
+    /** Db stored as <code>DBManager</code>. */
     private final DBManager db;
 
+    /** Migrations stored as <code>List&lt;Migration&gt;</code>. */
     private final List<Migration> migrations;
 
     // MIGRATION INTERFACE
 
+    /**
+     * Defines the contract for migration.
+     */
     public interface Migration {
 
+        /**
+         * Returns the result of the version operation.
+         *
+         * @return the resulting <code>int</code> value
+         */
         int version();
 
+        /**
+         * Returns the result of the description operation.
+         *
+         * @return the resulting <code>String</code> value
+         */
         String description();
 
+        /**
+         * Applies the value or state handled by this method.
+         *
+         * @param db db (<code>DBManager</code>)
+         * @throws SQLException if a database operation fails
+         */
         void apply(DBManager db) throws SQLException;
 
+        /**
+         * Performs the verify operation.
+         *
+         * @param db db (<code>DBManager</code>)
+         * @throws SQLException if a database operation fails
+         */
         void verify(DBManager db) throws SQLException;
     }
 
     // CONSTRUCTORS
 
+    /**
+     * Creates a new <code>DatabaseMigrationManager</code>.
+     *
+     * @param db db (<code>DBManager</code>)
+     */
     public DatabaseMigrationManager(DBManager db) {
 
         this(db, registeredMigrations());
     }
 
+    /**
+     * Creates a new <code>DatabaseMigrationManager</code>.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @param migrations migrations (<code>List&lt;Migration&gt;</code>)
+     */
     public DatabaseMigrationManager(
             DBManager db,
             List<Migration> migrations
@@ -67,6 +110,11 @@ public final class DatabaseMigrationManager {
 
     // REGISTERED MIGRATIONS
 
+    /**
+     * Returns the result of <code>List.of</code>.
+     *
+     * @return the resulting <code>List&lt;Migration&gt;</code> value
+     */
     private static List<Migration> registeredMigrations() {
 
         return List.of(
@@ -80,6 +128,9 @@ public final class DatabaseMigrationManager {
         );
     }
 
+    /**
+     * Validates the migrations.
+     */
     private void validateMigrations() {
 
         int expectedVersion = BASE_VERSION + 1;
@@ -102,6 +153,11 @@ public final class DatabaseMigrationManager {
 
     // VERSION MANAGEMENT
 
+    /**
+     * Returns the latest version.
+     *
+     * @return the latest version
+     */
     public int getLatestVersion() {
 
         if (migrations.isEmpty()) {
@@ -111,6 +167,12 @@ public final class DatabaseMigrationManager {
         return migrations.getLast().version();
     }
 
+    /**
+     * Returns the current version.
+     *
+     * @return the current version
+     * @throws SQLException if a database operation fails
+     */
     public int getCurrentVersion()
             throws SQLException {
 
@@ -130,6 +192,12 @@ public final class DatabaseMigrationManager {
         }
     }
 
+    /**
+     * Returns the result of the needs migration operation.
+     *
+     * @return the result of the check
+     * @throws SQLException if a database operation fails
+     */
     public boolean needsMigration()
             throws SQLException {
 
@@ -138,6 +206,12 @@ public final class DatabaseMigrationManager {
 
     // MIGRATION EXECUTION
 
+    /**
+     * Performs the migrate operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @throws SQLException if a database operation fails
+     */
     public synchronized void migrate()
             throws SQLException {
 
@@ -192,6 +266,13 @@ public final class DatabaseMigrationManager {
         );
     }
 
+    /**
+     * Applies the migration.
+     *
+     * @param migration migration (<code>Migration</code>)
+     * @param previousVersion previous version (<code>int</code>)
+     * @throws SQLException if a database operation fails
+     */
     private void applyMigration(
             Migration migration,
             int previousVersion
@@ -261,6 +342,13 @@ public final class DatabaseMigrationManager {
         }
     }
 
+    /**
+     * Updates the version.
+     *
+     * @param previousVersion previous version (<code>int</code>)
+     * @param newVersion new version (<code>int</code>)
+     * @throws SQLException if a database operation fails
+     */
     private void updateVersion(
             int previousVersion,
             int newVersion
@@ -290,6 +378,15 @@ public final class DatabaseMigrationManager {
 
     // MIGRATION UTILITIES
 
+    /**
+     * Returns the result of the column exists operation.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @param tableName table name (<code>String</code>)
+     * @param columnName column name (<code>String</code>)
+     * @return the result of the check
+     * @throws SQLException if a database operation fails
+     */
     public static boolean columnExists(
             DBManager db,
             String tableName,

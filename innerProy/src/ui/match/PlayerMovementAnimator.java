@@ -8,23 +8,39 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
+/**
+ * Represents the player movement animator.
+ */
 public final class PlayerMovementAnimator {
 
+    /** Frame delay stored as <code>int</code>. */
     private static final int FRAME_DELAY = 16;
+    /** Step duration stored as <code>int</code>. */
     private static final int STEP_DURATION = 140;
 
+    /** Timer stored as <code>Timer</code>. */
     private final Timer timer;
 
+    /** Path stored as <code>List&lt;Point&gt;</code>. */
     private List<Point> path = List.of();
 
+    /** Current step stored as <code>int</code>. */
     private int currentStep;
+    /** Step start time stored as <code>long</code>. */
     private long stepStartTime;
 
+    /** Running stored as <code>boolean</code>. */
     private boolean running;
 
+    /** On position changed stored as <code>Consumer&lt;Point2D.Double&gt;</code>. */
     private Consumer<Point2D.Double> onPositionChanged;
+    /** On finished stored as <code>Runnable</code>. */
     private Runnable onFinished;
 
+    /**
+     * Creates a new <code>PlayerMovementAnimator</code>.
+     * Updates <code>timer</code>.
+     */
     public PlayerMovementAnimator() {
 
         timer = new Timer(
@@ -35,6 +51,13 @@ public final class PlayerMovementAnimator {
 
     // START ANIMATION
 
+    /**
+     * Performs the animate operation.
+     *
+     * @param path path (<code>List&lt;Point&gt;</code>)
+     * @param onPositionChanged on position changed (<code>Consumer&lt;Point2D.Double&gt;</code>)
+     * @param onFinished on finished (<code>Runnable</code>)
+     */
     public void animate(
             List<Point> path,
             Consumer<Point2D.Double> onPositionChanged,
@@ -104,6 +127,9 @@ public final class PlayerMovementAnimator {
 
     // UPDATE ANIMATION
 
+    /**
+     * Updates the animation.
+     */
     private void updateAnimation() {
 
         if (!running) return;
@@ -178,6 +204,12 @@ public final class PlayerMovementAnimator {
 
     // SMOOTH STEP
 
+    /**
+     * Returns the result of the ease operation.
+     *
+     * @param progress progress (<code>double</code>)
+     * @return the resulting <code>double</code> value
+     */
     private double ease(double progress) {
 
         // La función smoothstep tiene pendiente nula en los extremos del
@@ -194,6 +226,9 @@ public final class PlayerMovementAnimator {
 
     // FINISH ANIMATION
 
+    /**
+     * Finishes the value or state handled by this method.
+     */
     private void finish() {
 
         timer.stop();
@@ -220,6 +255,9 @@ public final class PlayerMovementAnimator {
 
     // CANCEL ANIMATION
 
+    /**
+     * Stops the value or state handled by this method.
+     */
     public void stop() {
 
         timer.stop();
@@ -234,6 +272,12 @@ public final class PlayerMovementAnimator {
         onPositionChanged = null;
     }
 
+    /**
+     * Reports whether running applies.
+     * Reads <code>running</code>.
+     *
+     * @return whether running applies
+     */
     public boolean isRunning() {
 
         return running;

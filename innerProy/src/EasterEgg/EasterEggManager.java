@@ -18,24 +18,40 @@ import java.util.Set;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
 
+/**
+ * Represents the easter egg manager.
+ * Implements <code>AutoCloseable</code>.
+ */
 public final class EasterEggManager
         implements AutoCloseable {
 
+    /** Owner stored as <code>Window</code>. */
     private final Window owner;
 
+    /** Enabled stored as <code>BooleanSupplier</code>. */
     private final BooleanSupplier enabled;
 
+    /** Triggers stored as <code>List&lt;KeySequenceTrigger&gt;</code>. */
     private final List<KeySequenceTrigger> triggers =
             new ArrayList<>();
 
+    /** Pressed keys stored as <code>Set&lt;Integer&gt;</code>. */
     private final Set<Integer> pressedKeys =
             new HashSet<>();
 
+    /** Dispatcher stored as <code>KeyEventDispatcher</code>. */
     private final KeyEventDispatcher dispatcher =
             this::dispatch;
 
+    /** Installed stored as <code>boolean</code>. */
     private boolean installed;
 
+    /**
+     * Creates a new <code>EasterEggManager</code>.
+     *
+     * @param owner owner (<code>Window</code>)
+     * @param enabled enabled (<code>BooleanSupplier</code>)
+     */
     public EasterEggManager(
             Window owner,
             BooleanSupplier enabled
@@ -45,6 +61,12 @@ public final class EasterEggManager
         this.enabled = Objects.requireNonNull(enabled);
     }
 
+    /**
+     * Registers the value or state handled by this method.
+     * Delegates to <code>triggers.add</code>.
+     *
+     * @param trigger trigger (<code>KeySequenceTrigger</code>)
+     */
     public void register(
             KeySequenceTrigger trigger
     ) {
@@ -54,6 +76,9 @@ public final class EasterEggManager
         );
     }
 
+    /**
+     * Performs the install operation.
+     */
     public void install() {
 
         if (installed) {
@@ -67,6 +92,12 @@ public final class EasterEggManager
         installed = true;
     }
 
+    /**
+     * Dispatches the value or state handled by this method.
+     *
+     * @param event event (<code>KeyEvent</code>)
+     * @return the result of the check
+     */
     private boolean dispatch(KeyEvent event) {
         if (event.getID() == KeyEvent.KEY_PRESSED) {
             System.out.println(
@@ -130,6 +161,9 @@ public final class EasterEggManager
         return false;
     }
 
+    /**
+     * Resets the value or state handled by this method.
+     */
     public void reset() {
 
         pressedKeys.clear();
@@ -139,6 +173,9 @@ public final class EasterEggManager
         }
     }
 
+    /**
+     * Closes the resources managed by this object.
+     */
     @Override
     public void close() {
 

@@ -7,23 +7,40 @@ import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 
+/**
+ * Represents the room inspection overlay.
+ * Extends <code>JComponent</code>.
+ */
 public final class RoomInspectionOverlay extends JComponent {
 
+    /** Gold stored as <code>Color</code>. */
     private static final Color GOLD = new Color(205, 169, 105);
+    /** Cream stored as <code>Color</code>. */
     private static final Color CREAM = new Color(238, 222, 192);
+    /** Open ms stored as <code>int</code>. */
     private static final int OPEN_MS = 480;
+    /** Close ms stored as <code>int</code>. */
     private static final int CLOSE_MS = 330;
+    /** Layer stored as <code>Integer</code>. */
     private static final Integer LAYER = 440;
 
+    /** Layers stored as <code>JLayeredPane</code>. */
     private final JLayeredPane layers;
+    /** Origin stored as <code>Rectangle</code>. */
     private final Rectangle origin;
+    /** Photo stored as <code>BufferedImage</code>. */
     private final BufferedImage photo;
+    /** Room name stored as <code>String</code>. */
     private final String roomName;
+    /** Occupants stored as <code>String</code>. */
     private final String occupants;
+    /** Previous focus stored as <code>Component</code>. */
     private final Component previousFocus;
 
+    /** Timer stored as <code>Timer</code>. */
     private final Timer timer = new Timer(16, e -> tick());
 
+    /** Resize listener stored as <code>ComponentAdapter</code>. */
     private final ComponentAdapter resizeListener = new ComponentAdapter() {
         @Override
         public void componentResized(ComponentEvent e) {
@@ -31,12 +48,26 @@ public final class RoomInspectionOverlay extends JComponent {
         }
     };
 
+    /** Progress stored as <code>double</code>. */
     private double progress;
+    /** Close from stored as <code>double</code>. */
     private double closeFrom;
+    /** Started at stored as <code>long</code>. */
     private long startedAt;
+    /** Closing stored as <code>boolean</code>. */
     private boolean closing;
+    /** Disposed stored as <code>boolean</code>. */
     private boolean disposed;
 
+    /**
+     * Creates a new <code>RoomInspectionOverlay</code>.
+     *
+     * @param layers layers (<code>JLayeredPane</code>)
+     * @param origin origin (<code>Rectangle</code>)
+     * @param photo photo (<code>BufferedImage</code>)
+     * @param roomName room name (<code>String</code>)
+     * @param occupants occupants (<code>String</code>)
+     */
     private RoomInspectionOverlay(JLayeredPane layers, Rectangle origin,
                                   BufferedImage photo, String roomName, String occupants) {
         this.layers = layers;
@@ -73,6 +104,16 @@ public final class RoomInspectionOverlay extends JComponent {
         });
     }
 
+    /**
+     * Opens the value or state handled by this method.
+     *
+     * @param source source (<code>Component</code>)
+     * @param roomBounds room bounds (<code>Rectangle</code>)
+     * @param photo photo (<code>BufferedImage</code>)
+     * @param roomName room name (<code>String</code>)
+     * @param occupants occupants (<code>String</code>)
+     * @return the result of the check
+     */
     static boolean open(Component source, Rectangle roomBounds, BufferedImage photo,
                         String roomName, String occupants) {
         JRootPane root = SwingUtilities.getRootPane(source);
@@ -113,11 +154,17 @@ public final class RoomInspectionOverlay extends JComponent {
         return true;
     }
 
+    /**
+     * Performs the resize overlay operation.
+     */
     private void resizeOverlay() {
         setBounds(0, 0, layers.getWidth(), layers.getHeight());
         repaint();
     }
 
+    /**
+     * Closes the animated.
+     */
     private void closeAnimated() {
         if (closing || disposed) {
             return;
@@ -129,6 +176,9 @@ public final class RoomInspectionOverlay extends JComponent {
         timer.restart();
     }
 
+    /**
+     * Performs the tick operation.
+     */
     private void tick() {
         if (disposed || !isShowing()) {
             finish();
@@ -153,6 +203,11 @@ public final class RoomInspectionOverlay extends JComponent {
         }
     }
 
+    /**
+     * Returns the result of the target photo operation.
+     *
+     * @return the resulting <code>Rectangle2D</code> value
+     */
     private Rectangle2D targetPhoto() {
         double maxW = Math.max(1, Math.min(900, getWidth() - 90));
         double maxH = Math.max(1, Math.min(520, getHeight() - 170));
@@ -169,10 +224,23 @@ public final class RoomInspectionOverlay extends JComponent {
         );
     }
 
+    /**
+     * Returns the result of the mix operation.
+     *
+     * @param a a (<code>double</code>)
+     * @param b b (<code>double</code>)
+     * @param t t (<code>double</code>)
+     * @return the resulting <code>double</code> value
+     */
     private static double mix(double a, double b, double t) {
         return a + (b - a) * t;
     }
 
+    /**
+     * Paints the component.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     @Override
     protected void paintComponent(Graphics graphics) {
         super.paintComponent(graphics);
@@ -257,6 +325,14 @@ public final class RoomInspectionOverlay extends JComponent {
         }
     }
 
+    /**
+     * Performs the center operation.
+     *
+     * @param g graphics context used for rendering
+     * @param text text (<code>String</code>)
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     */
     private void center(Graphics2D g, String text, int x, int y) {
         FontMetrics fm = g.getFontMetrics();
         int max = Math.max(1, getWidth() - 36);
@@ -272,6 +348,9 @@ public final class RoomInspectionOverlay extends JComponent {
         g.drawString(text, x - fm.stringWidth(text) / 2, y);
     }
 
+    /**
+     * Finishes the value or state handled by this method.
+     */
     private void finish() {
         if (disposed) {
             return;
@@ -293,6 +372,9 @@ public final class RoomInspectionOverlay extends JComponent {
         }
     }
 
+    /**
+     * Removes the notify.
+     */
     @Override
     public void removeNotify() {
         disposed = true;

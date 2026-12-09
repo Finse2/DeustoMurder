@@ -4,8 +4,12 @@ package EasterEgg.Architect;
 import java.util.List;
 import java.util.Locale;
 
+/**
+ * Enumerates the supported architect personnel.
+ */
 public enum ArchitectPersonnel {
 
+    /** Enumeration value for david. */
     DAVID(
             "001",
             "David",
@@ -22,6 +26,7 @@ public enum ArchitectPersonnel {
             "CLASSIFIED"
     ),
 
+    /** Enumeration value for andrada. */
     ANDRADA(
             "002",
             "Andrada",
@@ -37,6 +42,7 @@ public enum ArchitectPersonnel {
             "CLASSIFIED"
     ),
 
+    /** Enumeration value for antal. */
     ANTAL(
             "003",
             "Antal",
@@ -52,6 +58,7 @@ public enum ArchitectPersonnel {
             "CLASSIFIED"
     ),
 
+    /** Enumeration value for luka. */
     LUKA(
             "004",
             "Luka",
@@ -86,13 +93,29 @@ public enum ArchitectPersonnel {
             """
     );
 
+    /** Identification stored as <code>String</code>. */
     private final String identification;
+    /** Name stored as <code>String</code>. */
     private final String name;
+    /** Title stored as <code>String</code>. */
     private final String title;
+    /** Philosophy stored as <code>String</code>. */
     private final String philosophy;
+    /** Responsibilities stored as <code>List&lt;String&gt;</code>. */
     private final List<String> responsibilities;
+    /** Personal transmission stored as <code>String</code>. */
     private final String personalTransmission;
 
+    /**
+     * Creates a new <code>ArchitectPersonnel</code>.
+     *
+     * @param identification identification (<code>String</code>)
+     * @param name name (<code>String</code>)
+     * @param title title (<code>String</code>)
+     * @param philosophy philosophy (<code>String</code>)
+     * @param responsibilities responsibilities (<code>List&lt;String&gt;</code>)
+     * @param personalTransmission personal transmission (<code>String</code>)
+     */
     ArchitectPersonnel(
             String identification,
             String name,
@@ -114,18 +137,41 @@ public enum ArchitectPersonnel {
                 personalTransmission;
     }
 
+    /**
+     * Returns the identification.
+     * Reads <code>identification</code>.
+     *
+     * @return the identification
+     */
     public String getIdentification() {
         return identification;
     }
 
+    /**
+     * Returns the name.
+     * Reads <code>name</code>.
+     *
+     * @return the name
+     */
     public String getName() {
         return name;
     }
 
+    /**
+     * Returns the title.
+     * Reads <code>title</code>.
+     *
+     * @return the title
+     */
     public String getTitle() {
         return title;
     }
 
+    /**
+     * Returns the dossier.
+     *
+     * @return the dossier
+     */
     public String getDossier() {
 
         StringBuilder report = new StringBuilder();
@@ -199,6 +245,12 @@ public enum ArchitectPersonnel {
         return report.toString();
     }
 
+    /**
+     * Finds the value or state handled by this method.
+     *
+     * @param input input (<code>String</code>)
+     * @return the resulting <code>ArchitectPersonnel</code> value
+     */
     public static ArchitectPersonnel find(String input) {
 
         if (input == null || input.isBlank()) {
@@ -220,6 +272,11 @@ public enum ArchitectPersonnel {
         return null;
     }
 
+    /**
+     * Returns the council report.
+     *
+     * @return the council report
+     */
     public static String getCouncilReport() {
 
         StringBuilder report = new StringBuilder("""

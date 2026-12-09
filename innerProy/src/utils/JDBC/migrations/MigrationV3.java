@@ -9,14 +9,28 @@ import java.sql.SQLException;
 
 import java.sql.PreparedStatement;
 
+/**
+ * Represents the migration v3.
+ * Implements <code>DatabaseMigrationManager.Migration</code>.
+ */
 public final class MigrationV3
         implements DatabaseMigrationManager.Migration {
 
+    /**
+     * Returns the result of the version operation.
+     *
+     * @return the resulting <code>int</code> value
+     */
     @Override
     public int version() {
         return 3;
     }
 
+    /**
+     * Returns the result of the description operation.
+     *
+     * @return the resulting <code>String</code> value
+     */
     @Override
     public String description() {
 
@@ -24,6 +38,12 @@ public final class MigrationV3
                 + "and automatic statistics processing";
     }
 
+    /**
+     * Applies the value or state handled by this method.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @throws SQLException if a database operation fails
+     */
     @Override
     public void apply(DBManager db)
             throws SQLException {
@@ -35,6 +55,13 @@ public final class MigrationV3
 
     // VALIDATE MATCH COMPLETION
 
+    /**
+     * Creates the completion validation trigger.
+     * Delegates to <code>executeTrigger</code>.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @throws SQLException if a database operation fails
+     */
     private void createCompletionValidationTrigger(
             DBManager db
     ) throws SQLException {
@@ -153,6 +180,13 @@ public final class MigrationV3
 
     // AUTOMATIC STATISTICS PROCESSING
 
+    /**
+     * Creates the statistics trigger.
+     * Delegates to <code>executeTrigger</code>.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @throws SQLException if a database operation fails
+     */
     private void createStatisticsTrigger(
             DBManager db
     ) throws SQLException {
@@ -315,6 +349,12 @@ public final class MigrationV3
 
     // VERIFY MIGRATION
 
+    /**
+     * Performs the verify operation.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @throws SQLException if a database operation fails
+     */
     @Override
     public void verify(DBManager db)
             throws SQLException {
@@ -330,6 +370,13 @@ public final class MigrationV3
         );
     }
 
+    /**
+     * Executes the trigger.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @param sql SQL (<code>String</code>)
+     * @throws SQLException if a database operation fails
+     */
     private void executeTrigger(
             DBManager db,
             String sql
@@ -342,6 +389,13 @@ public final class MigrationV3
         }
     }
 
+    /**
+     * Performs the verify trigger operation.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @param name name (<code>String</code>)
+     * @throws SQLException if a database operation fails
+     */
     private void verifyTrigger(
             DBManager db,
             String name

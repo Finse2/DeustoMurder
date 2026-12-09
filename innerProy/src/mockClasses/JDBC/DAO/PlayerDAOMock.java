@@ -8,8 +8,17 @@ import utils.JDBC.DAO.PlayerDAO;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Represents the player DAO mock.
+ */
 public class PlayerDAOMock {
 
+    /**
+     * Entry point for <code>PlayerDAOMock</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args)
             throws Exception {
 
@@ -298,6 +307,12 @@ public class PlayerDAOMock {
         }
     }
 
+    /**
+     * Checks the value or state handled by this method.
+     *
+     * @param condition condition (<code>boolean</code>)
+     * @param message message (<code>String</code>)
+     */
     private static void check(
             boolean condition,
             String message
@@ -309,6 +324,12 @@ public class PlayerDAOMock {
         }
     }
 
+    /**
+     * Performs the pass operation.
+     * Delegates to <code>System.out.println</code>.
+     *
+     * @param message message (<code>String</code>)
+     */
     private static void pass(String message) {
 
         System.out.println("[PASS] " + message);

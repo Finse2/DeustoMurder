@@ -14,8 +14,18 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /** Standalone preview and regression tests; never connects to a server. */
 public final class TutorialBookMock {
+    /** Checks stored as <code>int</code>. */
     private static int checks;
+    /**
+     * Creates a new <code>TutorialBookMock</code>.
+     */
     private TutorialBookMock() {}
+    /**
+     * Entry point for <code>TutorialBookMock</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args) throws Exception {
         TutorialBookRenderer renderer=new TutorialBookRenderer();
         if(args.length>0&&args[0].equals("--test")){
@@ -31,6 +41,11 @@ public final class TutorialBookMock {
         }
         SwingUtilities.invokeLater(()->TutorialLauncherButton.showBook(null,renderer,null));
     }
+    /**
+     * Tests the value or state handled by this method.
+     *
+     * @param renderer renderer (<code>TutorialBookRenderer</code>)
+     */
     private static void test(TutorialBookRenderer renderer){
         check(TutorialBookRenderer.PAGE_COUNT==10,"Ten chapters");
         AtomicInteger close=new AtomicInteger();TutorialBookPanel book=new TutorialBookPanel(renderer,close::incrementAndGet,false,false);
@@ -49,6 +64,18 @@ public final class TutorialBookMock {
         book.getActionMap().get("close").actionPerformed(new ActionEvent(book,0,"close"));check(close.get()==1,"Close once");book.getActionMap().get("close").actionPerformed(new ActionEvent(book,0,"close"));check(close.get()==1,"No duplicate close");
         BufferedImage image=new BufferedImage(1440,900,BufferedImage.TYPE_INT_RGB);Graphics2D g=image.createGraphics();for(int i=0;i<9;i++){for(double p:new double[]{0,.25,.5,.75,1}){renderer.paintTurn(g,i,i+1,p);renderer.paintTurn(g,i+1,i,p);check(true,"Page curl rendered both directions");}}g.dispose();
     }
+    /**
+     * Finds the demo.
+     *
+     * @param book book (<code>TutorialBookPanel</code>)
+     * @return the resulting <code>TutorialDemoPanel</code> value
+     */
     private static TutorialDemoPanel findDemo(TutorialBookPanel book){for(Component c:book.getComponents())if(c instanceof TutorialDemoPanel demo)return demo;throw new AssertionError("Missing illustration");}
+    /**
+     * Checks the value or state handled by this method.
+     *
+     * @param value value (<code>boolean</code>)
+     * @param reason reason (<code>String</code>)
+     */
     private static void check(boolean value,String reason){if(!value)throw new AssertionError(reason);checks++;}
 }

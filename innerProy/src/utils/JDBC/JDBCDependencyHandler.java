@@ -17,10 +17,14 @@ import java.util.logging.Logger;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
+/**
+ * Represents the JDBC dependency handler.
+ */
 public final class JDBCDependencyHandler {
 
     // LOGGING
 
+    /** Logger stored as <code>Logger</code>. */
     private static final Logger LOGGER =
             Logger.getLogger(
                     JDBCDependencyHandler.class.getName()
@@ -29,42 +33,55 @@ public final class JDBCDependencyHandler {
 
 // CONFIGURATION
 
+    /** Config stored as <code>DatabaseConfig</code>. */
     private static final DatabaseConfig CONFIG =
             DatabaseConfig.getInstance();
 
+    /** Version stored as <code>String</code>. */
     private static final String VERSION =
             CONFIG.getRqliteVersion();
 
+    /** Http port stored as <code>int</code>. */
     private static final int HTTP_PORT =
             CONFIG.getHttpPort();
 
+    /** Raft port stored as <code>int</code>. */
     private static final int RAFT_PORT =
             CONFIG.getRaftPort();
 
+    /** Directory stored as <code>Path</code>. */
     private static final Path DIRECTORY =
             CONFIG.getRqliteDirectory();
 
+    /** Data stored as <code>Path</code>. */
     private static final Path DATA =
             CONFIG.getRqliteDataDirectory();
 
+    /** Log file stored as <code>Path</code>. */
     private static final Path LOG_FILE =
             CONFIG.getRqliteLogFile();
 
+    /** Windows executable stored as <code>Path</code>. */
     private static final Path WINDOWS_EXECUTABLE =
             CONFIG.getWindowsExecutable();
 
+    /** Download URL stored as <code>String</code>. */
     private static final String DOWNLOAD_URL =
             CONFIG.getWindowsDownloadUrl();
 
+    /** Expected sha256 stored as <code>String</code>. */
     private static final String EXPECTED_SHA256 =
             CONFIG.getDownloadChecksum();
 
+    /** Server URL stored as <code>String</code>. */
     private static final String SERVER_URL =
             CONFIG.getManagedServerUrl();
 
+    /** Startup timeout stored as <code>Duration</code>. */
     private static final Duration STARTUP_TIMEOUT =
             CONFIG.getStartupTimeout();
 
+    /** Client stored as <code>HttpClient</code>. */
     private static final HttpClient CLIENT =
             HttpClient.newBuilder()
                     .connectTimeout(Duration.ofSeconds(2))
@@ -74,14 +91,27 @@ public final class JDBCDependencyHandler {
 
     // PROCESS MANAGEMENT
 
+    /** Server process stored as <code>Process</code>. */
     private static Process serverProcess;
+    /** Owns process stored as <code>boolean</code>. */
     private static boolean ownsProcess;
+    /** Shutdown hook registered stored as <code>boolean</code>. */
     private static boolean shutdownHookRegistered;
 
+    /**
+     * Creates a new <code>JDBCDependencyHandler</code>.
+     */
     private JDBCDependencyHandler() {}
 
     // SERVER STARTUP
 
+    /**
+     * Starts the server.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the resulting <code>Process</code> value
+     * @throws Exception if the operation reports this exception
+     */
     public static synchronized Process startServer()
             throws Exception {
 
@@ -176,6 +206,10 @@ public final class JDBCDependencyHandler {
 
     // SERVER SHUTDOWN
 
+    /**
+     * Stops the server.
+     * Execution is synchronized on the method's monitor.
+     */
     public static synchronized void stopServer() {
 
         if (!ownsProcess || serverProcess == null) {
@@ -234,6 +268,10 @@ public final class JDBCDependencyHandler {
         }
     }
 
+    /**
+     * Registers the shutdown hook.
+     * Execution is synchronized on the method's monitor.
+     */
     private static synchronized void registerShutdownHook() {
 
         if (shutdownHookRegistered) {
@@ -252,6 +290,12 @@ public final class JDBCDependencyHandler {
 
     // SERVER STATUS
 
+    /**
+     * Reports whether managed server applies.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return whether managed server applies
+     */
     public static synchronized boolean isManagedServer() {
 
         return ownsProcess
@@ -259,6 +303,11 @@ public final class JDBCDependencyHandler {
                 && serverProcess.isAlive();
     }
 
+    /**
+     * Reports whether running applies.
+     *
+     * @return whether running applies
+     */
     public static boolean isRunning() {
 
         try {
@@ -273,6 +322,12 @@ public final class JDBCDependencyHandler {
         }
     }
 
+    /**
+     * Returns the process ID.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the process ID
+     */
     public static synchronized long getProcessId() {
 
         if (serverProcess == null
@@ -284,24 +339,50 @@ public final class JDBCDependencyHandler {
         return serverProcess.pid();
     }
 
+    /**
+     * Returns the server URL.
+     * Reads <code>SERVER_URL</code>.
+     *
+     * @return the server URL
+     */
     public static String getServerUrl() {
         return SERVER_URL;
     }
 
+    /**
+     * Returns the JDBC URL.
+     *
+     * @return the JDBC URL
+     */
     public static String getJdbcUrl() {
         return "jdbc:rqlite:" + SERVER_URL;
     }
 
+    /**
+     * Returns the data directory.
+     * Reads <code>DATA</code>.
+     *
+     * @return the data directory
+     */
     public static Path getDataDirectory() {
         return DATA;
     }
 
+    /**
+     * Returns the log file.
+     * Reads <code>LOG_FILE</code>.
+     *
+     * @return the log file
+     */
     public static Path getLogFile() {
         return LOG_FILE;
     }
 
     // CONFIGURATION VALIDATION
 
+    /**
+     * Validates the configuration.
+     */
     private static void validateConfiguration() {
 
         if (HTTP_PORT < 1 || HTTP_PORT > 65535
@@ -330,6 +411,12 @@ public final class JDBCDependencyHandler {
 
     // OPERATING SYSTEM HANDLING
 
+    /**
+     * Resolves the executable.
+     *
+     * @return the resulting <code>Path</code> value
+     * @throws Exception if the operation reports this exception
+     */
     private static Path resolveExecutable() throws Exception {
         Path executableOverride =
                 CONFIG.getRqliteExecutable();
@@ -382,6 +469,12 @@ public final class JDBCDependencyHandler {
 
     // MACOS
 
+    /**
+     * Resolves the mac executable.
+     *
+     * @return the resulting <code>Path</code> value
+     * @throws Exception if the operation reports this exception
+     */
     private static Path resolveMacExecutable()
             throws Exception {
 
@@ -440,6 +533,11 @@ public final class JDBCDependencyHandler {
         return executable;
     }
 
+    /**
+     * Finds the mac executable.
+     *
+     * @return the resulting <code>Path</code> value
+     */
     private static Path findMacExecutable() {
 
         Path executable = findExecutable("rqlited");
@@ -456,6 +554,12 @@ public final class JDBCDependencyHandler {
 
     // LINUX
 
+    /**
+     * Resolves the linux executable.
+     *
+     * @return the resulting <code>Path</code> value
+     * @throws IOException if an input or output operation fails
+     */
     private static Path resolveLinuxExecutable()
             throws IOException {
 
@@ -484,6 +588,12 @@ public final class JDBCDependencyHandler {
 
     // EXECUTABLE DISCOVERY
 
+    /**
+     * Returns the result of the first executable operation.
+     *
+     * @param paths paths (<code>Path[]</code>)
+     * @return the resulting <code>Path</code> value
+     */
     private static Path firstExecutable(Path... paths) {
 
         for (Path path : paths) {
@@ -498,6 +608,12 @@ public final class JDBCDependencyHandler {
         return null;
     }
 
+    /**
+     * Finds the executable.
+     *
+     * @param name name (<code>String</code>)
+     * @return the resulting <code>Path</code> value
+     */
     private static Path findExecutable(String name) {
 
         String pathEnvironment = System.getenv("PATH");
@@ -528,18 +644,39 @@ public final class JDBCDependencyHandler {
 
     // HEALTH CHECKS
 
+    /**
+     * Reports whether ready applies.
+     * Delegates to <code>checkEndpoint</code>.
+     *
+     * @return whether ready applies
+     * @throws InterruptedException if the executing thread is interrupted
+     */
     private static boolean isReady()
             throws InterruptedException {
 
         return checkEndpoint("/readyz");
     }
 
+    /**
+     * Reports whether responding applies.
+     * Delegates to <code>checkEndpoint</code>.
+     *
+     * @return whether responding applies
+     * @throws InterruptedException if the executing thread is interrupted
+     */
     private static boolean isResponding()
             throws InterruptedException {
 
         return checkEndpoint("/readyz?noleader");
     }
 
+    /**
+     * Checks the endpoint.
+     *
+     * @param endpoint endpoint (<code>String</code>)
+     * @return the result of the check
+     * @throws InterruptedException if the executing thread is interrupted
+     */
     private static boolean checkEndpoint(String endpoint)
             throws InterruptedException {
 
@@ -568,6 +705,12 @@ public final class JDBCDependencyHandler {
         }
     }
 
+    /**
+     * Performs the wait until ready operation.
+     *
+     * @param process process (<code>Process</code>)
+     * @throws Exception if the operation reports this exception
+     */
     private static void waitUntilReady(Process process)
             throws Exception {
 
@@ -601,6 +744,11 @@ public final class JDBCDependencyHandler {
 
     // WINDOWS INSTALLATION
 
+    /**
+     * Performs the install windows operation.
+     *
+     * @throws Exception if the operation reports this exception
+     */
     private static void installWindows()
             throws Exception {
 
@@ -698,6 +846,13 @@ public final class JDBCDependencyHandler {
         }
     }
 
+    /**
+     * Performs the extract executable operation.
+     *
+     * @param archive archive (<code>Path</code>)
+     * @param destination destination (<code>Path</code>)
+     * @throws IOException if an input or output operation fails
+     */
     private static void extractExecutable(
             Path archive,
             Path destination
@@ -740,6 +895,12 @@ public final class JDBCDependencyHandler {
 
     // DOWNLOAD INTEGRITY
 
+    /**
+     * Performs the verify checksum operation.
+     *
+     * @param archive archive (<code>Path</code>)
+     * @throws Exception if the operation reports this exception
+     */
     private static void verifyChecksum(Path archive)
             throws Exception {
 
@@ -800,6 +961,12 @@ public final class JDBCDependencyHandler {
         );
     }
 
+    /**
+     * Returns the http port.
+     * Reads <code>HTTP_PORT</code>.
+     *
+     * @return the http port
+     */
     public static int getHttpPort() {
         return HTTP_PORT;
     }

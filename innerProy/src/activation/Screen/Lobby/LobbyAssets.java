@@ -14,15 +14,31 @@ import java.util.Properties;
 
 /** Decodes immutable sprites on the scene's asset worker. All anchors are in decoded pixels. */
 final class LobbyAssets {
+    /** Characters stored as <code>String[]</code>. */
     static final String[] CHARACTERS = {"detective", "aristocrat", "businessman", "professor", "heiress", "butler"};
+    /** States stored as <code>String[]</code>. */
     static final String[] STATES = {"idle", "walk_forward", "walk_diagonal_left", "walk_diagonal_right",
             "turn_left", "turn_right", "walk_away"};
+    /** Root stored as <code>Path</code>. */
     private final Path root;
 
+    /**
+     * Creates a new <code>LobbyAssets</code>.
+     * Updates <code>this.root</code>.
+     *
+     * @param root root (<code>Path</code>)
+     */
     LobbyAssets(Path root) {
         this.root = root;
     }
 
+    /**
+     * Opens the value or state handled by this method.
+     *
+     * @param name name (<code>String</code>)
+     * @return the resulting <code>InputStream</code> value
+     * @throws IOException if an input or output operation fails
+     */
     private InputStream open(String name) throws IOException {
         if (root != null) return Files.newInputStream(root.resolve(name));
         for (String prefix : new String[]{"/", "/ressources/", "/innerProy/ressources/"}) {
@@ -33,6 +49,12 @@ final class LobbyAssets {
         return Files.newInputStream(Files.isRegularFile(project) ? project : utils.AppPaths.resolve("ressources", name));
     }
 
+    /**
+     * Reads the image.
+     *
+     * @param name name (<code>String</code>)
+     * @return the resulting <code>BufferedImage</code> value
+     */
     BufferedImage readImage(String name) {
         try (InputStream in = open(name)) {
             return ImageIO.read(in);
@@ -41,23 +63,69 @@ final class LobbyAssets {
         }
     }
 
+    /**
+     * Represents the data record for frame.
+     * @param image image (<code>BufferedImage</code>)
+     * @param reflection reflection (<code>BufferedImage</code>)
+     */
     record Frame(BufferedImage image, BufferedImage reflection) {}
 
+    /**
+     * Represents the data record for clip.
+     * @param frames frames (<code>Frame[]</code>)
+     * @param fps fps (<code>double</code>)
+     * @param loop loop (<code>boolean</code>)
+     * @param width width (<code>int</code>)
+     * @param height height (<code>int</code>)
+     * @param anchorX anchor x (<code>double</code>)
+     * @param anchorY anchor y (<code>double</code>)
+     * @param bodyHeight body height (<code>double</code>)
+     * @param speed speed (<code>double</code>)
+     */
     record Clip(Frame[] frames, double fps, boolean loop, int width, int height,
                 double anchorX, double anchorY, double bodyHeight, double speed) {
+        /**
+         * Returns the result of the duration operation.
+         *
+         * @return the resulting <code>double</code> value
+         */
         double duration() { return frames.length / fps; }
+        /**
+         * Returns the result of the frame operation.
+         *
+         * @param seconds seconds (<code>double</code>)
+         * @return the resulting <code>Frame</code> value
+         */
         Frame frame(double seconds) {
             long index = (long) Math.floor(Math.max(0, seconds) * fps);
             return frames[loop ? (int) (index % frames.length) : (int) Math.min(frames.length - 1L, index)];
         }
     }
 
+    /**
+     * Represents the data record for character sprites.
+     * @param clips clips (<code>Map&lt;String, Clip&gt;</code>)
+     * @param fallback fallback (<code>boolean</code>)
+     */
     record CharacterSprites(Map<String, Clip> clips, boolean fallback) {
+        /**
+         * Returns the result of the clip operation.
+         * Delegates to <code>clips.getOrDefault</code>.
+         *
+         * @param state state (<code>String</code>)
+         * @return the resulting <code>Clip</code> value
+         */
         Clip clip(String state) {
             return clips.getOrDefault(state, clips.getOrDefault("static", clips.get("idle")));
         }
     }
 
+    /**
+     * Loads the character.
+     *
+     * @param character character (<code>int</code>)
+     * @return the resulting <code>CharacterSprites</code> value
+     */
     CharacterSprites loadCharacter(int character) {
         String base = "lobby/characters/" + CHARACTERS[character] + "/";
         Properties props = new Properties();
@@ -86,6 +154,14 @@ final class LobbyAssets {
         return new CharacterSprites(Map.copyOf(clips), false);
     }
 
+    /**
+     * Loads the clip.
+     *
+     * @param base base (<code>String</code>)
+     * @param state state (<code>String</code>)
+     * @param props props (<code>Properties</code>)
+     * @return the resulting <code>Clip</code> value
+     */
     private Clip loadClip(String base, String state, Properties props) {
         String key = state + ".";
         try {
@@ -126,6 +202,12 @@ final class LobbyAssets {
         }
     }
 
+    /**
+     * Returns the result of the visible pixels operation.
+     *
+     * @param image image (<code>BufferedImage</code>)
+     * @return the result of the check
+     */
     private static boolean visiblePixels(BufferedImage image) {
         for (int y = 0; y < image.getHeight(); y++) {
             for (int x = 0; x < image.getWidth(); x++) if ((image.getRGB(x,y) >>> 24) != 0) return true;
@@ -133,6 +215,15 @@ final class LobbyAssets {
         return false;
     }
 
+    /**
+     * Returns the result of the make frame operation.
+     *
+     * @param source source (<code>BufferedImage</code>)
+     * @param w w (<code>int</code>)
+     * @param h h (<code>int</code>)
+     * @param ground ground (<code>double</code>)
+     * @return the resulting <code>Frame</code> value
+     */
     private static Frame makeFrame(BufferedImage source, int w, int h, double ground) {
         BufferedImage image = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB_PRE);
         Graphics2D g = image.createGraphics();
@@ -152,14 +243,26 @@ final class LobbyAssets {
         return new Frame(image, reflection);
     }
 
+    /**
+     * Returns the result of the static clip operation.
+     *
+     * @param image image (<code>BufferedImage</code>)
+     * @return the resulting <code>Clip</code> value
+     */
     static Clip staticClip(BufferedImage image) {
         int w = image.getWidth(), h = image.getHeight();
         return new Clip(new Frame[]{makeFrame(image, w, h, h)}, 1, true, w, h, w / 2.0, h, h, 1.1);
     }
 
     // A labelled silhouette keeps a player selectable even when their entire asset pack is absent.
+    /** Fallback stored as <code>CharacterSprites</code>. */
     static final CharacterSprites FALLBACK = new CharacterSprites(Map.of("idle", staticClip(silhouette())), true);
 
+    /**
+     * Returns the result of the silhouette operation.
+     *
+     * @return the resulting <code>BufferedImage</code> value
+     */
     private static BufferedImage silhouette() {
         BufferedImage out = new BufferedImage(80, 200, BufferedImage.TYPE_INT_ARGB_PRE);
         Graphics2D g = out.createGraphics();

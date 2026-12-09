@@ -21,10 +21,21 @@ import java.util.Map;
 
 /** Pruebas sin interfaz: reparto real y rutas <= dados sin Tile.disabled. */
 public final class PlayableMatchMockTest {
+    /**
+     * Performs the expect operation.
+     *
+     * @param condition condition (<code>boolean</code>)
+     * @param message message (<code>String</code>)
+     */
     private static void expect(boolean condition, String message) {
         if (!condition) throw new AssertionError(message);
     }
 
+    /**
+     * Entry point for <code>PlayableMatchMockTest</code>.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
         List<Actor> actors = GameSetup.createActors().subList(0, 4);
         List<Player> players = new ArrayList<>();

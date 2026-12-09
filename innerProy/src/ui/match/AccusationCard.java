@@ -16,26 +16,49 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
+/**
+ * Represents the accusation card.
+ * Extends <code>JPanel</code>.
+ */
 public class AccusationCard extends JPanel {
 
+    /** Selected actor stored as <code>Actor</code>. */
     private Actor selectedActor;
+    /** Selected weapon stored as <code>Weapon</code>. */
     private Weapon selectedWeapon;
+    /** Selected room stored as <code>Room</code>. */
     private Room selectedRoom;
 
+    /** Suspect value stored as <code>JLabel</code>. */
     private final JLabel suspectValue = new JLabel("Not selected");
+    /** Weapon value stored as <code>JLabel</code>. */
     private final JLabel weaponValue = new JLabel("Not selected");
+    /** Room value stored as <code>JLabel</code>. */
     private final JLabel roomValue = new JLabel("Not selected");
 
+    /** Progress label stored as <code>JLabel</code>. */
     private final JLabel progressLabel = new JLabel("0 / 3 selections");
 
+    /** Progress bar stored as <code>JProgressBar</code>. */
     private final JProgressBar progressBar = new JProgressBar(0, 3);
 
+    /** Player name stored as <code>JTextField</code>. */
     private final JTextField playerName = new JTextField();
 
+    /** Confirm button stored as <code>JButton</code>. */
     private final JButton confirmButton;
 
+    /** On confirm stored as <code>Consumer&lt;AccusationSelection&gt;</code>. */
     private final Consumer<AccusationSelection> onConfirm;
 
+    /**
+     * Creates a new <code>AccusationCard</code>.
+     *
+     * @param actors actors (<code>List&lt;Actor&gt;</code>)
+     * @param weapons weapons (<code>List&lt;Weapon&gt;</code>)
+     * @param rooms rooms (<code>List&lt;Room&gt;</code>)
+     * @param onConfirm on confirm (<code>Consumer&lt;AccusationSelection&gt;</code>)
+     */
     public AccusationCard(
             List<Actor> actors,
             List<Weapon> weapons,
@@ -137,6 +160,11 @@ public class AccusationCard extends JPanel {
 
     // INVESTIGATOR PANEL
 
+    /**
+     * Creates the player panel.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createPlayerPanel() {
 
         JPanel panel = new JPanel(
@@ -228,6 +256,16 @@ public class AccusationCard extends JPanel {
 
     // GENERIC SELECTION SECTION
 
+    /**
+     * Adds the section.
+     *
+     * @param <T> type parameter used by this method
+     * @param parent parent (<code>JPanel</code>)
+     * @param title title (<code>String</code>)
+     * @param entries entries (<code>List&lt;T&gt;</code>)
+     * @param getName get name (<code>Function&lt;T, String&gt;</code>)
+     * @param onSelection on selection (<code>Consumer&lt;T&gt;</code>)
+     */
     private <T> void addSection(
             JPanel parent,
             String title,
@@ -350,6 +388,11 @@ public class AccusationCard extends JPanel {
 
     // ACCUSATION SUMMARY
 
+    /**
+     * Creates the summary panel.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createSummaryPanel() {
 
         JPanel summary = new JPanel(
@@ -437,6 +480,13 @@ public class AccusationCard extends JPanel {
 
     // SUMMARY ITEM
 
+    /**
+     * Creates the summary item.
+     *
+     * @param title title (<code>String</code>)
+     * @param value value (<code>JLabel</code>)
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createSummaryItem(
             String title,
             JLabel value
@@ -485,6 +535,9 @@ public class AccusationCard extends JPanel {
 
     // UPDATE SELECTION
 
+    /**
+     * Updates the selection.
+     */
     private void updateSelection() {
 
         updateSummaryValue(
@@ -533,6 +586,12 @@ public class AccusationCard extends JPanel {
         confirmButton.repaint();
     }
 
+    /**
+     * Updates the summary value.
+     *
+     * @param label label (<code>JLabel</code>)
+     * @param value value (<code>String</code>)
+     */
     private void updateSummaryValue(
             JLabel label,
             String value
@@ -560,6 +619,11 @@ public class AccusationCard extends JPanel {
 
     // FOOTER
 
+    /**
+     * Creates the footer.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createFooter() {
 
         JPanel footer = new JPanel();
@@ -633,6 +697,11 @@ public class AccusationCard extends JPanel {
 
     // CUSTOM CONFIRM BUTTON
 
+    /**
+     * Creates the confirm button.
+     *
+     * @return the resulting <code>JButton</code> value
+     */
     private JButton createConfirmButton() {
 
         JButton button = new JButton("SUBMIT ACCUSATION") {
@@ -745,6 +814,9 @@ public class AccusationCard extends JPanel {
 
     // FINAL ACCUSATION
 
+    /**
+     * Performs the submit accusation operation.
+     */
     private void submitAccusation() {
 
         if (selectedActor == null
@@ -795,11 +867,23 @@ public class AccusationCard extends JPanel {
 
     // PLAYER NAME
 
+    /**
+     * Sets the player name.
+     * Delegates to <code>playerName.setText</code>.
+     *
+     * @param name name (<code>String</code>)
+     */
     public void setPlayerName(String name) {
 
         playerName.setText(name);
     }
 
+    /**
+     * Returns the player name.
+     * Delegates to <code>playerName.getText</code>.
+     *
+     * @return the player name
+     */
     public String getPlayerName() {
 
         return playerName.getText();
@@ -807,6 +891,12 @@ public class AccusationCard extends JPanel {
 
     // ACCUSATION RESULT
 
+    /**
+     * Represents the data record for accusation selection.
+     * @param actor actor (<code>Actor</code>)
+     * @param weapon weapon (<code>Weapon</code>)
+     * @param room room (<code>Room</code>)
+     */
     public record AccusationSelection(
             Actor actor,
             Weapon weapon,
@@ -815,6 +905,14 @@ public class AccusationCard extends JPanel {
 
     // STANDALONE DIALOG
 
+    /**
+     * Shows the card.
+     *
+     * @param actors actors (<code>List&lt;Actor&gt;</code>)
+     * @param weapons weapons (<code>List&lt;Weapon&gt;</code>)
+     * @param rooms rooms (<code>List&lt;Room&gt;</code>)
+     * @param onConfirm on confirm (<code>Consumer&lt;AccusationSelection&gt;</code>)
+     */
     public static void showCard(
             List<Actor> actors,
             List<Weapon> weapons,

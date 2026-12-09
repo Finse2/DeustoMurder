@@ -11,33 +11,48 @@ import java.util.concurrent.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+/**
+ * Represents the audio manager.
+ * Implements <code>AutoCloseable</code>.
+ */
 public final class AudioManager implements AutoCloseable {
 
+    /** Logger stored as <code>Logger</code>. */
     private static final Logger LOGGER = Logger.getLogger(AudioManager.class.getName());
 
+    /** Instance stored as <code>AudioManager</code>. */
     private static final AudioManager INSTANCE = new AudioManager();
 
+    /** Audio directory stored as <code>Path</code>. */
     private static final Path AUDIO_DIRECTORY = utils.AppPaths.resolve("innerProy", "ressources", "audio");
 
+    /** Max simultaneous sounds stored as <code>int</code>. */
     private static final int MAX_SIMULTANEOUS_SOUNDS = 8;
 
+    /** Default cooldown stored as <code>long</code>. */
     private static final long DEFAULT_COOLDOWN = 100;
 
+    /** Audio cache stored as <code>Map&lt;String, AudioData&gt;</code>. */
     private final Map<String, AudioData> audioCache =
             new ConcurrentHashMap<>();
 
+    /** Last playback stored as <code>Map&lt;String, Long&gt;</code>. */
     private final Map<String, Long> lastPlayback =
             new ConcurrentHashMap<>();
 
+    /** Active clips stored as <code>Set&lt;Clip&gt;</code>. */
     private final Set<Clip> activeClips =
             ConcurrentHashMap.newKeySet();
 
+    /** Failed files stored as <code>Set&lt;String&gt;</code>. */
     private final Set<String> failedFiles =
             ConcurrentHashMap.newKeySet();
 
+    /** Available sounds stored as <code>Semaphore</code>. */
     private final Semaphore availableSounds =
             new Semaphore(MAX_SIMULTANEOUS_SOUNDS);
 
+    /** Executor stored as <code>ExecutorService</code>. */
     private final ExecutorService executor =
             new ThreadPoolExecutor(
                     1,
@@ -59,26 +74,48 @@ public final class AudioManager implements AutoCloseable {
                     new ThreadPoolExecutor.AbortPolicy()
             );
 
+    /** Audio lock stored as <code>Object</code>. */
     private final Object audioLock = new Object();
+    /** Looping clips stored as <code>Map&lt;String, Clip&gt;</code>. */
     private final Map<String, Clip> loopingClips = new ConcurrentHashMap<>();
 
+    /** Loop requests stored as <code>Map&lt;String, Object&gt;</code>. */
     private final Map<String, Object> loopRequests = new ConcurrentHashMap<>();
 
+    /** Sound volume stored as <code>int</code>. */
     private volatile int soundVolume = 80;
 
+    /** Muted stored as <code>boolean</code>. */
     private volatile boolean muted;
 
+    /** Closed stored as <code>boolean</code>. */
     private volatile boolean closed;
 
+    /** Playback version stored as <code>long</code>. */
     private long playbackVersion;
 
+    /**
+     * Creates a new <code>AudioManager</code>.
+     */
     private AudioManager() {
     }
 
+    /**
+     * Returns the instance.
+     * Reads <code>INSTANCE</code>.
+     *
+     * @return the instance
+     */
     public static AudioManager getInstance() {
         return INSTANCE;
     }
 
+    /**
+     * Performs the play loop internal operation.
+     *
+     * @param fileName file name (<code>String</code>)
+     * @param request request (<code>Object</code>)
+     */
     private void playLoopInternal(
             String fileName,
             Object request
@@ -175,6 +212,11 @@ public final class AudioManager implements AutoCloseable {
         }
     }
 
+    /**
+     * Performs the play loop operation.
+     *
+     * @param fileName file name (<code>String</code>)
+     */
     public void playLoop(String fileName) {
 
         synchronized (audioLock) {
@@ -217,6 +259,11 @@ public final class AudioManager implements AutoCloseable {
         }
     }
 
+    /**
+     * Stops the loop.
+     *
+     * @param fileName file name (<code>String</code>)
+     */
     public void stopLoop(String fileName) {
 
         synchronized (audioLock) {
@@ -234,10 +281,22 @@ public final class AudioManager implements AutoCloseable {
 
     // PLAY SOUND
 
+    /**
+     * Performs the play operation.
+     * Delegates to <code>play</code>.
+     *
+     * @param fileName file name (<code>String</code>)
+     */
     public void play(String fileName) {
         play(fileName, DEFAULT_COOLDOWN);
     }
 
+    /**
+     * Performs the play operation.
+     *
+     * @param fileName file name (<code>String</code>)
+     * @param cooldownMillis cooldown millis (<code>long</code>)
+     */
     public void play(
             String fileName,
             long cooldownMillis
@@ -294,6 +353,12 @@ public final class AudioManager implements AutoCloseable {
 
     // INTERNAL PLAYBACK
 
+    /**
+     * Performs the play internal operation.
+     *
+     * @param fileName file name (<code>String</code>)
+     * @param version version (<code>long</code>)
+     */
     private void playInternal(String fileName, long version) {
         Clip clip = null;
         boolean registered = false;
@@ -335,6 +400,13 @@ public final class AudioManager implements AutoCloseable {
 
     // AUDIO CACHE
 
+    /**
+     * Loads the audio.
+     *
+     * @param fileName file name (<code>String</code>)
+     * @return the resulting <code>AudioData</code> value
+     * @throws Exception if the operation reports this exception
+     */
     private AudioData loadAudio(String fileName)
             throws Exception {
 
@@ -405,6 +477,13 @@ public final class AudioManager implements AutoCloseable {
 
     // RESOURCE LOADING
 
+    /**
+     * Opens the audio resource.
+     *
+     * @param fileName file name (<code>String</code>)
+     * @return the resulting <code>InputStream</code> value
+     * @throws Exception if the operation reports this exception
+     */
     private InputStream openAudioResource(String fileName)
             throws Exception {
 
@@ -443,6 +522,11 @@ public final class AudioManager implements AutoCloseable {
 
     // VOLUME
 
+    /**
+     * Sets the sound volume.
+     *
+     * @param volume volume (<code>int</code>)
+     */
     public void setSoundVolume(int volume) {
 
         synchronized (audioLock) {
@@ -463,10 +547,21 @@ public final class AudioManager implements AutoCloseable {
         }
     }
 
+    /**
+     * Returns the sound volume.
+     * Reads <code>soundVolume</code>.
+     *
+     * @return the sound volume
+     */
     public int getSoundVolume() {
         return soundVolume;
     }
 
+    /**
+     * Applies the volume.
+     *
+     * @param clip clip (<code>Clip</code>)
+     */
     private void applyVolume(Clip clip) {
 
         if (!clip.isControlSupported(
@@ -500,6 +595,9 @@ public final class AudioManager implements AutoCloseable {
         );
     }
 
+    /**
+     * Updates the active volumes.
+     */
     private void updateActiveVolumes() {
 
         for (Clip clip : activeClips) {
@@ -516,6 +614,11 @@ public final class AudioManager implements AutoCloseable {
 
     // MUTE
 
+    /**
+     * Sets the muted.
+     *
+     * @param muted muted (<code>boolean</code>)
+     */
     public void setMuted(boolean muted) {
 
         synchronized (audioLock) {
@@ -533,12 +636,23 @@ public final class AudioManager implements AutoCloseable {
         }
     }
 
+    /**
+     * Reports whether muted applies.
+     * Reads <code>muted</code>.
+     *
+     * @return whether muted applies
+     */
     public boolean isMuted() {
         return muted;
     }
 
     // RELEASE SOUND
 
+    /**
+     * Performs the release clip operation.
+     *
+     * @param clip clip (<code>Clip</code>)
+     */
     private void releaseClip(Clip clip) {
 
         if (activeClips.remove(clip)) {
@@ -558,6 +672,9 @@ public final class AudioManager implements AutoCloseable {
 
     // STOP ALL SOUNDS
 
+    /**
+     * Stops the all.
+     */
     public void stopAll() {
 
         synchronized (audioLock) {
@@ -575,6 +692,9 @@ public final class AudioManager implements AutoCloseable {
     }
     // CACHE MANAGEMENT
 
+    /**
+     * Clears the cache.
+     */
     public void clearCache() {
 
         audioCache.clear();
@@ -584,11 +704,23 @@ public final class AudioManager implements AutoCloseable {
         lastPlayback.clear();
     }
 
+    /**
+     * Returns the cached sound count.
+     * Delegates to <code>audioCache.size</code>.
+     *
+     * @return the cached sound count
+     */
     public int getCachedSoundCount() {
 
         return audioCache.size();
     }
 
+    /**
+     * Returns the active sound count.
+     * Delegates to <code>activeClips.size</code>.
+     *
+     * @return the active sound count
+     */
     public int getActiveSoundCount() {
 
         return activeClips.size();
@@ -596,6 +728,9 @@ public final class AudioManager implements AutoCloseable {
 
     // APPLICATION SHUTDOWN
 
+    /**
+     * Closes the resources managed by this object.
+     */
     @Override
     public void close() {
 
@@ -618,6 +753,11 @@ public final class AudioManager implements AutoCloseable {
 
     // INTERNAL AUDIO DATA
 
+    /**
+     * Represents the data record for audio data.
+     * @param format format (<code>AudioFormat</code>)
+     * @param bytes bytes (<code>byte[]</code>)
+     */
     private record AudioData(
             AudioFormat format,
             byte[] bytes

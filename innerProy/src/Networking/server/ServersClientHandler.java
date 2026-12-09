@@ -17,17 +17,22 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 final class ServersClientHandler implements Runnable {
 
+    /** Profile ID stored as <code>UUID</code>. */
     private volatile UUID profileId;
 
+    /** Socket stored as <code>Socket</code>. */
     private final Socket socket;    //connects to the Client
 
+    /** Server stored as <code>GameServer</code>. */
     private final GameServer server;
 
+    /** Player ID stored as <code>int</code>. */
     private final int playerID; //unique ID that each machine has, if 2 clients have the same playerID then we throw both of them out
 
     /**the name the client chooses for itself*/
     private volatile String userName;
 
+    /** Computer name stored as <code>String</code>. */
     private volatile String computerName;
 
     /**input for the socket*/
@@ -37,9 +42,13 @@ final class ServersClientHandler implements Runnable {
 
     /**boolean stated weather the selected player is active*/
     private final AtomicBoolean disconnected = new AtomicBoolean();
+    /** Lobby slot stored as <code>int</code>. */
     private int lobbySlot = -1;
+    /** Lobby character stored as <code>int</code>. */
     private int lobbyCharacter = -1;
+    /** Receives lobby state stored as <code>boolean</code>. */
     private boolean receivesLobbyState;
+    /** Portrait stored as <code>int[]</code>. */
     private int[] portrait;
 /**
      * Constructor for the ServersClientHandler class.
@@ -111,6 +120,9 @@ final class ServersClientHandler implements Runnable {
         server.removeClient(this);
     }
 
+    /**
+     * Closes the socket.
+     */
     private void closeSocket() {
         try {
             socket.close();
@@ -119,6 +131,14 @@ final class ServersClientHandler implements Runnable {
         }
     }
 
+    /**
+     * Performs the assign lobby slot operation.
+     *
+     * @param slot slot (<code>int</code>)
+     * @param character character (<code>int</code>)
+     * @param receivesState receives state (<code>boolean</code>)
+     * @param pixels pixels (<code>int[]</code>)
+     */
     void assignLobbySlot(int slot, int character, boolean receivesState, int[] pixels) {
         lobbySlot = slot;
         lobbyCharacter = character;
@@ -126,44 +146,121 @@ final class ServersClientHandler implements Runnable {
         portrait = pixels;
     }
 
+    /**
+     * Returns the result of the lobby slot operation.
+     * Reads <code>lobbySlot</code>.
+     *
+     * @return the resulting <code>int</code> value
+     */
     int lobbySlot() { return lobbySlot; }
+    /**
+     * Returns the result of the lobby character operation.
+     * Reads <code>lobbyCharacter</code>.
+     *
+     * @return the resulting <code>int</code> value
+     */
     int lobbyCharacter() { return lobbyCharacter; }
+    /**
+     * Returns the result of the receives lobby state operation.
+     * Reads <code>receivesLobbyState</code>.
+     *
+     * @return the result of the check
+     */
     boolean receivesLobbyState() { return receivesLobbyState; }
+    /**
+     * Sets the portrait.
+     * Updates <code>portrait</code>.
+     *
+     * @param pixels pixels (<code>int[]</code>)
+     */
     void setPortrait(int[] pixels) { portrait = pixels; }
 
+    /**
+     * Returns the result of the lobby member operation.
+     *
+     * @param host host (<code>boolean</code>)
+     * @return the resulting <code>LobbyStatePacket.Member</code> value
+     */
     LobbyStatePacket.Member lobbyMember(boolean host) {
         return new LobbyStatePacket.Member(playerID, userName, computerName, profileId,
                 lobbySlot, lobbyCharacter, host, portrait);
     }
+    /**
+     * Returns the profile ID.
+     * Reads <code>profileId</code>.
+     *
+     * @return the profile ID
+     */
     UUID getProfileId() {
         return profileId;
     }
 
+    /**
+     * Sets the profile ID.
+     * Updates <code>this.profileId</code>.
+     *
+     * @param profileId profile ID (<code>UUID</code>)
+     */
     void setProfileId(UUID profileId) {
         this.profileId = profileId;
     }
 
+    /**
+     * Reports whether the joined is present.
+     *
+     * @return whether the joined is present
+     */
     boolean hasJoined() {
         return profileId != null && userName != null;
     }
 
 // Getters and Setters for playerID.
+    /**
+     * Returns the player ID.
+     * Reads <code>playerID</code>.
+     *
+     * @return the player ID
+     */
     int getPlayerID() {
         return playerID;
     }
 // Getter for the user name.
+    /**
+     * Returns the user name.
+     * Reads <code>userName</code>.
+     *
+     * @return the user name
+     */
     String getUserName() {
         return userName;
     }
 // Getter for the computer name.
+    /**
+     * Returns the computer name.
+     * Reads <code>computerName</code>.
+     *
+     * @return the computer name
+     */
     String getComputerName() {
         return computerName;
     }
 // Setter for the user name.
+    /**
+     * Sets the user name.
+     * Updates <code>this.userName</code>.
+     *
+     * @param userName user name (<code>String</code>)
+     */
     void setUserName(String userName) {
         this.userName = userName;
     }
 // Setter for the computer name.
+    /**
+     * Sets the computer name.
+     * Updates <code>this.computerName</code>.
+     *
+     * @param computerName computer name (<code>String</code>)
+     */
     void setComputerName(String computerName) {
         this.computerName = computerName;
     }

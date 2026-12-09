@@ -15,21 +15,27 @@ import java.awt.*;
 public class CluedoTableTheme {
 
     // Theme colors
+    /** Background stored as <code>Color</code>. */
     private static final Color BACKGROUND =
             AllThemes.AzulOscuro3DM;
 
+    /** Alt row stored as <code>Color</code>. */
     private static final Color ALT_ROW =
             AllThemes.MoradoOscuroDM;
 
+    /** Header stored as <code>Color</code>. */
     private static final Color HEADER =
             AllThemes.MarronOscuro4DM;
 
+    /** Gold stored as <code>Color</code>. */
     private static final Color GOLD =
             AllThemes.BeigeDM;
 
+    /** Text stored as <code>Color</code>. */
     private static final Color TEXT =
             AllThemes.CremaDM;
 
+    /** Selected stored as <code>Color</code>. */
     private static final Color SELECTED =
             AllThemes.GranateDM;
 /**

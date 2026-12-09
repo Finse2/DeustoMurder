@@ -18,22 +18,36 @@ import java.nio.file.Path;
 import java.util.Objects;
 import java.util.UUID;
 
+/**
+ * Represents the player profile service.
+ */
 public final class PlayerProfileService {
 
+    /** Identity manager stored as <code>PlayerIdentityManager</code>. */
     private final PlayerIdentityManager identityManager;
+    /** Player DAO stored as <code>PlayerDAO</code>. */
     private final PlayerDAO playerDAO;
+    /** Statistics DAO stored as <code>StatisticsDAO</code>. */
     private final StatisticsDAO statisticsDAO;
+    /** Achievement manager stored as <code>AchievementManager</code>. */
     private final AchievementManager achievementManager;
+    /** Settings service stored as <code>SettingsService</code>. */
     private final SettingsService settingsService;
 
+    /** Profile image path stored as <code>Path</code>. */
     private final Path profileImagePath;
 
+    /** Local player ID stored as <code>UUID</code>. */
     private UUID localPlayerId;
 
+    /** Initialized stored as <code>boolean</code>. */
     private boolean initialized;
 
     // CONSTRUCTORS
 
+    /**
+     * Creates a new <code>PlayerProfileService</code>.
+     */
     public PlayerProfileService() {
 
         this(
@@ -42,6 +56,12 @@ public final class PlayerProfileService {
         );
     }
 
+    /**
+     * Creates a new <code>PlayerProfileService</code>.
+     *
+     * @param database database (<code>DatabaseService</code>)
+     * @param identityManager identity manager (<code>PlayerIdentityManager</code>)
+     */
     public PlayerProfileService(
             DatabaseService database,
             PlayerIdentityManager identityManager
@@ -58,6 +78,13 @@ public final class PlayerProfileService {
         );
     }
 
+    /**
+     * Creates a new <code>PlayerProfileService</code>.
+     *
+     * @param database database (<code>DatabaseService</code>)
+     * @param identityManager identity manager (<code>PlayerIdentityManager</code>)
+     * @param profileImagePath profile image path (<code>Path</code>)
+     */
     public PlayerProfileService(
             DatabaseService database,
             PlayerIdentityManager identityManager,
@@ -87,6 +114,14 @@ public final class PlayerProfileService {
 
     // INITIALIZE LOCAL PLAYER
 
+    /**
+     * Initializes the value or state handled by this method.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param defaultName default name (<code>String</code>)
+     * @return the resulting <code>PlayerProfile</code> value
+     * @throws Exception if the operation reports this exception
+     */
     public synchronized PlayerProfile initialize(
             String defaultName
     ) throws Exception {
@@ -156,6 +191,13 @@ public final class PlayerProfileService {
 
     // GET LOCAL PROFILE
 
+    /**
+     * Returns the profile.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the profile
+     * @throws Exception if the operation reports this exception
+     */
     public synchronized PlayerProfile getProfile()
             throws Exception {
 
@@ -171,6 +213,12 @@ public final class PlayerProfileService {
 
     // GET PERMANENT PLAYER ID
 
+    /**
+     * Returns the local player ID.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the local player ID
+     */
     public synchronized UUID getLocalPlayerId() {
 
         requireInitialized();
@@ -180,6 +228,12 @@ public final class PlayerProfileService {
 
     // GET DISPLAY NAME
 
+    /**
+     * Returns the display name.
+     *
+     * @return the display name
+     * @throws Exception if the operation reports this exception
+     */
     public String getDisplayName()
             throws Exception {
 
@@ -188,6 +242,13 @@ public final class PlayerProfileService {
 
     // CHANGE DISPLAY NAME
 
+    /**
+     * Updates the name.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param newName new name (<code>String</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public synchronized void updateName(
             String newName
     ) throws Exception {
@@ -220,6 +281,13 @@ public final class PlayerProfileService {
 
     // UPDATE PROFILE IMAGE REFERENCE
 
+    /**
+     * Updates the profile image.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param image image (<code>Path</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public synchronized void updateProfileImage(
             Path image
     ) throws Exception {
@@ -248,6 +316,12 @@ public final class PlayerProfileService {
 
     // REMOVE PROFILE IMAGE REFERENCE
 
+    /**
+     * Removes the profile image.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @throws Exception if the operation reports this exception
+     */
     public synchronized void removeProfileImage()
             throws Exception {
 
@@ -260,6 +334,13 @@ public final class PlayerProfileService {
 
     // GET LOCAL STATISTICS
 
+    /**
+     * Returns the statistics.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the statistics
+     * @throws Exception if the operation reports this exception
+     */
     public synchronized StatisticsSnapshot getStatistics()
             throws Exception {
 
@@ -272,16 +353,35 @@ public final class PlayerProfileService {
 
     // GET SERVICES
 
+    /**
+     * Returns the settings service.
+     * Reads <code>settingsService</code>.
+     *
+     * @return the settings service
+     */
     public SettingsService getSettingsService() {
 
         return settingsService;
     }
 
+    /**
+     * Returns the achievement manager.
+     * Reads <code>achievementManager</code>.
+     *
+     * @return the achievement manager
+     */
     public AchievementManager getAchievementManager() {
 
         return achievementManager;
     }
 
+    /**
+     * Reports whether initialized applies.
+     * Reads <code>initialized</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return whether initialized applies
+     */
     public synchronized boolean isInitialized() {
 
         return initialized;
@@ -289,6 +389,9 @@ public final class PlayerProfileService {
 
     // STATE VALIDATION
 
+    /**
+     * Performs the require initialized operation.
+     */
     private void requireInitialized() {
 
         if (!initialized) {

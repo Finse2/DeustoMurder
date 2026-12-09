@@ -12,8 +12,17 @@ import utils.JDBC.DAO.PlayerDAO;
 
 import java.util.UUID;
 
+/**
+ * Represents the achievement statistics mock.
+ */
 public class AchievementStatisticsMock {
 
+    /**
+     * Entry point for <code>AchievementStatisticsMock</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args)
             throws Exception {
 
@@ -443,6 +452,15 @@ public class AchievementStatisticsMock {
         }
     }
 
+    /**
+     * Returns the level.
+     *
+     * @param dao DAO (<code>AchievementDAO</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @param achievementCode achievement code (<code>String</code>)
+     * @return the level
+     * @throws Exception if the operation reports this exception
+     */
     private static String getLevel(
 
             AchievementDAO dao,
@@ -462,6 +480,12 @@ public class AchievementStatisticsMock {
         ).orElseThrow().level();
     }
 
+    /**
+     * Checks the value or state handled by this method.
+     *
+     * @param condition condition (<code>boolean</code>)
+     * @param message message (<code>String</code>)
+     */
     private static void check(
 
             boolean condition,
@@ -476,6 +500,12 @@ public class AchievementStatisticsMock {
         }
     }
 
+    /**
+     * Performs the pass operation.
+     * Delegates to <code>System.out.println</code>.
+     *
+     * @param message message (<code>String</code>)
+     */
     private static void pass(String message) {
 
         System.out.println("[PASS] " + message);

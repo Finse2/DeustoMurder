@@ -31,57 +31,112 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.random.RandomGenerator;
 //Clase hecha con ayuda de ChatGPT
+/**
+ * Represents the game server.
+ */
 public final class GameServer {
+    /** Completed lobby match ID stored as <code>UUID</code>. */
     private UUID completedLobbyMatchId;
+    /** Returned lobby players stored as <code>Set&lt;Integer&gt;</code>. */
     private final Set<Integer> returnedLobbyPlayers = new HashSet<>();
+    /** Match manager stored as <code>NetworkMatchManager</code>. */
     private final NetworkMatchManager matchManager = new NetworkMatchManager();
+    /** Achievement tracker stored as <code>NetworkAchievementTracker</code>. */
     private NetworkAchievementTracker achievementTracker;
+    /** Completed achievement results stored as <code>Map&lt;UUID, NetworkAchievementResult&gt;</code>. */
     private Map<UUID, NetworkAchievementResult> completedAchievementResults = Map.of();
+    /** Active game stored as <code>Game</code>. */
     private Game activeGame;
+    /** Turn rules stored as <code>TurnRules</code>. */
     private final TurnRules turnRules = new TurnRules();
+    /** Movement validator stored as <code>ServerMovementValidator</code>. */
     private final ServerMovementValidator movementValidator = new ServerMovementValidator();
+    /** Remaining moves stored as <code>int</code>. */
     private int remainingMoves;
+    /** Refutation timeout seconds stored as <code>int</code>. */
     private static final int REFUTATION_TIMEOUT_SECONDS = 20;
+    /** Pending refutation stored as <code>PendingRefutation</code>. */
     private PendingRefutation pendingRefutation;
+    /** Refutation sequence stored as <code>int</code>. */
     private int refutationSequence;
+    /** Turn duration seconds stored as <code>int</code>. */
     private int turnDurationSeconds = 150;
+    /** Admin next dice stored as <code>Integer</code>. */
     private Integer adminNextDice;
+    /** Admin paused stored as <code>boolean</code>. */
     private boolean adminPaused;
+    /** Admin remaining nanos stored as <code>long</code>. */
     private long adminRemainingNanos;
+    /** Max consecutive AFK turns stored as <code>int</code>. */
     private static final int MAX_CONSECUTIVE_AFK_TURNS = 3;
+    /** AFK tracker stored as <code>AfkTracker</code>. */
     private final AfkTracker afkTracker = new AfkTracker(MAX_CONSECUTIVE_AFK_TURNS);
     // The local host client was kicked, but the server must finish serving the guests.
+    /** Host detached by AFK stored as <code>boolean</code>. */
     private boolean hostDetachedByAfk;
+    /** Turn timer executor stored as <code>ScheduledExecutorService</code>. */
     private final ScheduledExecutorService turnTimerExecutor = Executors.newSingleThreadScheduledExecutor(task -> {
         Thread thread = new Thread(task, "Server-TurnTimer");
         thread.setDaemon(true);
         return thread;
     });
+    /** Turn timer task stored as <code>ScheduledFuture&lt;?&gt;</code>. */
     private ScheduledFuture<?> turnTimerTask;
+    /** Turn deadline nanos stored as <code>long</code>. */
     private long turnDeadlineNanos;
+    /** Turn sequence stored as <code>long</code>. */
     private long turnSequence;
+    /** Last broadcast seconds stored as <code>int</code>. */
     private int lastBroadcastSeconds = -1;
+    /** Start positions stored as <code>int[][]</code>. */
     private static final int[][] START_POSITIONS = {
             {0, 5},
             {22, 5},
             {22, 15},
             {0, 16}
     };
+    /** Host profile ID stored as <code>UUID</code>. */
     private volatile UUID hostProfileId;
+    /** Lobby revision stored as <code>long</code>. */
     private long lobbyRevision;
+    /** Casting random stored as <code>RandomGenerator</code>. */
     private final RandomGenerator castingRandom;
+    /** Port stored as <code>int</code>. */
     private final int port;
+    /** Clients stored as <code>Map&lt;Integer, ServersClientHandler&gt;</code>. */
     private final Map<Integer, ServersClientHandler> clients = new ConcurrentHashMap<>();
+    /** Next player ID stored as <code>AtomicInteger</code>. */
     private final AtomicInteger nextPlayerID = new AtomicInteger(1);
+    /** Client executor stored as <code>ExecutorService</code>. */
     private final ExecutorService clientExecutor = Executors.newCachedThreadPool();
+    /** Running stored as <code>boolean</code>. */
     private volatile boolean running;
+    /** Server socket stored as <code>ServerSocket</code>. */
     private volatile ServerSocket serverSocket;
+    /**
+     * Creates a new <code>GameServer</code>.
+     *
+     * @param port port (<code>int</code>)
+     */
     public GameServer(int port) {
         this(port, ApplicationContext.getInstance().isInitialized() ? ApplicationContext.getInstance().getLocalPlayerId() : null);
     }
+    /**
+     * Creates a new <code>GameServer</code>.
+     *
+     * @param port port (<code>int</code>)
+     * @param hostProfileId host profile ID (<code>UUID</code>)
+     */
     public GameServer(int port, UUID hostProfileId) {
         this(port, hostProfileId, RandomGenerator.getDefault());
     }
+    /**
+     * Creates a new <code>GameServer</code>.
+     *
+     * @param port port (<code>int</code>)
+     * @param hostProfileId host profile ID (<code>UUID</code>)
+     * @param castingRandom casting random (<code>RandomGenerator</code>)
+     */
     public GameServer(int port, UUID hostProfileId, RandomGenerator castingRandom) {
         if (port < 0 || port > 65535) {
             throw new IllegalArgumentException("Port must be between 0 and 65535");
@@ -90,6 +145,11 @@ public final class GameServer {
         this.hostProfileId = hostProfileId;
         this.castingRandom = Objects.requireNonNull(castingRandom);
     }
+    /**
+     * Returns the port.
+     *
+     * @return the port
+     */
     public int getPort() {
         ServerSocket socket = serverSocket;
         if (socket == null || socket.isClosed()) {
@@ -97,6 +157,9 @@ public final class GameServer {
         }
         return socket.getLocalPort();
     }
+    /**
+     * Starts the value or state handled by this method.
+     */
     public void start() {
         if (running) {
             throw new IllegalStateException("Server is already running.");
@@ -126,6 +189,9 @@ public final class GameServer {
             disconnectClients();
         }
     }
+    /**
+     * Stops the value or state handled by this method.
+     */
     public void stop() {
         running = false;
         LocalServerRegistry.unregister(this);
@@ -139,6 +205,12 @@ public final class GameServer {
         }
         disconnectClients();
     }
+    /**
+     * Handles the packet.
+     *
+     * @param packet packet (<code>Packet</code>)
+     * @param handler handler (<code>ServersClientHandler</code>)
+     */
     void handlePacket(Packet packet, ServersClientHandler handler) {
         if (packet == null || handler == null) {
             return;
@@ -167,6 +239,13 @@ public final class GameServer {
             case JOIN_ACCEPTED, PLAYER_JOINED, LOBBY_STATE -> System.err.println("Ignoring server-only packet from player " + handler.getPlayerID());
         }
     }
+    /**
+     * Handles the join.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param packet packet (<code>Packet</code>)
+     * @param handler handler (<code>ServersClientHandler</code>)
+     */
     private synchronized void handleJoin(Packet packet, ServersClientHandler handler) {
         if (!(packet instanceof JoinPacket joinPacket) || handler.hasJoined()) {
             return;
@@ -234,6 +313,12 @@ public final class GameServer {
         broadcastLobbyState();
         System.out.println("Player connected: " + userName + " | Session ID: " + handler.getPlayerID() + " | Profile ID: " + profileId);
     }
+    /**
+     * Handles the chat message.
+     *
+     * @param packet packet (<code>Packet</code>)
+     * @param sender sender (<code>ServersClientHandler</code>)
+     */
     private void handleChatMessage(Packet packet, ServersClientHandler sender) {
         if (!(packet instanceof ChatMessagePacket chatPacket) || !sender.hasJoined()) {
             return;
@@ -253,6 +338,13 @@ public final class GameServer {
             }
         }
     }
+    /**
+     * Handles the private message.
+     *
+     * @param sender sender (<code>ServersClientHandler</code>)
+     * @param recipient recipient (<code>String</code>)
+     * @param message message (<code>String</code>)
+     */
     private void handlePrivateMessage(ServersClientHandler sender, String recipient, String message) {
         if (recipient == null || recipient.isBlank()) {
             sendSystemMessage(sender, "Invalid recipient.");
@@ -280,16 +372,44 @@ public final class GameServer {
         target.sendPacket(authoritative);
         sender.sendPacket(authoritative);
     }
+    /**
+     * Sends the system message.
+     * Delegates to <code>target.sendPacket</code>.
+     *
+     * @param target target (<code>ServersClientHandler</code>)
+     * @param message message (<code>String</code>)
+     */
     private void sendSystemMessage(ServersClientHandler target, String message) {
         target.sendPacket(new ChatMessagePacket(-1, "System", message, ChatChannel.SYSTEM, null));
     }
+    /**
+     * Handles the card show.
+     * Delegates to <code>sendSystemMessage</code>.
+     *
+     * @param packet packet (<code>Packet</code>)
+     * @param handler handler (<code>ServersClientHandler</code>)
+     */
     private void handleCardShow(Packet packet, ServersClientHandler handler) {
         sendSystemMessage(handler, "Cards can only be revealed through a verified suggestion.");
     }
+    /**
+     * Handles the player move.
+     * Delegates to <code>sendSystemMessage</code>.
+     *
+     * @param packet packet (<code>Packet</code>)
+     * @param handler handler (<code>ServersClientHandler</code>)
+     */
     private void handlePlayerMove(Packet packet, ServersClientHandler handler) {
         sendSystemMessage(handler, "Legacy movement packets are not supported.");
     }
     // GAME ACTIONS
+    /**
+     * Handles the game action.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param packet packet (<code>Packet</code>)
+     * @param handler handler (<code>ServersClientHandler</code>)
+     */
     private synchronized void handleGameAction(Packet packet, ServersClientHandler handler) {
         if (!(packet instanceof GameActionPacket action) || !handler.hasJoined() || clients.get(handler.getPlayerID()) != handler || activeGame == null || activeGame.isGameOver() || !matchManager.isInProgress() || !matchManager.containsPlayer(handler.getPlayerID()) || action.getActionType() == null) {
             return;
@@ -333,6 +453,12 @@ public final class GameServer {
             default -> sendSystemMessage(handler, "Clients cannot send server-only actions.");
         }
     }
+    /**
+     * Returns the result of the acting player operation.
+     *
+     * @param handler handler (<code>ServersClientHandler</code>)
+     * @return the resulting <code>Player</code> value
+     */
     private Player actingPlayer(ServersClientHandler handler) {
         if (activeGame == null || activeGame.isGameOver()) {
             return null;
@@ -343,10 +469,22 @@ public final class GameServer {
         }
         return current;
     }
+    /**
+     * Performs the reject action operation.
+     *
+     * @param handler handler (<code>ServersClientHandler</code>)
+     * @param type type (<code>GameActionType</code>)
+     * @param reason reason (<code>String</code>)
+     */
     private void rejectAction(ServersClientHandler handler, GameActionType type, String reason) {
         handler.sendPacket(new GameActionPacket(type, handler.getPlayerID(), 0, 0));
         sendSystemMessage(handler, reason);
     }
+    /**
+     * Performs the track achievement operation.
+     *
+     * @param action action (<code>Consumer&lt;NetworkAchievementTracker&gt;</code>)
+     */
     private void trackAchievement(Consumer<NetworkAchievementTracker> action) {
         if (achievementTracker == null) {
             return;
@@ -359,6 +497,11 @@ public final class GameServer {
             achievementTracker = null;
         }
     }
+    /**
+     * Handles the dice roll.
+     *
+     * @param handler handler (<code>ServersClientHandler</code>)
+     */
     private void handleDiceRoll(ServersClientHandler handler) {
         Player current = actingPlayer(handler);
         if (current == null) {
@@ -383,6 +526,12 @@ public final class GameServer {
         broadcast(new GameActionPacket(GameActionType.DICE_RESULT, current.getPlayerID(), first, second));
         System.out.println("[MATCH] " + current.getName() + " rolled " + first + " + " + second + " = " + total);
     }
+    /**
+     * Handles the move request.
+     *
+     * @param packet packet (<code>GameActionPacket</code>)
+     * @param handler handler (<code>ServersClientHandler</code>)
+     */
     private void handleMoveRequest(GameActionPacket packet, ServersClientHandler handler) {
         Player current = actingPlayer(handler);
         if (current == null || !turnRules.canMove() || remainingMoves <= 0) {
@@ -417,6 +566,11 @@ public final class GameServer {
         System.out.println("[MATCH] " + current.getName() + " moved to (" + x + ", " + y + ")" + " | Distance: " + distance);
     }
     // SECRET PASSAGES
+    /**
+     * Handles the secret passage.
+     *
+     * @param handler handler (<code>ServersClientHandler</code>)
+     */
     private void handleSecretPassage(ServersClientHandler handler) {
         Player current = actingPlayer(handler);
         if (current == null || !turnRules.canUseSecretPassage()) {
@@ -439,8 +593,20 @@ public final class GameServer {
         sendSystemMessage(handler, "You may make a suggestion or end your turn.");
     }
     // SUGGESTIONS AND ACCUSATIONS
+    /**
+     * Represents the data record for theory.
+     * @param actor actor (<code>Actor</code>)
+     * @param weapon weapon (<code>Weapon</code>)
+     * @param room room (<code>Room</code>)
+     */
     private record Theory(Actor actor, Weapon weapon, Room room) {
     }
+    /**
+     * Reads the theory.
+     *
+     * @param action action (<code>GameActionPacket</code>)
+     * @return the resulting <code>Theory</code> value
+     */
     private Theory readTheory(GameActionPacket action) {
         if (activeGame == null || action.getActorName() == null || action.getWeaponName() == null || action.getRoomName() == null) {
             return null;
@@ -473,11 +639,24 @@ public final class GameServer {
         }
         return new Theory(actor, weapon, room);
     }
+    /**
+     * Returns the result of the matches theory operation.
+     *
+     * @param card card (<code>Card</code>)
+     * @param theory theory (<code>Theory</code>)
+     * @return the result of the check
+     */
     private boolean matchesTheory(Card card, Theory theory) {
         return card instanceof Actor actor && actor.getName().equalsIgnoreCase(theory.actor().getName())
                 || card instanceof Weapon weapon && weapon.getName().equalsIgnoreCase(theory.weapon().getName())
                 || card instanceof Room room && room.getName().equalsIgnoreCase(theory.room().getName());
     }
+    /**
+     * Handles the suggestion.
+     *
+     * @param action action (<code>GameActionPacket</code>)
+     * @param handler handler (<code>ServersClientHandler</code>)
+     */
     private void handleSuggestion(GameActionPacket action, ServersClientHandler handler) {
         Player current = actingPlayer(handler);
         if (current == null) {
@@ -500,13 +679,40 @@ public final class GameServer {
         broadcastSystemMessage(current.getName() + " suspects " + actorName + " with " + weaponName + " in " + roomName + ".");
         resolveSuggestion(current, theory, handler);
     }
+    /**
+     * Represents the data record for pending refutation.
+     * @param requestID request ID (<code>int</code>)
+     * @param investigator investigator (<code>Player</code>)
+     * @param refuter refuter (<code>Player</code>)
+     * @param theory theory (<code>Theory</code>)
+     * @param candidates candidates (<code>List&lt;Card&gt;</code>)
+     * @param deadlineNanos deadline nanos (<code>long</code>)
+     */
     private record PendingRefutation(int requestID, Player investigator, Player refuter,
                                      Theory theory, List<Card> candidates, long deadlineNanos) {
+        /**
+         * Creates a new <code>PendingRefutation</code>.
+         * Updates <code>candidates</code>.
+         *
+         * @param requestID request ID (<code>int</code>)
+         * @param investigator investigator (<code>Player</code>)
+         * @param refuter refuter (<code>Player</code>)
+         * @param theory theory (<code>Theory</code>)
+         * @param candidates candidates (<code>List&lt;Card&gt;</code>)
+         * @param deadlineNanos deadline nanos (<code>long</code>)
+         */
         private PendingRefutation {
             candidates = List.copyOf(candidates);
         }
     }
 
+    /**
+     * Resolves the suggestion.
+     *
+     * @param investigator investigator (<code>Player</code>)
+     * @param theory theory (<code>Theory</code>)
+     * @param investigatorHandler investigator handler (<code>ServersClientHandler</code>)
+     */
     private void resolveSuggestion(Player investigator, Theory theory, ServersClientHandler investigatorHandler) {
         if (activeGame == null || activeGame.isGameOver() || investigator.isEliminated()
                 || activeGame.getCurrentPlayer() != investigator
@@ -548,6 +754,12 @@ public final class GameServer {
         broadcastSystemMessage("No detective was able to refute the suggestion.");
     }
 
+    /**
+     * Handles the refutation choice.
+     *
+     * @param action action (<code>GameActionPacket</code>)
+     * @param handler handler (<code>ServersClientHandler</code>)
+     */
     private void handleRefutationChoice(GameActionPacket action, ServersClientHandler handler) {
         PendingRefutation pending = pendingRefutation;
         if (pending == null || pending.requestID() != action.getX()
@@ -574,11 +786,20 @@ public final class GameServer {
         sendSystemMessage(handler, "Select a card from the eligible evidence.");
     }
 
+    /**
+     * Resolves the pending refutation automatically.
+     */
     private void resolvePendingRefutationAutomatically() {
         PendingRefutation pending = pendingRefutation;
         if (pending != null) finishPendingRefutation(pending, pending.candidates().getFirst());
     }
 
+    /**
+     * Finishes the pending refutation.
+     *
+     * @param pending pending (<code>PendingRefutation</code>)
+     * @param card card (<code>Card</code>)
+     */
     private void finishPendingRefutation(PendingRefutation pending, Card card) {
         if (pendingRefutation != pending) return;
         clearPendingRefutation();
@@ -596,6 +817,9 @@ public final class GameServer {
         publishRefutation(pending.investigator(), pending.refuter(), card, investigatorHandler);
     }
 
+    /**
+     * Clears the pending refutation.
+     */
     private void clearPendingRefutation() {
         PendingRefutation pending = pendingRefutation;
         pendingRefutation = null;
@@ -607,6 +831,14 @@ public final class GameServer {
         }
     }
 
+    /**
+     * Performs the publish refutation operation.
+     *
+     * @param investigator investigator (<code>Player</code>)
+     * @param opponent opponent (<code>Player</code>)
+     * @param matchingCard matching card (<code>Card</code>)
+     * @param investigatorHandler investigator handler (<code>ServersClientHandler</code>)
+     */
     private void publishRefutation(Player investigator, Player opponent, Card matchingCard,
                                    ServersClientHandler investigatorHandler) {
         GameStartPacket.CardData data = encodeCard(matchingCard);
@@ -617,6 +849,12 @@ public final class GameServer {
                 investigator.getPlayerID(), opponent.getPlayerID(), 0), investigatorHandler);
         broadcastSystemMessage(opponent.getName() + " has refuted " + investigator.getName() + "'s suggestion.");
     }
+    /**
+     * Handles the accusation.
+     *
+     * @param action action (<code>GameActionPacket</code>)
+     * @param handler handler (<code>ServersClientHandler</code>)
+     */
     private void handleAccusation(GameActionPacket action, ServersClientHandler handler) {
         Player current = actingPlayer(handler);
         if (current == null || !turnRules.canMakeAccusation()) {
@@ -647,10 +885,21 @@ public final class GameServer {
             advanceTurn(false);
         }
     }
+    /**
+     * Broadcasts the elimination.
+     * Delegates to <code>broadcast</code>.
+     *
+     * @param player player (<code>Player</code>)
+     */
     private void broadcastElimination(Player player) {
         broadcast(new GameActionPacket(GameActionType.PLAYER_ELIMINATED, player.getPlayerID(), 0, 0));
     }
     // TURN MANAGEMENT
+    /**
+     * Handles the end turn.
+     *
+     * @param handler handler (<code>ServersClientHandler</code>)
+     */
     private void handleEndTurn(ServersClientHandler handler) {
         Player current = actingPlayer(handler);
         if (current == null || !turnRules.canEndTurn()) {
@@ -660,6 +909,12 @@ public final class GameServer {
         afkTracker.recordActivity(current.getPlayerID());
         advanceTurn(false);
     }
+    /**
+     * Performs the advance turn operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param timeExpired time expired (<code>boolean</code>)
+     */
     private synchronized void advanceTurn(boolean timeExpired) {
         if (activeGame == null) {
             stopTurnTimer();
@@ -729,6 +984,10 @@ public final class GameServer {
         System.out.println("[MATCH] Turn changed: " + current.getName() + " -> " + next.getName());
         startTurnTimer();
     }
+    /**
+     * Starts the turn timer.
+     * Execution is synchronized on the method's monitor.
+     */
     private synchronized void startTurnTimer() {
         stopTurnTimer();
         if (activeGame == null || activeGame.isGameOver() || activeGame.getCurrentPlayer() == null) {
@@ -742,6 +1001,12 @@ public final class GameServer {
         }
         scheduleAdministrativeTimer(duration);
     }
+    /**
+     * Performs the tick turn timer operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param sequence sequence (<code>long</code>)
+     */
     private synchronized void tickTurnTimer(long sequence) {
         if (sequence != turnSequence || activeGame == null || activeGame.isGameOver() || !matchManager.isInProgress()) {
             return;
@@ -756,6 +1021,11 @@ public final class GameServer {
             advanceTurn(true);
         }
     }
+    /**
+     * Broadcasts the turn timer.
+     *
+     * @param remainingSeconds remaining seconds (<code>int</code>)
+     */
     private void broadcastTurnTimer(int remainingSeconds) {
         if (activeGame == null || activeGame.getCurrentPlayer() == null || remainingSeconds == lastBroadcastSeconds) {
             return;
@@ -763,6 +1033,10 @@ public final class GameServer {
         lastBroadcastSeconds = remainingSeconds;
         broadcast(new GameActionPacket(GameActionType.TURN_TIMER_UPDATE, activeGame.getCurrentPlayer().getPlayerID(), remainingSeconds, turnDurationSeconds));
     }
+    /**
+     * Stops the turn timer.
+     * Execution is synchronized on the method's monitor.
+     */
     private synchronized void stopTurnTimer() {
         turnSequence++;
         if (turnTimerTask != null) {
@@ -772,6 +1046,11 @@ public final class GameServer {
         turnDeadlineNanos = 0L;
         lastBroadcastSeconds = -1;
     }
+    /**
+     * Performs the schedule administrative timer operation.
+     *
+     * @param nanos nanos (<code>long</code>)
+     */
     private void scheduleAdministrativeTimer(long nanos) {
         stopTurnTimer();
         long sequence = turnSequence;
@@ -781,10 +1060,23 @@ public final class GameServer {
                 () -> tickTurnTimer(sequence), 0, 200, TimeUnit.MILLISECONDS);
     }
 
+    /**
+     * Performs the admin arguments operation.
+     *
+     * @param args command-line arguments
+     * @param count count (<code>int</code>)
+     * @param usage usage (<code>String</code>)
+     */
     private static void adminArguments(String[] args, int count, String usage) {
         if (args.length != count) throw new IllegalArgumentException("USAGE: " + usage);
     }
 
+    /**
+     * Performs the admin confirm operation.
+     *
+     * @param args command-line arguments
+     * @param command command (<code>String</code>)
+     */
     private static void adminConfirm(String[] args, String command) {
         adminArguments(args, 1, command + " CONFIRM");
         if (!args[0].equalsIgnoreCase("CONFIRM")) {
@@ -792,6 +1084,14 @@ public final class GameServer {
         }
     }
 
+    /**
+     * Returns the result of the admin number operation.
+     *
+     * @param value value (<code>String</code>)
+     * @param min min (<code>int</code>)
+     * @param max max (<code>int</code>)
+     * @return the resulting <code>int</code> value
+     */
     private int adminNumber(String value, int min, int max) {
         try {
             int number = Integer.parseInt(value);
@@ -800,6 +1100,12 @@ public final class GameServer {
         throw new IllegalArgumentException("Expected a number from " + min + " to " + max);
     }
 
+    /**
+     * Returns the result of the admin player operation.
+     *
+     * @param selector selector (<code>String</code>)
+     * @return the resulting <code>Player</code> value
+     */
     private Player adminPlayer(String selector) {
         List<Player> matches = activeGame.getPlayers().stream()
                 .filter(p -> selector.equals(Integer.toString(p.getPlayerID()))
@@ -808,6 +1114,12 @@ public final class GameServer {
         return matches.getFirst();
     }
 
+    /**
+     * Returns the result of the admin card name operation.
+     *
+     * @param card card (<code>Card</code>)
+     * @return the resulting <code>String</code> value
+     */
     private static String adminCardName(Card card) {
         if (card instanceof Actor actor) return "SUSPECT: " + actor.getName();
         if (card instanceof Weapon weapon) return "WEAPON: " + weapon.getName();
@@ -815,11 +1127,25 @@ public final class GameServer {
         return String.valueOf(card);
     }
 
+    /**
+     * Returns the result of the admin cards operation.
+     *
+     * @param cards cards (<code>List&lt;Card&gt;</code>)
+     * @return the resulting <code>String</code> value
+     */
     private static String adminCards(List<Card> cards) {
         return cards.stream().map(GameServer::adminCardName)
                 .collect(java.util.stream.Collectors.joining("\n"));
     }
 
+    /**
+     * Executes the admin command.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param command command (<code>administration.commands.AdminCommand</code>)
+     * @param args command-line arguments
+     * @return the resulting <code>String</code> value
+     */
     synchronized String executeAdminCommand(administration.commands.AdminCommand command, String[] args) {
         if (!running || activeGame == null || activeGame.isGameOver() || !matchManager.isInProgress()) {
             throw new IllegalStateException("NO ACTIVE LOCAL MATCH.");
@@ -931,10 +1257,22 @@ public final class GameServer {
         };
     }
 
+    /**
+     * Performs the reject movement operation.
+     * Delegates to <code>handler.sendPacket</code>.
+     *
+     * @param packet packet (<code>GameActionPacket</code>)
+     * @param handler handler (<code>ServersClientHandler</code>)
+     */
     private void rejectMovement(GameActionPacket packet, ServersClientHandler handler) {
         handler.sendPacket(new GameActionPacket(GameActionType.MOVE_REJECTED, handler.getPlayerID(), packet.getX(), packet.getY()));
     }
     // NETWORK UTILITIES
+    /**
+     * Broadcasts the value or state handled by this method.
+     *
+     * @param packet packet (<code>Packet</code>)
+     */
     private void broadcast(Packet packet) {
         for (ServersClientHandler client : clients.values()) {
             if (client.hasJoined()) {
@@ -942,6 +1280,12 @@ public final class GameServer {
             }
         }
     }
+    /**
+     * Broadcasts the except.
+     *
+     * @param packet packet (<code>Packet</code>)
+     * @param excludedClient excluded client (<code>ServersClientHandler</code>)
+     */
     private void broadcastExcept(Packet packet, ServersClientHandler excludedClient) {
         for (ServersClientHandler client : clients.values()) {
             if (client != excludedClient && client.hasJoined()) {
@@ -949,15 +1293,32 @@ public final class GameServer {
             }
         }
     }
+    /**
+     * Broadcasts the system message.
+     * Delegates to <code>broadcast</code>.
+     *
+     * @param message message (<code>String</code>)
+     */
     private void broadcastSystemMessage(String message) {
         broadcast(new ChatMessagePacket(-1, "System", message, ChatChannel.SYSTEM, null));
     }
+    /**
+     * Returns the result of the clean name operation.
+     *
+     * @param value value (<code>String</code>)
+     * @param fallback fallback (<code>String</code>)
+     * @return the resulting <code>String</code> value
+     */
     private String cleanName(String value, String fallback) {
         if (value == null || value.isBlank()) {
             return fallback;
         }
         return value.trim();
     }
+    /**
+     * Closes the active game.
+     * Execution is synchronized on the method's monitor.
+     */
     private synchronized void closeActiveGame() {
         adminPaused = false;
         adminRemainingNanos = 0;
@@ -978,6 +1339,9 @@ public final class GameServer {
             matchManager.cancelMatch(matchManager.getMatchId());
         }
     }
+    /**
+     * Disconnects the clients.
+     */
     private void disconnectClients() {
         closeActiveGame();
         for (ServersClientHandler client : clients.values()) {
@@ -986,19 +1350,48 @@ public final class GameServer {
         clientExecutor.shutdownNow();
         turnTimerExecutor.shutdownNow();
     }
+    /**
+     * Performs the prepare lobby return operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     */
     private synchronized void prepareLobbyReturn(UUID matchId) {
         completedLobbyMatchId = matchId;
         returnedLobbyPlayers.clear();
     }
+    /**
+     * Returns the result of the expected lobby players operation.
+     *
+     * @return the resulting <code>int</code> value
+     */
     private int expectedLobbyPlayers() {
         return (int) clients.values().stream().filter(ServersClientHandler::hasJoined).filter(client -> matchManager.containsPlayer(client.getPlayerID())).count();
     }
+    /**
+     * Returns the result of the count returned lobby players operation.
+     *
+     * @return the resulting <code>int</code> value
+     */
     private int countReturnedLobbyPlayers() {
         return (int) clients.values().stream().filter(ServersClientHandler::hasJoined).filter(client -> matchManager.containsPlayer(client.getPlayerID())).filter(client -> returnedLobbyPlayers.contains(client.getPlayerID())).count();
     }
+    /**
+     * Reports whether waiting for lobby returns applies.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return whether waiting for lobby returns applies
+     */
     private synchronized boolean isWaitingForLobbyReturns() {
         return completedLobbyMatchId != null && countReturnedLobbyPlayers() < expectedLobbyPlayers();
     }
+    /**
+     * Handles the lobby return.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param packet packet (<code>Packet</code>)
+     * @param handler handler (<code>ServersClientHandler</code>)
+     */
     private synchronized void handleLobbyReturn(Packet packet, ServersClientHandler handler) {
         if (!(packet instanceof LobbyReturnPacket request) || !request.isRequest()) {
             return;
@@ -1018,6 +1411,10 @@ public final class GameServer {
         broadcastLobbyState();
         broadcastLobbyReturnStatus();
     }
+    /**
+     * Broadcasts the lobby return status.
+     * Execution is synchronized on the method's monitor.
+     */
     private synchronized void broadcastLobbyReturnStatus() {
         if (completedLobbyMatchId == null) {
             return;
@@ -1029,10 +1426,21 @@ public final class GameServer {
             }
         }
     }
+    /**
+     * Resets the lobby return state.
+     * Execution is synchronized on the method's monitor.
+     */
     private synchronized void resetLobbyReturnState() {
         completedLobbyMatchId = null;
         returnedLobbyPlayers.clear();
     }
+    /**
+     * Performs the kick for AFK operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param handler handler (<code>ServersClientHandler</code>)
+     * @param missedTurns missed turns (<code>int</code>)
+     */
     private synchronized void kickForAfk(ServersClientHandler handler, int missedTurns) {
         if (clients.get(handler.getPlayerID()) != handler) {
             return;
@@ -1044,6 +1452,12 @@ public final class GameServer {
         handler.sendPacket(new GameActionPacket(GameActionType.PLAYER_KICKED_AFK, handler.getPlayerID(), missedTurns, MAX_CONSECUTIVE_AFK_TURNS));
         handler.disconnect();
     }
+    /**
+     * Removes the client.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param handler handler (<code>ServersClientHandler</code>)
+     */
     synchronized void removeClient(ServersClientHandler handler) {
         boolean removed = clients.remove(handler.getPlayerID(), handler);
         if (!removed) {
@@ -1087,6 +1501,11 @@ public final class GameServer {
             stop();
         }
     }
+    /**
+     * Returns the result of the available slot operation.
+     *
+     * @return the resulting <code>int</code> value
+     */
     private int availableSlot() {
         boolean[] occupied = new boolean[LobbyStatePacket.CAPACITY];
         for (ServersClientHandler client : clients.values()) {
@@ -1101,6 +1520,11 @@ public final class GameServer {
         }
         return -1;
     }
+    /**
+     * Draws the character.
+     *
+     * @return the resulting <code>int</code> value
+     */
     private int drawCharacter() {
         List<Integer> available = new ArrayList<>(LobbyStatePacket.CHARACTER_COUNT);
         for (int role = 0; role < LobbyStatePacket.CHARACTER_COUNT; role++) {
@@ -1113,12 +1537,22 @@ public final class GameServer {
         }
         return available.get(castingRandom.nextInt(available.size()));
     }
+    /**
+     * Updates the portrait.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param packet packet (<code>Packet</code>)
+     * @param handler handler (<code>ServersClientHandler</code>)
+     */
     private synchronized void updatePortrait(Packet packet, ServersClientHandler handler) {
         if (packet instanceof LobbyPortraitPacket picture && handler.receivesLobbyState() && clients.get(handler.getPlayerID()) == handler) {
             handler.setPortrait(picture.pixels());
             broadcastLobbyState();
         }
     }
+    /**
+     * Broadcasts the lobby state.
+     */
     private void broadcastLobbyState() {
         List<LobbyStatePacket.Member> members = clients.values().stream().filter(ServersClientHandler::hasJoined).sorted(Comparator.comparingInt(ServersClientHandler::lobbySlot)).map(client -> client.lobbyMember(isHost(client))).toList();
         LobbyStatePacket snapshot = new LobbyStatePacket(++lobbyRevision, members);
@@ -1128,6 +1562,12 @@ public final class GameServer {
             }
         }
     }
+    /**
+     * Returns the profile ID.
+     *
+     * @param playerID player ID (<code>int</code>)
+     * @return the profile ID
+     */
     public Optional<UUID> getProfileId(int playerID) {
         ServersClientHandler handler = clients.get(playerID);
         if (handler == null || !handler.hasJoined()) {
@@ -1135,6 +1575,11 @@ public final class GameServer {
         }
         return Optional.of(handler.getProfileId());
     }
+    /**
+     * Returns the connected profiles.
+     *
+     * @return the connected profiles
+     */
     public Map<Integer, UUID> getConnectedProfiles() {
         Map<Integer, UUID> result = new HashMap<>();
         for (ServersClientHandler handler : clients.values()) {
@@ -1144,19 +1589,47 @@ public final class GameServer {
         }
         return Map.copyOf(result);
     }
+    /**
+     * Returns the client count.
+     * Delegates to <code>clients.size</code>.
+     *
+     * @return the client count
+     */
     public int getClientCount() {
         return clients.size();
     }
+    /**
+     * Returns the registered player count.
+     *
+     * @return the registered player count
+     */
     public int getRegisteredPlayerCount() {
         return getConnectedProfiles().size();
     }
+    /**
+     * Reports whether running applies.
+     * Reads <code>running</code>.
+     *
+     * @return whether running applies
+     */
     public boolean isRunning() {
         return running;
     }
+    /**
+     * Reports whether host applies.
+     *
+     * @param handler handler (<code>ServersClientHandler</code>)
+     * @return whether host applies
+     */
     private boolean isHost(ServersClientHandler handler) {
         return handler != null && handler.hasJoined() && hostProfileId != null && hostProfileId.equals(handler.getProfileId());
     }
     // MATCH INITIALIZATION
+    /**
+     * Creates the server game.
+     *
+     * @return the resulting <code>Game</code> value
+     */
     private Game createServerGame() {
         Game game = new Game();
         List<Actor> actors = GameSetup.createActors();
@@ -1183,6 +1656,12 @@ public final class GameServer {
         }
         return game;
     }
+    /**
+     * Returns the result of the encode card operation.
+     *
+     * @param card card (<code>Card</code>)
+     * @return the resulting <code>GameStartPacket.CardData</code> value
+     */
     private GameStartPacket.CardData encodeCard(Card card) {
         if (card instanceof Actor actor) {
             return new GameStartPacket.CardData("Actor", actor.getName());
@@ -1195,6 +1674,11 @@ public final class GameServer {
         }
         throw new IllegalArgumentException("Unsupported card type.");
     }
+    /**
+     * Sends the initial game state.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     */
     private void sendInitialGameState(UUID matchId) {
         if (activeGame == null || activeGame.getCurrentPlayer() == null) {
             return;
@@ -1211,6 +1695,9 @@ public final class GameServer {
             System.out.println("[MATCH] Sent " + cards.size() + " private cards and " + clues.size() + " public clues to player " + player.getPlayerID());
         }
     }
+    /**
+     * Performs the print game state operation.
+     */
     private void printGameState() {
         if (activeGame == null) {
             return;
@@ -1224,6 +1711,13 @@ public final class GameServer {
             System.out.println("Current turn: " + current.getName());
         }
     }
+    /**
+     * Handles the game start.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param packet packet (<code>Packet</code>)
+     * @param handler handler (<code>ServersClientHandler</code>)
+     */
     private synchronized void handleGameStart(Packet packet, ServersClientHandler handler) {
         if (!(packet instanceof GameStartPacket request) || !request.getGameStart() || request.getMatchId() != null) {
             return;
@@ -1295,6 +1789,10 @@ public final class GameServer {
         printGameState();
     }
     // AUTHORITATIVE MATCH COMPLETION
+    /**
+     * Completes the authoritative match.
+     * Execution is synchronized on the method's monitor.
+     */
     private synchronized void completeAuthoritativeMatch() {
         if (activeGame == null || !activeGame.isGameOver() || !matchManager.isInProgress()) {
             return;
@@ -1362,6 +1860,13 @@ public final class GameServer {
         System.out.println("Winner: " + result.getWinnerName());
         System.out.println("Duration: " + result.durationMillis() + " ms");
     }
+    /**
+     * Handles the game over.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param packet packet (<code>Packet</code>)
+     * @param handler handler (<code>ServersClientHandler</code>)
+     */
     private synchronized void handleGameOver(Packet packet, ServersClientHandler handler) {
         if (!(packet instanceof GameOverPacket request) || !request.getGameOver()) {
             return;
@@ -1373,9 +1878,21 @@ public final class GameServer {
         }
         sendSystemMessage(handler, "Only a verified server-side accusation " + "or elimination can end the match.");
     }
+    /**
+     * Returns the completed match.
+     * Delegates to <code>matchManager.getCompletedResult</code>.
+     *
+     * @return the completed match
+     */
     public Optional<NetworkMatchResult> getCompletedMatch() {
         return matchManager.getCompletedResult();
     }
+    /**
+     * Returns the administrative snapshot.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the administrative snapshot
+     */
     synchronized Optional<LocalServerRegistry.ServerSnapshot> getAdministrativeSnapshot() {
         ServerSocket socket = serverSocket;
         if (!running || socket == null || socket.isClosed()) {
@@ -1384,10 +1901,23 @@ public final class GameServer {
         List<LocalServerRegistry.PlayerSnapshot> players = clients.values().stream().filter(ServersClientHandler::hasJoined).sorted(Comparator.comparingInt(ServersClientHandler::getPlayerID)).map(client -> new LocalServerRegistry.PlayerSnapshot(client.getPlayerID(), sanitizeAdministrativeName(client.getUserName()), isHost(client))).toList();
         return Optional.of(new LocalServerRegistry.ServerSnapshot(socket.getLocalPort(), clients.size(), players, matchManager.getState().name(), matchManager.getMatchId(), matchManager.getPlayerCount()));
     }
+    /**
+     * Returns the result of the completed packet for operation.
+     *
+     * @param result result (<code>NetworkMatchResult</code>)
+     * @param sessionId session ID (<code>int</code>)
+     * @return the resulting <code>GameOverPacket</code> value
+     */
     private GameOverPacket completedPacketFor(NetworkMatchResult result, int sessionId) {
         NetworkAchievementResult evidence = result.getPlayer(sessionId).map(player -> completedAchievementResults.get(player.profileId())).filter(award -> award.matchId().equals(result.matchId())).orElse(null);
         return new GameOverPacket(result, evidence);
     }
+    /**
+     * Returns the result of the sanitize administrative name operation.
+     *
+     * @param name name (<code>String</code>)
+     * @return the resulting <code>String</code> value
+     */
     private static String sanitizeAdministrativeName(String name) {
         if (name == null || name.isBlank()) {
             return "Unknown player";

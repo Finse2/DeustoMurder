@@ -11,14 +11,21 @@ import java.nio.file.Path;
 
 import java.util.Objects;
 
+/**
+ * Represents the lore content loader.
+ */
 public final class LoreContentLoader {
 
+    /** Directory stored as <code>Path</code>. */
     private final Path directory;
 
     // =====================================================
     // CONSTRUCTORS
     // =====================================================
 
+    /**
+     * Creates a new <code>LoreContentLoader</code>.
+     */
     public LoreContentLoader() {
 
         this(
@@ -30,6 +37,12 @@ public final class LoreContentLoader {
         );
     }
 
+    /**
+     * Creates a new <code>LoreContentLoader</code>.
+     * Updates <code>this.directory</code>.
+     *
+     * @param directory directory (<code>Path</code>)
+     */
     public LoreContentLoader(Path directory) {
 
         this.directory = Objects.requireNonNull(directory)
@@ -43,6 +56,13 @@ public final class LoreContentLoader {
     // DOCUMENT LOADING
     // =====================================================
 
+    /**
+     * Loads the value or state handled by this method.
+     *
+     * @param resourcePath resource path (<code>String</code>)
+     * @return the resulting <code>String</code> value
+     * @throws IOException if an input or output operation fails
+     */
     public String load(String resourcePath)
             throws IOException {
 
@@ -107,6 +127,12 @@ public final class LoreContentLoader {
     // RESOURCE VALIDATION
     // =====================================================
 
+    /**
+     * Validates the path.
+     *
+     * @param resourcePath resource path (<code>String</code>)
+     * @throws IOException if an input or output operation fails
+     */
     private static void validatePath(
             String resourcePath
     ) throws IOException {
@@ -123,6 +149,13 @@ public final class LoreContentLoader {
         }
     }
 
+    /**
+     * Returns the result of the require content operation.
+     *
+     * @param content content (<code>String</code>)
+     * @return the resulting <code>String</code> value
+     * @throws IOException if an input or output operation fails
+     */
     private static String requireContent(
             String content
     ) throws IOException {

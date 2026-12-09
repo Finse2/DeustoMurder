@@ -27,14 +27,28 @@ import java.util.UUID;
 import static achievements.AchievementEvent.*;
 import static achievements.AchievementType.*;
 
+/**
+ * Represents the network achievement persistence mock.
+ */
 public final class NetworkAchievementPersistenceMock {
 
+    /** Player stored as <code>UUID</code>. */
     private static final UUID PLAYER = UUID.randomUUID();
+    /** Opponent stored as <code>UUID</code>. */
     private static final UUID OPPONENT = UUID.randomUUID();
+    /** Match stored as <code>UUID</code>. */
     private static final UUID MATCH = UUID.randomUUID();
+    /** Player session stored as <code>int</code>. */
     private static final int PLAYER_SESSION = 10;
+    /** Opponent session stored as <code>int</code>. */
     private static final int OPPONENT_SESSION = 20;
 
+    /**
+     * Entry point for <code>NetworkAchievementPersistenceMock</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args) throws Exception {
         System.out.println("=== NETWORK ACHIEVEMENT PERSISTENCE TEST ===");
 
@@ -204,6 +218,13 @@ public final class NetworkAchievementPersistenceMock {
         }
     }
 
+    /**
+     * Returns the result of the round trip operation.
+     *
+     * @param packet packet (<code>GameOverPacket</code>)
+     * @return the resulting <code>GameOverPacket</code> value
+     * @throws Exception if the operation reports this exception
+     */
     private static GameOverPacket roundTrip(GameOverPacket packet) throws Exception {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (ObjectOutputStream output = new ObjectOutputStream(bytes)) {
@@ -215,16 +236,41 @@ public final class NetworkAchievementPersistenceMock {
         }
     }
 
+    /**
+     * Returns the result of the progress operation.
+     *
+     * @param dao DAO (<code>AchievementDAO</code>)
+     * @param player player (<code>UUID</code>)
+     * @param type type (<code>AchievementType</code>)
+     * @return the resulting <code>long</code> value
+     * @throws Exception if the operation reports this exception
+     */
     private static long progress(AchievementDAO dao, UUID player, AchievementType type)
             throws Exception {
         return dao.getProgress(player, type.getCode()).orElseThrow().progress();
     }
 
+    /**
+     * Defines the contract for checked action.
+     */
     @FunctionalInterface
     private interface CheckedAction {
+        /**
+         * Runs the task implemented by this object.
+         *
+         * @throws Exception if the operation reports this exception
+         */
         void run() throws Exception;
     }
 
+    /**
+     * Performs the expect failure operation.
+     *
+     * @param type type (<code>Class&lt;? extends Exception&gt;</code>)
+     * @param action action (<code>CheckedAction</code>)
+     * @param message message (<code>String</code>)
+     * @throws Exception if the operation reports this exception
+     */
     private static void expectFailure(Class<? extends Exception> type, CheckedAction action,
                                       String message) throws Exception {
         try {
@@ -237,6 +283,12 @@ public final class NetworkAchievementPersistenceMock {
         throw new AssertionError("[FAIL] " + message);
     }
 
+    /**
+     * Checks the value or state handled by this method.
+     *
+     * @param condition condition (<code>boolean</code>)
+     * @param message message (<code>String</code>)
+     */
     private static void check(boolean condition, String message) {
         if (!condition) throw new AssertionError("[FAIL] " + message);
         System.out.println("[PASS] " + message);

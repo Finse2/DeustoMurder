@@ -11,24 +11,50 @@ import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
 import java.awt.image.BufferedImage;
 
+/**
+ * Represents the investigation skin.
+ */
 final class InvestigationSkin {
+    /** Ink stored as <code>Color</code>. */
     static final Color INK = new Color(14, 11, 16);
+    /** Panel stored as <code>Color</code>. */
     static final Color PANEL = new Color(23, 17, 22);
+    /** Surface stored as <code>Color</code>. */
     static final Color SURFACE = new Color(36, 25, 30);
+    /** Gold stored as <code>Color</code>. */
     static final Color GOLD = new Color(191, 157, 111);
+    /** Ivory stored as <code>Color</code>. */
     static final Color IVORY = new Color(242, 229, 208);
+    /** Muted stored as <code>Color</code>. */
     static final Color MUTED = new Color(174, 155, 140);
+    /** Crimson stored as <code>Color</code>. */
     static final Color CRIMSON = new Color(104, 35, 54);
+    /** Edge stored as <code>Color</code>. */
     static final Color EDGE = new Color(101, 76, 57);
+    /** Heading stored as <code>Font</code>. */
     static final Font HEADING = new Font("Georgia", Font.BOLD, 16);
+    /** Detail stored as <code>Font</code>. */
     static final Font DETAIL = new Font("SansSerif", Font.PLAIN, 11);
+    /** Tool title stored as <code>Font</code>. */
     private static final Font TOOL_TITLE = new Font("Georgia", Font.BOLD, 11);
+    /** Tool detail stored as <code>Font</code>. */
     private static final Font TOOL_DETAIL = new Font("SansSerif", Font.PLAIN, 9);
+    /** Outline stored as <code>BasicStroke</code>. */
     private static final BasicStroke OUTLINE = new BasicStroke(1f);
+    /** Icon stroke stored as <code>BasicStroke</code>. */
     private static final BasicStroke ICON_STROKE = new BasicStroke(1.35f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
 
+    /**
+     * Creates a new <code>InvestigationSkin</code>.
+     */
     private InvestigationSkin() {}
 
+    /**
+     * Returns the result of the graphics operation.
+     *
+     * @param source source (<code>Graphics</code>)
+     * @return the resulting <code>Graphics2D</code> value
+     */
     static Graphics2D graphics(Graphics source) {
         Graphics2D g = (Graphics2D) source.create();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -36,6 +62,16 @@ final class InvestigationSkin {
         return g;
     }
 
+    /**
+     * Returns the result of the plate operation.
+     *
+     * @param x x (<code>double</code>)
+     * @param y y (<code>double</code>)
+     * @param w w (<code>double</code>)
+     * @param h h (<code>double</code>)
+     * @param corner corner (<code>double</code>)
+     * @return the resulting <code>Shape</code> value
+     */
     static Shape plate(double x, double y, double w, double h, double corner) {
         double c = Math.max(0, Math.min(corner, Math.min(w, h) / 2));
         Path2D p = new Path2D.Double();
@@ -46,6 +82,18 @@ final class InvestigationSkin {
         return p;
     }
 
+    /**
+     * Paints the plate.
+     *
+     * @param g graphics context used for rendering
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @param w w (<code>int</code>)
+     * @param h h (<code>int</code>)
+     * @param active active (<code>boolean</code>)
+     * @param pressed pressed (<code>boolean</code>)
+     * @param danger danger (<code>boolean</code>)
+     */
     static void paintPlate(Graphics2D g, int x, int y, int w, int h, boolean active, boolean pressed, boolean danger) {
         if (w < 3 || h < 3) return;
         Shape shape = plate(x, y, w, h, 7);
@@ -62,15 +110,55 @@ final class InvestigationSkin {
         g.drawLine(x + w - 10 - line, y + h, x + w - 10, y + h);
     }
 
+    /**
+     * Returns the result of the frame operation.
+     *
+     * @param padding padding (<code>int</code>)
+     * @return the resulting <code>Border</code> value
+     */
     static Border frame(int padding) { return new FrameBorder(padding); }
 
+    /**
+     * Represents the frame border.
+     * Extends <code>AbstractBorder</code>.
+     */
     private static final class FrameBorder extends AbstractBorder {
+        /** Padding stored as <code>int</code>. */
         private final int padding;
+        /**
+         * Creates a new <code>FrameBorder</code>.
+         * Updates <code>this.padding</code>.
+         *
+         * @param padding padding (<code>int</code>)
+         */
         FrameBorder(int padding) { this.padding = Math.max(3, padding); }
+        /**
+         * Returns the border insets.
+         *
+         * @param c c (<code>Component</code>)
+         * @param i i (<code>Insets</code>)
+         * @return the border insets
+         */
         @Override public Insets getBorderInsets(Component c, Insets i) {
             i.top = i.left = i.bottom = i.right = padding; return i;
         }
+        /**
+         * Returns the border insets.
+         *
+         * @param c c (<code>Component</code>)
+         * @return the border insets
+         */
         @Override public Insets getBorderInsets(Component c) { return new Insets(padding, padding, padding, padding); }
+        /**
+         * Paints the border.
+         *
+         * @param c c (<code>Component</code>)
+         * @param graphics graphics (<code>Graphics</code>)
+         * @param x x (<code>int</code>)
+         * @param y y (<code>int</code>)
+         * @param w w (<code>int</code>)
+         * @param h h (<code>int</code>)
+         */
         @Override public void paintBorder(Component c, Graphics graphics, int x, int y, int w, int h) {
             if (w < 12 || h < 12) return;
             Graphics2D g = graphics(graphics);
@@ -89,23 +177,64 @@ final class InvestigationSkin {
         }
     }
 
+    /**
+     * Returns the result of the section label operation.
+     *
+     * @param text text (<code>String</code>)
+     * @return the resulting <code>JLabel</code> value
+     */
     static JLabel sectionLabel(String text) {
         JLabel label = new JLabel(text);
         label.setFont(HEADING); label.setForeground(IVORY); return label;
     }
 
+    /**
+     * Returns the result of the command operation.
+     *
+     * @param title title (<code>String</code>)
+     * @param detail detail (<code>String</code>)
+     * @param icon icon (<code>String</code>)
+     * @param portrait portrait (<code>BufferedImage</code>)
+     * @param action action (<code>Runnable</code>)
+     * @return the resulting <code>JButton</code> value
+     */
     static JButton command(String title, String detail, String icon, BufferedImage portrait, Runnable action) {
         JButton button = new Command(title, detail, icon, portrait);
         if (action != null) button.addActionListener(e -> action.run());
         return button;
     }
 
+    /**
+     * Returns the result of the compact operation.
+     * Delegates to <code>command</code>.
+     *
+     * @param title title (<code>String</code>)
+     * @return the resulting <code>JButton</code> value
+     */
     static JButton compact(String title) { return command(title, "", "", null, null); }
 
+    /**
+     * Returns the result of the action operation.
+     *
+     * @param title title (<code>String</code>)
+     * @param detail detail (<code>String</code>)
+     * @param icon icon (<code>String</code>)
+     * @param primary primary (<code>boolean</code>)
+     * @param danger danger (<code>boolean</code>)
+     * @return the resulting <code>JButton</code> value
+     */
     static JButton action(String title, String detail, String icon, boolean primary, boolean danger) {
         return new ActionButton(title, detail, icon, primary, danger);
     }
 
+    /**
+     * Returns the result of the mix operation.
+     *
+     * @param from from (<code>Color</code>)
+     * @param to to (<code>Color</code>)
+     * @param amount amount (<code>double</code>)
+     * @return the resulting <code>Color</code> value
+     */
     private static Color mix(Color from, Color to, double amount) {
         double t = Math.max(0, Math.min(1, amount));
         return new Color((int) Math.round(from.getRed() + (to.getRed() - from.getRed()) * t),
@@ -113,15 +242,35 @@ final class InvestigationSkin {
                 (int) Math.round(from.getBlue() + (to.getBlue() - from.getBlue()) * t));
     }
 
+    /**
+     * Represents the action button.
+     * Extends <code>JButton</code>.
+     */
     private static final class ActionButton extends JButton {
+        /** Title stored as <code>Font</code>. */
         private static final Font TITLE = new Font("Georgia", Font.BOLD, 13);
+        /** Subtitle stored as <code>Font</code>. */
         private static final Font SUBTITLE = new Font("SansSerif", Font.PLAIN, 10);
+        /** Detail stored as <code>String</code>. */
         private final String detail, icon;
+        /** Primary stored as <code>boolean</code>. */
         private final boolean primary, danger;
+        /** Emphasis stored as <code>double</code>. */
         private double emphasis;
+        /** Updated at stored as <code>long</code>. */
         private long updatedAt;
+        /** Animation stored as <code>Timer</code>. */
         private final Timer animation = new Timer(16, e -> tick());
 
+        /**
+         * Creates a new <code>ActionButton</code>.
+         *
+         * @param title title (<code>String</code>)
+         * @param detail detail (<code>String</code>)
+         * @param icon icon (<code>String</code>)
+         * @param primary primary (<code>boolean</code>)
+         * @param danger danger (<code>boolean</code>)
+         */
         ActionButton(String title, String detail, String icon, boolean primary, boolean danger) {
             super(title);
             this.detail = detail; this.icon = icon; this.primary = primary; this.danger = danger;
@@ -144,15 +293,26 @@ final class InvestigationSkin {
                 }
             });
         }
+        /**
+         * Returns the result of the target operation.
+         *
+         * @return the resulting <code>double</code> value
+         */
         private double target() {
             return isEnabled() && (isSelected() || getModel().isRollover() || getModel().isPressed() || hasFocus()) ? 1 : 0;
         }
+        /**
+         * Updates the value or state handled by this method.
+         */
         private void update() {
             if (!isShowing() || !isEnabled()) { animation.stop(); emphasis = target(); repaint(); return; }
             if (Math.abs(emphasis - target()) < .008) { emphasis = target(); animation.stop(); repaint(); return; }
             if (!animation.isRunning()) { updatedAt = System.nanoTime(); animation.start(); }
             repaint();
         }
+        /**
+         * Performs the tick operation.
+         */
         private void tick() {
             if (!isShowing()) { animation.stop(); return; }
             long now = System.nanoTime();
@@ -161,7 +321,15 @@ final class InvestigationSkin {
             if (Math.abs(emphasis - target()) < .008) { emphasis = target(); animation.stop(); }
             repaint();
         }
+        /**
+         * Removes the notify.
+         */
         @Override public void removeNotify() { animation.stop(); super.removeNotify(); }
+        /**
+         * Paints the component.
+         *
+         * @param graphics graphics (<code>Graphics</code>)
+         */
         @Override protected void paintComponent(Graphics graphics) {
             int w = getWidth(), h = getHeight(); if (w < 20 || h < 20) return;
             Graphics2D g = graphics(graphics);
@@ -191,6 +359,14 @@ final class InvestigationSkin {
                 }
             } finally { g.dispose(); }
         }
+        /**
+         * Returns the result of the ellipsize operation.
+         *
+         * @param fm fm (<code>FontMetrics</code>)
+         * @param text text (<code>String</code>)
+         * @param width width (<code>int</code>)
+         * @return the resulting <code>String</code> value
+         */
         private static String ellipsize(FontMetrics fm, String text, int width) {
             if (width <= 0) return "";
             if (fm.stringWidth(text) <= width) return text;
@@ -198,6 +374,14 @@ final class InvestigationSkin {
             while (end > 0 && fm.stringWidth(text.substring(0,end) + "…") > width) end--;
             return end == 0 ? "" : text.substring(0,end) + "…";
         }
+        /**
+         * Draws the action icon.
+         *
+         * @param g graphics context used for rendering
+         * @param x x (<code>int</code>)
+         * @param y y (<code>int</code>)
+         * @param icon icon (<code>String</code>)
+         */
         private static void drawActionIcon(Graphics2D g, int x, int y, String icon) {
             switch (icon) {
                 case "dice" -> {
@@ -220,9 +404,23 @@ final class InvestigationSkin {
         }
     }
 
+    /**
+     * Represents the command.
+     * Extends <code>JButton</code>.
+     */
     private static final class Command extends JButton {
+        /** Detail stored as <code>String</code>. */
         private final String detail, icon;
+        /** Portrait stored as <code>BufferedImage</code>. */
         private final BufferedImage portrait;
+        /**
+         * Creates a new <code>Command</code>.
+         *
+         * @param title title (<code>String</code>)
+         * @param detail detail (<code>String</code>)
+         * @param icon icon (<code>String</code>)
+         * @param portrait portrait (<code>BufferedImage</code>)
+         */
         Command(String title, String detail, String icon, BufferedImage portrait) {
             super(title);
             this.detail = detail; this.icon = icon; this.portrait = portrait;
@@ -238,6 +436,11 @@ final class InvestigationSkin {
             });
             addActionListener(e -> SoundEffect.playClick());
         }
+        /**
+         * Paints the component.
+         *
+         * @param graphics graphics (<code>Graphics</code>)
+         */
         @Override protected void paintComponent(Graphics graphics) {
             int w = getWidth(), h = getHeight();
             if (w < 10 || h < 10) return;
@@ -272,6 +475,13 @@ final class InvestigationSkin {
                 }
             } finally { g.dispose(); }
         }
+        /**
+         * Paints the icon.
+         *
+         * @param g graphics context used for rendering
+         * @param x x (<code>int</code>)
+         * @param y y (<code>int</code>)
+         */
         private void paintIcon(Graphics2D g, int x, int y) {
             g.setColor(GOLD); g.setStroke(ICON_STROKE);
             if ("profile".equals(icon)) {

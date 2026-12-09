@@ -3,24 +3,53 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.awt.image.BufferedImage;
+/**
+ * Represents the noir dialog.
+ * Extends <code>JDialog</code>.
+ */
 public class NoirDialog extends JDialog {
+    /** Body panel stored as <code>JPanel</code>. */
     private final JPanel bodyPanel;
+    /** Drag offset stored as <code>Point</code>. */
     private Point dragOffset;
+    /** Title reveal stored as <code>double</code>. */
     private double titleReveal = 1.0;
+    /** Title reveal started at stored as <code>long</code>. */
     private long titleRevealStartedAt;
+    /** Animated header stored as <code>JPanel</code>. */
     private JPanel animatedHeader;
+    /** Title reveal timer stored as <code>Timer</code>. */
     private final Timer titleRevealTimer = new Timer(16, e -> updateTitleReveal());
+    /** Fade duration stored as <code>int</code>. */
     private static final int FADE_DURATION = 240;
+    /** Initial opacity stored as <code>float</code>. */
     private static final float INITIAL_OPACITY = 0.15f;
+    /** Fade started at stored as <code>long</code>. */
     private long fadeStartedAt;
+    /** Fade timer stored as <code>Timer</code>. */
     private final Timer fadeTimer = new Timer(16, e -> updateFadeAnimation());
+    /** Close ms stored as <code>int</code>. */
     private static final int CLOSE_MS = 220;
+    /** Close started at stored as <code>long</code>. */
     private long closeStartedAt;
+    /** Close progress stored as <code>double</code>. */
     private double closeProgress;
+    /** Previous glass stored as <code>Component</code>. */
     private Component previousGlass;
+    /** Closing glass stored as <code>JComponent</code>. */
     private JComponent closingGlass;
+    /** Native close fade stored as <code>boolean</code>. */
     private boolean nativeCloseFade;
+    /** Close timer stored as <code>Timer</code>. */
     private final Timer closeTimer = new Timer(16, e -> updateCloseAnimation());
+    /**
+     * Creates a new <code>NoirDialog</code>.
+     *
+     * @param owner owner (<code>Window</code>)
+     * @param title title (<code>String</code>)
+     * @param subtitle subtitle (<code>String</code>)
+     * @param modality modality (<code>Dialog.ModalityType</code>)
+     */
     public NoirDialog( Window owner, String title, String subtitle, Dialog.ModalityType modality ) {
         super(owner, title, modality);
         setUndecorated(true);
@@ -51,6 +80,13 @@ public class NoirDialog extends JDialog {
         );
     }
 
+    /**
+     * Creates the header.
+     *
+     * @param title title (<code>String</code>)
+     * @param subtitle subtitle (<code>String</code>)
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createHeader( String title, String subtitle ) {
         JPanel header = new JPanel( new BorderLayout(12, 8) );
         header.setOpaque(false);
@@ -123,6 +159,9 @@ public class NoirDialog extends JDialog {
         return header;
     }
 
+    /**
+     * Updates the title reveal.
+     */
     private void updateTitleReveal() {
         if (animatedHeader == null || !animatedHeader.isShowing()) {
             stopTitleReveal();
@@ -133,12 +172,20 @@ public class NoirDialog extends JDialog {
         animatedHeader.repaint();
     }
 
+    /**
+     * Stops the title reveal.
+     */
     private void stopTitleReveal() {
         titleRevealTimer.stop();
         titleReveal = 1.0;
         if (animatedHeader != null) animatedHeader.repaint();
     }
 
+    /**
+     * Creates the close button.
+     *
+     * @return the resulting <code>JButton</code> value
+     */
     private JButton createCloseButton() {
         JButton button = new JButton() {
             private double hoverProgress = 0.0;
@@ -225,6 +272,11 @@ public class NoirDialog extends JDialog {
         return button;
     }
 
+    /**
+     * Performs the install dragging operation.
+     *
+     * @param component component (<code>Component</code>)
+     */
     private void installDragging( Component component ) {
         MouseAdapter adapter = new MouseAdapter() {
             @Override
@@ -250,6 +302,11 @@ public class NoirDialog extends JDialog {
         component.addMouseMotionListener(adapter);
     }
 
+    /**
+     * Sets the body.
+     *
+     * @param component component (<code>JComponent</code>)
+     */
     public void setBody(JComponent component) {
         bodyPanel.removeAll();
         bodyPanel.add( component, BorderLayout.CENTER );
@@ -257,6 +314,11 @@ public class NoirDialog extends JDialog {
         bodyPanel.repaint();
     }
 
+    /**
+     * Returns the result of the supports fade animation operation.
+     *
+     * @return the result of the check
+     */
     private boolean supportsFadeAnimation() {
         GraphicsConfiguration configuration = getGraphicsConfiguration();
         if (configuration == null || !isUndecorated()) {
@@ -267,6 +329,12 @@ public class NoirDialog extends JDialog {
                 && device.getFullScreenWindow() != this;
     }
 
+    /**
+     * Applies the opacity.
+     *
+     * @param opacity opacity (<code>float</code>)
+     * @return the result of the check
+     */
     private boolean applyOpacity(float opacity) {
         try {
             setOpacity(opacity);
@@ -276,6 +344,9 @@ public class NoirDialog extends JDialog {
         }
     }
 
+    /**
+     * Updates the fade animation.
+     */
     private void updateFadeAnimation() {
         if (!isShowing()) {
             stopFadeAnimation();
@@ -294,6 +365,9 @@ public class NoirDialog extends JDialog {
         }
     }
 
+    /**
+     * Stops the fade animation.
+     */
     private void stopFadeAnimation() {
         fadeTimer.stop();
         if (getOpacity() != 1.0f) {
@@ -301,6 +375,11 @@ public class NoirDialog extends JDialog {
         }
     }
 
+    /**
+     * Sets the visible.
+     *
+     * @param visible visible (<code>boolean</code>)
+     */
     @Override
     public void setVisible(boolean visible) {
         if (fadeTimer == null) {
@@ -327,6 +406,9 @@ public class NoirDialog extends JDialog {
         super.setVisible(true);
     }
 
+    /**
+     * Performs the animate close request operation.
+     */
     private void animateCloseRequest() {
         if (closeTimer.isRunning()) return;
         if (!isShowing() || getDefaultCloseOperation() == DO_NOTHING_ON_CLOSE
@@ -372,6 +454,9 @@ public class NoirDialog extends JDialog {
         closeTimer.start();
     }
 
+    /**
+     * Updates the close animation.
+     */
     private void updateCloseAnimation() {
         if (!isShowing() || closingGlass == null) {
             cancelCloseAnimation();
@@ -389,6 +474,9 @@ public class NoirDialog extends JDialog {
         }
     }
 
+    /**
+     * Cancels the close animation.
+     */
     private void cancelCloseAnimation() {
         closeTimer.stop();
         if (closingGlass != null) {
@@ -401,15 +489,30 @@ public class NoirDialog extends JDialog {
         }
     }
 
+    /**
+     * Closes the dialog.
+     * Delegates to <code>dispatchEvent</code>.
+     */
     public void closeDialog() {
         dispatchEvent( new WindowEvent( this, WindowEvent.WINDOW_CLOSING ) );
     }
 
+    /**
+     * Opens the value or state handled by this method.
+     */
     public void open() {
         setLocationRelativeTo(getOwner());
         setVisible(true);
     }
 
+    /**
+     * Returns the result of the blend operation.
+     *
+     * @param from from (<code>Color</code>)
+     * @param to to (<code>Color</code>)
+     * @param progress progress (<code>double</code>)
+     * @return the resulting <code>Color</code> value
+     */
     private static Color blend( Color from, Color to, double progress ) {
         progress = Math.max( 0, Math.min(1, progress) );
         return new Color( (int) ( from.getRed() + (to.getRed() - from.getRed()) * progress ), (int) ( from.getGreen()
@@ -417,6 +520,9 @@ public class NoirDialog extends JDialog {
                 + (to.getBlue() - from.getBlue()) * progress ) );
     }
 
+    /**
+     * Performs the dispose operation.
+     */
     @Override
     public void dispose() {
         if (closeTimer != null) cancelCloseAnimation();

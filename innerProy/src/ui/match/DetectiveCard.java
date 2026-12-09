@@ -16,14 +16,28 @@ import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Represents the detective card.
+ * Extends <code>JPanel</code>.
+ */
 public class DetectiveCard extends JPanel {
 
+    /** Check boxes stored as <code>List&lt;NoirCheckBox&gt;</code>. */
     private final List<NoirCheckBox> checkBoxes = new ArrayList<>();
 
+    /** Total counter stored as <code>JLabel</code>. */
     private final JLabel totalCounter = new JLabel("0 marked clues");
 
+    /** Player name stored as <code>JTextField</code>. */
     private final JTextField playerName = new JTextField();
 
+    /**
+     * Creates a new <code>DetectiveCard</code>.
+     *
+     * @param actors actors (<code>List&lt;Actor&gt;</code>)
+     * @param weapons weapons (<code>List&lt;Weapon&gt;</code>)
+     * @param rooms rooms (<code>List&lt;Room&gt;</code>)
+     */
     public DetectiveCard(
             List<Actor> actors,
             List<Weapon> weapons,
@@ -122,6 +136,11 @@ public class DetectiveCard extends JPanel {
 
     // INVESTIGATOR PANEL
 
+    /**
+     * Creates the player panel.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createPlayerPanel() {
 
         JPanel panel = new JPanel(
@@ -221,6 +240,13 @@ public class DetectiveCard extends JPanel {
 
     // SECTION
 
+    /**
+     * Adds the section.
+     *
+     * @param parent parent (<code>JPanel</code>)
+     * @param title title (<code>String</code>)
+     * @param entries entries (<code>String[]</code>)
+     */
     private void addSection(
             JPanel parent,
             String title,
@@ -330,6 +356,12 @@ public class DetectiveCard extends JPanel {
 
     // SECTION COUNTER
 
+    /**
+     * Updates the section counter.
+     *
+     * @param boxes boxes (<code>List&lt;NoirCheckBox&gt;</code>)
+     * @param counter counter (<code>JLabel</code>)
+     */
     private void updateSectionCounter(
             List<NoirCheckBox> boxes,
             JLabel counter
@@ -351,6 +383,9 @@ public class DetectiveCard extends JPanel {
 
     // TOTAL COUNTER
 
+    /**
+     * Updates the total counter.
+     */
     private void updateTotalCounter() {
 
         int marked = 0;
@@ -370,6 +405,11 @@ public class DetectiveCard extends JPanel {
 
     // FOOTER
 
+    /**
+     * Creates the footer.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createFooter() {
 
         JPanel footer = new JPanel(
@@ -425,6 +465,11 @@ public class DetectiveCard extends JPanel {
 
     // RESET BUTTON
 
+    /**
+     * Creates the reset button.
+     *
+     * @return the resulting <code>JButton</code> value
+     */
     private JButton createResetButton() {
 
         JButton button = new JButton("Reset notes");
@@ -478,6 +523,9 @@ public class DetectiveCard extends JPanel {
 
     // RESET NOTES
 
+    /**
+     * Resets the notes.
+     */
     private void resetNotes() {
 
         boolean confirmed = NoirConfirmDialog.showConfirm(
@@ -502,11 +550,23 @@ public class DetectiveCard extends JPanel {
 
     // PLAYER NAME
 
+    /**
+     * Sets the player name.
+     * Delegates to <code>playerName.setText</code>.
+     *
+     * @param name name (<code>String</code>)
+     */
     public void setPlayerName(String name) {
 
         playerName.setText(name);
     }
 
+    /**
+     * Returns the player name.
+     * Delegates to <code>playerName.getText</code>.
+     *
+     * @return the player name
+     */
     public String getPlayerName() {
 
         return playerName.getText();
@@ -514,6 +574,13 @@ public class DetectiveCard extends JPanel {
 
     // STANDALONE DIALOG
 
+    /**
+     * Shows the card.
+     *
+     * @param actors actors (<code>List&lt;Actor&gt;</code>)
+     * @param weapons weapons (<code>List&lt;Weapon&gt;</code>)
+     * @param rooms rooms (<code>List&lt;Room&gt;</code>)
+     */
     public static void showCard(
             List<Actor> actors,
             List<Weapon> weapons,

@@ -12,12 +12,25 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * Represents the achievement DAO.
+ */
 public final class AchievementDAO {
 
+    /** Database stored as <code>DatabaseService</code>. */
     private final DatabaseService database;
 
     // ACHIEVEMENT PROGRESSION MODEL
 
+    /**
+     * Represents the data record for achievement progress.
+     * @param playerId player ID (<code>UUID</code>)
+     * @param definition definition (<code>AchievementDefinition</code>)
+     * @param progress progress (<code>long</code>)
+     * @param level level (<code>String</code>)
+     * @param unlockedAt unlocked at (<code>Long</code>)
+     * @param updatedAt updated at (<code>Long</code>)
+     */
     public record AchievementProgress(
 
             UUID playerId,
@@ -29,14 +42,30 @@ public final class AchievementDAO {
 
     ) {
 
+        /**
+         * Reports whether unlocked applies.
+         *
+         * @return whether unlocked applies
+         */
         public boolean isUnlocked() {
             return !"LOCKED".equals(level);
         }
 
+        /**
+         * Reports whether completed applies.
+         * Delegates to <code>level.equals</code>.
+         *
+         * @return whether completed applies
+         */
         public boolean isCompleted() {
             return level.equals(definition.getHighestLevel());
         }
 
+        /**
+         * Returns the next level.
+         *
+         * @return the next level
+         */
         public String getNextLevel() {
 
             String[] levels = {
@@ -58,6 +87,11 @@ public final class AchievementDAO {
             return null;
         }
 
+        /**
+         * Returns the next requirement.
+         *
+         * @return the next requirement
+         */
         public Long getNextRequirement() {
 
             String nextLevel = getNextLevel();
@@ -69,6 +103,11 @@ public final class AchievementDAO {
             return definition.getRequirement(nextLevel);
         }
 
+        /**
+         * Returns the progress percentage.
+         *
+         * @return the progress percentage
+         */
         public double getProgressPercentage() {
 
             Long requirement = getNextRequirement();
@@ -86,10 +125,19 @@ public final class AchievementDAO {
 
     // CONSTRUCTORS
 
+    /**
+     * Creates a new <code>AchievementDAO</code>.
+     */
     public AchievementDAO() {
         this(DatabaseService.getInstance());
     }
 
+    /**
+     * Creates a new <code>AchievementDAO</code>.
+     * Updates <code>this.database</code>.
+     *
+     * @param database database (<code>DatabaseService</code>)
+     */
     public AchievementDAO(DatabaseService database) {
 
         this.database = Objects.requireNonNull(
@@ -99,6 +147,12 @@ public final class AchievementDAO {
 
     // REGISTER ACHIEVEMENT
 
+    /**
+     * Registers the achievement.
+     *
+     * @param definition definition (<code>AchievementDefinition</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public void registerAchievement(
             AchievementDefinition definition
     ) throws Exception {
@@ -171,6 +225,13 @@ public final class AchievementDAO {
 
     // GET ACHIEVEMENT
 
+    /**
+     * Returns the achievement.
+     *
+     * @param achievementCode achievement code (<code>String</code>)
+     * @return the achievement
+     * @throws Exception if the operation reports this exception
+     */
     public Optional<AchievementDefinition> getAchievement(
             String achievementCode
     ) throws Exception {
@@ -182,6 +243,14 @@ public final class AchievementDAO {
         );
     }
 
+    /**
+     * Finds the achievement.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @param achievementCode achievement code (<code>String</code>)
+     * @return the resulting <code>Optional&lt;AchievementDefinition&gt;</code> value
+     * @throws SQLException if a database operation fails
+     */
     private Optional<AchievementDefinition> findAchievement(
             DBManager db,
             String achievementCode
@@ -206,6 +275,13 @@ public final class AchievementDAO {
 
     // GET ALL ACHIEVEMENTS
 
+    /**
+     * Returns the all achievements.
+     * Delegates to <code>database.execute</code>.
+     *
+     * @return the all achievements
+     * @throws Exception if the operation reports this exception
+     */
     public List<AchievementDefinition> getAllAchievements()
             throws Exception {
 
@@ -235,6 +311,14 @@ public final class AchievementDAO {
 
     // GET PLAYER PROGRESS
 
+    /**
+     * Returns the progress.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param achievementCode achievement code (<code>String</code>)
+     * @return the progress
+     * @throws Exception if the operation reports this exception
+     */
     public Optional<AchievementProgress> getProgress(
             UUID playerId,
             String achievementCode
@@ -252,6 +336,15 @@ public final class AchievementDAO {
         );
     }
 
+    /**
+     * Finds the progress.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @param achievementCode achievement code (<code>String</code>)
+     * @return the resulting <code>Optional&lt;AchievementProgress&gt;</code> value
+     * @throws SQLException if a database operation fails
+     */
     private Optional<AchievementProgress> findProgress(
             DBManager db,
             UUID playerId,
@@ -304,6 +397,16 @@ public final class AchievementDAO {
 
     // UPDATE ABSOLUTE PROGRESS
 
+    /**
+     * Updates the progress.
+     * Delegates to <code>saveProgress</code>.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param achievementCode achievement code (<code>String</code>)
+     * @param progress progress (<code>long</code>)
+     * @return the resulting <code>AchievementProgress</code> value
+     * @throws Exception if the operation reports this exception
+     */
     public AchievementProgress updateProgress(
             UUID playerId,
             String achievementCode,
@@ -320,6 +423,16 @@ public final class AchievementDAO {
 
     // INCREMENT PROGRESS
 
+    /**
+     * Returns the result of the increment progress operation.
+     * Delegates to <code>saveProgress</code>.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param achievementCode achievement code (<code>String</code>)
+     * @param amount amount (<code>long</code>)
+     * @return the resulting <code>AchievementProgress</code> value
+     * @throws Exception if the operation reports this exception
+     */
     public AchievementProgress incrementProgress(
             UUID playerId,
             String achievementCode,
@@ -336,6 +449,16 @@ public final class AchievementDAO {
 
     // SHARED PROGRESS UPDATE
 
+    /**
+     * Saves the progress.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param achievementCode achievement code (<code>String</code>)
+     * @param amount amount (<code>long</code>)
+     * @param increment increment (<code>boolean</code>)
+     * @return the resulting <code>AchievementProgress</code> value
+     * @throws Exception if the operation reports this exception
+     */
     private AchievementProgress saveProgress(
             UUID playerId,
             String achievementCode,
@@ -437,6 +560,14 @@ public final class AchievementDAO {
 
     // EVALUATE AND UNLOCK ELIGIBLE LEVEL
 
+    /**
+     * Returns the result of the evaluate and unlock operation.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param achievementCode achievement code (<code>String</code>)
+     * @return the resulting <code>AchievementProgress</code> value
+     * @throws Exception if the operation reports this exception
+     */
     public AchievementProgress evaluateAndUnlock(
             UUID playerId,
             String achievementCode
@@ -470,6 +601,15 @@ public final class AchievementDAO {
 
     // UNLOCK ACHIEVEMENT LEVEL
 
+    /**
+     * Returns the result of the unlock level operation.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param achievementCode achievement code (<code>String</code>)
+     * @param level level (<code>String</code>)
+     * @return the resulting <code>AchievementProgress</code> value
+     * @throws Exception if the operation reports this exception
+     */
     public AchievementProgress unlockLevel(
             UUID playerId,
             String achievementCode,
@@ -598,6 +738,15 @@ public final class AchievementDAO {
 
     // COMPATIBILITY WITH EXISTING ENUM
 
+    /**
+     * Returns the result of the unlock level operation.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param achievementCode achievement code (<code>String</code>)
+     * @param level level (<code>Enum&lt;?&gt;</code>)
+     * @return the resulting <code>AchievementProgress</code> value
+     * @throws Exception if the operation reports this exception
+     */
     public AchievementProgress unlockLevel(
             UUID playerId,
             String achievementCode,
@@ -615,6 +764,13 @@ public final class AchievementDAO {
 
     // GET ALL PLAYER ACHIEVEMENTS
 
+    /**
+     * Returns the player achievements.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the player achievements
+     * @throws Exception if the operation reports this exception
+     */
     public List<AchievementProgress> getPlayerAchievements(
             UUID playerId
     ) throws Exception {
@@ -678,6 +834,13 @@ public final class AchievementDAO {
 
     // GET UNLOCKED ACHIEVEMENTS
 
+    /**
+     * Returns the unlocked achievements.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the unlocked achievements
+     * @throws Exception if the operation reports this exception
+     */
     public List<AchievementProgress> getUnlockedAchievements(
             UUID playerId
     ) throws Exception {
@@ -690,6 +853,13 @@ public final class AchievementDAO {
 
     // GET VISIBLE ACHIEVEMENTS
 
+    /**
+     * Returns the visible achievements.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the visible achievements
+     * @throws Exception if the operation reports this exception
+     */
     public List<AchievementProgress> getVisibleAchievements(
             UUID playerId
     ) throws Exception {
@@ -705,6 +875,14 @@ public final class AchievementDAO {
 
     // CHECK IF ACHIEVEMENT IS UNLOCKED
 
+    /**
+     * Reports whether unlocked applies.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param achievementCode achievement code (<code>String</code>)
+     * @return whether unlocked applies
+     * @throws Exception if the operation reports this exception
+     */
     public boolean isUnlocked(
             UUID playerId,
             String achievementCode
@@ -720,6 +898,13 @@ public final class AchievementDAO {
 
     // ACHIEVEMENT COMPLETION
 
+    /**
+     * Returns the completion percentage.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the completion percentage
+     * @throws Exception if the operation reports this exception
+     */
     public double getCompletionPercentage(
             UUID playerId
     ) throws Exception {
@@ -740,6 +925,13 @@ public final class AchievementDAO {
 
     // ACHIEVEMENT MASTERY
 
+    /**
+     * Returns the mastery percentage.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the mastery percentage
+     * @throws Exception if the operation reports this exception
+     */
     public double getMasteryPercentage(
             UUID playerId
     ) throws Exception {
@@ -760,6 +952,13 @@ public final class AchievementDAO {
 
     // RESULT SET MAPPING
 
+    /**
+     * Returns the result of the map definition operation.
+     *
+     * @param rs rs (<code>ResultSet</code>)
+     * @return the resulting <code>AchievementDefinition</code> value
+     * @throws SQLException if a database operation fails
+     */
     private AchievementDefinition mapDefinition(
             ResultSet rs
     ) throws SQLException {
@@ -786,6 +985,13 @@ public final class AchievementDAO {
         );
     }
 
+    /**
+     * Returns the result of the map progress operation.
+     *
+     * @param rs rs (<code>ResultSet</code>)
+     * @return the resulting <code>AchievementProgress</code> value
+     * @throws SQLException if a database operation fails
+     */
     private AchievementProgress mapProgress(
             ResultSet rs
     ) throws SQLException {
@@ -808,6 +1014,14 @@ public final class AchievementDAO {
         );
     }
 
+    /**
+     * Returns the result of the nullable long operation.
+     *
+     * @param rs rs (<code>ResultSet</code>)
+     * @param column column (<code>String</code>)
+     * @return the resulting <code>Long</code> value
+     * @throws SQLException if a database operation fails
+     */
     private static Long nullableLong(
             ResultSet rs,
             String column
@@ -820,6 +1034,15 @@ public final class AchievementDAO {
 
     // INTERNAL UTILITIES
 
+    /**
+     * Returns the result of the require progress operation.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @param achievementCode achievement code (<code>String</code>)
+     * @return the resulting <code>AchievementProgress</code> value
+     * @throws SQLException if a database operation fails
+     */
     private AchievementProgress requireProgress(
             DBManager db,
             UUID playerId,
@@ -839,6 +1062,12 @@ public final class AchievementDAO {
         );
     }
 
+    /**
+     * Returns the result of the rank operation.
+     *
+     * @param level level (<code>String</code>)
+     * @return the resulting <code>int</code> value
+     */
     private static int rank(String level) {
 
         return switch (level) {

@@ -7,8 +7,17 @@ import java.util.*;
 import static achievements.AchievementEvent.*;
 import static achievements.AchievementType.*;
 
+/**
+ * Represents the achievement manager mock.
+ */
 public final class AchievementManagerMock {
 
+    /**
+     * Entry point for <code>AchievementManagerMock</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args)
             throws Exception {
 
@@ -336,6 +345,12 @@ public final class AchievementManagerMock {
         );
     }
 
+    /**
+     * Checks the value or state handled by this method.
+     *
+     * @param condition condition (<code>boolean</code>)
+     * @param message message (<code>String</code>)
+     */
     private static void check(
             boolean condition,
             String message
@@ -351,6 +366,12 @@ public final class AchievementManagerMock {
         System.out.println("[PASS] " + message);
     }
 
+    /**
+     * Performs the expect failure operation.
+     *
+     * @param action action (<code>Runnable</code>)
+     * @param message message (<code>String</code>)
+     */
     private static void expectFailure(
 
             Runnable action,

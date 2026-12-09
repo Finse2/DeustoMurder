@@ -4,6 +4,9 @@ import model.Piece;
 import model.Player;
 import ui.match.BoardLayout;
 
+/**
+ * Represents the move validator.
+ */
 public class MoveValidator {
 
     // IMPLEMENTACIONES:
@@ -19,9 +22,17 @@ public class MoveValidator {
     Devolver un motivo de error, no solamente true or false.
      */
 
+    /** Board stored as <code>BoardLayout</code>. */
     private final BoardLayout board;
+    /** Round manager stored as <code>RoundManager</code>. */
     private final RoundManager roundManager;
 
+    /**
+     * Creates a new <code>MoveValidator</code>.
+     *
+     * @param board board (<code>BoardLayout</code>)
+     * @param roundManager round manager (<code>RoundManager</code>)
+     */
     public MoveValidator (BoardLayout board, RoundManager roundManager) {
 
         if (board == null || roundManager == null) {
@@ -35,6 +46,15 @@ public class MoveValidator {
 
     // COMPREUBA SI EL MOVIMIENTO ES VÁLIDO
 
+    /**
+     * Reports whether valid move applies.
+     *
+     * @param player player (<code>Player</code>)
+     * @param piece piece (<code>Piece</code>)
+     * @param destinationX destination x (<code>int</code>)
+     * @param destinationY destination y (<code>int</code>)
+     * @return whether valid move applies
+     */
     public boolean isValidMove (Player player, Piece piece, int destinationX, int destinationY) {
         if (player == null || piece == null) {
             return false;

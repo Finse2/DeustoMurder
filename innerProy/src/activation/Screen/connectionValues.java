@@ -5,8 +5,11 @@ package activation.Screen;
  * This class is designed to be used as a singleton-like structure, where the connection values are shared across the application.
  */
 public class connectionValues {
+    /** IP address stored as <code>String</code>. */
     public static String ipAddress;
+    /** Port stored as <code>int</code>. */
     public static int port;
+    /** Host name stored as <code>String</code>. */
     public static String hostName;
 
 

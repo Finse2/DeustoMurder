@@ -3,12 +3,25 @@ package ui.noir;
 import javax.swing.*;
 import java.awt.*;
 
+/**
+ * Represents the noir toggle switch.
+ * Extends <code>JToggleButton</code>.
+ */
 public final class NoirToggleSwitch extends JToggleButton {
+    /** Duration ms stored as <code>int</code>. */
     private static final int DURATION_MS = 220;
+    /** Progress stored as <code>double</code>. */
     private double progress, from, target;
+    /** Started at stored as <code>long</code>. */
     private long startedAt;
+    /** Timer stored as <code>Timer</code>. */
     private final Timer timer = new Timer(16, e -> updateAnimation());
 
+    /**
+     * Creates a new <code>NoirToggleSwitch</code>.
+     *
+     * @param selected selected (<code>boolean</code>)
+     */
     public NoirToggleSwitch(boolean selected) {
         setSelected(selected);
         progress = target = selected ? 1 : 0;
@@ -22,6 +35,9 @@ public final class NoirToggleSwitch extends JToggleButton {
         addItemListener(e -> animateSelection());
     }
 
+    /**
+     * Performs the animate selection operation.
+     */
     private void animateSelection() {
         target = isSelected() ? 1 : 0;
         if (!isShowing()) {
@@ -35,6 +51,9 @@ public final class NoirToggleSwitch extends JToggleButton {
         repaint();
     }
 
+    /**
+     * Updates the animation.
+     */
     private void updateAnimation() {
         double t = Math.min(1, (System.nanoTime() - startedAt) / (DURATION_MS * 1_000_000.0));
         progress = from + (target - from) * (1 - Math.pow(1 - t, 3));
@@ -45,6 +64,13 @@ public final class NoirToggleSwitch extends JToggleButton {
         repaint();
     }
 
+    /**
+     * Returns the result of the blend operation.
+     *
+     * @param a a (<code>Color</code>)
+     * @param b b (<code>Color</code>)
+     * @return the resulting <code>Color</code> value
+     */
     private Color blend(Color a, Color b) {
         return new Color(
                 (int) Math.round(a.getRed() + (b.getRed() - a.getRed()) * progress),
@@ -52,6 +78,11 @@ public final class NoirToggleSwitch extends JToggleButton {
                 (int) Math.round(a.getBlue() + (b.getBlue() - a.getBlue()) * progress));
     }
 
+    /**
+     * Paints the component.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     @Override
     protected void paintComponent(Graphics graphics) {
         Graphics2D g = (Graphics2D) graphics.create();
@@ -82,6 +113,9 @@ public final class NoirToggleSwitch extends JToggleButton {
         }
     }
 
+    /**
+     * Removes the notify.
+     */
     @Override
     public void removeNotify() {
         timer.stop();

@@ -18,22 +18,53 @@ import java.util.function.Consumer;
 
 /** The connection listener writes snapshots. Swing observes a stable, immutable list. */
 public final class LobbyRoster {
+    /**
+     * Represents the data record for entry.
+     * @param playerID player ID (<code>int</code>)
+     * @param name name (<code>String</code>)
+     * @param computerName computer name (<code>String</code>)
+     * @param profileId profile ID (<code>UUID</code>)
+     * @param slot slot (<code>int</code>)
+     * @param character character (<code>int</code>)
+     * @param host host (<code>boolean</code>)
+     * @param initiallyPresent initially present (<code>boolean</code>)
+     * @param picture picture (<code>BufferedImage</code>)
+     */
     public record Entry(int playerID, String name, String computerName, UUID profileId,
                         int slot, int character, boolean host, boolean initiallyPresent, BufferedImage picture) {}
 
+    /** Players stored as <code>Map&lt;Integer, Entry&gt;</code>. */
     private final Map<Integer, Entry> players = new HashMap<>();
+    /** Portraits stored as <code>Map&lt;Integer, int[]&gt;</code>. */
     private final Map<Integer, int[]> portraits = new HashMap<>();
+    /** Snapshot stored as <code>List&lt;Entry&gt;</code>. */
     private List<Entry> snapshot = List.of();
+    /** Revision stored as <code>long</code>. */
     private long revision = -1;
+    /** Disconnected stored as <code>boolean</code>. */
     private boolean disconnected;
+    /** Match started stored as <code>boolean</code>. */
     private boolean matchStarted;
+    /** Returned players stored as <code>int</code>. */
     private int returnedPlayers;
+    /** Expected return players stored as <code>int</code>. */
     private int expectedReturnPlayers;
+    /** On changed stored as <code>Runnable</code>. */
     private Runnable onChanged;
+    /** Notification pending stored as <code>boolean</code>. */
     private boolean notificationPending;
+    /** Portrait sender stored as <code>Consumer&lt;int[]&gt;</code>. */
     private Consumer<int[]> portraitSender;
+    /** Last upload stored as <code>CompletableFuture&lt;Void&gt;</code>. */
     private CompletableFuture<Void> lastUpload = CompletableFuture.completedFuture(null);
 
+    /**
+     * Applies the value or state handled by this method.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param state state (<code>LobbyStatePacket</code>)
+     * @param localID local ID (<code>int</code>)
+     */
     public synchronized void apply(LobbyStatePacket state, int localID) {
         if (disconnected || state.revision() <= revision) return;
         boolean first = revision < 0;
@@ -79,6 +110,10 @@ public final class LobbyRoster {
         publish();
     }
 
+    /**
+     * Disconnects the value or state handled by this method.
+     * Execution is synchronized on the method's monitor.
+     */
     public synchronized void disconnect() {
         disconnected = true;
         portraitSender = null;
@@ -86,6 +121,10 @@ public final class LobbyRoster {
         portraits.clear();
         publish();
     }
+    /**
+     * Performs the mark match started operation.
+     * Execution is synchronized on the method's monitor.
+     */
     public synchronized void markMatchStarted() {
         if (disconnected || matchStarted) return;
         matchStarted = true;
@@ -102,23 +141,76 @@ public final class LobbyRoster {
         notifyChanged();
     }
 
+    /**
+     * Reports whether waiting for returns applies.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return whether waiting for returns applies
+     */
     public synchronized boolean isWaitingForReturns() {
         return returnedPlayers < expectedReturnPlayers;
     }
+    /**
+     * Returns the returned players.
+     * Reads <code>returnedPlayers</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the returned players
+     */
     public synchronized int getReturnedPlayers() { return returnedPlayers; }
+    /**
+     * Returns the expected return players.
+     * Reads <code>expectedReturnPlayers</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the expected return players
+     */
     public synchronized int getExpectedReturnPlayers() { return expectedReturnPlayers; }
+    /**
+     * Reports whether match started applies.
+     * Reads <code>matchStarted</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return whether match started applies
+     */
     public synchronized boolean isMatchStarted() { return matchStarted; }
+    /**
+     * Reports whether disconnected applies.
+     * Reads <code>disconnected</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return whether disconnected applies
+     */
     public synchronized boolean isDisconnected() { return disconnected; }
+    /**
+     * Returns the result of the snapshot operation.
+     * Reads <code>snapshot</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the resulting <code>List&lt;Entry&gt;</code> value
+     */
     public synchronized List<Entry> snapshot() { return snapshot; }
+    /**
+     * Sets the on changed.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param callback callback (<code>Runnable</code>)
+     */
     public synchronized void setOnChanged(Runnable callback) {
         onChanged = callback;
         notifyChanged();
     }
 
+    /**
+     * Performs the publish operation.
+     */
     private void publish() {
         snapshot = players.values().stream().sorted(Comparator.comparingInt(Entry::playerID)).toList();
         notifyChanged();
     }
+    /**
+     * Notifies the changed.
+     */
     private void notifyChanged() {
         if (onChanged == null || notificationPending) return;
         notificationPending = true;
@@ -130,6 +222,12 @@ public final class LobbyRoster {
         });
     }
 
+    /**
+     * Sets the portrait sender.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param sender sender (<code>Consumer&lt;int[]&gt;</code>)
+     */
     public synchronized void setPortraitSender(Consumer<int[]> sender) {
         if (!disconnected) portraitSender = sender;
     }
@@ -150,6 +248,12 @@ public final class LobbyRoster {
         });
     }
 
+    /**
+     * Returns the result of the portrait pixels operation.
+     *
+     * @param source source (<code>BufferedImage</code>)
+     * @return the resulting <code>int[]</code> value
+     */
     public static int[] portraitPixels(BufferedImage source) {
         if (source == null) return null;
         int side = LobbyPortraitPacket.SIDE;
@@ -164,6 +268,12 @@ public final class LobbyRoster {
         return thumb.getRGB(0, 0, side, side, null, 0, side);
     }
 
+    /**
+     * Returns the result of the decode portrait operation.
+     *
+     * @param pixels pixels (<code>int[]</code>)
+     * @return the resulting <code>BufferedImage</code> value
+     */
     private static BufferedImage decodePortrait(int[] pixels) {
         if (pixels == null) return null;
         int side = LobbyPortraitPacket.SIDE;

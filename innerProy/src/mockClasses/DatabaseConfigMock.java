@@ -7,8 +7,17 @@ import utils.JDBC.JDBCDependencyHandler;
 
 import java.sql.ResultSet;
 
+/**
+ * Represents the database config mock.
+ */
 public class DatabaseConfigMock {
 
+    /**
+     * Entry point for <code>DatabaseConfigMock</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args)
             throws Exception {
 

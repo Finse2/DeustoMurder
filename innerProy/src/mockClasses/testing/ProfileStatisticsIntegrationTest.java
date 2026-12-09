@@ -9,8 +9,17 @@ import game.statistics.ProfileMatchTracker;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+/**
+ * Represents the profile statistics integration test.
+ */
 public final class ProfileStatisticsIntegrationTest {
 
+    /**
+     * Entry point for <code>ProfileStatisticsIntegrationTest</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args) throws Exception {
 
         Path directory = Files.createTempDirectory("deusto-stats-test");

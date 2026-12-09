@@ -10,27 +10,47 @@ import Networking.match.NetworkAchievementResult;
 import java.util.Objects;
 import java.util.UUID;
 
+/**
+ * Represents the game over packet.
+ * Extends <code>Packet</code>.
+ */
 public final class GameOverPacket extends Packet {
 
+    /** Achievement result stored as <code>NetworkAchievementResult</code>. */
     private final NetworkAchievementResult achievementResult;
 
+    /** Serial version uid stored as <code>long</code>. */
     private static final long serialVersionUID =
             Server.serialVersionUID;
 
+    /** Game over stored as <code>boolean</code>. */
     private final boolean gameOver;
+    /** Winner stored as <code>String</code>. */
     private final String winner;
+    /** Winner ID stored as <code>int</code>. */
     private final int winnerID;
 
+    /** Murderer stored as <code>String</code>. */
     private final String murderer;
+    /** Weapon stored as <code>String</code>. */
     private final String weapon;
+    /** Room stored as <code>String</code>. */
     private final String room;
 
+    /** Match ID stored as <code>UUID</code>. */
     private final UUID matchId;
 
+    /** Match result stored as <code>NetworkMatchResult</code>. */
     private final NetworkMatchResult matchResult;
 
     // LEGACY COMPLETION REQUEST
 
+    /**
+     * Creates a new <code>GameOverPacket</code>.
+     *
+     * @param gameOver game over (<code>boolean</code>)
+     * @param winner winner (<code>String</code>)
+     */
     public GameOverPacket(
             boolean gameOver,
             String winner
@@ -53,6 +73,15 @@ public final class GameOverPacket extends Packet {
 
     // LEGACY DETAILED RESULT
 
+    /**
+     * Creates a new <code>GameOverPacket</code>.
+     *
+     * @param winnerID winner ID (<code>int</code>)
+     * @param winnerName winner name (<code>String</code>)
+     * @param murderer murderer (<code>String</code>)
+     * @param weapon weapon (<code>String</code>)
+     * @param room room (<code>String</code>)
+     */
     public GameOverPacket(
             int winnerID,
             String winnerName,
@@ -100,6 +129,16 @@ public final class GameOverPacket extends Packet {
 
     // MATCH-AWARE COMPLETION REQUEST
 
+    /**
+     * Creates a new <code>GameOverPacket</code>.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     * @param winnerID winner ID (<code>int</code>)
+     * @param winnerName winner name (<code>String</code>)
+     * @param murderer murderer (<code>String</code>)
+     * @param weapon weapon (<code>String</code>)
+     * @param room room (<code>String</code>)
+     */
     public GameOverPacket(
             UUID matchId,
             int winnerID,
@@ -139,11 +178,22 @@ public final class GameOverPacket extends Packet {
     }
 
     // AUTHORITATIVE SERVER RESULT
+    /**
+     * Creates a new <code>GameOverPacket</code>.
+     *
+     * @param result result (<code>NetworkMatchResult</code>)
+     */
     public GameOverPacket(NetworkMatchResult result) {
 
         this(result, null);
     }
 
+    /**
+     * Creates a new <code>GameOverPacket</code>.
+     *
+     * @param result result (<code>NetworkMatchResult</code>)
+     * @param achievementResult achievement result (<code>NetworkAchievementResult</code>)
+     */
     public GameOverPacket(
 
             NetworkMatchResult result,
@@ -183,6 +233,13 @@ public final class GameOverPacket extends Packet {
 
     // VALIDATION
 
+    /**
+     * Returns the result of the require text operation.
+     *
+     * @param text text (<code>String</code>)
+     * @param fieldName field name (<code>String</code>)
+     * @return the resulting <code>String</code> value
+     */
     private static String requireText(
             String text,
             String fieldName
@@ -200,56 +257,131 @@ public final class GameOverPacket extends Packet {
 
     // GETTERS
 
+    /**
+     * Returns the game over.
+     * Reads <code>gameOver</code>.
+     *
+     * @return the game over
+     */
     public boolean getGameOver() {
         return gameOver;
     }
 
+    /**
+     * Returns the winner.
+     * Reads <code>winner</code>.
+     *
+     * @return the winner
+     */
     public String getWinner() {
         return winner;
     }
 
+    /**
+     * Returns the winner name.
+     * Reads <code>winner</code>.
+     *
+     * @return the winner name
+     */
     public String getWinnerName() {
         return winner;
     }
 
+    /**
+     * Returns the winner ID.
+     * Reads <code>winnerID</code>.
+     *
+     * @return the winner ID
+     */
     public int getWinnerID() {
         return winnerID;
     }
 
+    /**
+     * Returns the murderer.
+     * Reads <code>murderer</code>.
+     *
+     * @return the murderer
+     */
     public String getMurderer() {
         return murderer;
     }
 
+    /**
+     * Returns the weapon.
+     * Reads <code>weapon</code>.
+     *
+     * @return the weapon
+     */
     public String getWeapon() {
         return weapon;
     }
 
+    /**
+     * Returns the room.
+     * Reads <code>room</code>.
+     *
+     * @return the room
+     */
     public String getRoom() {
         return room;
     }
 
+    /**
+     * Returns the match ID.
+     * Reads <code>matchId</code>.
+     *
+     * @return the match ID
+     */
     public UUID getMatchId() {
         return matchId;
     }
 
+    /**
+     * Returns the match result.
+     * Reads <code>matchResult</code>.
+     *
+     * @return the match result
+     */
     public NetworkMatchResult getMatchResult() {
         return matchResult;
     }
 
+    /**
+     * Reports whether the match result is present.
+     *
+     * @return whether the match result is present
+     */
     public boolean hasMatchResult() {
         return matchResult != null;
     }
 
+    /**
+     * Returns the achievement result.
+     * Reads <code>achievementResult</code>.
+     *
+     * @return the achievement result
+     */
     public NetworkAchievementResult getAchievementResult() {
 
         return achievementResult;
     }
 
+    /**
+     * Reports whether the achievement result is present.
+     *
+     * @return whether the achievement result is present
+     */
     public boolean hasAchievementResult() {
 
         return achievementResult != null;
     }
 
+    /**
+     * Reports whether confirmed applies.
+     *
+     * @return whether confirmed applies
+     */
     public boolean isConfirmed() {
 
         return gameOver

@@ -6,22 +6,38 @@ import ui.SoundEffect;
 import javax.swing.*;
 import java.util.Objects;
 
+/**
+ * Represents the terminal typewriter.
+ * Implements <code>AutoCloseable</code>.
+ */
 public final class TerminalTypewriter
         implements AutoCloseable {
 
+    /** Terminal stored as <code>JTextArea</code>. */
     private final JTextArea terminal;
 
+    /** Timer stored as <code>Timer</code>. */
     private final Timer timer;
 
+    /** Text stored as <code>String</code>. */
     private String text = "";
 
+    /** Index stored as <code>int</code>. */
     private int index;
+    /** Character delay stored as <code>int</code>. */
     private int characterDelay;
 
+    /** Typing stored as <code>boolean</code>. */
     private boolean typing;
 
+    /** On finished stored as <code>Runnable</code>. */
     private Runnable onFinished = () -> {};
 
+    /**
+     * Creates a new <code>TerminalTypewriter</code>.
+     *
+     * @param terminal terminal (<code>JTextArea</code>)
+     */
     public TerminalTypewriter(JTextArea terminal) {
 
         this.terminal = Objects.requireNonNull(terminal);
@@ -32,6 +48,13 @@ public final class TerminalTypewriter
         timer.setCoalesce(true);
     }
 
+    /**
+     * Performs the type operation.
+     *
+     * @param text text (<code>String</code>)
+     * @param delay delay (<code>int</code>)
+     * @param onFinished on finished (<code>Runnable</code>)
+     */
     public void type(
             String text,
             int delay,
@@ -55,6 +78,9 @@ public final class TerminalTypewriter
         timer.restart();
     }
 
+    /**
+     * Performs the type next operation.
+     */
     private void typeNext() {
 
         if (!typing) {
@@ -99,6 +125,9 @@ public final class TerminalTypewriter
         timer.restart();
     }
 
+    /**
+     * Finishes the value or state handled by this method.
+     */
     private void finish() {
 
         timer.stop();
@@ -112,6 +141,9 @@ public final class TerminalTypewriter
         callback.run();
     }
 
+    /**
+     * Performs the skip operation.
+     */
     public void skip() {
 
         if (!typing) {
@@ -129,11 +161,20 @@ public final class TerminalTypewriter
         finish();
     }
 
+    /**
+     * Reports whether typing applies.
+     * Reads <code>typing</code>.
+     *
+     * @return whether typing applies
+     */
     public boolean isTyping() {
 
         return typing;
     }
 
+    /**
+     * Stops the value or state handled by this method.
+     */
     public void stop() {
 
         timer.stop();
@@ -143,6 +184,10 @@ public final class TerminalTypewriter
         onFinished = () -> {};
     }
 
+    /**
+     * Closes the resources managed by this object.
+     * Delegates to <code>stop</code>.
+     */
     @Override
     public void close() {
 

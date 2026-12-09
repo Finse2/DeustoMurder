@@ -14,6 +14,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 /** Comprueba pulsar/soltar, timeout sin interaccion y timeout manteniendo pulsado. */
 public final class DiceRollAnimationTest {
 
+    /**
+     * Entry point for <code>DiceRollAnimationTest</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args) throws Exception {
         CountingDice model = new CountingDice(new GameRandomizer(456789L));
         DiceRollPanel[] holder = new DiceRollPanel[1];
@@ -64,24 +70,60 @@ public final class DiceRollAnimationTest {
         System.out.println("TODAS LAS PRUEBAS DE DADOS PASARON");
     }
 
+    /**
+     * Sends the value or state handled by this method.
+     * Delegates to <code>panel.dispatchEvent</code>.
+     *
+     * @param panel panel (<code>DiceRollPanel</code>)
+     * @param type type (<code>int</code>)
+     */
     private static void send(DiceRollPanel panel, int type) {
         panel.dispatchEvent(new MouseEvent(panel, type, System.currentTimeMillis(), 0,
                 120, 120, 1, false, MouseEvent.BUTTON1));
     }
 
+    /**
+     * Performs the await operation.
+     *
+     * @param count count (<code>AtomicInteger</code>)
+     * @param expected expected (<code>int</code>)
+     * @param timeoutSeconds timeout seconds (<code>int</code>)
+     * @throws Exception if the operation reports this exception
+     */
     private static void await(AtomicInteger count, int expected, int timeoutSeconds) throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(timeoutSeconds);
         while (count.get() < expected && System.nanoTime() < deadline) Thread.sleep(50);
         check(count.get() == expected, "Timeout en la tirada " + expected);
     }
 
+    /**
+     * Checks the value or state handled by this method.
+     *
+     * @param condition condition (<code>boolean</code>)
+     * @param description description (<code>String</code>)
+     */
     private static void check(boolean condition, String description) {
         if (!condition) throw new AssertionError(description);
     }
 
+    /**
+     * Represents the counting dice.
+     * Extends <code>Dice</code>.
+     */
     private static final class CountingDice extends Dice {
+        /** Roll calls stored as <code>int</code>. */
         private int rollCalls;
+        /**
+         * Creates a new <code>CountingDice</code>.
+         *
+         * @param randomizer randomizer (<code>GameRandomizer</code>)
+         */
         CountingDice(GameRandomizer randomizer) { super(randomizer); }
+        /**
+         * Rolls the value or state handled by this method.
+         *
+         * @return the resulting <code>int</code> value
+         */
         @Override public int roll() { rollCalls++; return super.roll(); }
     }
 }

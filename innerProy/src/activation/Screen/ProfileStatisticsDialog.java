@@ -15,11 +15,23 @@ import java.awt.event.WindowEvent;
 
 import java.util.Locale;
 
+/**
+ * Represents the profile statistics dialog.
+ */
 public final class ProfileStatisticsDialog {
 
+    /**
+     * Creates a new <code>ProfileStatisticsDialog</code>.
+     */
     private ProfileStatisticsDialog() {
     }
 
+    /**
+     * Opens the value or state handled by this method.
+     *
+     * @param owner owner (<code>JFrame</code>)
+     * @param onChangePicture on change picture (<code>Runnable</code>)
+     */
     public static void open(
 
             JFrame owner,
@@ -217,6 +229,12 @@ public final class ProfileStatisticsDialog {
 
     // BUTTON STYLING
 
+    /**
+     * Creates the button.
+     *
+     * @param text text (<code>String</code>)
+     * @return the resulting <code>JButton</code> value
+     */
     private static JButton createButton(
             String text
     ) {
@@ -247,9 +265,14 @@ public final class ProfileStatisticsDialog {
 
     // STATISTICS TABLE MODEL
 
+    /**
+     * Represents the statistics table model.
+     * Extends <code>AbstractTableModel</code>.
+     */
     private static final class StatisticsTableModel
             extends AbstractTableModel {
 
+        /** Labels stored as <code>String[]</code>. */
         private final String[] labels = {
 
                 "Games Played",
@@ -277,8 +300,14 @@ public final class ProfileStatisticsDialog {
                 "Total Points"
         };
 
+        /** Statistics stored as <code>StatisticsSnapshot</code>. */
         private StatisticsSnapshot statistics;
 
+        /**
+         * Sets the statistics.
+         *
+         * @param statistics statistics (<code>StatisticsSnapshot</code>)
+         */
         public void setStatistics(
 
                 StatisticsSnapshot statistics
@@ -290,18 +319,35 @@ public final class ProfileStatisticsDialog {
             fireTableDataChanged();
         }
 
+        /**
+         * Returns the row count.
+         * Reads <code>labels.length</code>.
+         *
+         * @return the row count
+         */
         @Override
         public int getRowCount() {
 
             return labels.length;
         }
 
+        /**
+         * Returns the column count.
+         *
+         * @return the column count
+         */
         @Override
         public int getColumnCount() {
 
             return 2;
         }
 
+        /**
+         * Returns the column name.
+         *
+         * @param column column (<code>int</code>)
+         * @return the column name
+         */
         @Override
         public String getColumnName(
                 int column
@@ -314,6 +360,13 @@ public final class ProfileStatisticsDialog {
                     : "Value";
         }
 
+        /**
+         * Reports whether cell editable applies.
+         *
+         * @param row row (<code>int</code>)
+         * @param column column (<code>int</code>)
+         * @return whether cell editable applies
+         */
         @Override
         public boolean isCellEditable(
                 int row,
@@ -323,6 +376,13 @@ public final class ProfileStatisticsDialog {
             return false;
         }
 
+        /**
+         * Returns the value at.
+         *
+         * @param row row (<code>int</code>)
+         * @param column column (<code>int</code>)
+         * @return the value at
+         */
         @Override
         public Object getValueAt(
                 int row,

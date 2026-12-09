@@ -8,8 +8,20 @@ import model.Weapon;
 
 import java.util.List;
 
+/**
+ * Represents the accusation validator.
+ */
 public final class AccusationValidator {
 
+    /**
+     * Reports whether correct accusation applies.
+     *
+     * @param room room (<code>Card</code>)
+     * @param actor actor (<code>Card</code>)
+     * @param weapon weapon (<code>Card</code>)
+     * @param solution solution (<code>List&lt;Card&gt;</code>)
+     * @return whether correct accusation applies
+     */
     public boolean isCorrectAccusation(
             Card room,
             Card actor,
@@ -88,6 +100,12 @@ public final class AccusationValidator {
         return correctRoom && correctActor && correctWeapon;
     }
 
+    /**
+     * Reports whether valid solution applies.
+     *
+     * @param solution solution (<code>List&lt;Card&gt;</code>)
+     * @return whether valid solution applies
+     */
     public boolean isValidSolution(List<Card> solution) {
         if (solution == null || solution.size() != 3) {
             return false;
@@ -141,6 +159,12 @@ public final class AccusationValidator {
         return rooms == 1 && actors == 1 && weapons == 1;
     }
 
+    /**
+     * Reports whether valid name applies.
+     *
+     * @param name name (<code>String</code>)
+     * @return whether valid name applies
+     */
     private boolean isValidName(String name) {
         return name != null && !name.isBlank();
     }
@@ -152,6 +176,13 @@ public final class AccusationValidator {
     // victoria corresponde a la lógica de partida.
     // Se comparan nombres válidos sin distinguir mayúsculas de minúsculas.
     // De esta manera, la identidad de las cartas no depende de que sean la misma instancia Java.
+    /**
+     * Returns the result of the same name operation.
+     *
+     * @param first first (<code>String</code>)
+     * @param second second (<code>String</code>)
+     * @return the result of the check
+     */
     private boolean sameName(String first, String second) {
         return isValidName(first)
                 && isValidName(second)

@@ -8,13 +8,27 @@ import java.awt.event.*;
 import java.awt.geom.*;
 import java.awt.image.BufferedImage;
 
+/**
+ * Represents the noir investigator tools.
+ * Extends <code>JPanel</code>.
+ */
 public final class NoirInvestigatorTools extends JPanel {
+    /** Gold stored as <code>Color</code>. */
     private static final Color GOLD = new Color(191,157,111), IVORY = new Color(242,229,208), MUTED = new Color(174,155,140);
+    /** Title stored as <code>Font</code>. */
     private static final Font TITLE = new Font("Georgia", Font.PLAIN, 13), DETAIL = new Font("SansSerif", Font.PLAIN, 10);
+    /** Settings stored as <code>Tool</code>. */
     private final Tool settings = new Tool(false);
+    /** Profile stored as <code>Tool</code>. */
     private final Tool profile = new Tool(true);
+    /** Handbook stored as <code>TutorialLauncherButton</code>. */
     private final TutorialLauncherButton handbook = new TutorialLauncherButton();
 
+    /**
+     * Creates a new <code>NoirInvestigatorTools</code>.
+     *
+     * @param portrait portrait (<code>BufferedImage</code>)
+     */
     public NoirInvestigatorTools(BufferedImage portrait) {
         super(new FlowLayout(FlowLayout.RIGHT, 5, 0));
         setOpaque(false);
@@ -24,21 +38,53 @@ public final class NoirInvestigatorTools extends JPanel {
         add(profile);
     }
 
+    /**
+     * Returns the result of the settings button operation.
+     * Reads <code>settings</code>.
+     *
+     * @return the resulting <code>Tool</code> value
+     */
     public Tool settingsButton() { return settings; }
+    /**
+     * Returns the result of the profile button operation.
+     * Reads <code>profile</code>.
+     *
+     * @return the resulting <code>Tool</code> value
+     */
     public Tool profileButton() { return profile; }
+    /**
+     * Sets the animations enabled.
+     *
+     * @param enabled enabled (<code>boolean</code>)
+     */
     public void setAnimationsEnabled(boolean enabled) {
         handbook.setAnimationsEnabled(enabled);
         settings.setAnimationsEnabled(enabled);
         profile.setAnimationsEnabled(enabled);
     }
 
+    /**
+     * Represents the tool.
+     * Extends <code>JButton</code>.
+     */
     public static final class Tool extends JButton {
+        /** Portrait tool stored as <code>boolean</code>. */
         private final boolean portraitTool;
+        /** Picture stored as <code>BufferedImage</code>. */
         private BufferedImage picture;
+        /** Motion stored as <code>boolean</code>. */
         private boolean motion = true;
+        /** Emphasis stored as <code>double</code>. */
         private double emphasis;
+        /** Last update stored as <code>long</code>. */
         private long lastUpdate;
+        /** Animation stored as <code>MenuAnimationClock.Subscription</code>. */
         private final MenuAnimationClock.Subscription animation = MenuAnimationClock.subscribe(this::tick);
+        /**
+         * Creates a new <code>Tool</code>.
+         *
+         * @param portraitTool portrait tool (<code>boolean</code>)
+         */
         private Tool(boolean portraitTool) {
             super(portraitTool ? "Profile" : "Settings");
             this.portraitTool = portraitTool;
@@ -65,9 +111,27 @@ public final class NoirInvestigatorTools extends JPanel {
                 if (isShowing()) update(); else stop();
             });
         }
+        /**
+         * Sets the picture.
+         *
+         * @param picture picture (<code>BufferedImage</code>)
+         */
         public void setPicture(BufferedImage picture) { this.picture = picture; repaint(); }
+        /**
+         * Sets the animations enabled.
+         *
+         * @param enabled enabled (<code>boolean</code>)
+         */
         private void setAnimationsEnabled(boolean enabled) { motion = enabled; update(); }
+        /**
+         * Returns the result of the target operation.
+         *
+         * @return the resulting <code>double</code> value
+         */
         private double target() { return isEnabled() && (getModel().isRollover() || getModel().isPressed() || hasFocus()) ? 1 : 0; }
+        /**
+         * Updates the value or state handled by this method.
+         */
         private void update() {
             if (!SwingUtilities.isEventDispatchThread()) { SwingUtilities.invokeLater(this::update); return; }
             if (!isShowing() || !motion) { animation.stop(); emphasis = isShowing() ? target() : 0; repaint(); return; }
@@ -75,6 +139,9 @@ public final class NoirInvestigatorTools extends JPanel {
             if (!animation.isRunning()) { lastUpdate = System.nanoTime(); animation.start(); }
             repaint();
         }
+        /**
+         * Performs the tick operation.
+         */
         private void tick() {
             if (!isShowing()) { stop(); return; }
             long now = System.nanoTime();
@@ -85,11 +152,22 @@ public final class NoirInvestigatorTools extends JPanel {
             if (Math.abs(emphasis - target) < .008) { emphasis = target; animation.stop(); }
             repaint();
         }
+        /**
+         * Stops the value or state handled by this method.
+         */
         private void stop() {
             if (!SwingUtilities.isEventDispatchThread()) { SwingUtilities.invokeLater(() -> { if (!isShowing()) stop(); }); return; }
             animation.stop(); emphasis = 0;
         }
+        /**
+         * Removes the notify.
+         */
         @Override public void removeNotify() { super.removeNotify(); stop(); }
+        /**
+         * Paints the component.
+         *
+         * @param graphics graphics (<code>Graphics</code>)
+         */
         @Override protected void paintComponent(Graphics graphics) {
             int w = getWidth(), h = getHeight(), cy = h / 2;
             if (w < 50 || h < 30) return;
@@ -124,6 +202,13 @@ public final class NoirInvestigatorTools extends JPanel {
                 }
             } finally { g.dispose(); }
         }
+        /**
+         * Paints the gear.
+         *
+         * @param g graphics context used for rendering
+         * @param x x (<code>int</code>)
+         * @param y y (<code>int</code>)
+         */
         private void paintGear(Graphics2D g, int x, int y) {
             Path2D gear = new Path2D.Double();
             for (int i=0;i<32;i++) {
@@ -134,6 +219,13 @@ public final class NoirInvestigatorTools extends JPanel {
             gear.closePath(); g.setColor(GOLD); g.setStroke(new BasicStroke(1.25f)); g.draw(gear);
             g.draw(new Ellipse2D.Double(x-3.5,y-3.5,7,7));
         }
+        /**
+         * Paints the portrait.
+         *
+         * @param g graphics context used for rendering
+         * @param x x (<code>int</code>)
+         * @param y y (<code>int</code>)
+         */
         private void paintPortrait(Graphics2D g, int x, int y) {
             int size=27, left=x-size/2, top=y-size/2;
             Ellipse2D circle=new Ellipse2D.Double(left,top,size,size);

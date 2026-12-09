@@ -16,21 +16,43 @@ import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 
+/**
+ * Represents the card renderer.
+ * Extends <code>JPanel</code>.
+ */
 public class CardRenderer extends JPanel {
 
+    /** Card x stored as <code>int</code>. */
     private static final int CARD_X = 100;
+    /** Card y stored as <code>int</code>. */
     private static final int CARD_Y = 150;
 
+    /** Card stored as <code>Card</code>. */
     private final Card card;
+    /** Image stored as <code>BufferedImage</code>. */
     private final BufferedImage image;
 
+    /** Height stored as <code>int</code>. */
     final int height;
+    /** Width stored as <code>int</code>. */
     final int width;
+    /** Rotation degrees stored as <code>int</code>. */
     final int rotationDegrees;
 
+    /** Hover stored as <code>boolean</code>. */
     boolean hover = false;
+    /** Is selected stored as <code>boolean</code>. */
     boolean isSelected = false;
 
+    /**
+     * Creates a new <code>CardRenderer</code>.
+     *
+     * @param card card (<code>Card</code>)
+     * @param height height (<code>int</code>)
+     * @param width width (<code>int</code>)
+     * @param rotationDegrees rotation degrees (<code>int</code>)
+     * @throws IOException if an input or output operation fails
+     */
     public CardRenderer(
             Card card,
             int height,
@@ -102,6 +124,11 @@ public class CardRenderer extends JPanel {
         addMouseMotionListener(adapter);
     }
 
+    /**
+     * Paints the component.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     @Override
     public void paintComponent(Graphics graphics) {
 
@@ -264,6 +291,11 @@ public class CardRenderer extends JPanel {
 
     // IMAGE RENDERING
 
+    /**
+     * Paints the card image.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     */
     private void paintCardImage(Graphics2D g2) {
 
         double scale = Math.max(
@@ -295,6 +327,11 @@ public class CardRenderer extends JPanel {
 
     // CATEGORY HEADER
 
+    /**
+     * Paints the category.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     */
     private void paintCategory(Graphics2D g2) {
 
         int headerHeight = Math.max(
@@ -346,6 +383,11 @@ public class CardRenderer extends JPanel {
 
     // CARD NAME
 
+    /**
+     * Paints the card name.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     */
     private void paintCardName(Graphics2D g2) {
 
         String name = card.getNameToRender();
@@ -439,6 +481,11 @@ public class CardRenderer extends JPanel {
 
     // CATEGORY COLORS
 
+    /**
+     * Returns the category name.
+     *
+     * @return the category name
+     */
     private String getCategoryName() {
 
         if (card instanceof Actor) {
@@ -456,6 +503,11 @@ public class CardRenderer extends JPanel {
         return "EVIDENCE";
     }
 
+    /**
+     * Returns the category background.
+     *
+     * @return the category background
+     */
     private Color getCategoryBackground() {
 
         if (card instanceof Actor) {
@@ -473,6 +525,11 @@ public class CardRenderer extends JPanel {
         return NoirTheme.SURFACE;
     }
 
+    /**
+     * Returns the category accent.
+     *
+     * @return the category accent
+     */
     private Color getCategoryAccent() {
 
         if (card instanceof Actor) {
@@ -492,6 +549,11 @@ public class CardRenderer extends JPanel {
 
     // HOVER DETECTION
 
+    /**
+     * Updates the hover.
+     *
+     * @param event event (<code>MouseEvent</code>)
+     */
     private void updateHover(MouseEvent event) {
 
         double angle = Math.toRadians(
@@ -543,10 +605,21 @@ public class CardRenderer extends JPanel {
         }
     }
 
+    /**
+     * Reports whether card selected applies.
+     * Reads <code>isSelected</code>.
+     *
+     * @return whether card selected applies
+     */
     public boolean isCardSelected() {
         return isSelected;
     }
 
+    /**
+     * Sets the card selected.
+     *
+     * @param selected selected (<code>boolean</code>)
+     */
     public void setCardSelected(boolean selected) {
 
         isSelected = selected;
@@ -554,6 +627,12 @@ public class CardRenderer extends JPanel {
         repaint();
     }
 
+    /**
+     * Returns the card.
+     * Reads <code>card</code>.
+     *
+     * @return the card
+     */
     public Card getCard() {
         return card;
     }

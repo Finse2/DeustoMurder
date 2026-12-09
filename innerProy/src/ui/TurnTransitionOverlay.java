@@ -6,27 +6,43 @@ import javax.swing.*;
 import java.awt.*;
 import java.util.Locale;
 
+/**
+ * Represents the turn transition overlay.
+ * Extends <code>JPanel</code>.
+ */
 public final class TurnTransitionOverlay extends JPanel {
 
+    /** Fade in stored as <code>int</code>. */
     private static final int FADE_IN = 350;
+    /** Hold stored as <code>int</code>. */
     private static final int HOLD = 1200;
+    /** Fade out stored as <code>int</code>. */
     private static final int FADE_OUT = 450;
 
+    /** Duration stored as <code>int</code>. */
     private static final int DURATION =
             FADE_IN + HOLD + FADE_OUT;
 
+    /** Timer stored as <code>Timer</code>. */
     private final Timer timer;
 
+    /** Player name stored as <code>String</code>. */
     private String playerName = "";
 
+    /** Local turn stored as <code>boolean</code>. */
     private boolean localTurn;
 
+    /** Start time stored as <code>long</code>. */
     private long startTime;
 
+    /** Opacity stored as <code>float</code>. */
     private float opacity = 0f;
 
     // CONSTRUCTOR
 
+    /**
+     * Creates a new <code>TurnTransitionOverlay</code>.
+     */
     public TurnTransitionOverlay() {
 
         setOpaque(false);
@@ -41,6 +57,12 @@ public final class TurnTransitionOverlay extends JPanel {
 
     // START TRANSITION
 
+    /**
+     * Shows the turn.
+     *
+     * @param playerName player name (<code>String</code>)
+     * @param localTurn local turn (<code>boolean</code>)
+     */
     public void showTurn(
             String playerName,
             boolean localTurn
@@ -73,6 +95,9 @@ public final class TurnTransitionOverlay extends JPanel {
 
     // UPDATE ANIMATION
 
+    /**
+     * Updates the animation.
+     */
     private void updateAnimation() {
 
         long elapsed =
@@ -104,6 +129,9 @@ public final class TurnTransitionOverlay extends JPanel {
 
     // STOP TRANSITION
 
+    /**
+     * Stops the value or state handled by this method.
+     */
     public void stop() {
 
         timer.stop();
@@ -117,6 +145,13 @@ public final class TurnTransitionOverlay extends JPanel {
 
     // ALLOW MOUSE EVENTS TO REACH THE BOARD
 
+    /**
+     * Returns the result of the contains operation.
+     *
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @return the result of the check
+     */
     @Override
     public boolean contains(int x, int y) {
 
@@ -125,6 +160,11 @@ public final class TurnTransitionOverlay extends JPanel {
 
     // CUSTOM RENDERING
 
+    /**
+     * Paints the component.
+     *
+     * @param g graphics context used for rendering
+     */
     @Override
     protected void paintComponent(Graphics g) {
 
@@ -276,6 +316,16 @@ public final class TurnTransitionOverlay extends JPanel {
 
     // CENTERED TEXT
 
+    /**
+     * Draws the centered text.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     * @param text text (<code>String</code>)
+     * @param font font (<code>Font</code>)
+     * @param color color (<code>Color</code>)
+     * @param centerX center x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     */
     private void drawCenteredText(
             Graphics2D g2,
             String text,

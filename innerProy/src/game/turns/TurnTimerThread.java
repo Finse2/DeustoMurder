@@ -12,13 +12,20 @@ import java.util.function.Consumer;
  */
 public class TurnTimerThread extends Thread {
 
+    /** Second nanos stored as <code>long</code>. */
     private static final long SECOND_NANOS = TimeUnit.SECONDS.toNanos(1);
 
+    /** On tick stored as <code>Consumer&lt;Integer&gt;</code>. */
     private final Consumer<Integer> onTick;
+    /** On expired stored as <code>Runnable</code>. */
     private final Runnable onExpired;
+    /** Remaining seconds stored as <code>int</code>. */
     private int remainingSeconds;
+    /** Paused stored as <code>boolean</code>. */
     private boolean paused;
+    /** Stopped stored as <code>boolean</code>. */
     private boolean stopped;
+    /** Next tick nanos stored as <code>long</code>. */
     private long nextTickNanos;
 
     /** Compatibilidad con las llamadas anteriores. */
@@ -26,6 +33,13 @@ public class TurnTimerThread extends Thread {
         this(seconds, remaining -> {}, Objects.requireNonNull(game)::nextTurn);
     }
 
+    /**
+     * Creates a new <code>TurnTimerThread</code>.
+     *
+     * @param seconds seconds (<code>int</code>)
+     * @param onTick on tick (<code>Consumer&lt;Integer&gt;</code>)
+     * @param onExpired on expired (<code>Runnable</code>)
+     */
     public TurnTimerThread(int seconds, Consumer<Integer> onTick, Runnable onExpired) {
         if (seconds <= 0) throw new IllegalArgumentException("Seconds must be positive");
         this.remainingSeconds = seconds;
@@ -35,6 +49,9 @@ public class TurnTimerThread extends Thread {
         setDaemon(true);
     }
 
+    /**
+     * Runs the task implemented by this object.
+     */
     @Override
     public void run() {
         try {
@@ -110,17 +127,31 @@ public class TurnTimerThread extends Thread {
         }
     }
 
+    /**
+     * Notifies the tick.
+     * Delegates to <code>onTick.accept</code>.
+     *
+     * @param seconds seconds (<code>int</code>)
+     */
     private void notifyTick(int seconds) {
         onTick.accept(seconds);
 
     }
 
+    /**
+     * Pauses the timer.
+     * Execution is synchronized on the method's monitor.
+     */
     public synchronized void pauseTimer() {
         if (stopped || paused) return;
         paused = true;
         notifyAll();
     }
 
+    /**
+     * Resumes the timer.
+     * Execution is synchronized on the method's monitor.
+     */
     public synchronized void resumeTimer() {
         if (stopped || !paused) return;
         paused = false;
@@ -135,6 +166,10 @@ public class TurnTimerThread extends Thread {
         notifyAll();
     }
 
+    /**
+     * Stops the timer.
+     * Execution is synchronized on the method's monitor.
+     */
     public synchronized void stopTimer() {
         if (stopped) return;
         stopped = true;
@@ -142,10 +177,24 @@ public class TurnTimerThread extends Thread {
         interrupt();
     }
 
+    /**
+     * Reports whether paused applies.
+     * Reads <code>paused</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return whether paused applies
+     */
     public synchronized boolean isPaused() {
         return paused;
     }
 
+    /**
+     * Returns the remaining seconds.
+     * Reads <code>remainingSeconds</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the remaining seconds
+     */
     public synchronized int getRemainingSeconds() {
         return remainingSeconds;
     }

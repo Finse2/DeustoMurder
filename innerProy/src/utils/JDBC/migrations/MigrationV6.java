@@ -7,12 +7,25 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.logging.Logger;
 
+/**
+ * Represents the migration v6.
+ * Implements <code>DatabaseMigrationManager.Migration</code>.
+ */
 public final class MigrationV6
         implements DatabaseMigrationManager.Migration {
 
+    /** Logger stored as <code>Logger</code>. */
     private static final Logger LOGGER =
             Logger.getLogger(MigrationV6.class.getName());
 
+    /**
+     * Represents the data record for requirement update.
+     * @param code code (<code>String</code>)
+     * @param bronze bronze (<code>long</code>)
+     * @param gold gold (<code>long</code>)
+     * @param diamond diamond (<code>long</code>)
+     * @param champ champ (<code>long</code>)
+     */
     private record RequirementUpdate(
             String code,
             long bronze,
@@ -21,6 +34,7 @@ public final class MigrationV6
             long champ
     ) {}
 
+    /** Updates stored as <code>RequirementUpdate[]</code>. */
     private static final RequirementUpdate[] UPDATES = {
 
             new RequirementUpdate(
@@ -41,11 +55,21 @@ public final class MigrationV6
 
     // MIGRATION INFORMATION
 
+    /**
+     * Returns the result of the version operation.
+     *
+     * @return the resulting <code>int</code> value
+     */
     @Override
     public int version() {
         return 6;
     }
 
+    /**
+     * Returns the result of the description operation.
+     *
+     * @return the resulting <code>String</code> value
+     */
     @Override
     public String description() {
         return "Correct achievement progression requirements";
@@ -53,6 +77,12 @@ public final class MigrationV6
 
     // APPLY MIGRATION
 
+    /**
+     * Applies the value or state handled by this method.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @throws SQLException if a database operation fails
+     */
     @Override
     public void apply(DBManager db)
             throws SQLException {
@@ -73,6 +103,13 @@ public final class MigrationV6
 
     // UPDATE REQUIREMENTS
 
+    /**
+     * Updates the requirements.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @param update update (<code>RequirementUpdate</code>)
+     * @throws SQLException if a database operation fails
+     */
     private void updateRequirements(
             DBManager db,
             RequirementUpdate update
@@ -114,6 +151,12 @@ public final class MigrationV6
 
     // VERIFY MIGRATION
 
+    /**
+     * Performs the verify operation.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @throws SQLException if a database operation fails
+     */
     @Override
     public void verify(DBManager db)
             throws SQLException {
@@ -144,6 +187,13 @@ public final class MigrationV6
 
     // VERIFY INDIVIDUAL ACHIEVEMENT
 
+    /**
+     * Performs the verify requirements operation.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @param update update (<code>RequirementUpdate</code>)
+     * @throws SQLException if a database operation fails
+     */
     private void verifyRequirements(
             DBManager db,
             RequirementUpdate update

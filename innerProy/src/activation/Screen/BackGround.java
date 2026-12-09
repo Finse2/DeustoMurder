@@ -10,6 +10,7 @@ import java.awt.*;
 public class
 BackGround extends JPanel {
 
+    /** Background image stored as <code>Image</code>. */
     private Image backgroundImage;
 /**
      * Constructor for the BackGround class.
@@ -20,6 +21,11 @@ BackGround extends JPanel {
         backgroundImage = new ImageIcon(utils.AppPaths.resolve(imagePath).toString()).getImage();
         setLayout(new BorderLayout());
     }
+    /**
+     * Paints the component.
+     *
+     * @param g graphics context used for rendering
+     */
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);

@@ -6,11 +6,22 @@ import java.util.UUID;
 
 /** Headless regression checks for the returned-lobby state machine. */
 public final class LobbyReturnRosterMock {
+    /**
+     * Checks the value or state handled by this method.
+     *
+     * @param value value (<code>boolean</code>)
+     * @param name name (<code>String</code>)
+     */
     private static void check(boolean value, String name) {
         if (!value) throw new AssertionError(name);
         System.out.println("[PASS] " + name);
     }
 
+    /**
+     * Entry point for <code>LobbyReturnRosterMock</code>.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
         LobbyRoster roster = new LobbyRoster();
         UUID match = UUID.randomUUID();

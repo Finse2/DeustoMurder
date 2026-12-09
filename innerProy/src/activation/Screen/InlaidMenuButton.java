@@ -15,11 +15,21 @@ import java.awt.event.MouseEvent;
  */
 public class InlaidMenuButton extends JPanel {
 
+    /** Text stored as <code>String</code>. */
     private final String text;
+    /** Action stored as <code>Runnable</code>. */
     private final Runnable action;
+    /** Hovered stored as <code>boolean</code>. */
     private boolean hovered = false;
+    /** Pressed stored as <code>boolean</code>. */
     private boolean pressed = false;
 
+    /**
+     * Creates a new <code>InlaidMenuButton</code>.
+     *
+     * @param text text (<code>String</code>)
+     * @param action action (<code>Runnable</code>)
+     */
     public InlaidMenuButton(String text, Runnable action) {
         this.text = text;
         this.action = action;
@@ -70,6 +80,11 @@ public class InlaidMenuButton extends JPanel {
         getAccessibleContext().setAccessibleName(text);
     }
 
+    /**
+     * Paints the component.
+     *
+     * @param g graphics context used for rendering
+     */
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);

@@ -17,21 +17,37 @@ import java.util.Optional;
 import java.util.UUID;
 
 
+/**
+ * Represents the statistics DAO.
+ */
 public final class StatisticsDAO {
 
+    /** Database stored as <code>DatabaseService</code>. */
     private final DatabaseService database;
 
     // MATCH OUTCOMES
 
+    /**
+     * Enumerates the supported match result.
+     */
     public enum MatchResult {
 
+        /** Enumeration value for win. */
         WIN,
+        /** Enumeration value for loss. */
         LOSS,
+        /** Enumeration value for draw. */
         DRAW
     }
 
     // LEADERBOARD MODEL
 
+    /**
+     * Represents the data record for leaderboard entry.
+     * @param position position (<code>int</code>)
+     * @param displayName display name (<code>String</code>)
+     * @param statistics statistics (<code>StatisticsSnapshot</code>)
+     */
     public record LeaderboardEntry(
 
             int position,
@@ -42,11 +58,20 @@ public final class StatisticsDAO {
 
     // CONSTRUCTORS
 
+    /**
+     * Creates a new <code>StatisticsDAO</code>.
+     */
     public StatisticsDAO() {
 
         this(DatabaseService.getInstance());
     }
 
+    /**
+     * Creates a new <code>StatisticsDAO</code>.
+     * Updates <code>this.database</code>.
+     *
+     * @param database database (<code>DatabaseService</code>)
+     */
     public StatisticsDAO(DatabaseService database) {
 
         this.database = Objects.requireNonNull(
@@ -56,6 +81,12 @@ public final class StatisticsDAO {
 
     // INITIALIZE STATISTICS
 
+    /**
+     * Initializes the statistics.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public void initializeStatistics(
             UUID playerId
     ) throws Exception {
@@ -70,6 +101,13 @@ public final class StatisticsDAO {
         });
     }
 
+    /**
+     * Initializes the statistics.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @throws SQLException if a database operation fails
+     */
     private void initializeStatistics(
             DBManager db,
             UUID playerId
@@ -100,6 +138,13 @@ public final class StatisticsDAO {
 
     // GET STATISTICS
 
+    /**
+     * Returns the statistics.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the statistics
+     * @throws Exception if the operation reports this exception
+     */
     public Optional<StatisticsSnapshot> getStatistics(
             UUID playerId
     ) throws Exception {
@@ -111,6 +156,14 @@ public final class StatisticsDAO {
         );
     }
 
+    /**
+     * Finds the statistics.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the resulting <code>Optional&lt;StatisticsSnapshot&gt;</code> value
+     * @throws SQLException if a database operation fails
+     */
     private Optional<StatisticsSnapshot> findStatistics(
             DBManager db,
             UUID playerId
@@ -138,6 +191,13 @@ public final class StatisticsDAO {
 
     // GET OR CREATE
 
+    /**
+     * Returns the or create statistics.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the or create statistics
+     * @throws Exception if the operation reports this exception
+     */
     public StatisticsSnapshot getOrCreateStatistics(
             UUID playerId
     ) throws Exception {
@@ -159,6 +219,15 @@ public final class StatisticsDAO {
 
     // RECORD WIN
 
+    /**
+     * Records the win.
+     * Delegates to <code>recordMatchResult</code>.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param durationMillis duration millis (<code>long</code>)
+     * @param points points (<code>long</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public void recordWin(
             UUID playerId,
             long durationMillis,
@@ -176,6 +245,15 @@ public final class StatisticsDAO {
 
     // RECORD LOSS
 
+    /**
+     * Records the loss.
+     * Delegates to <code>recordMatchResult</code>.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param durationMillis duration millis (<code>long</code>)
+     * @param points points (<code>long</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public void recordLoss(
             UUID playerId,
             long durationMillis,
@@ -193,6 +271,15 @@ public final class StatisticsDAO {
 
     // RECORD DRAW
 
+    /**
+     * Records the draw.
+     * Delegates to <code>recordMatchResult</code>.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param durationMillis duration millis (<code>long</code>)
+     * @param points points (<code>long</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public void recordDraw(
             UUID playerId,
             long durationMillis,
@@ -210,6 +297,15 @@ public final class StatisticsDAO {
 
     // RECORD MATCH RESULT
 
+    /**
+     * Records the match result.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param result result (<code>MatchResult</code>)
+     * @param durationMillis duration millis (<code>long</code>)
+     * @param points points (<code>long</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public void recordMatchResult(
             UUID playerId,
             MatchResult result,
@@ -326,6 +422,13 @@ public final class StatisticsDAO {
 
     // RECORD ACCUSATION
 
+    /**
+     * Records the accusation.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param correct correct (<code>boolean</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public void recordAccusation(
             UUID playerId,
             boolean correct
@@ -392,6 +495,13 @@ public final class StatisticsDAO {
 
     // GET ALL STATISTICS
 
+    /**
+     * Returns the all statistics.
+     * Delegates to <code>database.execute</code>.
+     *
+     * @return the all statistics
+     * @throws Exception if the operation reports this exception
+     */
     public List<StatisticsSnapshot> getAllStatistics()
             throws Exception {
 
@@ -422,6 +532,13 @@ public final class StatisticsDAO {
 
     // LEADERBOARD
 
+    /**
+     * Returns the leaderboard.
+     *
+     * @param limit limit (<code>int</code>)
+     * @return the leaderboard
+     * @throws Exception if the operation reports this exception
+     */
     public List<LeaderboardEntry> getLeaderboard(
             int limit
     ) throws Exception {
@@ -487,6 +604,13 @@ public final class StatisticsDAO {
 
     // RESULT SET MAPPING
 
+    /**
+     * Returns the result of the map statistics operation.
+     *
+     * @param rs rs (<code>ResultSet</code>)
+     * @return the resulting <code>StatisticsSnapshot</code> value
+     * @throws SQLException if a database operation fails
+     */
     private StatisticsSnapshot mapStatistics(
             ResultSet rs
     ) throws SQLException {
@@ -523,6 +647,12 @@ public final class StatisticsDAO {
 
     // VALIDATION
 
+    /**
+     * Validates the non negative.
+     *
+     * @param value value (<code>long</code>)
+     * @param field field (<code>String</code>)
+     */
     private static void validateNonNegative(
             long value,
             String field
@@ -537,6 +667,13 @@ public final class StatisticsDAO {
     }
     // CHECK LEGACY IMPORT STATUS
 
+    /**
+     * Reports whether the imported legacy statistics is present.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return whether the imported legacy statistics is present
+     * @throws Exception if the operation reports this exception
+     */
     public boolean hasImportedLegacyStatistics(
             UUID playerId
     ) throws Exception {
@@ -563,6 +700,14 @@ public final class StatisticsDAO {
     }
     // IMPORT LEGACY STATISTICS EXACTLY ONCE
 
+    /**
+     * Returns the result of the import legacy statistics operation.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param legacy legacy (<code>LegacyStatisticsSnapshot</code>)
+     * @return the result of the check
+     * @throws Exception if the operation reports this exception
+     */
     public boolean importLegacyStatistics(
 
             UUID playerId,
@@ -632,6 +777,14 @@ public final class StatisticsDAO {
         });
     }
 
+    /**
+     * Records the network match.
+     *
+     * @param result result (<code>NetworkMatchResult</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the result of the check
+     * @throws Exception if the operation reports this exception
+     */
     public boolean recordNetworkMatch(
 
             NetworkMatchResult result,

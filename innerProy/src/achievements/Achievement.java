@@ -9,22 +9,41 @@ import java.util.UUID;
 
 
 
+/**
+ * Represents the achievement.
+ */
 public final class Achievement {
 
+    /** Player ID stored as <code>UUID</code>. */
     private final UUID playerId;
 
+    /** Definition stored as <code>AchievementCatalogue.Entry</code>. */
     private final AchievementCatalogue.Entry definition;
 
+    /** Progress stored as <code>long</code>. */
     private final long progress;
 
+    /** Level stored as <code>AchievementLevel</code>. */
     private final AchievementLevel level;
 
+    /** Unlocked at stored as <code>Long</code>. */
     private final Long unlockedAt;
 
+    /** Updated at stored as <code>Long</code>. */
     private final Long updatedAt;
 
     // CONSTRUCTOR
 
+    /**
+     * Creates a new <code>Achievement</code>.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param definition definition (<code>AchievementCatalogue.Entry</code>)
+     * @param progress progress (<code>long</code>)
+     * @param level level (<code>AchievementLevel</code>)
+     * @param unlockedAt unlocked at (<code>Long</code>)
+     * @param updatedAt updated at (<code>Long</code>)
+     */
     public Achievement(
             UUID playerId,
             AchievementCatalogue.Entry definition,
@@ -54,6 +73,13 @@ public final class Achievement {
     // DATABASE CONVERSION
 
 
+    /**
+     * Creates a value from progress.
+     *
+     * @param progress progress (<code>AchievementDAO.AchievementProgress</code>)
+     * @param catalogue catalogue (<code>AchievementCatalogue</code>)
+     * @return the resulting <code>Achievement</code> value
+     */
     public static Achievement fromProgress(
             AchievementDAO.AchievementProgress progress,
             AchievementCatalogue catalogue
@@ -72,30 +98,72 @@ public final class Achievement {
     // IDENTITY
 
 
+    /**
+     * Returns the player ID.
+     * Reads <code>playerId</code>.
+     *
+     * @return the player ID
+     */
     public UUID getPlayerId() {
         return playerId;
     }
 
+    /**
+     * Returns the code.
+     * Delegates to <code>definition.code</code>.
+     *
+     * @return the code
+     */
     public String getCode() {
         return definition.code();
     }
 
+    /**
+     * Returns the catalogue ID.
+     * Delegates to <code>definition.catalogueId</code>.
+     *
+     * @return the catalogue ID
+     */
     public String getCatalogueId() {
         return definition.catalogueId();
     }
 
+    /**
+     * Returns the definition.
+     * Reads <code>definition</code>.
+     *
+     * @return the definition
+     */
     public AchievementCatalogue.Entry getDefinition() {
         return definition;
     }
 
+    /**
+     * Returns the category.
+     * Delegates to <code>definition.category</code>.
+     *
+     * @return the category
+     */
     public String getCategory() {
         return definition.category();
     }
 
+    /**
+     * Returns the name.
+     * Delegates to <code>definition.name</code>.
+     *
+     * @return the name
+     */
     public String getName() {
         return definition.name();
     }
 
+    /**
+     * Returns the description.
+     * Delegates to <code>definition.description</code>.
+     *
+     * @return the description
+     */
     public String getDescription() {
         return definition.description();
     }
@@ -104,34 +172,80 @@ public final class Achievement {
     // ACHIEVEMENT STATE
 
 
+    /**
+     * Returns the progress.
+     * Reads <code>progress</code>.
+     *
+     * @return the progress
+     */
     public long getProgress() {
         return progress;
     }
 
+    /**
+     * Returns the level.
+     * Reads <code>level</code>.
+     *
+     * @return the level
+     */
     public AchievementLevel getLevel() {
         return level;
     }
 
+    /**
+     * Returns the highest level.
+     * Delegates to <code>definition.getHighestLevel</code>.
+     *
+     * @return the highest level
+     */
     public AchievementLevel getHighestLevel() {
         return definition.getHighestLevel();
     }
 
+    /**
+     * Reports whether hidden applies.
+     * Delegates to <code>definition.hidden</code>.
+     *
+     * @return whether hidden applies
+     */
     public boolean isHidden() {
         return definition.hidden();
     }
 
+    /**
+     * Reports whether unlocked applies.
+     * Delegates to <code>level.isUnlocked</code>.
+     *
+     * @return whether unlocked applies
+     */
     public boolean isUnlocked() {
         return level.isUnlocked();
     }
 
+    /**
+     * Reports whether completed applies.
+     *
+     * @return whether completed applies
+     */
     public boolean isCompleted() {
         return level == getHighestLevel();
     }
 
+    /**
+     * Reports whether visible applies.
+     *
+     * @return whether visible applies
+     */
     public boolean isVisible() {
         return !isHidden() || isUnlocked();
     }
 
+    /**
+     * Reports whether single level applies.
+     * Delegates to <code>definition.isSingleLevel</code>.
+     *
+     * @return whether single level applies
+     */
     public boolean isSingleLevel() {
         return definition.isSingleLevel();
     }
@@ -140,10 +254,21 @@ public final class Achievement {
     // CURRENT TIER
 
 
+    /**
+     * Returns the current tier.
+     * Delegates to <code>definition.getTier</code>.
+     *
+     * @return the current tier
+     */
     public Optional<AchievementCatalogue.Tier> getCurrentTier() {
         return definition.getTier(level);
     }
 
+    /**
+     * Returns the current tier name.
+     *
+     * @return the current tier name
+     */
     public String getCurrentTierName() {
 
         return getCurrentTier()
@@ -151,6 +276,11 @@ public final class Achievement {
                 .orElse("Locked");
     }
 
+    /**
+     * Returns the current tier description.
+     *
+     * @return the current tier description
+     */
     public String getCurrentTierDescription() {
 
         return getCurrentTier()
@@ -162,6 +292,11 @@ public final class Achievement {
     // NEXT TIER
 
 
+    /**
+     * Returns the next tier.
+     *
+     * @return the next tier
+     */
     public Optional<AchievementCatalogue.Tier> getNextTier() {
         return definition.tiers()
                 .stream()
@@ -169,16 +304,31 @@ public final class Achievement {
                 .findFirst();
     }
 
+    /**
+     * Returns the next level.
+     *
+     * @return the next level
+     */
     public Optional<AchievementLevel> getNextLevel() {
 
         return getNextTier()
                 .map(AchievementCatalogue.Tier::level);
     }
 
+    /**
+     * Returns the next requirement.
+     *
+     * @return the next requirement
+     */
     public Optional<Long> getNextRequirement() {
         return getNextTier().map(AchievementCatalogue.Tier::requirement);
     }
 
+    /**
+     * Returns the remaining progress.
+     *
+     * @return the remaining progress
+     */
     public long getRemainingProgress() {
         return getNextRequirement()
                 .map(requirement -> Math.max(0L, requirement - progress))
@@ -189,6 +339,11 @@ public final class Achievement {
     // PROGRESSION
 
 
+    /**
+     * Returns the unlocked milestones.
+     *
+     * @return the unlocked milestones
+     */
     public int getUnlockedMilestones() {
 
         return (int) definition.tiers()
@@ -197,10 +352,20 @@ public final class Achievement {
                 .count();
     }
 
+    /**
+     * Returns the total milestones.
+     *
+     * @return the total milestones
+     */
     public int getTotalMilestones() {
         return definition.tiers().size();
     }
 
+    /**
+     * Returns the progress percentage.
+     *
+     * @return the progress percentage
+     */
     public double getProgressPercentage() {
 
         if (isCompleted()) {
@@ -216,6 +381,11 @@ public final class Achievement {
         );
     }
 
+    /**
+     * Returns the tier progress percentage.
+     *
+     * @return the tier progress percentage
+     */
     public double getTierProgressPercentage() {
 
         if (isCompleted()) {
@@ -238,6 +408,11 @@ public final class Achievement {
         );
     }
 
+    /**
+     * Returns the mastery percentage.
+     *
+     * @return the mastery percentage
+     */
     public double getMasteryPercentage() {
 
         return 100.0
@@ -249,10 +424,20 @@ public final class Achievement {
     // TIMESTAMPS
 
 
+    /**
+     * Returns the unlocked at.
+     *
+     * @return the unlocked at
+     */
     public Optional<Instant> getUnlockedAt() {
         return Optional.ofNullable(unlockedAt).map(Instant::ofEpochMilli);
     }
 
+    /**
+     * Returns the updated at.
+     *
+     * @return the updated at
+     */
     public Optional<Instant> getUpdatedAt() {
         return Optional.ofNullable(updatedAt).map(Instant::ofEpochMilli);
     }
@@ -260,6 +445,12 @@ public final class Achievement {
 
     // VISUAL ASSETS
 
+    /**
+     * Returns the icon path.
+     * Delegates to <code>Optional.ofNullable</code>.
+     *
+     * @return the icon path
+     */
     public Optional<String> getIconPath() {
 
         return Optional.ofNullable(
@@ -267,6 +458,11 @@ public final class Achievement {
         );
     }
 
+    /**
+     * Returns the border path.
+     *
+     * @return the border path
+     */
     public Optional<String> getBorderPath() {
 
         String base = "ressources/Achievements_Images/borders/";
@@ -282,6 +478,11 @@ public final class Achievement {
 
     // DEBUGGING
 
+    /**
+     * Returns a string representation of this object.
+     *
+     * @return string representation of this object
+     */
     @Override
     public String toString() {
 
