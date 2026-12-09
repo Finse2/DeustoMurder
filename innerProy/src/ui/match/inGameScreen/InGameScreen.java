@@ -5,6 +5,7 @@ import ui.audio.MusicManager;
 import EasterEgg.Triggers.CaffeineRoomTracker;
 import activation.Screen.Lobby.LobbyRoster;
 import game.history.GameHistory;
+import ui.investigation.InvestigationWorkbench;
 import game.turns.RoundManager;
 import java.awt.*;
 import java.awt.event.ComponentAdapter;
@@ -133,13 +134,6 @@ public final class InGameScreen extends JFrame {
     private JLayeredPane boardLayer;
     /** Evidence flight stored as <code>EvidenceFlightOverlay</code>. */
     private EvidenceFlightOverlay evidenceFlight;
-    private final TableEnvelope solutionEnvelope = new TableEnvelope();
-    private OpeningDealOverlay openingDeal;
-    private boolean openingDealPlayed;
-    private boolean openingDealPending;
-    private boolean publicCluesReady;
-    private Runnable openingDealFinished;
-    private Component concealedOpeningHand;
     /** Curtain panel stored as <code>NoirCurtainPanel</code>. */
     private final NoirCurtainPanel curtainPanel = new NoirCurtainPanel();
     /** Toast manager stored as <code>NoirToastManager</code>. */
@@ -222,6 +216,10 @@ public final class InGameScreen extends JFrame {
     /** Public clues stored as <code>List&lt;Card&gt;</code>. */
     private List<Card> publicClues = List.of();
 
+    /** Shared match history, exposed only through a local read-only desk. */
+    private final GameHistory investigationHistory;
+    private InvestigationWorkbench investigationWorkbench;
+
     /** In-window animation of the public evidence stack. */
     private EvidenceStackOverlay evidenceStackOverlay;
 
@@ -286,6 +284,7 @@ public final class InGameScreen extends JFrame {
 
         this.chatRenderer = new ChatRenderer(chat, playerColors);
         this.chatRenderer.setLocalCommandHandler(this::handleLocalChatCommand);
+        this.investigationHistory = Objects.requireNonNull(history);
         this.historyPanel = new GameHistoryPanel(history, actors);
         this.historyPanel.bindTurnHUD(turnHUD, 60);
         this.actionsPanel = new GameActionsPanel();
@@ -374,7 +373,6 @@ public final class InGameScreen extends JFrame {
         board.setMovementAnimationsEnabled(
                 gameSettings.isMovementAnimations()
         );
-        if (!gameSettings.isMovementAnimations() && openingDealPending) skipOpeningDeal();
 
         board.repaint();
     }
@@ -617,19 +615,14 @@ public final class InGameScreen extends JFrame {
 
         // CENTER: the board and its own scrollable viewport.
         boardScrollPane = createBoardScrollPane();
-        WoodTablePanel tableSurface = new WoodTablePanel(new BorderLayout(), true);
-        tableSurface.add(boardScrollPane, BorderLayout.CENTER);
-        JPanel envelopeArea = new JPanel(new GridBagLayout());
-        envelopeArea.setOpaque(false);
-        envelopeArea.setPreferredSize(new Dimension(112, 0));
-        envelopeArea.add(solutionEnvelope);
-        tableSurface.add(envelopeArea, BorderLayout.EAST);
         boardLayer = new JLayeredPane() {
 
             @Override
             public void doLayout() {
 
-                tableSurface.setBounds(0, 0, getWidth(), getHeight());
+                boardScrollPane.setBounds(
+                        0, 0, getWidth(), getHeight()
+                );
 
                 curtainPanel.setBounds(
                         0, 0, getWidth(), getHeight()
@@ -650,7 +643,7 @@ public final class InGameScreen extends JFrame {
         boardLayer.setName("area.boardAndDice");
 
         boardLayer.add(
-                tableSurface,
+                boardScrollPane,
                 JLayeredPane.DEFAULT_LAYER
         );
 
@@ -921,6 +914,21 @@ public final class InGameScreen extends JFrame {
 
         information.add(evidenceCountLabel);
 
+        JButton casebook = InvestigationSkin.action(
+                "CASEBOOK", "Notebook & replay", "clues", false, false);
+        casebook.setPreferredSize(new Dimension(115, 44));
+        casebook.setToolTipText("Open the local investigation desk (F8)");
+        casebook.addActionListener(event -> openInvestigationWorkbench());
+
+        getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
+                .put(KeyStroke.getKeyStroke("F8"), "openInvestigationWorkbench");
+        getRootPane().getActionMap().put("openInvestigationWorkbench", new AbstractAction() {
+            @Override public void actionPerformed(java.awt.event.ActionEvent event) {
+                openInvestigationWorkbench();
+            }
+        });
+
+        information.add(casebook);
         information.add(cluesButton);
 
         header.add(information, BorderLayout.EAST);
@@ -944,20 +952,46 @@ public final class InGameScreen extends JFrame {
         }
 
         publicClues = List.copyOf(cards);
+        if (investigationWorkbench != null) {
+            try {
+                investigationWorkbench.setPublicCards(publicClues);
+            } catch (RuntimeException error) {
+                investigationWorkbench.close();
+                investigationWorkbench = null;
+                showNotification(NoirToastManager.Type.ERROR, "CASEBOOK",
+                        "The investigation desk could not update its public evidence.");
+            }
+        }
 
         cluesButton.setClueCount(publicClues.size());
         cluesButton.setSelected(false);
-        publicCluesReady = true;
-        cluesButton.setEnabled(!openingDealPending);
+        cluesButton.setEnabled(true);
 
         cluesButton.setToolTipText("Desplegar " + publicClues.size() + " pistas públicas");
 
         closeEvidenceStack();
     }
 
+    /** Opens the local notebook without pausing or mutating the match. */
+    private void openInvestigationWorkbench() {
+        if (!isShowing()) return;
+        try {
+            if (investigationWorkbench == null) {
+                investigationWorkbench = new InvestigationWorkbench(this, investigationHistory);
+            }
+            investigationWorkbench.setPublicCards(publicClues);
+            closeEvidenceStack();
+            investigationWorkbench.open();
+        } catch (RuntimeException error) {
+            if (investigationWorkbench != null) investigationWorkbench.close();
+            investigationWorkbench = null;
+            showNotification(NoirToastManager.Type.ERROR, "CASEBOOK",
+                    "The investigation desk could not be opened.");
+        }
+    }
+
     /** Unfolds the cards from the actual deck, inside the existing game window. */
     private void toggleEvidenceStack() {
-        if (openingDealPending) return;
         if (evidenceStackOverlay != null) {
             evidenceStackOverlay.toggle();
             return;
@@ -1283,119 +1317,12 @@ public final class InGameScreen extends JFrame {
         }
     }
 
-    /** Prepare before showing the window. Only the hand renderer is concealed. */
-    public boolean prepareOpeningDeal(Runnable finished) {
-        if (!SwingUtilities.isEventDispatchThread()) {
-            throw new IllegalStateException("Opening deal preparation must run on the EDT");
-        }
-        if (openingDealPlayed || openingDealPending || !gameSettings.isMovementAnimations()) return false;
-        openingDealPending = true;
-        openingDealFinished = Objects.requireNonNull(finished);
-        Component view = evidenceScrollPane.getViewport().getView();
-        if (view != null && view.isVisible()) {
-            concealedOpeningHand = view;
-            view.setVisible(false);
-        }
-        cluesButton.setEnabled(false);
-        closeEvidenceStack();
-        return true;
-    }
-
-    public boolean isOpeningDealPending() { return openingDealPending; }
-
-    /** Present the already-dealt cards; only counts and player IDs reach this overlay. */
-    public void playOpeningDeal(List<Integer> playerIds, int localId, int cardsPerPlayer, int publicCount) {
-        if (!SwingUtilities.isEventDispatchThread()) {
-            List<Integer> snapshot = List.copyOf(playerIds);
-            SwingUtilities.invokeLater(() -> playOpeningDeal(snapshot, localId, cardsPerPlayer, publicCount));
-            return;
-        }
-        if (!openingDealPending || openingDeal != null) return;
-        if (!isShowing() || !gameSettings.isMovementAnimations() || cardsPerPlayer <= 0
-                || playerIds.isEmpty() || publicCount < 0) {
-            finishOpeningDeal();
-            return;
-        }
-        validate();
-        // Use the entire window, not the board viewport: hand/deck are outside the board.
-        JLayeredPane layer = getLayeredPane();
-        if (layer.getWidth() < 100 || layer.getHeight() < 100) {
-            finishOpeningDeal();
-            return;
-        }
-        try {
-            openingDeal = new OpeningDealOverlay(layer, List.copyOf(playerIds), cardsPerPlayer, publicCount,
-                    () -> { Point p = openingPoint(solutionEnvelope); return new Point(p.x, p.y - 78); },
-                    () -> openingPoint(solutionEnvelope),
-                    this::openingCluePoint,
-                    id -> id == localId ? openingPoint(handPanel) : openingPlayerPoint(id),
-                    solutionEnvelope, this::finishOpeningDeal);
-            openingDeal.start();
-        } catch (RuntimeException failure) {
-            // Fail open: presentation must never strand a live match with disabled controls.
-            java.util.logging.Logger.getLogger(InGameScreen.class.getName()).log(
-                    java.util.logging.Level.WARNING, "Opening deal animation skipped", failure);
-            skipOpeningDeal();
-        }
-    }
-
-    private Point openingPoint(Component component) {
-        return SwingUtilities.convertPoint(component,
-                new Point(component.getWidth() / 2, component.getHeight() / 2), getLayeredPane());
-    }
-
-    private Point openingCluePoint() {
-        double scale = Math.min(cluesButton.getWidth() / 155.0, cluesButton.getHeight() / 44.0);
-        int x = (int) Math.round((cluesButton.getWidth() - 155 * scale) / 2 + 65 * scale);
-        return SwingUtilities.convertPoint(cluesButton, x, cluesButton.getHeight() / 2, getLayeredPane());
-    }
-
-    private Point openingPlayerPoint(int playerId) {
-        Point point = board.findPlayerFocusPointById(playerId);
-        return point == null ? null : SwingUtilities.convertPoint(board, point, getLayeredPane());
-    }
-
-    /** Skip when animation is disabled or a time-sensitive server interaction takes priority. */
-    public void skipOpeningDeal() {
-        if (!SwingUtilities.isEventDispatchThread()) {
-            SwingUtilities.invokeLater(this::skipOpeningDeal);
-            return;
-        }
-        if (openingDeal != null) openingDeal.cancel();
-        else if (openingDealPending) finishOpeningDeal();
-    }
-
-    private void finishOpeningDeal() {
-        openingDeal = null;
-        if (!openingDealPending) return;
-        openingDealPending = false;
-        openingDealPlayed = true;
-        solutionEnvelope.setOpening(0);
-        if (concealedOpeningHand != null) {
-            concealedOpeningHand.setVisible(true);
-            concealedOpeningHand = null;
-        }
-        cluesButton.setEnabled(publicCluesReady);
-        evidenceScrollPane.revalidate();
-        evidenceScrollPane.repaint();
-        Runnable finished = openingDealFinished;
-        openingDealFinished = null;
-        if (finished != null) finished.run();
-    }
-
-    private void cancelOpeningDeal() {
-        // Disposal restores the renderer but must not restart a clock or enable actions.
-        openingDealFinished = null;
-        skipOpeningDeal();
-    }
-
     /** Public transfers pass null; only the investigator receives an actual card. */
     public boolean animateRefutation(int refuterId, int investigatorId, Card privateCard,
                                      Runnable completed) {
         if (!SwingUtilities.isEventDispatchThread()) {
             throw new IllegalStateException("Evidence animation must run on the EDT");
         }
-        if (openingDealPending) skipOpeningDeal();
         if (!isShowing() || boardLayer == null || boardLayer.getWidth() < 80
                 || boardLayer.getHeight() < 80 || !gameSettings.isMovementAnimations()) return false;
         cancelEvidenceFlight();
@@ -2744,9 +2671,12 @@ public final class InGameScreen extends JFrame {
                 fullscreenManager.setFullscreen(false);
             }
         }
-        cancelOpeningDeal();
         cancelEvidenceFlight();
         closeEvidenceStack();
+        if (investigationWorkbench != null) {
+            investigationWorkbench.close();
+            investigationWorkbench = null;
+        }
         responsiveTimer.stop();
         if (networkPingTimer != null) { networkPingTimer.stop(); networkPingTimer = null; }
         stopPlayerFocus();
