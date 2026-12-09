@@ -34,23 +34,39 @@ import java.util.function.BiConsumer;
  */
 public final class DiceRollPanel extends JPanel {
 
-    private enum Phase { WAITING, HOLDING, FALLING, SETTLED }
+    /**
+     * Enumerates the supported phase.
+     */
+    private enum Phase { /** Enumeration value for waiting. */ WAITING, /** Enumeration value for holding. */ HOLDING, /** Enumeration value for falling. */ FALLING, /** Enumeration value for settled. */ SETTLED }
 
+    /** Frame ms stored as <code>int</code>. */
     private static final int FRAME_MS = 15;
+    /** Max hold ms stored as <code>int</code>. */
     private static final int MAX_HOLD_MS = 5000;
+    /** Max wait ms stored as <code>int</code>. */
     private static final int MAX_WAIT_MS = 5000;
+    /** Cream stored as <code>Color</code>. */
     private static final Color CREAM = new Color(240, 220, 180);
+    /** Gold stored as <code>Color</code>. */
     private static final Color GOLD = new Color(205, 165, 105);
+    /** World up stored as <code>Vec3</code>. */
     private static final Vec3 WORLD_UP = new Vec3(0, 0, 1);
+    /** Camera stored as <code>Vec3</code>. */
     private static final Vec3 CAMERA = new Vec3(6, -8, 11).unit();
+    /** Screen right stored as <code>Vec3</code>. */
     private static final Vec3 SCREEN_RIGHT = new Vec3(8, 6, 0).unit();
+    /** Screen up stored as <code>Vec3</code>. */
     private static final Vec3 SCREEN_UP = CAMERA.cross(SCREEN_RIGHT).unit();
+    /** Light stored as <code>Vec3</code>. */
     private static final Vec3 LIGHT = new Vec3(-4, -5, 10).unit();
+    /** Dice impact ms stored as <code>int</code>. */
     private static final int DICE_IMPACT_MS = 680;
 
+    /** Dice sound played stored as <code>boolean</code>. */
     private boolean diceSoundPlayed = false;
 
     // normas fijas para un dado real: las caras opuestas suman siete.
+    /** Faces stored as <code>Face[]</code>. */
     private static final Face[] FACES = {
             new Face(1, new Vec3(0, 0, 1), new Vec3(1, 0, 0), new Vec3(0, 1, 0)),
             new Face(6, new Vec3(0, 0, -1), new Vec3(1, 0, 0), new Vec3(0, -1, 0)),
@@ -60,21 +76,39 @@ public final class DiceRollPanel extends JPanel {
             new Face(5, new Vec3(0, -1, 0), new Vec3(1, 0, 0), new Vec3(0, 0, 1))
     };
 
+    /** Dice stored as <code>Dice</code>. */
     private final Dice dice;
+    /** Random stored as <code>Random</code>. */
     private final Random random;
+    /** Timer stored as <code>Timer</code>. */
     private final Timer timer;
+    /** Animated stored as <code>AnimatedDie[]</code>. */
     private final AnimatedDie[] animated = {new AnimatedDie(), new AnimatedDie()};
 
+    /** Phase stored as <code>Phase</code>. */
     private Phase phase = Phase.WAITING;
+    /** Phase start stored as <code>long</code>. */
     private long phaseStart = System.nanoTime();
+    /** On roll complete stored as <code>BiConsumer&lt;Integer, Integer&gt;</code>. */
     private BiConsumer<Integer, Integer> onRollComplete;
+    /** First result stored as <code>int</code>. */
     private int firstResult;
+    /** Second result stored as <code>int</code>. */
     private int secondResult;
 
+    /**
+     * Creates a new <code>DiceRollPanel</code>.
+     */
     public DiceRollPanel() {
         this(new Dice(), new Random());
     }
 
+    /**
+     * Creates a new <code>DiceRollPanel</code>.
+     *
+     * @param dice dice (<code>Dice</code>)
+     * @param random random (<code>Random</code>)
+     */
     public DiceRollPanel(Dice dice, Random random) {
         this.dice = Objects.requireNonNull(dice, "dice");
         this.random = Objects.requireNonNull(random, "random");
@@ -146,6 +180,12 @@ public final class DiceRollPanel extends JPanel {
         repaint();
     }
 
+    /**
+     * Performs the play server roll operation.
+     *
+     * @param first first (<code>int</code>)
+     * @param second second (<code>int</code>)
+     */
     public void playServerRoll(int first, int second) {
         if (!SwingUtilities.isEventDispatchThread()) {
             SwingUtilities.invokeLater(
@@ -194,6 +234,12 @@ public final class DiceRollPanel extends JPanel {
     }
 
 
+    /**
+     * Performs the animate roll operation.
+     *
+     * @param first first (<code>int</code>)
+     * @param second second (<code>int</code>)
+     */
     private void animateRoll(int first, int second) {
         SoundEffect.stopDiceShake();
 
@@ -242,16 +288,57 @@ public final class DiceRollPanel extends JPanel {
     }
 
 
+    /**
+     * Sets the on roll complete.
+     * Updates <code>onRollComplete</code>.
+     *
+     * @param listener listener to use for notifications
+     */
     public void setOnRollComplete(BiConsumer<Integer, Integer> listener) {
         onRollComplete = listener;
     }
 
+    /**
+     * Reports whether waiting applies.
+     *
+     * @return whether waiting applies
+     */
     public boolean isWaiting() { return phase == Phase.WAITING; }
+    /**
+     * Reports whether holding applies.
+     *
+     * @return whether holding applies
+     */
     public boolean isHolding() { return phase == Phase.HOLDING; }
+    /**
+     * Reports whether rolling applies.
+     *
+     * @return whether rolling applies
+     */
     public boolean isRolling() { return phase == Phase.FALLING; }
+    /**
+     * Reports whether settled applies.
+     *
+     * @return whether settled applies
+     */
     public boolean isSettled() { return phase == Phase.SETTLED; }
+    /**
+     * Returns the first die.
+     *
+     * @return the first die
+     */
     public int getFirstDie() { return isSettled() ? firstResult : 0; }
+    /**
+     * Returns the second die.
+     *
+     * @return the second die
+     */
     public int getSecondDie() { return isSettled() ? secondResult : 0; }
+    /**
+     * Returns the total.
+     *
+     * @return the total
+     */
     public int getTotal() { return getFirstDie() + getSecondDie(); }
 
     /** Cara que apunta hacia arriba fisicamente; util para verificar la orientacion. */
@@ -267,6 +354,9 @@ public final class DiceRollPanel extends JPanel {
         return best;
     }
 
+    /**
+     * Removes the notify.
+     */
     @Override
     public void removeNotify() {
         timer.stop();
@@ -274,6 +364,11 @@ public final class DiceRollPanel extends JPanel {
         super.removeNotify();
     }
 
+    /**
+     * Resets the die.
+     *
+     * @param index index (<code>int</code>)
+     */
     private void resetDie(int index) {
         AnimatedDie d = animated[index];
         d.startX = index == 0 ? -1.0 : 1.0;
@@ -288,6 +383,9 @@ public final class DiceRollPanel extends JPanel {
         d.y = 0;
     }
 
+    /**
+     * Performs the tick operation.
+     */
     private void tick() {
 
         if (phase == Phase.WAITING) {
@@ -382,6 +480,12 @@ public final class DiceRollPanel extends JPanel {
         }
     }
 
+    /**
+     * Updates the holding die.
+     *
+     * @param d d (<code>AnimatedDie</code>)
+     * @param seconds seconds (<code>double</code>)
+     */
     private void updateHoldingDie(AnimatedDie d, double seconds) {
         // giro rigido: la matriz de orientacion rota todas las caras a la vez.
         Quaternion pitch = Quaternion.fromAxisAngle(new Vec3(1, 0, 0), seconds * 12 + d.seed);
@@ -393,6 +497,12 @@ public final class DiceRollPanel extends JPanel {
         d.height = 1.05 + Math.abs(Math.sin(seconds * 19 + d.seed)) * 0.35;
     }
 
+    /**
+     * Updates the falling die.
+     *
+     * @param d d (<code>AnimatedDie</code>)
+     * @param elapsed elapsed (<code>double</code>)
+     */
     private void updateFallingDie(AnimatedDie d, double elapsed) {
         double p = clamp(elapsed / d.durationMs);
         double slide = 1.0 - Math.pow(1.0 - p, 2.0); // desplazamiento amortiguado.
@@ -421,31 +531,76 @@ public final class DiceRollPanel extends JPanel {
         d.orientation = Quaternion.slerp(spinning, d.targetRotation, alignProgress);
     }
 
+    /**
+     * Returns the result of the elapsed ms operation.
+     *
+     * @return the resulting <code>double</code> value
+     */
     private double elapsedMs() {
         return (System.nanoTime() - phaseStart) / 1_000_000.0;
     }
 
+    /**
+     * Returns the result of the random range operation.
+     *
+     * @param min min (<code>double</code>)
+     * @param max max (<code>double</code>)
+     * @return the resulting <code>double</code> value
+     */
     private double randomRange(double min, double max) {
         return min + random.nextDouble() * (max - min);
     }
 
+    /**
+     * Returns the result of the bounce operation.
+     *
+     * @param t t (<code>double</code>)
+     * @param from from (<code>double</code>)
+     * @param to to (<code>double</code>)
+     * @param height height (<code>double</code>)
+     * @return the resulting <code>double</code> value
+     */
     private static double bounce(double t, double from, double to, double height) {
         return height * Math.sin(Math.PI * clamp((t - from) / (to - from)));
     }
 
+    /**
+     * Returns the result of the clamp operation.
+     * Delegates to <code>Math.max</code>.
+     *
+     * @param value value (<code>double</code>)
+     * @return the resulting <code>double</code> value
+     */
     private static double clamp(double value) {
         return Math.max(0, Math.min(1, value));
     }
 
+    /**
+     * Returns the result of the smoothstep operation.
+     *
+     * @param p p (<code>double</code>)
+     * @return the resulting <code>double</code> value
+     */
     private static double smoothstep(double p) {
         return p * p * (3 - 2 * p);
     }
 
+    /**
+     * Returns the result of the face of operation.
+     *
+     * @param value value (<code>int</code>)
+     * @return the resulting <code>Face</code> value
+     */
     private static Face faceOf(int value) {
         for (Face f : FACES) if (f.value == value) return f;
         throw new IllegalArgumentException("Die value out of range: " + value);
     }
 
+    /**
+     * Paints the component.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     @Override
     protected void paintComponent(Graphics graphics) {
         super.paintComponent(graphics);
@@ -462,6 +617,11 @@ public final class DiceRollPanel extends JPanel {
         }
     }
 
+    /**
+     * Paints the dice.
+     *
+     * @param g graphics context used for rendering
+     */
     private void paintDice(Graphics2D g) {
         double dieSize = Math.max(30, Math.min(65, Math.min(getWidth() / 11.0, getHeight() / 8.0)));
         for (AnimatedDie d : animated) {
@@ -473,6 +633,15 @@ public final class DiceRollPanel extends JPanel {
         }
     }
 
+    /**
+     * Paints the shadow.
+     *
+     * @param g graphics context used for rendering
+     * @param x x (<code>double</code>)
+     * @param y y (<code>double</code>)
+     * @param size size (<code>double</code>)
+     * @param height height (<code>double</code>)
+     */
     private void paintShadow(Graphics2D g, double x, double y, double size, double height) {
         int opacity = (int) (110 / (1.0 + height * 0.8));
         g.setColor(new Color(0, 0, 0, opacity));
@@ -480,6 +649,15 @@ public final class DiceRollPanel extends JPanel {
         g.fill(new Ellipse2D.Double(x - w / 2, y - size * 0.16, w, size * 0.32));
     }
 
+    /**
+     * Paints the cube.
+     *
+     * @param g graphics context used for rendering
+     * @param rotation rotation (<code>Quaternion</code>)
+     * @param x x (<code>double</code>)
+     * @param y y (<code>double</code>)
+     * @param size size (<code>double</code>)
+     */
     private void paintCube(Graphics2D g, Quaternion rotation, double x, double y, double size) {
         for (Face face : FACES) {
             Vec3 normal = rotation.rotate(face.normal);
@@ -506,6 +684,16 @@ public final class DiceRollPanel extends JPanel {
         }
     }
 
+    /**
+     * Draws the pips.
+     *
+     * @param g graphics context used for rendering
+     * @param face face (<code>Face</code>)
+     * @param rotation rotation (<code>Quaternion</code>)
+     * @param x x (<code>double</code>)
+     * @param y y (<code>double</code>)
+     * @param size size (<code>double</code>)
+     */
     private void drawPips(Graphics2D g, Face face, Quaternion rotation, double x, double y, double size) {
         for (double[] uv : pipCoordinates(face.value)) {
             Path2D pip = new Path2D.Double();
@@ -525,6 +713,12 @@ public final class DiceRollPanel extends JPanel {
         }
     }
 
+    /**
+     * Returns the result of the pip coordinates operation.
+     *
+     * @param n n (<code>int</code>)
+     * @return the resulting <code>double[][]</code> value
+     */
     private static double[][] pipCoordinates(int n) {
         double a = 0.27;
         return switch (n) {
@@ -538,14 +732,37 @@ public final class DiceRollPanel extends JPanel {
         };
     }
 
+    /**
+     * Returns the result of the face point operation.
+     *
+     * @param face face (<code>Face</code>)
+     * @param u u (<code>double</code>)
+     * @param v v (<code>double</code>)
+     * @param offset offset (<code>double</code>)
+     * @return the resulting <code>Vec3</code> value
+     */
     private static Vec3 facePoint(Face face, double u, double v, double offset) {
         return face.normal.times(offset).plus(face.u.times(u)).plus(face.v.times(v));
     }
 
+    /**
+     * Returns the result of the project operation.
+     *
+     * @param point point (<code>Vec3</code>)
+     * @param centerX center x (<code>double</code>)
+     * @param centerY center y (<code>double</code>)
+     * @param size size (<code>double</code>)
+     * @return the resulting <code>double[]</code> value
+     */
     private static double[] project(Vec3 point, double centerX, double centerY, double size) {
         return new double[]{centerX + size * point.dot(SCREEN_RIGHT), centerY - size * point.dot(SCREEN_UP)};
     }
 
+    /**
+     * Paints the message.
+     *
+     * @param g graphics context used for rendering
+     */
     private void paintMessage(Graphics2D g) {
         // El resultado final se muestra en GameActionsPanel debajo de "Tirar dados".
         if (phase == Phase.SETTLED) return;
@@ -587,36 +804,104 @@ public final class DiceRollPanel extends JPanel {
         centerText(g, subheading, getWidth() / 2, y + 62);
     }
 
+    /**
+     * Performs the center text operation.
+     *
+     * @param g graphics context used for rendering
+     * @param s s (<code>String</code>)
+     * @param centerX center x (<code>int</code>)
+     * @param baseline baseline (<code>int</code>)
+     */
     private void centerText(Graphics2D g, String s, int centerX, int baseline) {
         FontMetrics metrics = g.getFontMetrics();
         g.drawString(s, centerX - metrics.stringWidth(s) / 2, baseline);
     }
 
+    /**
+     * Represents the animated die.
+     */
     private static final class AnimatedDie {
+        /** Initial rotation stored as <code>Quaternion</code>. */
         Quaternion initialRotation = Quaternion.IDENTITY;
+        /** Orientation stored as <code>Quaternion</code>. */
         Quaternion orientation = Quaternion.IDENTITY;
+        /** Release rotation stored as <code>Quaternion</code>. */
         Quaternion releaseRotation = Quaternion.IDENTITY;
+        /** Target rotation stored as <code>Quaternion</code>. */
         Quaternion targetRotation = Quaternion.IDENTITY;
+        /** Axis stored as <code>Vec3</code>. */
         Vec3 axis = WORLD_UP;
+        /** X stored as <code>double</code>. */
         double x;
+        /** Y stored as <code>double</code>. */
         double y;
+        /** Height stored as <code>double</code>. */
         double height;
+        /** Start x stored as <code>double</code>. */
         double startX;
+        /** End x stored as <code>double</code>. */
         double endX;
+        /** End y stored as <code>double</code>. */
         double endY;
+        /** Seed stored as <code>double</code>. */
         double seed;
+        /** Turns stored as <code>double</code>. */
         double turns;
+        /** Result stored as <code>int</code>. */
         int result;
+        /** Duration ms stored as <code>int</code>. */
         int durationMs;
     }
 
+    /**
+     * Represents the data record for face.
+     * @param value value (<code>int</code>)
+     * @param normal normal (<code>Vec3</code>)
+     * @param u u (<code>Vec3</code>)
+     * @param v v (<code>Vec3</code>)
+     */
     private record Face(int value, Vec3 normal, Vec3 u, Vec3 v) { }
 
+    /**
+     * Represents the data record for vec3.
+     * @param x x (<code>double</code>)
+     * @param y y (<code>double</code>)
+     * @param z z (<code>double</code>)
+     */
     private record Vec3(double x, double y, double z) {
+        /**
+         * Returns the result of the plus operation.
+         *
+         * @param other other (<code>Vec3</code>)
+         * @return the resulting <code>Vec3</code> value
+         */
         Vec3 plus(Vec3 other) { return new Vec3(x + other.x, y + other.y, z + other.z); }
+        /**
+         * Returns the result of the times operation.
+         *
+         * @param n n (<code>double</code>)
+         * @return the resulting <code>Vec3</code> value
+         */
         Vec3 times(double n) { return new Vec3(x * n, y * n, z * n); }
+        /**
+         * Returns the result of the dot operation.
+         *
+         * @param other other (<code>Vec3</code>)
+         * @return the resulting <code>double</code> value
+         */
         double dot(Vec3 other) { return x * other.x + y * other.y + z * other.z; }
+        /**
+         * Returns the result of the cross operation.
+         *
+         * @param o o (<code>Vec3</code>)
+         * @return the resulting <code>Vec3</code> value
+         */
         Vec3 cross(Vec3 o) { return new Vec3(y * o.z - z * o.y, z * o.x - x * o.z, x * o.y - y * o.x); }
+        /**
+         * Returns the result of the unit operation.
+         *
+         * @return the resulting <code>Vec3</code> value
+         */
         Vec3 unit() {
             double length = Math.sqrt(dot(this));
             return length < 0.000001 ? WORLD_UP : times(1.0 / length);
@@ -625,14 +910,29 @@ public final class DiceRollPanel extends JPanel {
 
     /** Cuaternion unitario para mantener inmutables las caras del cubo. */
     private record Quaternion(double w, double x, double y, double z) {
+        /** Identity stored as <code>Quaternion</code>. */
         static final Quaternion IDENTITY = new Quaternion(1, 0, 0, 0);
 
+        /**
+         * Creates a value from axis angle.
+         *
+         * @param axis axis (<code>Vec3</code>)
+         * @param angle angle (<code>double</code>)
+         * @return the resulting <code>Quaternion</code> value
+         */
         static Quaternion fromAxisAngle(Vec3 axis, double angle) {
             Vec3 n = axis.unit();
             double sin = Math.sin(angle * 0.5);
             return new Quaternion(Math.cos(angle * 0.5), n.x * sin, n.y * sin, n.z * sin);
         }
 
+        /**
+         * Creates a value from to.
+         *
+         * @param from from (<code>Vec3</code>)
+         * @param to to (<code>Vec3</code>)
+         * @return the resulting <code>Quaternion</code> value
+         */
         static Quaternion fromTo(Vec3 from, Vec3 to) {
             Vec3 a = from.unit();
             Vec3 b = to.unit();
@@ -646,6 +946,12 @@ public final class DiceRollPanel extends JPanel {
             return new Quaternion(1 + cosine, cross.x, cross.y, cross.z).unit();
         }
 
+        /**
+         * Returns the result of the multiply operation.
+         *
+         * @param b b (<code>Quaternion</code>)
+         * @return the resulting <code>Quaternion</code> value
+         */
         Quaternion multiply(Quaternion b) {
             return new Quaternion(
                     w * b.w - x * b.x - y * b.y - z * b.z,
@@ -655,17 +961,36 @@ public final class DiceRollPanel extends JPanel {
             );
         }
 
+        /**
+         * Returns the result of the unit operation.
+         *
+         * @return the resulting <code>Quaternion</code> value
+         */
         Quaternion unit() {
             double length = Math.sqrt(w * w + x * x + y * y + z * z);
             return new Quaternion(w / length, x / length, y / length, z / length);
         }
 
+        /**
+         * Returns the result of the rotate operation.
+         *
+         * @param v v (<code>Vec3</code>)
+         * @return the resulting <code>Vec3</code> value
+         */
         Vec3 rotate(Vec3 v) {
             Vec3 axis = new Vec3(x, y, z);
             Vec3 twice = axis.cross(v).times(2);
             return v.plus(twice.times(w)).plus(axis.cross(twice));
         }
 
+        /**
+         * Returns the result of the slerp operation.
+         *
+         * @param from from (<code>Quaternion</code>)
+         * @param to to (<code>Quaternion</code>)
+         * @param amount amount (<code>double</code>)
+         * @return the resulting <code>Quaternion</code> value
+         */
         static Quaternion slerp(Quaternion from, Quaternion to, double amount) {
             double t = clamp(amount);
             double dot = from.w * to.w + from.x * to.x + from.y * to.y + from.z * to.z;

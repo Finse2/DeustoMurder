@@ -10,6 +10,12 @@ import java.util.*;
 
 /** Integration test of the actual catalogue, JDBC data and Swing presentation models. */
 public final class AchievementInterfaceMock {
+    /**
+     * Entry point for <code>AchievementInterfaceMock</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args) throws Exception {
         System.out.println("=== ACHIEVEMENT INTERFACE TEST ===");
         DatabaseService database = DatabaseService.getInstance();
@@ -80,6 +86,11 @@ public final class AchievementInterfaceMock {
             System.out.println("ALL ACHIEVEMENT INTERFACE TESTS PASSED");
         } finally { database.shutdown(); }
     }
+    /**
+     * Checks the secret.
+     *
+     * @param entry entry (<code>AchievementViewModel</code>)
+     */
     private static void checkSecret(AchievementViewModel entry) {
         if (!entry.name().equals("Classified achievement") || !entry.category().equals("Classified")
                 || entry.progress() != 0 || !entry.tiers().isEmpty() || entry.icon() != null || entry.border() != null
@@ -87,6 +98,12 @@ public final class AchievementInterfaceMock {
             throw new AssertionError("[FAIL] Secret information leaked into presentation model");
         }
     }
+    /**
+     * Checks the value or state handled by this method.
+     *
+     * @param condition condition (<code>boolean</code>)
+     * @param name name (<code>String</code>)
+     */
     private static void check(boolean condition, String name) {
         if (!condition) throw new AssertionError("[FAIL] " + name);
         System.out.println("[PASS] " + name);

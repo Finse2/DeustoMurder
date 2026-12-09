@@ -2,13 +2,24 @@ package activation.Screen.Lobby;
 import javax.swing.*;
 import java.awt.*;
 
+/**
+ * Represents the loading spinner.
+ * Extends <code>JPanel</code>.
+ */
 public class LoadingSpinner extends JPanel {
 
+    /** Timer stored as <code>Timer</code>. */
     private final Timer timer;
+    /** Rotation stored as <code>int</code>. */
     private int rotation = 0;
+    /** Lines stored as <code>int</code>. */
     private final int lines = 12;
+    /** Spinner color stored as <code>Color</code>. */
     private final Color spinnerColor = new Color(255, 255, 255);
 
+    /**
+     * Creates a new <code>LoadingSpinner</code>.
+     */
     public LoadingSpinner() {
         setOpaque(false);
         setPreferredSize(new Dimension(80, 80));
@@ -18,15 +29,27 @@ public class LoadingSpinner extends JPanel {
         });
     }
 
+    /**
+     * Starts the value or state handled by this method.
+     * Delegates to <code>timer.start</code>.
+     */
     public void start() {
         timer.start();
     }
 
+    /**
+     * Stops the value or state handled by this method.
+     */
     public void stop() {
         timer.stop();
         repaint();
     }
 
+    /**
+     * Paints the component.
+     *
+     * @param g graphics context used for rendering
+     */
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);

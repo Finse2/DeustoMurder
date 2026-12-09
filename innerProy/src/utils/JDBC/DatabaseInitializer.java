@@ -6,17 +6,29 @@ import java.sql.SQLException;
 import java.util.Objects;
 import java.util.logging.Logger;
 
+/**
+ * Represents the database initializer.
+ */
 public final class DatabaseInitializer {
 
+    /** Logger stored as <code>Logger</code>. */
     private static final Logger LOGGER =
             Logger.getLogger(
                     DatabaseInitializer.class.getName()
             );
 
+    /** Schema version stored as <code>int</code>. */
     public static final int SCHEMA_VERSION = 1;
 
+    /** Db stored as <code>DBManager</code>. */
     private final DBManager db;
 
+    /**
+     * Creates a new <code>DatabaseInitializer</code>.
+     * Updates <code>this.db</code>.
+     *
+     * @param db db (<code>DBManager</code>)
+     */
     public DatabaseInitializer(DBManager db) {
 
         this.db = Objects.requireNonNull(db, "db");
@@ -24,6 +36,12 @@ public final class DatabaseInitializer {
 
     // INITIALIZATION
 
+    /**
+     * Initializes the value or state handled by this method.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @throws SQLException if a database operation fails
+     */
     public synchronized void initialize()
             throws SQLException {
 
@@ -106,6 +124,11 @@ public final class DatabaseInitializer {
 
     // FOREIGN KEYS
 
+    /**
+     * Enables the foreign keys.
+     *
+     * @throws SQLException if a database operation fails
+     */
     private void enableForeignKeys()
             throws SQLException {
 
@@ -119,6 +142,12 @@ public final class DatabaseInitializer {
 
     // SCHEMA VERSION
 
+    /**
+     * Creates the schema version table.
+     * Delegates to <code>db.execute</code>.
+     *
+     * @throws SQLException if a database operation fails
+     */
     private void createSchemaVersionTable()
             throws SQLException {
 
@@ -134,6 +163,12 @@ public final class DatabaseInitializer {
                 """);
     }
 
+    /**
+     * Returns the schema version.
+     *
+     * @return the schema version
+     * @throws SQLException if a database operation fails
+     */
     public int getSchemaVersion()
             throws SQLException {
 
@@ -149,6 +184,12 @@ public final class DatabaseInitializer {
         }
     }
 
+    /**
+     * Saves the schema version.
+     *
+     * @param version version (<code>int</code>)
+     * @throws SQLException if a database operation fails
+     */
     private void saveSchemaVersion(int version)
             throws SQLException {
 
@@ -175,6 +216,12 @@ public final class DatabaseInitializer {
 
     // PLAYERS
 
+    /**
+     * Creates the players table.
+     * Delegates to <code>db.execute</code>.
+     *
+     * @throws SQLException if a database operation fails
+     */
     private void createPlayersTable()
             throws SQLException {
 
@@ -198,6 +245,12 @@ public final class DatabaseInitializer {
 
     // PLAYER STATISTICS
 
+    /**
+     * Creates the statistics table.
+     * Delegates to <code>db.execute</code>.
+     *
+     * @throws SQLException if a database operation fails
+     */
     private void createStatisticsTable()
             throws SQLException {
 
@@ -260,6 +313,12 @@ public final class DatabaseInitializer {
 
     // ACHIEVEMENT DEFINITIONS
 
+    /**
+     * Creates the achievements table.
+     * Delegates to <code>db.execute</code>.
+     *
+     * @throws SQLException if a database operation fails
+     */
     private void createAchievementsTable()
             throws SQLException {
 
@@ -295,6 +354,12 @@ public final class DatabaseInitializer {
 
     // PLAYER ACHIEVEMENTS
 
+    /**
+     * Creates the player achievements table.
+     * Delegates to <code>db.execute</code>.
+     *
+     * @throws SQLException if a database operation fails
+     */
     private void createPlayerAchievementsTable()
             throws SQLException {
 
@@ -342,6 +407,12 @@ public final class DatabaseInitializer {
 
     // MATCH HISTORY
 
+    /**
+     * Creates the matches table.
+     * Delegates to <code>db.execute</code>.
+     *
+     * @throws SQLException if a database operation fails
+     */
     private void createMatchesTable()
             throws SQLException {
 
@@ -395,6 +466,12 @@ public final class DatabaseInitializer {
 
     // INDIVIDUAL MATCH RESULTS
 
+    /**
+     * Creates the match players table.
+     * Delegates to <code>db.execute</code>.
+     *
+     * @throws SQLException if a database operation fails
+     */
     private void createMatchPlayersTable()
             throws SQLException {
 
@@ -455,6 +532,12 @@ public final class DatabaseInitializer {
 
     // PLAYER SETTINGS
 
+    /**
+     * Creates the settings table.
+     * Delegates to <code>db.execute</code>.
+     *
+     * @throws SQLException if a database operation fails
+     */
     private void createSettingsTable()
             throws SQLException {
 
@@ -484,6 +567,11 @@ public final class DatabaseInitializer {
 
     // INDEXES
 
+    /**
+     * Creates the indexes.
+     *
+     * @throws SQLException if a database operation fails
+     */
     private void createIndexes()
             throws SQLException {
 
@@ -536,6 +624,11 @@ public final class DatabaseInitializer {
 
     // SCHEMA VERIFICATION
 
+    /**
+     * Performs the verify schema operation.
+     *
+     * @throws SQLException if a database operation fails
+     */
     public void verifySchema()
             throws SQLException {
 

@@ -17,6 +17,11 @@ import game.offline.OfflineLaboratory;
 
 /** Runs against the real game classes inside IntelliJ, without starting a server. */
 public final class DeustoBotIntegrationMock {
+    /**
+     * Entry point for <code>DeustoBotIntegrationMock</code>.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
         var catalogue = DeustoBotAdapter.catalogue();
         check(catalogue.cards(CardKind.ACTOR).size() == GameSetup.createActors().size(), "Actors");
@@ -92,10 +97,23 @@ public final class DeustoBotIntegrationMock {
         offlineTests();
         finalOfflineTests();
     }
+    /** Offline checks stored as <code>int</code>. */
     private static int offlineChecks;
+    /**
+     * Performs the offline check operation.
+     *
+     * @param condition condition (<code>boolean</code>)
+     * @param reason reason (<code>String</code>)
+     */
     private static void offlineCheck(boolean condition, String reason) {
         check(condition, reason); offlineChecks++;
     }
+    /**
+     * Returns the result of the roster operation.
+     *
+     * @param count count (<code>int</code>)
+     * @return the resulting <code>List&lt;Participant&gt;</code> value
+     */
     private static List<Participant> roster(int count) {
         List<Participant> result = new ArrayList<>();
         var actors = GameSetup.createActors();
@@ -103,6 +121,9 @@ public final class DeustoBotIntegrationMock {
                 i == 0 ? null : i == 1 ? BotDifficulty.ROOKIE : i == 2 ? BotDifficulty.DETECTIVE : BotDifficulty.INSPECTOR));
         return result;
     }
+    /**
+     * Performs the offline tests operation.
+     */
     private static void offlineTests() {
         for (int count = 2; count <= 4; count++) {
             try (var match = new LocalMatchEngine(roster(count), 100 + count);
@@ -196,6 +217,13 @@ public final class DeustoBotIntegrationMock {
         localCorrectAccusationAndTimeout();
         System.out.printf("[ OK ] Local Match Engine: %d checks passed.%n", offlineChecks);
     }
+    /**
+     * Returns the result of the navigate human operation.
+     *
+     * @param match match (<code>LocalMatchEngine</code>)
+     * @param targetRoom target room (<code>String</code>)
+     * @return the resulting <code>LocalMatchEngine.View</code> value
+     */
     private static LocalMatchEngine.View navigateHuman(LocalMatchEngine match, String targetRoom) {
         String target = targetRoom.toLowerCase(Locale.ROOT);
         for (int steps = 0; steps < 100; steps++) {
@@ -219,6 +247,12 @@ public final class DeustoBotIntegrationMock {
         }
         throw new AssertionError("Unable to reach " + targetRoom);
     }
+    /**
+     * Returns the result of the seeded solution operation.
+     *
+     * @param seed seed (<code>long</code>)
+     * @return the resulting <code>Theory</code> value
+     */
     private static Theory seededSolution(long seed) {
         var r = new game.dice.GameRandomizer(seed);
         var room = r.selectRandom(GameSetup.createRoomCards());
@@ -226,6 +260,9 @@ public final class DeustoBotIntegrationMock {
         var weapon = r.selectRandom(GameSetup.createWeapons());
         return new Theory(DeustoBotAdapter.card(actor), DeustoBotAdapter.card(weapon), DeustoBotAdapter.card(room));
     }
+    /**
+     * Performs the local suggestion and passage operation.
+     */
     private static void localSuggestionAndPassage() {
         try (var match = new LocalMatchEngine(roster(2), 777)) {
             var v = navigateHuman(match, "CRAI");
@@ -256,6 +293,9 @@ public final class DeustoBotIntegrationMock {
             offlineCheck(a.currentRoom().equalsIgnoreCase(GameSetup.getSecretPassageDestination("CRAI")) && a.canSuggest() && a.canEnd() && !a.canRoll() && a.moves().isEmpty(), "Passage turn rules");
         }
     }
+    /**
+     * Performs the local correct accusation and timeout operation.
+     */
     private static void localCorrectAccusationAndTimeout() {
         String room = Arrays.stream(model.board.BoardFactory.createRawRooms()).map(r -> r.name())
                 .filter(GameSetup::isAccusationRoom).findFirst().orElseThrow();
@@ -274,6 +314,9 @@ public final class DeustoBotIntegrationMock {
             offlineCheck(result.view().status() == Status.PLAYING && result.view().winnerId().isEmpty() && result.view().finalSolution().isEmpty(), "No automatic win after timeout");
         }
     }
+    /**
+     * Performs the final offline tests operation.
+     */
     private static void finalOfflineTests() {
         int before = offlineChecks;
         Path directory = null;
@@ -338,6 +381,12 @@ public final class DeustoBotIntegrationMock {
         finally { if(directory!=null) try(var files=Files.walk(directory)){for(Path p:files.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(p);}catch(IOException ignored){} }
         System.out.printf("[ OK ] Final offline persistence and laboratory: %d checks passed.%n",offlineChecks-before);
     }
+    /**
+     * Performs the assert same offline operation.
+     *
+     * @param a a (<code>View</code>)
+     * @param b b (<code>View</code>)
+     */
     private static void assertSameOffline(View a, View b) {
         offlineCheck(a.revision()==b.revision() && a.turn()==b.turn() && a.status()==b.status(), "Same revision, turn and status");
         offlineCheck(Objects.equals(a.currentPlayerId(),b.currentPlayerId()) && a.winnerId().equals(b.winnerId()), "Same active player and winner");
@@ -348,6 +397,12 @@ public final class DeustoBotIntegrationMock {
         offlineCheck(a.humanActions().map(BotSnapshot::moves).equals(b.humanActions().map(BotSnapshot::moves)), "Same legal destinations");
         offlineCheck(a.history().stream().noneMatch(entry -> entry.event().playerId()!=a.humanId() && entry.event().privateReveal()!=null), "No bot private cards in history");
     }
+    /**
+     * Checks the value or state handled by this method.
+     *
+     * @param condition condition (<code>boolean</code>)
+     * @param reason reason (<code>String</code>)
+     */
     private static void check(boolean condition, String reason) {
         if (!condition) throw new AssertionError(reason);
     }

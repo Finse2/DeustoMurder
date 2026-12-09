@@ -8,10 +8,18 @@ import java.util.concurrent.CancellationException;
 
 /** The archive refreshes from the currently logged-in profile, off the EDT. */
 public final class AchievementsDialog extends NoirDialog {
+    /** Archive stored as <code>AchievementsPanel</code>. */
     private final AchievementsPanel archive = new AchievementsPanel();
+    /** Refresh stored as <code>NoirActionButton</code>. */
     private final NoirActionButton refresh = new NoirActionButton("Refresh archive", "Read saved progression", NoirActionButton.Style.SECONDARY);
+    /** Worker stored as <code>SwingWorker&lt;AchievementViewModel.Snapshot, Void&gt;</code>. */
     private SwingWorker<AchievementViewModel.Snapshot, Void> worker;
 
+    /**
+     * Creates a new <code>AchievementsDialog</code>.
+     *
+     * @param owner owner (<code>Window</code>)
+     */
     public AchievementsDialog(Window owner) {
         super(owner, "ACHIEVEMENT ARCHIVE", "Confidential investigator records", Dialog.ModalityType.APPLICATION_MODAL);
         JPanel body = new JPanel(new BorderLayout(0, 8)); body.setOpaque(false);
@@ -29,6 +37,9 @@ public final class AchievementsDialog extends NoirDialog {
         reload();
     }
 
+    /**
+     * Performs the reload operation.
+     */
     private void reload() {
         if (worker != null) return;
         archive.showLoading(); refresh.setEnabled(false);
@@ -48,6 +59,9 @@ public final class AchievementsDialog extends NoirDialog {
         worker.execute();
     }
 
+    /**
+     * Performs the dispose operation.
+     */
     @Override public void dispose() {
         if (worker != null) { worker.cancel(true); worker = null; }
         super.dispose();

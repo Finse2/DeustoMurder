@@ -4,23 +4,45 @@ import java.io.PrintStream;
 import java.util.Locale;
 import java.util.logging.*;
 
+/**
+ * Represents the startup console.
+ * Implements <code>AutoCloseable</code>.
+ */
 final class StartupConsole implements AutoCloseable {
+    /** Lock stored as <code>Object</code>. */
     private static final Object LOCK = new Object();
+    /** Out stored as <code>PrintStream</code>. */
     private static final PrintStream OUT = System.out;
+    /** Animate stored as <code>boolean</code>. */
     private static final boolean ANIMATE = Boolean.parseBoolean(System.getProperty("deusto.console.animate", "true"));
+    /** Verbose stored as <code>boolean</code>. */
     private static final boolean VERBOSE = Boolean.getBoolean("deusto.console.verbose");
+    /** Unicode bar stored as <code>boolean</code>. */
     private static final boolean UNICODE_BAR = OUT.charset().newEncoder().canEncode("\u2588\u2591");
+    /** Total stages stored as <code>int</code>. */
     private static final int TOTAL_STAGES = 4, BAR_WIDTH = 32;
+    /** Frame ms stored as <code>long</code>. */
     private static final long FRAME_MS = 60;
+    /** Active console stored as <code>StartupConsole</code>. */
     private static StartupConsole activeConsole;
+    /** Started at stored as <code>long</code>. */
     private final long startedAt = System.nanoTime();
+    /** Animation stored as <code>Thread</code>. */
     private final Thread animation;
+    /** Stage started at stored as <code>long</code>. */
     private long stageStartedAt = startedAt;
+    /** Completed stored as <code>int</code>. */
     private int completed, shown, lastWidth;
+    /** Stage stored as <code>String</code>. */
     private String stage = "Boot sequence started";
+    /** Last frame stored as <code>String</code>. */
     private String lastFrame = "";
+    /** Stage active stored as <code>boolean</code>. */
     private boolean stageActive, closed, welcomed, lineVisible;
 
+    /**
+     * Creates a new <code>StartupConsole</code>.
+     */
     StartupConsole() {
         animation = new Thread(this::animate, "Deusto-Boot-Progress");
         animation.setDaemon(true);
@@ -37,6 +59,11 @@ final class StartupConsole implements AutoCloseable {
         if (ANIMATE) animation.start();
     }
 
+    /**
+     * Performs the stage operation.
+     *
+     * @param next next (<code>String</code>)
+     */
     void stage(String next) {
         synchronized (LOCK) {
             if (closed || welcomed) return;
@@ -47,6 +74,11 @@ final class StartupConsole implements AutoCloseable {
         }
     }
 
+    /**
+     * Performs the done operation.
+     *
+     * @param message message (<code>String</code>)
+     */
     void done(String message) {
         synchronized (LOCK) {
             if (closed || welcomed || completed >= TOTAL_STAGES) return;
@@ -58,10 +90,20 @@ final class StartupConsole implements AutoCloseable {
         }
     }
 
+    /**
+     * Returns the result of the confirmed progress operation.
+     *
+     * @return the resulting <code>int</code> value
+     */
     private int confirmedProgress() {
         return completed * 100 / TOTAL_STAGES;
     }
 
+    /**
+     * Returns the result of the estimate progress operation.
+     *
+     * @return the resulting <code>int</code> value
+     */
     private int estimateProgress() {
         int base = confirmedProgress();
         if (!ANIMATE || !stageActive || completed >= TOTAL_STAGES) return Math.min(99, base);
@@ -72,6 +114,9 @@ final class StartupConsole implements AutoCloseable {
         return Math.min(next - 1, estimated);
     }
 
+    /**
+     * Performs the animate operation.
+     */
     private void animate() {
         while (!Thread.currentThread().isInterrupted()) {
             synchronized (LOCK) {
@@ -88,6 +133,11 @@ final class StartupConsole implements AutoCloseable {
         }
     }
 
+    /**
+     * Renders the value or state handled by this method.
+     *
+     * @param force force (<code>boolean</code>)
+     */
     private void render(boolean force) {
         int filled = shown * BAR_WIDTH / 100;
         String bar = (UNICODE_BAR ? "\u2588" : "#").repeat(filled)
@@ -108,6 +158,9 @@ final class StartupConsole implements AutoCloseable {
         OUT.flush();
     }
 
+    /**
+     * Finishes the line.
+     */
     private void finishLine() {
         if (lineVisible) OUT.println();
         lineVisible = false;
@@ -116,6 +169,9 @@ final class StartupConsole implements AutoCloseable {
         OUT.flush();
     }
 
+    /**
+     * Clears the line.
+     */
     private void clearLine() {
         if (!lineVisible) return;
         OUT.print("\r" + " ".repeat(lastWidth) + "\r");
@@ -125,10 +181,19 @@ final class StartupConsole implements AutoCloseable {
         OUT.flush();
     }
 
+    /**
+     * Returns the result of the seconds since operation.
+     *
+     * @param start start (<code>long</code>)
+     * @return the resulting <code>double</code> value
+     */
     private static double secondsSince(long start) {
         return (System.nanoTime() - start) / 1_000_000_000.0;
     }
 
+    /**
+     * Performs the welcome operation.
+     */
     void welcome() {
         synchronized (LOCK) {
             if (closed || welcomed || completed != TOTAL_STAGES || stageActive) return;
@@ -155,6 +220,9 @@ final class StartupConsole implements AutoCloseable {
         }
     }
 
+    /**
+     * Closes the resources managed by this object.
+     */
     @Override public void close() {
         synchronized (LOCK) {
             if (closed) return;
@@ -170,6 +238,9 @@ final class StartupConsole implements AutoCloseable {
         }
     }
 
+    /**
+     * Performs the configure logging operation.
+     */
     private static void configureLogging() {
         Logger root = Logger.getLogger("");
         boolean installed = false;
@@ -183,9 +254,23 @@ final class StartupConsole implements AutoCloseable {
         if (!installed) root.addHandler(new StartupHandler());
     }
 
+    /**
+     * Represents the startup handler.
+     * Extends <code>Handler</code>.
+     */
     private static final class StartupHandler extends Handler {
+        /** Formatter stored as <code>SimpleFormatter</code>. */
         private final SimpleFormatter formatter = new SimpleFormatter();
+        /**
+         * Creates a new <code>StartupHandler</code>.
+         * Delegates to <code>setLevel</code>.
+         */
         StartupHandler() { setLevel(Level.ALL); }
+        /**
+         * Performs the publish operation.
+         *
+         * @param record record (<code>LogRecord</code>)
+         */
         @Override public void publish(LogRecord record) {
             if (!isLoggable(record)) return;
             boolean important = record.getLevel().intValue() >= Level.WARNING.intValue();
@@ -203,7 +288,14 @@ final class StartupConsole implements AutoCloseable {
                 if (console != null && ANIMATE) console.render(true);
             }
         }
+        /**
+         * Performs the flush operation.
+         */
         @Override public void flush() { OUT.flush(); System.err.flush(); }
+        /**
+         * Closes the resources managed by this object.
+         * Delegates to <code>flush</code>.
+         */
         @Override public void close() { flush(); }
     }
 }

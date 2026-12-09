@@ -18,21 +18,55 @@ import java.util.*;
 // partida.
 // Representa a un detective artificial asociado a una partida y a un jugador concretos.
 // Mantiene separado el conocimiento adquirido de la estrategia que decide las acciones.
+/**
+ * Represents the artificial detective.
+ */
 public final class ArtificialDetective {
+    /** Match ID stored as <code>UUID</code>. */
     private final UUID matchId;
+    /** Player ID stored as <code>int</code>. */
     private final int playerId;
+    /** Difficulty stored as <code>BotDifficulty</code>. */
     private final BotDifficulty difficulty;
+    /** Knowledge stored as <code>BotKnowledge</code>. */
     private final BotKnowledge knowledge;
+    /** Strategy stored as <code>BotStrategy</code>. */
     private final BotStrategy strategy;
+    /** Random stored as <code>Random</code>. */
     private final Random random;
+    /** Decision seed stored as <code>long</code>. */
     private final long decisionSeed;
+    /** Probability seed stored as <code>long</code>. */
     private final long probabilitySeed;
 
+    /**
+     * Creates a new <code>ArtificialDetective</code>.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     * @param playerId player ID (<code>int</code>)
+     * @param difficulty difficulty (<code>BotDifficulty</code>)
+     * @param catalogue catalogue (<code>CardCatalogue</code>)
+     * @param ownCards own cards (<code>Collection&lt;CardRef&gt;</code>)
+     * @param publicClues public clues (<code>Collection&lt;CardRef&gt;</code>)
+     * @param seed seed (<code>long</code>)
+     */
     public ArtificialDetective(UUID matchId, int playerId, BotDifficulty difficulty,
                                CardCatalogue catalogue, Collection<CardRef> ownCards,
                                Collection<CardRef> publicClues, long seed) {
         this(matchId, playerId, difficulty, catalogue, ownCards, publicClues, seed, null);
     }
+    /**
+     * Creates a new <code>ArtificialDetective</code>.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     * @param playerId player ID (<code>int</code>)
+     * @param difficulty difficulty (<code>BotDifficulty</code>)
+     * @param catalogue catalogue (<code>CardCatalogue</code>)
+     * @param ownCards own cards (<code>Collection&lt;CardRef&gt;</code>)
+     * @param publicClues public clues (<code>Collection&lt;CardRef&gt;</code>)
+     * @param seed seed (<code>long</code>)
+     * @param handSizes hand sizes (<code>Map&lt;Integer, Integer&gt;</code>)
+     */
     public ArtificialDetective(UUID matchId, int playerId, BotDifficulty difficulty,
                                CardCatalogue catalogue, Collection<CardRef> ownCards,
                                Collection<CardRef> publicClues, long seed, Map<Integer, Integer> handSizes) {
@@ -62,17 +96,94 @@ public final class ArtificialDetective {
         // Así, las consultas de probabilidad no consumen el generador de decisiones.
         probabilitySeed = seed ^ 0x9E3779B97F4A7C15L;
     }
+    /**
+     * Returns the result of the match ID operation.
+     * Reads <code>matchId</code>.
+     *
+     * @return the resulting <code>UUID</code> value
+     */
     public UUID matchId() { return matchId; }
+    /**
+     * Returns the result of the player ID operation.
+     * Reads <code>playerId</code>.
+     *
+     * @return the resulting <code>int</code> value
+     */
     public int playerId() { return playerId; }
+    /**
+     * Returns the result of the difficulty operation.
+     * Reads <code>difficulty</code>.
+     *
+     * @return the resulting <code>BotDifficulty</code> value
+     */
     public BotDifficulty difficulty() { return difficulty; }
+    /**
+     * Returns the result of <code>knowledge.view</code>.
+     *
+     * @return the resulting <code>BotKnowledge.View</code> value
+     */
     public BotKnowledge.View knowledge() { return knowledge.view(); }
+    /**
+     * Returns the result of <code>knowledge.ownership</code>.
+     *
+     * @return the resulting <code>Optional&lt;OwnershipSnapshot&gt;</code> value
+     */
     public Optional<OwnershipSnapshot> ownership() { return knowledge.ownership(); }
+    /**
+     * Returns the result of <code>knowledge.deduce</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the resulting <code>Optional&lt;DeductionResult&gt;</code> value
+     */
     public synchronized Optional<DeductionResult> deduce() { return knowledge.deduce(); }
+    /**
+     * Returns the result of <code>knowledge.estimate</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the resulting <code>Optional&lt;Report&gt;</code> value
+     */
     public synchronized Optional<Report> estimate() { return knowledge.estimate(probabilitySeed); }
+    /**
+     * Returns the result of the observe refutation operation.
+     * Delegates to <code>knowledge.observeRefutation</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param observation observation (<code>RefutationObservation</code>)
+     * @return the result of the check
+     */
     public synchronized boolean observeRefutation(RefutationObservation observation) { return knowledge.observeRefutation(observation); }
+    /**
+     * Performs the observe revealed card operation.
+     * Delegates to <code>knowledge.observeCard</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param card card (<code>CardRef</code>)
+     */
     public synchronized void observeRevealedCard(CardRef card) { knowledge.observeCard(card); }
+    /**
+     * Performs the observe accepted suggestion operation.
+     * Delegates to <code>knowledge.observeAcceptedSuggestion</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param theory theory (<code>Theory</code>)
+     */
     public synchronized void observeAcceptedSuggestion(Theory theory) { knowledge.observeAcceptedSuggestion(theory); }
+    /**
+     * Performs the observe room entry operation.
+     * Delegates to <code>knowledge.observeRoomEntry</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param room room (<code>String</code>)
+     */
     public synchronized void observeRoomEntry(String room) { knowledge.observeRoomEntry(room); }
+    /**
+     * Returns the result of the decide operation.
+     * Delegates to <code>decideWith</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param snapshot snapshot (<code>BotSnapshot</code>)
+     * @return the resulting <code>Optional&lt;BotDecision&gt;</code> value
+     */
     public synchronized Optional<BotDecision> decide(BotSnapshot snapshot) {
         return decideWith(snapshot, random);
     }
@@ -80,6 +191,13 @@ public final class ArtificialDetective {
     public synchronized Optional<BotDecision> decideDeterministic(BotSnapshot snapshot) {
         return decideWith(snapshot, new Random(decisionSeed ^ (snapshot.revision() * 0x9E3779B97F4A7C15L)));
     }
+    /**
+     * Returns the result of the decide with operation.
+     *
+     * @param snapshot snapshot (<code>BotSnapshot</code>)
+     * @param random random (<code>Random</code>)
+     * @return the resulting <code>Optional&lt;BotDecision&gt;</code> value
+     */
     private Optional<BotDecision> decideWith(BotSnapshot snapshot, Random random) {
         if (!matchId.equals(snapshot.matchId()) || playerId != snapshot.playerId()) throw new IllegalArgumentException("Wrong bot session");
         // Los métodos sincronizados serializan las consultas y las

@@ -14,8 +14,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Represents the network match manager mock.
+ */
 public final class NetworkMatchManagerMock {
 
+    /**
+     * Entry point for <code>NetworkMatchManagerMock</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args)
             throws Exception {
 
@@ -560,6 +569,11 @@ public final class NetworkMatchManagerMock {
         );
     }
 
+    /**
+     * Performs the expect failure operation.
+     *
+     * @param operation operation (<code>Runnable</code>)
+     */
     private static void expectFailure(
             Runnable operation
     ) {
@@ -580,6 +594,12 @@ public final class NetworkMatchManagerMock {
         );
     }
 
+    /**
+     * Checks the value or state handled by this method.
+     *
+     * @param condition condition (<code>boolean</code>)
+     * @param message message (<code>String</code>)
+     */
     private static void check(
 
             boolean condition,
@@ -594,6 +614,12 @@ public final class NetworkMatchManagerMock {
         }
     }
 
+    /**
+     * Performs the pass operation.
+     * Delegates to <code>System.out.println</code>.
+     *
+     * @param message message (<code>String</code>)
+     */
     private static void pass(String message) {
 
         System.out.println(

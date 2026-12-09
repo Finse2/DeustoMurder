@@ -5,28 +5,42 @@ import javax.swing.text.JTextComponent;
 import java.awt.*;
 import java.util.Objects;
 
+/**
+ * Represents the noir emoji picker.
+ * Extends <code>JPopupMenu</code>.
+ */
 public final class NoirEmojiPicker extends JPopupMenu {
+    /** Faces stored as <code>String[]</code>. */
     private static final String[] FACES = {
             "😀", "😂", "🤣", "😊", "😉",
             "😎", "🤔", "🤨", "😏", "😮",
             "😱", "😡", "😭", "🙄", "🤫",
             "🤯", "😴", "😈", "🥸", "🧐"
     };
+    /** Investigation stored as <code>String[]</code>. */
     private static final String[] INVESTIGATION = {
             "🕵️", "🔍", "🔎", "🗝️", "🔐",
             "📜", "📁", "📌", "👣", "👀",
             "💀", "🕯️", "⏳", "⚠️", "🎲",
             "🧩", "🏛️", "🔦", "❓", "❗"
     };
+    /** Reactions stored as <code>String[]</code>. */
     private static final String[] REACTIONS = {
             "👍", "👎", "👏", "🙌", "🤝",
             "💪", "🔥", "❤️", "💯", "✅",
             "❌", "🎉", "🏆", "👋", "🤞",
             "✌️", "👊", "💡", "⭐", "💬"
     };
+    /** Target stored as <code>JTextComponent</code>. */
     private final JTextComponent target;
+    /** Emoji grid stored as <code>JPanel</code>. */
     private final JPanel emojiGrid = new JPanel(new GridLayout(0, 5, 4, 4));
 
+    /**
+     * Creates a new <code>NoirEmojiPicker</code>.
+     *
+     * @param target target (<code>JTextComponent</code>)
+     */
     public NoirEmojiPicker(JTextComponent target) {
         this.target = Objects.requireNonNull(target);
         setBackground(NoirTheme.BACKGROUND);
@@ -54,6 +68,13 @@ public final class NoirEmojiPicker extends JPopupMenu {
         showCategory(FACES);
     }
 
+    /**
+     * Creates the category button.
+     *
+     * @param title title (<code>String</code>)
+     * @param emojis emojis (<code>String[]</code>)
+     * @return the resulting <code>JButton</code> value
+     */
     private JButton createCategoryButton(String title, String[] emojis) {
         JButton button = new JButton(title);
         button.setFont(NoirTheme.BODY_FONT);
@@ -67,6 +88,11 @@ public final class NoirEmojiPicker extends JPopupMenu {
         return button;
     }
 
+    /**
+     * Shows the category.
+     *
+     * @param emojis emojis (<code>String[]</code>)
+     */
     private void showCategory(String[] emojis) {
         emojiGrid.removeAll();
         for (String emoji : emojis) {
@@ -76,6 +102,12 @@ public final class NoirEmojiPicker extends JPopupMenu {
         emojiGrid.repaint();
     }
 
+    /**
+     * Creates the emoji button.
+     *
+     * @param emoji emoji (<code>String</code>)
+     * @return the resulting <code>JButton</code> value
+     */
     private JButton createEmojiButton(String emoji) {
         ImageIcon icon = NoirEmojiManager.getIcon(emoji, 30);
         JButton button = new JButton() {
@@ -170,6 +202,14 @@ public final class NoirEmojiPicker extends JPopupMenu {
         return button;
     }
 
+    /**
+     * Returns the result of the blend operation.
+     *
+     * @param a a (<code>Color</code>)
+     * @param b b (<code>Color</code>)
+     * @param t t (<code>double</code>)
+     * @return the resulting <code>Color</code> value
+     */
     private static Color blend(Color a, Color b, double t) {
         return new Color(
                 (int) Math.round(a.getRed() + (b.getRed() - a.getRed()) * t),

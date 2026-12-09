@@ -15,10 +15,20 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
+/**
+ * Represents the admin server mock.
+ */
 public final class AdminServerMock {
 
+    /** Passed stored as <code>int</code>. */
     private static int passed;
 
+    /**
+     * Entry point for <code>AdminServerMock</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args)
             throws Exception {
 
@@ -306,6 +316,12 @@ public final class AdminServerMock {
 
     // WAIT FOR NETWORK OPERATIONS
 
+    /**
+     * Performs the await operation.
+     *
+     * @param condition condition (<code>BooleanSupplier</code>)
+     * @throws InterruptedException if the executing thread is interrupted
+     */
     private static void await(
             BooleanSupplier condition
     ) throws InterruptedException {
@@ -329,6 +345,12 @@ public final class AdminServerMock {
 
     // TEST ASSERTIONS
 
+    /**
+     * Performs the verify operation.
+     *
+     * @param test test (<code>String</code>)
+     * @param condition condition (<code>boolean</code>)
+     */
     private static void verify(
             String test,
             boolean condition

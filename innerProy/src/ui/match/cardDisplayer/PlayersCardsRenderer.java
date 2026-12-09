@@ -16,17 +16,31 @@ import java.util.List;
  */
 public class PlayersCardsRenderer extends JPanel {
 
+    /** Gap stored as <code>int</code>. */
     private static final int GAP = NoirTheme.CARD_GAP;
 
+    /** Groups stored as <code>List&lt;PlayersHandsRendererCategory&gt;</code>. */
     private final List<PlayersHandsRendererCategory> groups = new ArrayList<>();
+    /** Cards stored as <code>List&lt;Card&gt;</code>. */
     private final List<Card> cards = new ArrayList<>();
+    /** Headers stored as <code>PlayersHandsRendererHeader[]</code>. */
     private final PlayersHandsRendererHeader[] headers;
 
+    /** Card height stored as <code>int</code>. */
     private final int cardHeight;
+    /** Card width stored as <code>int</code>. */
     private final int cardWidth;
+    /** Min step stored as <code>int</code>. */
     private int minStep;
+    /** Max hand width stored as <code>int</code>. */
     private int maxHandWidth;
 
+    /**
+     * Creates a new <code>PlayersCardsRenderer</code>.
+     *
+     * @param headers headers (<code>PlayersHandsRendererHeader[]</code>)
+     * @param cards cards (<code>Object[]</code>)
+     */
     public PlayersCardsRenderer(
             PlayersHandsRendererHeader[] headers,
             Object[] cards
@@ -42,6 +56,16 @@ public class PlayersCardsRenderer extends JPanel {
         );
     }
 
+    /**
+     * Creates a new <code>PlayersCardsRenderer</code>.
+     *
+     * @param headers headers (<code>PlayersHandsRendererHeader[]</code>)
+     * @param cards cards (<code>Object[]</code>)
+     * @param cardHeight card height (<code>int</code>)
+     * @param cardWidth card width (<code>int</code>)
+     * @param minStep min step (<code>int</code>)
+     * @param maxHandWidth max hand width (<code>int</code>)
+     */
     public PlayersCardsRenderer(PlayersHandsRendererHeader[] headers, Object[] cards,
                                 int cardHeight, int cardWidth, int minStep, int maxHandWidth) {
 
@@ -84,6 +108,11 @@ public class PlayersCardsRenderer extends JPanel {
         setCards(cards);
     }
 
+    /**
+     * Sets the cards.
+     *
+     * @param input input (<code>Object[]</code>)
+     */
     public void setCards(Object[] input) {
         cards.clear();
 
@@ -112,16 +141,31 @@ public class PlayersCardsRenderer extends JPanel {
         repaint();
     }
 
+    /**
+     * Adds the card.
+     *
+     * @param card card (<code>Card</code>)
+     */
     public void addCard(Card card) {
         List<Card> updated = getCards();
         updated.add(card);
         setCards(updated.toArray());
     }
 
+    /**
+     * Returns the cards.
+     *
+     * @return the cards
+     */
     public List<Card> getCards() {
         return new ArrayList<>(cards);
     }
 
+    /**
+     * Sets the min step.
+     *
+     * @param minStep min step (<code>int</code>)
+     */
     public void setMinStep(int minStep) {
         this.minStep = minStep;
         for (PlayersHandsRendererCategory group : groups) {
@@ -145,20 +189,42 @@ public class PlayersCardsRenderer extends JPanel {
         );
     }
 
+    /**
+     * Returns the min step.
+     * Reads <code>minStep</code>.
+     *
+     * @return the min step
+     */
     public int getMinStep() {
         return minStep;
     }
 
+    /**
+     * Sets the max hand width.
+     *
+     * @param maxHandWidth max hand width (<code>int</code>)
+     */
     public void setMaxHandWidth(int maxHandWidth) {
         this.maxHandWidth = maxHandWidth;
         revalidate();
         repaint();
     }
 
+    /**
+     * Returns the max hand width.
+     * Reads <code>maxHandWidth</code>.
+     *
+     * @return the max hand width
+     */
     public int getMaxHandWidth() {
         return maxHandWidth;
     }
 
+    /**
+     * Returns the preferred size.
+     *
+     * @return the preferred size
+     */
     @Override
     public Dimension getPreferredSize() {
         int width = 0;
@@ -175,6 +241,9 @@ public class PlayersCardsRenderer extends JPanel {
         return new Dimension(Math.min(width, maxHandWidth), cardHeight + 40);
     }
 
+    /**
+     * Performs the do layout operation.
+     */
     @Override
     public void doLayout() {
         int active = 0;

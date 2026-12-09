@@ -13,16 +13,30 @@ import ui.match.BoardLayout;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Represents the game initializer.
+ */
 public class GameInitializer {
 
+    /** Start validator stored as <code>GameStartValidator</code>. */
     private final GameStartValidator startValidator;
+    /** Randomizer stored as <code>GameRandomizer</code>. */
     private final GameRandomizer randomizer;
 
+    /**
+     * Creates a new <code>GameInitializer</code>.
+     */
     public GameInitializer() {
         startValidator = new GameStartValidator();
         randomizer = new GameRandomizer();
     }
 
+    /**
+     * Initializes the value or state handled by this method.
+     *
+     * @param game game (<code>Game</code>)
+     * @return the resulting <code>GameStartResult</code> value
+     */
     public GameStartResult initialize(Game game) {
         if (game == null) {
             return GameStartResult.failure("Game cannot be null");

@@ -4,16 +4,29 @@ import java.awt.*;
 import java.awt.event.*;
 import java.util.ArrayList;
 import java.util.List;
+/**
+ * Represents the noir toast manager.
+ */
 public final class NoirToastManager {
+    /** Width stored as <code>int</code>. */
     private static final int WIDTH = 320;
+    /** Height stored as <code>int</code>. */
     private static final int HEIGHT = 82;
+    /** Margin stored as <code>int</code>. */
     private static final int MARGIN = 18;
+    /** Gap stored as <code>int</code>. */
     private static final int GAP = 10;
+    /** Max toasts stored as <code>int</code>. */
     private static final int MAX_TOASTS = 3;
+    /** Duration stored as <code>int</code>. */
     private static final int DURATION = 5000;
+    /** Animation duration stored as <code>int</code>. */
     private static final int ANIMATION_DURATION = 220;
+    /** Layered pane stored as <code>JLayeredPane</code>. */
     private final JLayeredPane layeredPane;
+    /** Blockers stored as <code>JComponent[]</code>. */
     private JComponent[] blockers = new JComponent[0];
+    /** Blocker listener stored as <code>ComponentAdapter</code>. */
     private final ComponentAdapter blockerListener = new ComponentAdapter() {
         @Override public void componentShown(ComponentEvent e) { syncVisibility(); }
         @Override public void componentHidden(ComponentEvent e) { syncVisibility(); }
@@ -30,6 +43,9 @@ public final class NoirToastManager {
         for (JComponent blocker : blockers) blocker.addComponentListener(blockerListener);
         syncVisibility();
     }
+    /**
+     * Performs the sync visibility operation.
+     */
     private void syncVisibility() {
         boolean blocked = false;
         for (JComponent blocker : blockers) {
@@ -37,23 +53,47 @@ public final class NoirToastManager {
         }
         for (ToastPanel toast : notifications) toast.setPaused(blocked);
     }
+    /** Notifications stored as <code>List&lt;ToastPanel&gt;</code>. */
     private final List<ToastPanel> notifications =
             new ArrayList<>();
+    /**
+     * Enumerates the supported type.
+     */
     public enum Type {
+        /** Enumeration value for info. */
         INFO(NoirTheme.GOLD, "\u24D8"),
+        /** Enumeration value for success. */
         SUCCESS(NoirTheme.SUCCESS, "\u2713"),
+        /** Enumeration value for warning. */
         WARNING(new Color(220, 170, 90), "!"),
+        /** Enumeration value for error. */
         ERROR(NoirTheme.DANGER, "\u00D7"),
+        /** Enumeration value for turn. */
         TURN(NoirTheme.GOLD, "\u25B6"),
+        /** Enumeration value for evidence. */
         EVIDENCE(new Color(101, 187, 135), "+"),
+        /** Enumeration value for achievement. */
         ACHIEVEMENT(new Color(230, 189, 99), "\u2605");
+        /** Color stored as <code>Color</code>. */
         private final Color color;
+        /** Symbol stored as <code>String</code>. */
         private final String symbol;
+        /**
+         * Creates a new <code>Type</code>.
+         *
+         * @param color color (<code>Color</code>)
+         * @param symbol symbol (<code>String</code>)
+         */
         Type(Color color, String symbol) {
             this.color = color;
             this.symbol = symbol;
         }
     }
+    /**
+     * Performs the layout recursively operation.
+     *
+     * @param container container (<code>Container</code>)
+     */
     private static void layoutRecursively(Container container) {
         container.doLayout();
 
@@ -63,6 +103,11 @@ public final class NoirToastManager {
             }
         }
     }
+    /**
+     * Creates a new <code>NoirToastManager</code>.
+     *
+     * @param layeredPane layered pane (<code>JLayeredPane</code>)
+     */
     public NoirToastManager(JLayeredPane layeredPane) {
         this.layeredPane = layeredPane;
         layeredPane.addComponentListener(
@@ -74,6 +119,13 @@ public final class NoirToastManager {
                 }
         );
     }
+    /**
+     * Shows the value or state handled by this method.
+     *
+     * @param type type (<code>Type</code>)
+     * @param title title (<code>String</code>)
+     * @param message message (<code>String</code>)
+     */
     public void show(
             Type type,
             String title,
@@ -114,6 +166,9 @@ public final class NoirToastManager {
         syncVisibility();
         layeredPane.repaint();
     }
+    /**
+     * Updates the positions.
+     */
     private void updatePositions() {
         int width = Math.max(
                 1,
@@ -142,6 +197,11 @@ public final class NoirToastManager {
         }
         layeredPane.repaint();
     }
+    /**
+     * Removes the toast.
+     *
+     * @param toast toast (<code>ToastPanel</code>)
+     */
     private void removeToast(ToastPanel toast) {
         toast.stop();
         notifications.remove(toast);
@@ -150,6 +210,9 @@ public final class NoirToastManager {
         layeredPane.revalidate();
         layeredPane.repaint();
     }
+    /**
+     * Clears the value or state handled by this method.
+     */
     public void clear() {
         if (!SwingUtilities.isEventDispatchThread()) {
             SwingUtilities.invokeLater(this::clear);
@@ -159,14 +222,32 @@ public final class NoirToastManager {
             removeToast(toast);
         }
     }
+    /**
+     * Represents the toast panel.
+     * Extends <code>JPanel</code>.
+     */
     private final class ToastPanel extends JPanel {
+        /** Type stored as <code>Type</code>. */
         private final Type type;
+        /** Timer stored as <code>Timer</code>. */
         private final Timer timer;
+        /** Created at stored as <code>long</code>. */
         private long createdAt;
+        /** Closing at stored as <code>long</code>. */
         private long closingAt = -1;
+        /** Paused at stored as <code>long</code>. */
         private long pausedAt = -1;
+        /** Opacity stored as <code>float</code>. */
         private float opacity = 0f;
+        /** Progress stored as <code>float</code>. */
         private float progress = 1f;
+        /**
+         * Creates a new <code>ToastPanel</code>.
+         *
+         * @param type type (<code>Type</code>)
+         * @param title title (<code>String</code>)
+         * @param message message (<code>String</code>)
+         */
         private ToastPanel(
                 Type type,
                 String title,
@@ -248,13 +329,25 @@ public final class NoirToastManager {
                     event -> updateAnimation()
             );
         }
+        /**
+         * Starts the value or state handled by this method.
+         */
         private void start() {
             createdAt = System.currentTimeMillis();
             timer.start();
         }
+        /**
+         * Stops the value or state handled by this method.
+         * Delegates to <code>timer.stop</code>.
+         */
         private void stop() {
             timer.stop();
         }
+        /**
+         * Sets the paused.
+         *
+         * @param pause pause (<code>boolean</code>)
+         */
         private void setPaused(boolean pause) {
             long now = System.currentTimeMillis();
             if (pause && pausedAt == -1) {
@@ -270,11 +363,17 @@ public final class NoirToastManager {
                 timer.start();
             }
         }
+        /**
+         * Closes the resources managed by this object.
+         */
         private void close() {
             if (closingAt == -1) {
                 closingAt = System.currentTimeMillis();
             }
         }
+        /**
+         * Updates the animation.
+         */
         private void updateAnimation() {
             long now = System.currentTimeMillis();
             long elapsed = now - createdAt;
@@ -305,6 +404,11 @@ public final class NoirToastManager {
             }
             repaint();
         }
+        /**
+         * Paints the value or state handled by this method.
+         *
+         * @param g graphics context used for rendering
+         */
         @Override
         public void paint(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
@@ -317,6 +421,13 @@ public final class NoirToastManager {
             super.paint(g2);
             g2.dispose();
         }
+        /**
+         * Paints the success icon.
+         *
+         * @param graphics graphics (<code>Graphics</code>)
+         * @param width width (<code>int</code>)
+         * @param height height (<code>int</code>)
+         */
         private void paintSuccessIcon(Graphics graphics, int width, int height) {
             if (width <= 0 || height <= 0) return;
             Graphics2D g = (Graphics2D) graphics.create();
@@ -351,6 +462,13 @@ public final class NoirToastManager {
                 }
             } finally { g.dispose(); }
         }
+        /**
+         * Paints the countdown.
+         *
+         * @param g2 g2 (<code>Graphics2D</code>)
+         * @param width width (<code>int</code>)
+         * @param height height (<code>int</code>)
+         */
         private void paintCountdown(Graphics2D g2, int width, int height) {
             int x = 12, y = height - 11, trackWidth = width - 28;
             if (trackWidth <= 0 || y < 0) return;
@@ -380,6 +498,11 @@ public final class NoirToastManager {
                 bar.dispose();
             }
         }
+        /**
+         * Paints the component.
+         *
+         * @param g graphics context used for rendering
+         */
         @Override
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();

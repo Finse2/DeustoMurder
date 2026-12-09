@@ -96,54 +96,98 @@ import java.awt.event.KeyEvent;
  */
 
 public class MainScreen extends JFrame {
+    /** Profile path stored as <code>Path</code>. */
     private static final Path PROFILE_PATH = Path.of(System.getProperty("user.home"), ".deustoCluedo", "profile.png");
+    /** Default profile path stored as <code>Path</code>. */
     private static final Path DEFAULT_PROFILE_PATH = utils.AppPaths.resolve("innerProy", "ressources", "DefaultProfile.jpg");
+    /** Profile button stored as <code>NoirInvestigatorTools.Tool</code>. */
     private NoirInvestigatorTools.Tool profileButton;
+    /** Investigator tools stored as <code>NoirInvestigatorTools</code>. */
     private NoirInvestigatorTools investigatorTools;
+    /** Menu settings stored as <code>SettingsManager</code>. */
     private final SettingsManager menuSettings = SettingsManager.getInstance();
+    /** Menu music stored as <code>MusicManager</code>. */
     private final MusicManager menuMusic = MusicManager.getInstance();
+    /** Menu brightness stored as <code>NoirBrightnessOverlay</code>. */
     private final NoirBrightnessOverlay menuBrightness = new NoirBrightnessOverlay();
+    /** Menu fullscreen stored as <code>NoirFullscreenManager</code>. */
     private NoirFullscreenManager menuFullscreen;
+    /** Menu toasts stored as <code>NoirToastManager</code>. */
     private NoirToastManager menuToasts;
+    /** Changing menu fullscreen stored as <code>boolean</code>. */
     private boolean changingMenuFullscreen;
+    /** Loading profile stored as <code>boolean</code>. */
     private boolean loadingProfile;
+    /** Saving menu settings stored as <code>boolean</code>. */
     private boolean savingMenuSettings;
+    /** Hosted lobby stored as <code>LobbyControl</code>. */
     private LobbyControl hostedLobby;
+    /** Host client stored as <code>Client</code>. */
     private Client hostClient;
+    /** Hosting server stored as <code>boolean</code>. */
     private boolean hostingServer;
+    /** Joined client stored as <code>Client</code>. */
     private Client joinedClient;
+    /** Joining server stored as <code>boolean</code>. */
     private boolean joiningServer = false;
+    /** Visible lobby stored as <code>LobbyScreen</code>. */
     private LobbyScreen visibleLobby;
+    /** Lobby revealing stored as <code>boolean</code>. */
     private boolean lobbyRevealing;
+    /** Host roster stored as <code>LobbyRoster</code>. */
     private LobbyRoster hostRoster;
+    /** Joined roster stored as <code>LobbyRoster</code>. */
     private LobbyRoster joinedRoster;
+    /** Host user name stored as <code>String</code>. */
     private String HostUserName;
+    /** Client user name stored as <code>String</code>. */
     private String ClientUserName;
+    /** Animated back ground stored as <code>AnimatedBackGround</code>. */
     private AnimatedBackGround animatedBackGround;
+    /** Animation finished stored as <code>boolean</code>. */
     private boolean animationFinished = false;
+    /** Connection finished stored as <code>boolean</code>. */
     private boolean connectionFinished = false;
+    /** Menu panels stored as <code>JPanel[]</code>. */
     private JPanel[] menuPanels;
+    /** Menu selector stored as <code>NoirMenuSelector</code>. */
     private NoirMenuSelector menuSelector;
+    /** Detective identity stored as <code>NoirDetectiveIdentity</code>. */
     private NoirDetectiveIdentity detectiveIdentity;
+    /** Visible game stored as <code>InGameScreen</code>. */
     private InGameScreen visibleGame;
+    /** Visible winner stored as <code>WinnerScreen</code>. */
     private WinnerScreen visibleWinner;
+    /** Completed match ID stored as <code>UUID</code>. */
     private UUID completedMatchId;
+    /** Pending game over stored as <code>GameOverPacket</code>. */
     private GameOverPacket pendingGameOver;
+    /** Active match loading stored as <code>ui.noir.MatchLoadingScreen</code>. */
     private ui.noir.MatchLoadingScreen activeMatchLoading;
+    /** Game action handler stored as <code>Consumer&lt;GameActionPacket&gt;</code>. */
     private Consumer<GameActionPacket> gameActionHandler = packet -> {};
+    /** Easter egg manager stored as <code>EasterEggManager</code>. */
     private EasterEggManager easterEggManager;
+    /** Lore manager stored as <code>LoreManager</code>. */
     private final LoreManager loreManager =
             app.ApplicationContext.getInstance()
                     .getLoreManager();
+    /** Lore discovery pending stored as <code>boolean</code>. */
     private boolean loreDiscoveryPending;
 
+    /** Match controller stored as <code>PlayableMatchController</code>. */
     private PlayableMatchController matchController;
 
+    /** Pending lobby action stored as <code>Runnable</code>. */
     private Runnable pendingLobbyAction;
+    /** Pending start roster stored as <code>LobbyRoster</code>. */
     private LobbyRoster pendingStartRoster;
+    /** Pending start packet stored as <code>GameStartPacket</code>. */
     private GameStartPacket pendingStartPacket;
+    /** Entrance actions stored as <code>List&lt;GameActionPacket&gt;</code>. */
     private final List<GameActionPacket> entranceActions = new ArrayList<>();
 
+    /** Normal background stored as <code>Path</code>. */
     private static final Path NORMAL_BACKGROUND = utils.AppPaths.resolve("innerProy", "ressources", "CinematicMenu", "MainMenuBackground.png");
 
     /**
@@ -231,6 +275,14 @@ public class MainScreen extends JFrame {
         setVisible(true);
     }
 
+    /**
+     * Returns the result of the main menu label operation.
+     *
+     * @param text text (<code>String</code>)
+     * @param color color (<code>Color</code>)
+     * @param font font (<code>Font</code>)
+     * @return the resulting <code>JLabel</code> value
+     */
     private JLabel mainMenuLabel(String text, Color color, Font font) {
         JLabel label = new JLabel(text);
         label.setForeground(color);
@@ -239,6 +291,14 @@ public class MainScreen extends JFrame {
         return label;
     }
 
+    /**
+     * Shows the noir message.
+     *
+     * @param parent parent (<code>Component</code>)
+     * @param unused unused (<code>Object</code>)
+     * @param message message (<code>String</code>)
+     * @param type type (<code>Color</code>)
+     */
     private void showNoirMessage(Component parent, Object unused, String message, Color type) {
         NoirMessageDialog.Type style = type == CustomOptionPane.ERROR ? NoirMessageDialog.Type.ERROR
                 : type == CustomOptionPane.WARNING ? NoirMessageDialog.Type.WARNING : NoirMessageDialog.Type.INFO;
@@ -247,6 +307,11 @@ public class MainScreen extends JFrame {
         NoirMessageDialog.showMessage(parent, title, message, style);
     }
 
+    /**
+     * Returns the result of the request username operation.
+     *
+     * @return the resulting <code>String</code> value
+     */
     private String requestUsername() {
         final String[] result = {null};
         NoirDialog dialog = new NoirDialog(this, "INVESTIGATOR IDENTITY",
@@ -1212,6 +1277,14 @@ public class MainScreen extends JFrame {
     }
 
 
+    /**
+     * Creates the connection field.
+     *
+     * @param title title (<code>String</code>)
+     * @param description description (<code>String</code>)
+     * @param component component (<code>JComponent</code>)
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createConnectionField(
             String title,
             String description,
@@ -1258,6 +1331,12 @@ public class MainScreen extends JFrame {
         dialog.setVisible(true);
     }
 
+    /**
+     * Performs the install menu preferences operation.
+     *
+     * @param titleBar title bar (<code>NoirTitleBar</code>)
+     * @param resizer resizer (<code>NoirWindowResizer</code>)
+     */
     private void installMenuPreferences(NoirTitleBar titleBar, NoirWindowResizer resizer) {
         JLayeredPane layeredPane = getLayeredPane();
         menuToasts = new NoirToastManager(layeredPane);
@@ -1296,6 +1375,9 @@ public class MainScreen extends JFrame {
         });
     }
 
+    /**
+     * Applies the menu preferences.
+     */
     private void applyMenuPreferences() {
         GameSettings current = menuSettings.getSettings();
         menuBrightness.setBrightness(current.getBrightness());
@@ -1314,6 +1396,9 @@ public class MainScreen extends JFrame {
         }
     }
 
+    /**
+     * Performs the suspend menu fullscreen operation.
+     */
     private void suspendMenuFullscreen() {
         if (menuFullscreen == null || !menuFullscreen.isFullscreen()) return;
         changingMenuFullscreen = true;
@@ -1324,6 +1409,9 @@ public class MainScreen extends JFrame {
         }
     }
 
+    /**
+     * Saves the menu preferences.
+     */
     private void saveMenuPreferences() {
         applyMenuPreferences();
         GameSettings current = menuSettings.getSettings();
@@ -1361,6 +1449,9 @@ public class MainScreen extends JFrame {
         }.execute();
     }
 
+    /**
+     * Opens the profile stats.
+     */
     public void openProfileStats() {
         if (loadingProfile || isConnectionBusy()) return;
         loadingProfile = true;
@@ -1445,6 +1536,12 @@ public class MainScreen extends JFrame {
     private void changeProfilePicture() {
         changeProfilePicture(this);
     }
+    /**
+     * Returns the result of the change profile picture operation.
+     *
+     * @param parent parent (<code>Component</code>)
+     * @return the resulting <code>BufferedImage</code> value
+     */
     private BufferedImage changeProfilePicture(Component parent) {
 
         JFileChooser chooser = new JFileChooser();
@@ -1557,6 +1654,15 @@ public class MainScreen extends JFrame {
         g2.dispose();
         return result;
     }
+    /**
+     * Returns the result of the lobby listener operation.
+     *
+     * @param roster roster (<code>LobbyRoster</code>)
+     * @param accepted accepted (<code>CompletableFuture&lt;Integer&gt;</code>)
+     * @param name name (<code>String</code>)
+     * @param computerName computer name (<code>String</code>)
+     * @return the resulting <code>Client.Listener</code> value
+     */
     private Client.Listener lobbyListener(LobbyRoster roster, CompletableFuture<Integer> accepted,
                                           String name, String computerName) {
         return new Client.Listener() {
@@ -1700,6 +1806,13 @@ public class MainScreen extends JFrame {
         if (visibleGame != null) showCompletedMatch(roster, client, result);
     }
 
+    /**
+     * Shows the completed match.
+     *
+     * @param roster roster (<code>LobbyRoster</code>)
+     * @param client client (<code>Client</code>)
+     * @param result result (<code>GameOverPacket</code>)
+     */
     private void showCompletedMatch(LobbyRoster roster, Client client, GameOverPacket result) {
         if (visibleGame == null || visibleWinner != null) return;
         InGameScreen oldGame = visibleGame;
@@ -1742,6 +1855,13 @@ public class MainScreen extends JFrame {
         }
     }
 
+    /**
+     * Performs the request lobby return operation.
+     *
+     * @param roster roster (<code>LobbyRoster</code>)
+     * @param client client (<code>Client</code>)
+     * @param matchId match ID (<code>UUID</code>)
+     */
     private void requestLobbyReturn(LobbyRoster roster, Client client, UUID matchId) {
         WinnerScreen winner = visibleWinner;
         if (winner == null || !matchId.equals(completedMatchId)) return;
@@ -1754,6 +1874,12 @@ public class MainScreen extends JFrame {
                 }));
     }
 
+    /**
+     * Performs the accept lobby return operation.
+     *
+     * @param roster roster (<code>LobbyRoster</code>)
+     * @param packet packet (<code>LobbyReturnPacket</code>)
+     */
     private void acceptLobbyReturn(LobbyRoster roster, LobbyReturnPacket packet) {
         if (roster != hostRoster && roster != joinedRoster) return;
         if (completedMatchId == null || !completedMatchId.equals(packet.getMatchId())) return;
@@ -1792,6 +1918,11 @@ public class MainScreen extends JFrame {
         }
     }
 
+    /**
+     * Performs the recover completed session operation.
+     *
+     * @param failure failure (<code>RuntimeException</code>)
+     */
     private void recoverCompletedSession(RuntimeException failure) {
         failure.printStackTrace();
         WinnerScreen winner = visibleWinner;
@@ -1808,6 +1939,11 @@ public class MainScreen extends JFrame {
         });
     }
 
+    /**
+     * Opens the host lobby.
+     *
+     * @throws Exception if the operation reports this exception
+     */
     private void openHostLobby() throws Exception {
         Rectangle bounds = getBounds();
         BufferedImage entranceFrame = AnimatedBackGround.captureWindow(this);
@@ -1822,6 +1958,11 @@ public class MainScreen extends JFrame {
         }), bounds, entranceFrame, this::finishLobbyReveal));
     }
 
+    /**
+     * Opens the joined lobby.
+     *
+     * @throws Exception if the operation reports this exception
+     */
     private void openJoinedLobby() throws Exception {
         Rectangle bounds = getBounds();
         BufferedImage entranceFrame = AnimatedBackGround.captureWindow(this);
@@ -1829,6 +1970,11 @@ public class MainScreen extends JFrame {
         showLobby(new LobbyScreen(joinedRoster, false, null, bounds, entranceFrame, this::finishLobbyReveal));
     }
 
+    /**
+     * Shows the lobby.
+     *
+     * @param screen screen (<code>LobbyScreen</code>)
+     */
     private void showLobby(LobbyScreen screen) {
         visibleLobby = screen;
         lobbyRevealing = true;
@@ -1847,6 +1993,11 @@ public class MainScreen extends JFrame {
         // Keep the old window intact until the overlay has revealed the new one.
     }
 
+    /**
+     * Finishes the lobby reveal.
+     *
+     * @param screen screen (<code>LobbyScreen</code>)
+     */
     private void finishLobbyReveal(LobbyScreen screen) {
         if (visibleLobby != screen || !screen.isShowing()) return;
         lobbyRevealing = false;
@@ -1859,6 +2010,12 @@ public class MainScreen extends JFrame {
         }
     }
 
+    /**
+     * Handles the AFK kick.
+     *
+     * @param roster roster (<code>LobbyRoster</code>)
+     * @param missedTurns missed turns (<code>int</code>)
+     */
     private void handleAfkKick(LobbyRoster roster, int missedTurns) {
         boolean preserveServer = roster == hostRoster && hostedLobby != null;
 
@@ -1891,6 +2048,12 @@ public class MainScreen extends JFrame {
         releaseSession(false, whenClosed);
     }
 
+    /**
+     * Performs the release session operation.
+     *
+     * @param preserveServer preserve server (<code>boolean</code>)
+     * @param whenClosed when closed (<code>Runnable</code>)
+     */
     private void releaseSession(boolean preserveServer, Runnable whenClosed) {
         completedMatchId = null;
         pendingGameOver = null;
@@ -1937,12 +2100,18 @@ public class MainScreen extends JFrame {
         }));
     }
 
+    /**
+     * Clears the pending entrance.
+     */
     private void clearPendingEntrance() {
         pendingStartRoster = null;
         pendingStartPacket = null;
         entranceActions.clear();
     }
 
+    /**
+     * Starts the transition.
+     */
     private void startTransition() {
         clearPendingEntrance();
         animationFinished = false;
@@ -1956,6 +2125,11 @@ public class MainScreen extends JFrame {
         });
         setMenuVisible(false);
     }
+    /**
+     * Performs the connection ready operation.
+     *
+     * @param openLobby open lobby (<code>Runnable</code>)
+     */
     private void connectionReady(Runnable openLobby){
         connectionFinished = true;
         pendingLobbyAction = openLobby;
@@ -1963,6 +2137,9 @@ public class MainScreen extends JFrame {
         checkTransition();
     }
 
+    /**
+     * Checks the transition.
+     */
     private void checkTransition(){
         if (!animationFinished || !connectionFinished) {
             return;
@@ -1975,6 +2152,9 @@ public class MainScreen extends JFrame {
         action.run();
     }
 
+    /**
+     * Resets the transition.
+     */
     private void resetTransition() {
 
         animationFinished = false;
@@ -1992,6 +2172,12 @@ public class MainScreen extends JFrame {
     }
 
 
+    /**
+     * Performs the transition failed operation.
+     * Delegates to <code>releaseSession</code>.
+     *
+     * @param message message (<code>String</code>)
+     */
     private void transitionFailed(String message) {
 
         releaseSession(() -> {
@@ -2001,6 +2187,11 @@ public class MainScreen extends JFrame {
         });
     }
 
+    /**
+     * Reports whether connection busy applies.
+     *
+     * @return whether connection busy applies
+     */
     private boolean isConnectionBusy() {
         return hostingServer
                 || joiningServer
@@ -2008,6 +2199,11 @@ public class MainScreen extends JFrame {
                 || (hostClient != null && hostClient.isConnected())
                 || (joinedClient != null && joinedClient.isConnected());
     }
+    /**
+     * Sets the menu visible.
+     *
+     * @param visible visible (<code>boolean</code>)
+     */
     private void setMenuVisible(boolean visible) {
 
         for (JPanel panel : menuPanels) {
@@ -2018,11 +2214,23 @@ public class MainScreen extends JFrame {
         animatedBackGround.repaint();
     }
 
+    /**
+     * Entry point for <code>MainScreen</code>.
+     * Delegates to <code>app.Main.main</code>.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
 
         app.Main.main(args);
     }
 
+    /**
+     * Performs the begin match transition operation.
+     *
+     * @param roster roster (<code>LobbyRoster</code>)
+     * @param packet packet (<code>GameStartPacket</code>)
+     */
     private void beginMatchTransition(LobbyRoster roster, GameStartPacket packet) {
         if (visibleLobby == null || visibleGame != null || visibleWinner != null || !packet.isConfirmed()) return;
         if (roster != hostRoster && roster != joinedRoster) return;
@@ -2109,6 +2317,9 @@ public class MainScreen extends JFrame {
         transition.start();
     }
 
+    /**
+     * Initializes the easter eggs.
+     */
     private void initializeEasterEggs() {
 
         easterEggManager = new EasterEggManager(
@@ -2167,6 +2378,14 @@ public class MainScreen extends JFrame {
     }
 
 
+    /**
+     * Creates the game screen.
+     *
+     * @param roster roster (<code>LobbyRoster</code>)
+     * @param client client (<code>Client</code>)
+     * @param packet packet (<code>GameStartPacket</code>)
+     * @return the resulting <code>InGameScreen</code> value
+     */
     private InGameScreen createGameScreen(
             LobbyRoster roster,
             Client client,
@@ -2307,6 +2526,13 @@ public class MainScreen extends JFrame {
     }
 
 
+    /**
+     * Records the lore discovery.
+     *
+     * @param owner owner (<code>Window</code>)
+     * @param discovery discovery (<code>LoreDiscovery</code>)
+     * @param onSuccess on success (<code>Runnable</code>)
+     */
     private void recordLoreDiscovery(
             Window owner,
             LoreDiscovery discovery,
@@ -2347,6 +2573,12 @@ public class MainScreen extends JFrame {
     }
 
 
+    /**
+     * Sets the game action handler.
+     * Updates <code>gameActionHandler</code>.
+     *
+     * @param handler handler (<code>Consumer&lt;GameActionPacket&gt;</code>)
+     */
     private void setGameActionHandler(
             Consumer<GameActionPacket> handler
     ) {
@@ -2354,6 +2586,12 @@ public class MainScreen extends JFrame {
 }
 
 
+/**
+ * Represents the data record for connection result.
+ * @param ip IP (<code>String</code>)
+ * @param port port (<code>int</code>)
+ * @param hostname hostname (<code>String</code>)
+ */
 record ConnectionResult(
         String ip,
         int port,
@@ -2366,6 +2604,12 @@ record ConnectionResult(
  * @param value  The value associated with the setting option.
  */
 record Settings(String option, Object value) {
+    /**
+     * Converts this value to array.
+     *
+     * @param settings settings (<code>Settings[]</code>)
+     * @return the resulting <code>Object[][]</code> value
+     */
     public static Object[][] toArray(Settings[] settings) {
         Object[][] result = new Object[settings.length][2];
         for (int i = 0; i < settings.length; i++) {

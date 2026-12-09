@@ -9,8 +9,12 @@ import java.util.Set;
 
 import static administration.permission.AdminPermission.*;
 
+/**
+ * Represents the permission manager.
+ */
 public final class PermissionManager {
 
+    /** Role permissions stored as <code>Map&lt;AdminRole, Set&lt;AdminPermission&gt;&gt;</code>. */
     private static final Map<AdminRole, Set<AdminPermission>>
             ROLE_PERMISSIONS = Map.of(
 
@@ -102,6 +106,12 @@ public final class PermissionManager {
     // ROLE PERMISSIONS
     // =====================================================
 
+    /**
+     * Returns the permissions.
+     *
+     * @param role role (<code>AdminRole</code>)
+     * @return the permissions
+     */
     public Set<AdminPermission> getPermissions(
             AdminRole role
     ) {
@@ -120,6 +130,12 @@ public final class PermissionManager {
     // ACCOUNT PERMISSIONS
     // =====================================================
 
+    /**
+     * Returns the permissions.
+     *
+     * @param identity identity (<code>AdminIdentity</code>)
+     * @return the permissions
+     */
     public Set<AdminPermission> getPermissions(
             AdminIdentity identity
     ) {
@@ -138,6 +154,13 @@ public final class PermissionManager {
     // PERMISSION CHECK
     // =====================================================
 
+    /**
+     * Reports whether the permission is present.
+     *
+     * @param identity identity (<code>AdminIdentity</code>)
+     * @param permission permission (<code>AdminPermission</code>)
+     * @return whether the permission is present
+     */
     public boolean hasPermission(
             AdminIdentity identity,
             AdminPermission permission
@@ -158,6 +181,12 @@ public final class PermissionManager {
     // REQUIRED PERMISSION
     // =====================================================
 
+    /**
+     * Performs the require permission operation.
+     *
+     * @param identity identity (<code>AdminIdentity</code>)
+     * @param permission permission (<code>AdminPermission</code>)
+     */
     public void requirePermission(
             AdminIdentity identity,
             AdminPermission permission
@@ -177,6 +206,12 @@ public final class PermissionManager {
     // PERMISSION REPORT
     // =====================================================
 
+    /**
+     * Returns the permission report.
+     *
+     * @param identity identity (<code>AdminIdentity</code>)
+     * @return the permission report
+     */
     public String getPermissionReport(
             AdminIdentity identity
     ) {

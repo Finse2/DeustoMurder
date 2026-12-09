@@ -30,53 +30,88 @@ import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
+/**
+ * Represents the game.
+ */
 public class Game {
 
+    /** Initializer stored as <code>GameInitializer</code>. */
     private final GameInitializer initializer;
 
+    /** Rooms stored as <code>List&lt;Room&gt;</code>. */
     private List<Room> rooms;
+    /** Actors stored as <code>List&lt;Actor&gt;</code>. */
     private List<Actor> actors;
+    /** Weapons stored as <code>List&lt;Weapon&gt;</code>. */
     private List<Weapon> weapons;
 
+    /** Solution list stored as <code>List&lt;Card&gt;</code>. */
     private List<Card> solutionList;
+    /** Deck stored as <code>List&lt;Card&gt;</code>. */
     private List<Card> deck;
+    /** Clues stored as <code>List&lt;Card&gt;</code>. */
     private List<Card> clues;
 
+    /** Players stored as <code>List&lt;Player&gt;</code>. */
     private final List<Player> players;
+    /** Current player stored as <code>Player</code>. */
     private Player currentPlayer;
 
+    /** Game state stored as <code>GameState</code>. */
     private GameState gameState;
+    /** Round manager stored as <code>RoundManager</code>. */
     private RoundManager roundManager;
+    /** Move validator stored as <code>MoveValidator</code>. */
     private MoveValidator moveValidator;
+    /** Accusation validator stored as <code>AccusationValidator</code>. */
     private AccusationValidator accusationValidator;
+    /** Board stored as <code>BoardLayout</code>. */
     private BoardLayout board;
 
+    /** Server movement validator stored as <code>ServerMovementValidator</code>. */
     private final ServerMovementValidator serverMovementValidator =
             new ServerMovementValidator();
 
+    /** Dice stored as <code>Dice</code>. */
     private final Dice dice;
 
+    /** Dice rolled stored as <code>boolean</code>. */
     private boolean diceRolled;
+    /** Movement completed stored as <code>boolean</code>. */
     private boolean movementCompleted;
+    /** Remaining moves stored as <code>int</code>. */
     private int remainingMoves;
 
+    /** Default turn seconds stored as <code>int</code>. */
     private static final int DEFAULT_TURN_SECONDS = 60;
 
+    /** Turn duration seconds stored as <code>int</code>. */
     private int turnDurationSeconds = DEFAULT_TURN_SECONDS;
+    /** Turn timer stored as <code>TurnTimerThread</code>. */
     private TurnTimerThread turnTimer;
 
+    /** Turn time listeners stored as <code>List&lt;Consumer&lt;Integer&gt;&gt;</code>. */
     private final List<Consumer<Integer>> turnTimeListeners =
             new CopyOnWriteArrayList<>();
 
+    /** Game history stored as <code>GameHistory</code>. */
     private final GameHistory gameHistory;
+    /** Statistics manager stored as <code>StatisticsManager</code>. */
     private final StatisticsManager statisticsManager;
 
+    /** History writer stored as <code>GameHistoryWriterThread</code>. */
     private GameHistoryWriterThread historyWriter;
+    /** Event processor stored as <code>GameEventProcessorThread</code>. */
     private GameEventProcessorThread eventProcessor;
 
+    /** Initialized stored as <code>boolean</code>. */
     private boolean initialized;
+    /** Game is over stored as <code>boolean</code>. */
     private boolean gameIsOver;
 
+    /**
+     * Creates a new <code>Game</code>.
+     */
     public Game() {
         initializer = new GameInitializer();
         dice = new Dice(new GameRandomizer());
@@ -97,10 +132,23 @@ public class Game {
         gameIsOver = false;
     }
 
+    /**
+     * Returns the result of <code>startGame</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the resulting <code>GameStartResult</code> value
+     */
     public synchronized GameStartResult startGame() {
         return startGame(true);
     }
 
+    /**
+     * Starts the game.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param startTimer start timer (<code>boolean</code>)
+     * @return the resulting <code>GameStartResult</code> value
+     */
     public synchronized GameStartResult startGame(boolean startTimer) {
         if (initialized || gameIsOver) {
             return GameStartResult.failure(
@@ -126,6 +174,21 @@ public class Game {
         return result;
     }
 
+    /**
+     * Performs the configure operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param rooms rooms (<code>List&lt;Room&gt;</code>)
+     * @param actors actors (<code>List&lt;Actor&gt;</code>)
+     * @param weapons weapons (<code>List&lt;Weapon&gt;</code>)
+     * @param solution solution (<code>List&lt;Card&gt;</code>)
+     * @param deck deck (<code>List&lt;Card&gt;</code>)
+     * @param clues clues (<code>List&lt;Card&gt;</code>)
+     * @param gameState game state (<code>GameState</code>)
+     * @param roundManager round manager (<code>RoundManager</code>)
+     * @param moveValidator move validator (<code>MoveValidator</code>)
+     * @param accusationValidator accusation validator (<code>AccusationValidator</code>)
+     */
     synchronized void configure(
             List<Room> rooms,
             List<Actor> actors,
@@ -159,6 +222,12 @@ public class Game {
         resetTurnState();
     }
 
+    /**
+     * Adds the player.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param player player (<code>Player</code>)
+     */
     public synchronized void addPlayer(Player player) {
         if (initialized || gameIsOver) {
             throw new IllegalStateException(
@@ -181,6 +250,12 @@ public class Game {
         players.add(player);
     }
 
+    /**
+     * Sets the board.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param board board (<code>BoardLayout</code>)
+     */
     public synchronized void setBoard(BoardLayout board) {
         if (initialized || gameIsOver) {
             throw new IllegalStateException(
@@ -191,6 +266,11 @@ public class Game {
         this.board = board;
     }
 
+    /**
+     * Reports whether running applies.
+     *
+     * @return whether running applies
+     */
     private boolean isRunning() {
         return initialized
                 && !gameIsOver
@@ -198,6 +278,13 @@ public class Game {
                 && gameState.canContinue();
     }
 
+    /**
+     * Reports whether current player applies.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param player player (<code>Player</code>)
+     * @return whether current player applies
+     */
     public synchronized boolean isCurrentPlayer(Player player) {
         return isRunning()
                 && player != null
@@ -205,16 +292,32 @@ public class Game {
                 && !player.isEliminated();
     }
 
+    /**
+     * Resets the turn state.
+     */
     private void resetTurnState() {
         diceRolled = false;
         movementCompleted = false;
         remainingMoves = 0;
     }
 
+    /**
+     * Returns the result of <code>rollDice</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the resulting <code>int</code> value
+     */
     public synchronized int rollDice() {
         return rollDice(null);
     }
 
+    /**
+     * Rolls the dice.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param forcedTotal forced total (<code>Integer</code>)
+     * @return the resulting <code>int</code> value
+     */
     public synchronized int rollDice(Integer forcedTotal) {
         if (!isRunning()) {
             throw new IllegalStateException(
@@ -246,18 +349,46 @@ public class Game {
         return remainingMoves;
     }
 
+    /**
+     * Reports whether the rolled dice is present.
+     * Reads <code>diceRolled</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return whether the rolled dice is present
+     */
     public synchronized boolean hasRolledDice() {
         return diceRolled;
     }
 
+    /**
+     * Reports whether the completed movement is present.
+     * Reads <code>movementCompleted</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return whether the completed movement is present
+     */
     public synchronized boolean hasCompletedMovement() {
         return movementCompleted;
     }
 
+    /**
+     * Returns the remaining moves.
+     * Reads <code>remainingMoves</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the remaining moves
+     */
     public synchronized int getRemainingMoves() {
         return remainingMoves;
     }
 
+    /**
+     * Returns the player room name.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param player player (<code>Player</code>)
+     * @return the player room name
+     */
     public synchronized String getPlayerRoomName(Player player) {
         if (player == null
                 || player.getPiece() == null
@@ -293,10 +424,23 @@ public class Game {
         return tile.getRoom().getName();
     }
 
+    /**
+     * Returns the current room name.
+     * Delegates to <code>getPlayerRoomName</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the current room name
+     */
     public synchronized String getCurrentRoomName() {
         return getPlayerRoomName(currentPlayer);
     }
 
+    /**
+     * Returns the result of the requires accusation operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the result of the check
+     */
     public synchronized boolean requiresAccusation() {
         return isRunning()
                 && currentPlayer != null
@@ -306,15 +450,38 @@ public class Game {
         );
     }
 
+    /**
+     * Checks whether this object can make accusation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param player player (<code>Player</code>)
+     * @return whether the requested make accusation operation is possible
+     */
     public synchronized boolean canMakeAccusation(Player player) {
         return isCurrentPlayer(player)
                 && requiresAccusation();
     }
 
+    /**
+     * Returns the result of <code>canMakeAccusation</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return whether the requested make accusation operation is possible
+     */
     public synchronized boolean canMakeAccusation() {
         return canMakeAccusation(currentPlayer);
     }
 
+    /**
+     * Reports whether valid move applies.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param player player (<code>Player</code>)
+     * @param piece piece (<code>Piece</code>)
+     * @param destinationX destination x (<code>int</code>)
+     * @param destinationY destination y (<code>int</code>)
+     * @return whether valid move applies
+     */
     public synchronized boolean isValidMove(
             Player player,
             Piece piece,
@@ -365,6 +532,15 @@ public class Game {
         ) > 0;
     }
 
+    /**
+     * Moves the piece.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param player player (<code>Player</code>)
+     * @param destinationX destination x (<code>int</code>)
+     * @param destinationY destination y (<code>int</code>)
+     * @return the result of the check
+     */
     public synchronized boolean movePiece(
             Player player,
             int destinationX,
@@ -425,6 +601,12 @@ public class Game {
         return true;
     }
 
+    /**
+     * Returns the card name.
+     *
+     * @param card card (<code>Card</code>)
+     * @return the card name
+     */
     private String getCardName(Card card) {
         if (card instanceof Actor actor) {
             return actor.getName();
@@ -441,6 +623,13 @@ public class Game {
         return null;
     }
 
+    /**
+     * Returns the result of the same card operation.
+     *
+     * @param first first (<code>Card</code>)
+     * @param second second (<code>Card</code>)
+     * @return the result of the check
+     */
     private boolean sameCard(Card first, Card second) {
         if (first == null
                 || second == null
@@ -456,6 +645,12 @@ public class Game {
                 && firstName.equalsIgnoreCase(secondName);
     }
 
+    /**
+     * Finds the canonical card.
+     *
+     * @param selectedCard selected card (<code>Card</code>)
+     * @return the resulting <code>Card</code> value
+     */
     private Card findCanonicalCard(Card selectedCard) {
         if (selectedCard == null) {
             return null;
@@ -490,6 +685,15 @@ public class Game {
         return null;
     }
 
+    /**
+     * Checks the accusation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param room room (<code>Card</code>)
+     * @param actor actor (<code>Card</code>)
+     * @param weapon weapon (<code>Card</code>)
+     * @return the result of the check
+     */
     public synchronized boolean checkAccusation(
             Card room,
             Card actor,
@@ -558,6 +762,13 @@ public class Game {
         return correct;
     }
 
+    /**
+     * Returns the result of the eliminate player operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param player player (<code>Player</code>)
+     * @return the result of the check
+     */
     public synchronized boolean eliminatePlayer(Player player) {
         if (!isRunning()
                 || player == null
@@ -592,10 +803,22 @@ public class Game {
         return true;
     }
 
+    /**
+     * Returns the result of <code>eliminatePlayer</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the result of the check
+     */
     public synchronized boolean eliminateCurrentPlayer() {
         return eliminatePlayer(currentPlayer);
     }
 
+    /**
+     * Returns the active player count.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the active player count
+     */
     public synchronized int getActivePlayerCount() {
         int count = 0;
 
@@ -608,6 +831,12 @@ public class Game {
         return count;
     }
 
+    /**
+     * Returns the active players.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the active players
+     */
     public synchronized List<Player> getActivePlayers() {
         List<Player> activePlayers = new ArrayList<>();
 
@@ -620,6 +849,12 @@ public class Game {
         return List.copyOf(activePlayers);
     }
 
+    /**
+     * Finishes the without winner.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the result of the check
+     */
     public synchronized boolean finishWithoutWinner() {
         if (!isRunning() || getActivePlayerCount() != 0) {
             return false;
@@ -634,6 +869,12 @@ public class Game {
         return true;
     }
 
+    /**
+     * Sets the turn duration seconds.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param seconds seconds (<code>int</code>)
+     */
     public synchronized void setTurnDurationSeconds(int seconds) {
         if (seconds <= 0) {
             throw new IllegalArgumentException(
@@ -650,16 +891,34 @@ public class Game {
         turnDurationSeconds = seconds;
     }
 
+    /**
+     * Returns the turn duration seconds.
+     * Reads <code>turnDurationSeconds</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the turn duration seconds
+     */
     public synchronized int getTurnDurationSeconds() {
         return turnDurationSeconds;
     }
 
+    /**
+     * Returns the turn remaining seconds.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the turn remaining seconds
+     */
     public synchronized int getTurnRemainingSeconds() {
         return turnTimer == null
                 ? 0
                 : turnTimer.getRemainingSeconds();
     }
 
+    /**
+     * Adds the turn time listener.
+     *
+     * @param listener listener to use for notifications
+     */
     public void addTurnTimeListener(Consumer<Integer> listener) {
         turnTimeListeners.add(
                 Objects.requireNonNull(listener)
@@ -668,10 +927,21 @@ public class Game {
         listener.accept(getTurnRemainingSeconds());
     }
 
+    /**
+     * Removes the turn time listener.
+     * Delegates to <code>turnTimeListeners.remove</code>.
+     *
+     * @param listener listener to use for notifications
+     */
     public void removeTurnTimeListener(Consumer<Integer> listener) {
         turnTimeListeners.remove(listener);
     }
 
+    /**
+     * Notifies the turn time.
+     *
+     * @param seconds seconds (<code>int</code>)
+     */
     private void notifyTurnTime(int seconds) {
         for (Consumer<Integer> listener : turnTimeListeners) {
             try {
@@ -684,6 +954,10 @@ public class Game {
         }
     }
 
+    /**
+     * Performs the begin turn timer operation.
+     * Execution is synchronized on the method's monitor.
+     */
     private synchronized void beginTurnTimer() {
         stopTurnTimer();
 
@@ -705,6 +979,10 @@ public class Game {
         timer.start();
     }
 
+    /**
+     * Stops the turn timer.
+     * Execution is synchronized on the method's monitor.
+     */
     private synchronized void stopTurnTimer() {
         if (turnTimer != null) {
             TurnTimerThread previousTimer = turnTimer;
@@ -714,6 +992,12 @@ public class Game {
         }
     }
 
+    /**
+     * Performs the timer expired operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param expiredTimer expired timer (<code>TurnTimerThread</code>)
+     */
     private synchronized void timerExpired(TurnTimerThread expiredTimer) {
         if (turnTimer != expiredTimer || !isRunning()) {
             return;
@@ -749,18 +1033,33 @@ public class Game {
         advanceTurn(true);
     }
 
+    /**
+     * Pauses the turn timer.
+     * Execution is synchronized on the method's monitor.
+     */
     public synchronized void pauseTurnTimer() {
         if (turnTimer != null) {
             turnTimer.pauseTimer();
         }
     }
 
+    /**
+     * Resumes the turn timer.
+     * Execution is synchronized on the method's monitor.
+     */
     public synchronized void resumeTurnTimer() {
         if (turnTimer != null) {
             turnTimer.resumeTimer();
         }
     }
 
+    /**
+     * Records the event.
+     *
+     * @param type type (<code>GameEvent.Type</code>)
+     * @param player player (<code>Player</code>)
+     * @param description description (<code>String</code>)
+     */
     private void recordEvent(
             GameEvent.Type type,
             Player player,
@@ -791,6 +1090,12 @@ public class Game {
         }
     }
 
+    /**
+     * Records the turn event.
+     *
+     * @param type type (<code>GameEvent.Type</code>)
+     * @param player player (<code>Player</code>)
+     */
     private void recordTurnEvent(
             GameEvent.Type type,
             Player player
@@ -808,10 +1113,21 @@ public class Game {
         );
     }
 
+    /**
+     * Performs the next turn operation.
+     * Delegates to <code>nextTurn</code>.
+     * Execution is synchronized on the method's monitor.
+     */
     public synchronized void nextTurn() {
         nextTurn(true);
     }
 
+    /**
+     * Performs the next turn operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param startTimer start timer (<code>boolean</code>)
+     */
     public synchronized void nextTurn(boolean startTimer) {
         if (!isRunning()) {
             return;
@@ -824,6 +1140,12 @@ public class Game {
         advanceTurn(startTimer);
     }
 
+    /**
+     * Performs the advance turn operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param startTimer start timer (<code>boolean</code>)
+     */
     private synchronized void advanceTurn(boolean startTimer) {
         if (!isRunning() || roundManager == null) {
             return;
@@ -871,6 +1193,12 @@ public class Game {
         }
     }
 
+    /**
+     * Finishes the administratively.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param winner winner (<code>Player</code>)
+     */
     public synchronized void finishAdministratively(Player winner) {
         if (!isRunning()) throw new IllegalStateException("No active match.");
         if (winner != null && (!players.contains(winner) || winner.isEliminated())) {
@@ -880,6 +1208,10 @@ public class Game {
         finishGame("Match ended by administrator.");
     }
 
+    /**
+     * Closes the game.
+     * Execution is synchronized on the method's monitor.
+     */
     public synchronized void closeGame() {
         if (gameIsOver) {
             return;
@@ -888,6 +1220,12 @@ public class Game {
         finishGame("Game closed.");
     }
 
+    /**
+     * Finishes the game.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param description description (<code>String</code>)
+     */
     private synchronized void finishGame(String description) {
         if (gameIsOver) {
             return;
@@ -925,6 +1263,12 @@ public class Game {
         }
     }
 
+    /**
+     * Returns the pieces.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the pieces
+     */
     public synchronized List<Piece> getPieces() {
         List<Piece> pieces = new ArrayList<>();
 
@@ -938,26 +1282,67 @@ public class Game {
         return pieces;
     }
 
+    /**
+     * Returns the rooms.
+     * Delegates to <code>List.copyOf</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the rooms
+     */
     public synchronized List<Room> getRooms() {
         return List.copyOf(rooms);
     }
 
+    /**
+     * Returns the actors.
+     * Delegates to <code>List.copyOf</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the actors
+     */
     public synchronized List<Actor> getActors() {
         return List.copyOf(actors);
     }
 
+    /**
+     * Returns the weapons.
+     * Delegates to <code>List.copyOf</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the weapons
+     */
     public synchronized List<Weapon> getWeapons() {
         return List.copyOf(weapons);
     }
 
+    /**
+     * Returns the deck.
+     * Delegates to <code>List.copyOf</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the deck
+     */
     public synchronized List<Card> getDeck() {
         return List.copyOf(deck);
     }
 
+    /**
+     * Returns the clues.
+     * Delegates to <code>List.copyOf</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the clues
+     */
     public synchronized List<Card> getClues() {
         return List.copyOf(clues);
     }
 
+    /**
+     * Returns the solution cards.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the solution cards
+     */
     public synchronized List<Card> getSolutionCards() {
         if (!initialized) {
             throw new IllegalStateException(
@@ -968,6 +1353,12 @@ public class Game {
         return List.copyOf(solutionList);
     }
 
+    /**
+     * Returns the solution.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the solution
+     */
     public synchronized List<Card> getSolution() {
         if (!gameIsOver) {
             throw new IllegalStateException(
@@ -978,56 +1369,140 @@ public class Game {
         return List.copyOf(solutionList);
     }
 
+    /**
+     * Returns the players.
+     * Delegates to <code>List.copyOf</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the players
+     */
     public synchronized List<Player> getPlayers() {
         return List.copyOf(players);
     }
 
+    /**
+     * Returns the current player.
+     * Reads <code>currentPlayer</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the current player
+     */
     public synchronized Player getCurrentPlayer() {
         return currentPlayer;
     }
 
+    /**
+     * Returns the winner.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the winner
+     */
     public synchronized Player getWinner() {
         return gameState == null
                 ? null
                 : gameState.getWinner();
     }
 
+    /**
+     * Reports whether game over applies.
+     * Reads <code>gameIsOver</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return whether game over applies
+     */
     public synchronized boolean isGameOver() {
         return gameIsOver;
     }
 
+    /**
+     * Reports whether initialized applies.
+     * Reads <code>initialized</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return whether initialized applies
+     */
     public synchronized boolean isInitialized() {
         return initialized;
     }
 
+    /**
+     * Returns the game state.
+     * Reads <code>gameState</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the game state
+     */
     public synchronized GameState getGameState() {
         return gameState;
     }
 
+    /**
+     * Returns the round manager.
+     * Reads <code>roundManager</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the round manager
+     */
     public synchronized RoundManager getRoundManager() {
         return roundManager;
     }
 
+    /**
+     * Returns the move validator.
+     * Reads <code>moveValidator</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the move validator
+     */
     public synchronized MoveValidator getMoveValidator() {
         return moveValidator;
     }
 
+    /**
+     * Returns the board.
+     * Reads <code>board</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the board
+     */
     public synchronized BoardLayout getBoard() {
         return board;
     }
 
+    /**
+     * Returns the dice.
+     * Reads <code>dice</code>.
+     *
+     * @return the dice
+     */
     public Dice getDice() {
         return dice;
     }
 
+    /**
+     * Returns the game history.
+     * Reads <code>gameHistory</code>.
+     *
+     * @return the game history
+     */
     public GameHistory getGameHistory() {
         return gameHistory;
     }
 
+    /**
+     * Returns the statistics manager.
+     * Reads <code>statisticsManager</code>.
+     *
+     * @return the statistics manager
+     */
     public StatisticsManager getStatisticsManager() {
         return statisticsManager;
     }
 
+    /**
+     * Starts the history writer.
+     * Execution is synchronized on the method's monitor.
+     */
     public synchronized void startHistoryWriter() {
         if (gameIsOver
                 || historyWriter != null && historyWriter.isAlive()) {
@@ -1045,6 +1520,10 @@ public class Game {
         historyWriter.start();
     }
 
+    /**
+     * Starts the event processor.
+     * Execution is synchronized on the method's monitor.
+     */
     public synchronized void startEventProcessor() {
         if (gameIsOver
                 || eventProcessor != null && eventProcessor.isAlive()) {
@@ -1055,6 +1534,10 @@ public class Game {
         eventProcessor.start();
     }
 
+    /**
+     * Stops the event processor.
+     * Execution is synchronized on the method's monitor.
+     */
     public synchronized void stopEventProcessor() {
         if (eventProcessor != null) {
             eventProcessor.stopProcessor();

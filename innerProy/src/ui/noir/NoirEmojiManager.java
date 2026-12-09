@@ -9,25 +9,40 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.StringJoiner;
 
+/**
+ * Represents the noir emoji manager.
+ */
 public final class NoirEmojiManager {
 
+    /** Emoji directory stored as <code>Path</code>. */
     private static final Path EMOJI_DIRECTORY =
             utils.AppPaths.resolve("innerProy", "ressources", "emojis");
 
+    /** Categories stored as <code>String[]</code>. */
     private static final String[] CATEGORIES = {
             "faces",
             "investigation",
             "reactions"
     };
 
+    /** Cache stored as <code>Map&lt;String, ImageIcon&gt;</code>. */
     private static final Map<String, ImageIcon> CACHE =
             new HashMap<>();
 
+    /**
+     * Creates a new <code>NoirEmojiManager</code>.
+     */
     private NoirEmojiManager() {
     }
 
     // CONVERT EMOJI TO FILENAME
 
+    /**
+     * Returns the file name.
+     *
+     * @param emoji emoji (<code>String</code>)
+     * @return the file name
+     */
     public static String getFileName(String emoji) {
 
         StringJoiner name = new StringJoiner("-");
@@ -43,6 +58,12 @@ public final class NoirEmojiManager {
 
     // FIND EMOJI FILE
 
+    /**
+     * Finds the emoji.
+     *
+     * @param fileName file name (<code>String</code>)
+     * @return the resulting <code>Path</code> value
+     */
     private static Path findEmoji(String fileName) {
 
         for (String category : CATEGORIES) {
@@ -61,6 +82,13 @@ public final class NoirEmojiManager {
 
     // LOAD AND SCALE EMOJI
 
+    /**
+     * Returns the icon.
+     *
+     * @param emoji emoji (<code>String</code>)
+     * @param size size (<code>int</code>)
+     * @return the icon
+     */
     public static ImageIcon getIcon(String emoji, int size) {
 
         String fileName = getFileName(emoji);
@@ -103,11 +131,24 @@ public final class NoirEmojiManager {
 
     // CHECK IF EMOJI EXISTS
 
+    /**
+     * Reports whether the emoji is present.
+     *
+     * @param emoji emoji (<code>String</code>)
+     * @return whether the emoji is present
+     */
     public static boolean hasEmoji(String emoji) {
 
         return findEmoji(getFileName(emoji)) != null;
     }
 
+    /**
+     * Renders the message.
+     *
+     * @param target target (<code>JTextPane</code>)
+     * @param message message (<code>String</code>)
+     * @param emojiSize emoji size (<code>int</code>)
+     */
     public static void renderMessage(
             JTextPane target,
             String message,
@@ -189,6 +230,14 @@ public final class NoirEmojiManager {
         }
     }
 
+    /**
+     * Returns the result of the measure text operation.
+     *
+     * @param text text (<code>String</code>)
+     * @param fm fm (<code>FontMetrics</code>)
+     * @param emojiSize emoji size (<code>int</code>)
+     * @return the resulting <code>int</code> value
+     */
     public static int measureText(
             String text,
             FontMetrics fm,

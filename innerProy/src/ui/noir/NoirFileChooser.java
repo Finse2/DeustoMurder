@@ -6,15 +6,38 @@ import java.awt.*;
 import java.io.File;
 import java.util.Locale;
 
+/**
+ * Represents the noir file chooser.
+ * Extends <code>JFileChooser</code>.
+ */
 public final class NoirFileChooser extends JFileChooser {
+    /** Body font stored as <code>Font</code>. */
     private static final Font BODY_FONT = new Font("Georgia", Font.PLAIN, 13);
+    /** Button font stored as <code>Font</code>. */
     private static final Font BUTTON_FONT = new Font("Georgia", Font.BOLD, 13);
+    /** Images stored as <code>boolean</code>. */
     private final boolean images;
 
+    /**
+     * Creates a new <code>NoirFileChooser</code>.
+     */
     public NoirFileChooser() { this(false); }
+    /**
+     * Creates a new <code>NoirFileChooser</code>.
+     *
+     * @param directory directory (<code>String</code>)
+     */
     public NoirFileChooser(String directory) { super(directory); images = false; initialize(); }
+    /**
+     * Creates a new <code>NoirFileChooser</code>.
+     *
+     * @param images images (<code>boolean</code>)
+     */
     public NoirFileChooser(boolean images) { super(); this.images = images; initialize(); }
 
+    /**
+     * Initializes the value or state handled by this method.
+     */
     private void initialize() {
         setPreferredSize(new Dimension(780, 500));
         setFileSelectionMode(FILES_ONLY);
@@ -25,6 +48,13 @@ public final class NoirFileChooser extends JFileChooser {
         styleComponent(this);
     }
 
+    /**
+     * Creates the dialog.
+     *
+     * @param parent parent (<code>Component</code>)
+     * @return the resulting <code>JDialog</code> value
+     * @throws HeadlessException if the operation reports this exception
+     */
     @Override protected JDialog createDialog(Component parent) throws HeadlessException {
         if (!images) {
             JDialog dialog = super.createDialog(parent);
@@ -46,6 +76,11 @@ public final class NoirFileChooser extends JFileChooser {
         return dialog;
     }
 
+    /**
+     * Performs the style component operation.
+     *
+     * @param component component (<code>Component</code>)
+     */
     private void styleComponent(Component component) {
         component.setFont(BODY_FONT);
         component.setForeground(NoirTheme.TEXT);
@@ -102,6 +137,9 @@ public final class NoirFileChooser extends JFileChooser {
         }
     }
 
+    /**
+     * Performs the approve selection operation.
+     */
     @Override public void approveSelection() {
         File file = getSelectedFile();
         if (file == null) return;

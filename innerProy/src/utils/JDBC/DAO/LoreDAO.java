@@ -13,19 +13,32 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
+/**
+ * Represents the lore DAO.
+ */
 public final class LoreDAO {
 
+    /** Database stored as <code>DatabaseService</code>. */
     private final DatabaseService database;
 
     // =====================================================
     // CONSTRUCTORS
     // =====================================================
 
+    /**
+     * Creates a new <code>LoreDAO</code>.
+     */
     public LoreDAO() {
 
         this(DatabaseService.getInstance());
     }
 
+    /**
+     * Creates a new <code>LoreDAO</code>.
+     * Updates <code>this.database</code>.
+     *
+     * @param database database (<code>DatabaseService</code>)
+     */
     public LoreDAO(DatabaseService database) {
 
         this.database =
@@ -36,6 +49,13 @@ public final class LoreDAO {
     // SAVE DISCOVERY
     // =====================================================
 
+    /**
+     * Saves the discovery.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param discovery discovery (<code>LoreDiscovery</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public void saveDiscovery(
             UUID playerId,
             LoreDiscovery discovery
@@ -116,6 +136,13 @@ public final class LoreDAO {
     // LOAD DISCOVERIES
     // =====================================================
 
+    /**
+     * Loads the discoveries.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the resulting <code>Set&lt;LoreDiscovery&gt;</code> value
+     * @throws Exception if the operation reports this exception
+     */
     public Set<LoreDiscovery> loadDiscoveries(
             UUID playerId
     ) throws Exception {
@@ -183,6 +210,14 @@ public final class LoreDAO {
     // CHECK DISCOVERY
     // =====================================================
 
+    /**
+     * Reports whether the discovery is present.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param discovery discovery (<code>LoreDiscovery</code>)
+     * @return whether the discovery is present
+     * @throws Exception if the operation reports this exception
+     */
     public boolean hasDiscovery(
             UUID playerId,
             LoreDiscovery discovery
@@ -220,6 +255,13 @@ public final class LoreDAO {
     // DISCOVERY COUNT
     // =====================================================
 
+    /**
+     * Returns the discovery count.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the discovery count
+     * @throws Exception if the operation reports this exception
+     */
     public int getDiscoveryCount(
             UUID playerId
     ) throws Exception {
@@ -257,6 +299,11 @@ public final class LoreDAO {
     // VALIDATION
     // =====================================================
 
+    /**
+     * Validates the discovery.
+     *
+     * @param discovery discovery (<code>LoreDiscovery</code>)
+     */
     private static void validateDiscovery(
             LoreDiscovery discovery
     ) {

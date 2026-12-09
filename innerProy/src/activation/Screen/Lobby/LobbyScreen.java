@@ -34,47 +34,112 @@ import java.util.Objects;
 import java.util.concurrent.Callable;
 import java.util.function.Consumer;
 
+/**
+ * Represents the lobby screen.
+ * Extends <code>JFrame</code>.
+ */
 public final class LobbyScreen extends JFrame {
+    /** Ink stored as <code>Color</code>. */
     private static final Color INK = NoirTheme.BACKGROUND;
+    /** Cream stored as <code>Color</code>. */
     private static final Color CREAM = NoirTheme.TEXT;
+    /** Gold stored as <code>Color</code>. */
     private static final Color GOLD = NoirTheme.GOLD;
+    /** Muted stored as <code>Color</code>. */
     private static final Color MUTED = NoirTheme.SECONDARY_TEXT;
+    /** Profile stored as <code>Path</code>. */
     private static final Path PROFILE = Path.of(System.getProperty("user.home"), ".deustoCluedo", "profile.png");
+    /** Roster stored as <code>LobbyRoster</code>. */
     private final LobbyRoster roster;
+    /** Scene stored as <code>LobbyScene</code>. */
     private final LobbyScene scene = new LobbyScene();
+    /** Count stored as <code>JLabel</code>. */
     private final JLabel count = new JLabel();
+    /** Match status stored as <code>JLabel</code>. */
     private final JLabel matchStatus = new JLabel();
+    /** Roster marks stored as <code>RosterMarks</code>. */
     private final RosterMarks rosterMarks = new RosterMarks();
+    /** Session role stored as <code>JLabel</code>. */
     private final JLabel sessionRole = new JLabel();
+    /** Investigator tools stored as <code>NoirInvestigatorTools</code>. */
     private final NoirInvestigatorTools investigatorTools = new NoirInvestigatorTools(null);
+    /** Profile stored as <code>NoirInvestigatorTools.Tool</code>. */
     private final NoirInvestigatorTools.Tool profile = investigatorTools.profileButton();
+    /** Start stored as <code>JButton</code>. */
     private final JButton start = button("Start match", "Begin the investigation", NoirActionButton.Style.PRIMARY);
+    /** Copy stored as <code>JButton</code>. */
     private final JButton copy = button("Copy invite code", "Share the invitation", NoirActionButton.Style.SECONDARY);
+    /** Host stored as <code>boolean</code>. */
     private final boolean host;
+    /** IP stored as <code>String</code>. */
     private final String ip = connectionValues.getIpAddress();
+    /** Hostname stored as <code>String</code>. */
     private final String hostname = connectionValues.getHostName();
+    /** Port stored as <code>int</code>. */
     private final int port = connectionValues.getPort();
+    /** Preferences stored as <code>SettingsManager</code>. */
     private final SettingsManager preferences = SettingsManager.getInstance();
+    /** Brightness stored as <code>NoirBrightnessOverlay</code>. */
     private final NoirBrightnessOverlay brightness = new NoirBrightnessOverlay();
+    /** Toasts stored as <code>NoirToastManager</code>. */
     private NoirToastManager toasts;
+    /** Fullscreen stored as <code>NoirFullscreenManager</code>. */
     private NoirFullscreenManager fullscreen;
+    /** Changing fullscreen stored as <code>boolean</code>. */
     private boolean changingFullscreen;
+    /** Code stored as <code>String</code>. */
     private String code;
+    /** Shadows stored as <code>boolean</code>. */
     private boolean shadows = !Boolean.getBoolean("deusto.lobby.lowQuality");
+    /** Reflections stored as <code>boolean</code>. */
     private boolean reflections = shadows;
+    /** Disposed stored as <code>boolean</code>. */
     private boolean disposed;
+    /** Saving picture stored as <code>boolean</code>. */
     private boolean savingPicture;
+    /** Loading profile stored as <code>boolean</code>. */
     private boolean loadingProfile;
+    /** Saving settings stored as <code>boolean</code>. */
     private boolean savingSettings;
 
+    /**
+     * Creates a new <code>LobbyScreen</code>.
+     *
+     * @param roster roster (<code>LobbyRoster</code>)
+     */
     public LobbyScreen(LobbyRoster roster) { this(roster, false, null); }
+    /**
+     * Creates a new <code>LobbyScreen</code>.
+     *
+     * @param roster roster (<code>LobbyRoster</code>)
+     * @param host host (<code>boolean</code>)
+     * @param onStartGame on start game (<code>Runnable</code>)
+     */
     public LobbyScreen(LobbyRoster roster, boolean host, Runnable onStartGame) {
         this(roster, host, onStartGame, null);
     }
+    /**
+     * Creates a new <code>LobbyScreen</code>.
+     *
+     * @param roster roster (<code>LobbyRoster</code>)
+     * @param host host (<code>boolean</code>)
+     * @param onStartGame on start game (<code>Runnable</code>)
+     * @param initialBounds initial bounds (<code>Rectangle</code>)
+     */
     public LobbyScreen(LobbyRoster roster, boolean host, Runnable onStartGame, Rectangle initialBounds) {
         this(roster, host, onStartGame, initialBounds, null, null);
     }
 
+    /**
+     * Creates a new <code>LobbyScreen</code>.
+     *
+     * @param roster roster (<code>LobbyRoster</code>)
+     * @param host host (<code>boolean</code>)
+     * @param onStartGame on start game (<code>Runnable</code>)
+     * @param initialBounds initial bounds (<code>Rectangle</code>)
+     * @param entranceFrame entrance frame (<code>BufferedImage</code>)
+     * @param onRevealed on revealed (<code>Consumer&lt;LobbyScreen&gt;</code>)
+     */
     public LobbyScreen(LobbyRoster roster, boolean host, Runnable onStartGame, Rectangle initialBounds,
                        BufferedImage entranceFrame, Consumer<LobbyScreen> onRevealed) {
         super("Deusto Murder · The Courtyard");
@@ -198,6 +263,9 @@ public final class LobbyScreen extends JFrame {
         async(this::loadPortrait, profile::setPicture, false);
     }
 
+    /**
+     * Refreshes the value or state handled by this method.
+     */
     private void refresh() {
         if (disposed) return;
         List<LobbyRoster.Entry> players = roster.snapshot();
@@ -219,6 +287,9 @@ public final class LobbyScreen extends JFrame {
                 && players.size() >= 2 && !roster.isDisconnected());
     }
 
+    /**
+     * Copies the code.
+     */
     private void copyCode() {
         if (code == null || disposed) return;
         try {
@@ -243,6 +314,11 @@ public final class LobbyScreen extends JFrame {
         }
     }
 
+    /**
+     * Performs the settings operation.
+     *
+     * @param anchor anchor (<code>Component</code>)
+     */
     private void settings(Component anchor) {
         NoirPopupMenu menu = new NoirPopupMenu("COURTYARD SETTINGS");
         menu.addAction("Character shadows: " + (shadows ? "ON" : "OFF"), NoirPopupMenu.MenuIcon.SETTINGS, () -> {
@@ -263,6 +339,12 @@ public final class LobbyScreen extends JFrame {
         menu.show(anchor, 0, anchor.getHeight());
     }
 
+    /**
+     * Performs the install preferences operation.
+     *
+     * @param titleBar title bar (<code>NoirTitleBar</code>)
+     * @param resizer resizer (<code>NoirWindowResizer</code>)
+     */
     private void installPreferences(NoirTitleBar titleBar, NoirWindowResizer resizer) {
         JLayeredPane layer = getLayeredPane();
         toasts = new NoirToastManager(layer);
@@ -283,6 +365,9 @@ public final class LobbyScreen extends JFrame {
         });
     }
 
+    /**
+     * Applies the preferences.
+     */
     private void applyPreferences() {
         GameSettings settings = preferences.getSettings();
         brightness.setBrightness(settings.getBrightness());
@@ -294,6 +379,9 @@ public final class LobbyScreen extends JFrame {
         finally { changingFullscreen = false; }
     }
 
+    /**
+     * Saves the preferences.
+     */
     private void savePreferences() {
         applyPreferences();
         GameSettings settings = preferences.getSettings();
@@ -329,11 +417,20 @@ public final class LobbyScreen extends JFrame {
         }.execute();
     }
 
+    /**
+     * Loads the portrait.
+     *
+     * @return the resulting <code>BufferedImage</code> value
+     * @throws IOException if an input or output operation fails
+     */
     private BufferedImage loadPortrait() throws IOException {
         BufferedImage local = Files.isRegularFile(PROFILE) ? ImageIO.read(PROFILE.toFile()) : null;
         return local != null ? local : new LobbyAssets(null).readImage("DefaultProfile.jpg");
     }
 
+    /**
+     * Opens the profile.
+     */
     private void openProfile() {
         if (loadingProfile || disposed) return;
         loadingProfile = true;
@@ -356,6 +453,9 @@ public final class LobbyScreen extends JFrame {
             }
         }.execute();
     }
+    /**
+     * Performs the change picture operation.
+     */
     private void changePicture() {
         if (savingPicture || disposed) return;
         NoirFileChooser chooser = new NoirFileChooser(true);
@@ -399,6 +499,14 @@ public final class LobbyScreen extends JFrame {
         }.execute();
     }
 
+    /**
+     * Performs the async operation.
+     *
+     * @param <T> type parameter used by this method
+     * @param task task (<code>Callable&lt;T&gt;</code>)
+     * @param success success (<code>Consumer&lt;T&gt;</code>)
+     * @param showError show error (<code>boolean</code>)
+     */
     private <T> void async(Callable<T> task, Consumer<T> success, boolean showError) {
         new SwingWorker<T, Void>() {
             @Override protected T doInBackground() throws Exception { return task.call(); }
@@ -410,25 +518,62 @@ public final class LobbyScreen extends JFrame {
         }.execute();
     }
 
+    /**
+     * Performs the error operation.
+     * Delegates to <code>NoirMessageDialog.showMessage</code>.
+     *
+     * @param message message (<code>String</code>)
+     */
     private void error(String message) {
         NoirMessageDialog.showMessage(this, "INVESTIGATION ERROR", message, NoirMessageDialog.Type.ERROR);
     }
+    /**
+     * Returns the result of the label operation.
+     *
+     * @param text text (<code>String</code>)
+     * @param font font (<code>Font</code>)
+     * @param color color (<code>Color</code>)
+     * @return the resulting <code>JLabel</code> value
+     */
     private static JLabel label(String text, Font font, Color color) {
         JLabel label = new JLabel(text);
         label.setFont(font);
         label.setForeground(color);
         return label;
     }
+    /**
+     * Returns the result of the button operation.
+     *
+     * @param text text (<code>String</code>)
+     * @param subtitle subtitle (<code>String</code>)
+     * @param style style (<code>NoirActionButton.Style</code>)
+     * @return the resulting <code>JButton</code> value
+     */
     private static JButton button(String text, String subtitle, NoirActionButton.Style style) {
         return new CourtyardCommand(text, subtitle, style);
     }
+    /**
+     * Represents the cinematic panel.
+     * Extends <code>JPanel</code>.
+     */
     private static final class CinematicPanel extends JPanel {
+        /** Header stored as <code>boolean</code>. */
         private final boolean header;
 
+        /**
+         * Creates a new <code>CinematicPanel</code>.
+         *
+         * @param header header (<code>boolean</code>)
+         */
         CinematicPanel(boolean header) {
             this.header = header;
             setOpaque(false);
         }
+        /**
+         * Paints the component.
+         *
+         * @param graphics graphics (<code>Graphics</code>)
+         */
         @Override protected void paintComponent(Graphics graphics) {
             super.paintComponent(graphics);
             int w = getWidth(), h = getHeight();
@@ -449,13 +594,27 @@ public final class LobbyScreen extends JFrame {
         }
     }
 
+    /**
+     * Represents the roster marks.
+     * Extends <code>JComponent</code>.
+     */
     private static final class RosterMarks extends JComponent {
+        /** Occupied stored as <code>int</code>. */
         private int occupied, capacity = 4;
+        /**
+         * Creates a new <code>RosterMarks</code>.
+         */
         RosterMarks() {
             setPreferredSize(new Dimension(76, 19));
             setToolTipText("Investigator slots");
         }
 
+        /**
+         * Sets the occupancy.
+         *
+         * @param occupied occupied (<code>int</code>)
+         * @param capacity capacity (<code>int</code>)
+         */
         void setOccupancy(int occupied, int capacity) {
             this.occupied = occupied;
             if (this.capacity != capacity) {
@@ -466,6 +625,11 @@ public final class LobbyScreen extends JFrame {
             repaint();
         }
 
+        /**
+         * Paints the component.
+         *
+         * @param graphics graphics (<code>Graphics</code>)
+         */
         @Override protected void paintComponent(Graphics graphics) {
             Graphics2D g = (Graphics2D) graphics.create();
             try {
@@ -480,6 +644,14 @@ public final class LobbyScreen extends JFrame {
         }
     }
 
+    /**
+     * Returns the result of the diamond operation.
+     *
+     * @param x x (<code>double</code>)
+     * @param y y (<code>double</code>)
+     * @param r r (<code>double</code>)
+     * @return the resulting <code>Path2D</code> value
+     */
     private static Path2D diamond(double x, double y, double r) {
         Path2D path = new Path2D.Double();
         path.moveTo(x, y - r); path.lineTo(x + r, y); path.lineTo(x, y + r);
@@ -487,16 +659,35 @@ public final class LobbyScreen extends JFrame {
         return path;
     }
 
+    /**
+     * Represents the courtyard command.
+     * Extends <code>JButton</code>.
+     */
     private static final class CourtyardCommand extends JButton {
+        /** Brass stored as <code>Color</code>. */
         private static final Color BRASS = new Color(191, 157, 111);
+        /** Title stored as <code>Font</code>. */
         private static final Font TITLE = new Font("Georgia", Font.PLAIN, 15);
+        /** Detail stored as <code>Font</code>. */
         private static final Font DETAIL = new Font("SansSerif", Font.PLAIN, 10);
+        /** Detail stored as <code>String</code>. */
         private final String detail;
+        /** Style stored as <code>NoirActionButton.Style</code>. */
         private final NoirActionButton.Style style;
+        /** Emphasis stored as <code>double</code>. */
         private double emphasis;
+        /** Last update stored as <code>long</code>. */
         private long lastUpdate;
+        /** Animation stored as <code>MenuAnimationClock.Subscription</code>. */
         private final MenuAnimationClock.Subscription animation = MenuAnimationClock.subscribe(this::tick);
 
+        /**
+         * Creates a new <code>CourtyardCommand</code>.
+         *
+         * @param text text (<code>String</code>)
+         * @param detail detail (<code>String</code>)
+         * @param style style (<code>NoirActionButton.Style</code>)
+         */
         CourtyardCommand(String text, String detail, NoirActionButton.Style style) {
             super(text);
             this.detail = detail;
@@ -527,10 +718,18 @@ public final class LobbyScreen extends JFrame {
             });
         }
 
+        /**
+         * Returns the result of the target operation.
+         *
+         * @return the resulting <code>double</code> value
+         */
         private double target() {
             return isEnabled() && (getModel().isRollover() || hasFocus() || getModel().isPressed()) ? 1 : 0;
         }
 
+        /**
+         * Performs the animate operation.
+         */
         private void animate() {
             if (!SwingUtilities.isEventDispatchThread()) {
                 SwingUtilities.invokeLater(this::animate);
@@ -545,6 +744,9 @@ public final class LobbyScreen extends JFrame {
             }
         }
 
+        /**
+         * Performs the tick operation.
+         */
         private void tick() {
             if (!isShowing()) { stopAnimation(); return; }
             long now = System.nanoTime();
@@ -559,6 +761,9 @@ public final class LobbyScreen extends JFrame {
             repaint();
         }
 
+        /**
+         * Stops the animation.
+         */
         private void stopAnimation() {
             if (!SwingUtilities.isEventDispatchThread()) {
                 SwingUtilities.invokeLater(() -> { if (!isShowing()) stopAnimation(); });
@@ -568,11 +773,19 @@ public final class LobbyScreen extends JFrame {
             emphasis = 0;
         }
 
+        /**
+         * Removes the notify.
+         */
         @Override public void removeNotify() {
             super.removeNotify();
             stopAnimation();
         }
 
+        /**
+         * Paints the component.
+         *
+         * @param graphics graphics (<code>Graphics</code>)
+         */
         @Override protected void paintComponent(Graphics graphics) {
             int w = getWidth(), h = getHeight();
             if (w < 8 || h < 8) return;
@@ -623,6 +836,15 @@ public final class LobbyScreen extends JFrame {
             } finally { g.dispose(); }
         }
 
+        /**
+         * Draws the fitted.
+         *
+         * @param g graphics context used for rendering
+         * @param text text (<code>String</code>)
+         * @param x x (<code>int</code>)
+         * @param y y (<code>int</code>)
+         * @param width width (<code>int</code>)
+         */
         private static void drawFitted(Graphics2D g, String text, int x, int y, int width) {
             if (width <= 0) return;
             FontMetrics fm = g.getFontMetrics();
@@ -635,9 +857,31 @@ public final class LobbyScreen extends JFrame {
         }
     }
 
+    /**
+     * Represents the emblem.
+     * Implements <code>Icon</code>.
+     */
     private static final class Emblem implements Icon {
+        /**
+         * Returns the icon width.
+         *
+         * @return the icon width
+         */
         @Override public int getIconWidth() { return 36; }
+        /**
+         * Returns the icon height.
+         *
+         * @return the icon height
+         */
         @Override public int getIconHeight() { return 49; }
+        /**
+         * Paints the icon.
+         *
+         * @param c c (<code>Component</code>)
+         * @param graphics graphics (<code>Graphics</code>)
+         * @param x x (<code>int</code>)
+         * @param y y (<code>int</code>)
+         */
         @Override public void paintIcon(Component c, Graphics graphics, int x, int y) {
             Graphics2D g = (Graphics2D) graphics.create();
             g.translate(x, y);
@@ -652,6 +896,9 @@ public final class LobbyScreen extends JFrame {
         }
     }
 
+    /**
+     * Performs the dispose operation.
+     */
     @Override public void dispose() {
         if (disposed) return;
         disposed = true;
@@ -663,6 +910,9 @@ public final class LobbyScreen extends JFrame {
         super.dispose();
     }
 
+    /**
+     * Performs the install administrative shortcut operation.
+     */
     private void installAdministrativeShortcut() {
         if (!host) return;
         getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("ctrl shift F12"), "openAdministrativeTerminal");

@@ -8,9 +8,18 @@ import ui.noir.NoirActionButton;
 import javax.swing.*;
 import java.awt.*;
 
+/**
+ * Represents the secret dossier dialog.
+ * Extends <code>NoirDialog</code>.
+ */
 public final class SecretDossierDialog
         extends NoirDialog {
 
+    /**
+     * Creates a new <code>SecretDossierDialog</code>.
+     *
+     * @param owner owner (<code>Window</code>)
+     */
     public SecretDossierDialog(Window owner) {
 
         super(

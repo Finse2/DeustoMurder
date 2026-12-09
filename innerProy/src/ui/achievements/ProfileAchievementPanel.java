@@ -8,11 +8,18 @@ import java.util.Locale;
 
 /** Replaces the old four hardcoded profile achievement cards. */
 public final class ProfileAchievementPanel extends JPanel {
+    /** Summary stored as <code>JLabel</code>. */
     private final JLabel summary = new JLabel("Loading achievement summary…");
+    /** Detail stored as <code>JLabel</code>. */
     private final JLabel detail = new JLabel(" ");
+    /** Progress stored as <code>AchievementProgressBar</code>. */
     private final AchievementProgressBar progress = new AchievementProgressBar(0, NoirTheme.GOLD, "Achievement milestone completion");
+    /** Worker stored as <code>SwingWorker&lt;AchievementViewModel.Snapshot, Void&gt;</code>. */
     private SwingWorker<AchievementViewModel.Snapshot, Void> worker;
 
+    /**
+     * Creates a new <code>ProfileAchievementPanel</code>.
+     */
     public ProfileAchievementPanel() {
         super(new BorderLayout(0, 10));
         setBackground(NoirTheme.SURFACE);
@@ -31,10 +38,24 @@ public final class ProfileAchievementPanel extends JPanel {
         add(open, BorderLayout.SOUTH);
     }
 
+    /**
+     * Returns the maximum size.
+     *
+     * @return the maximum size
+     */
     @Override public Dimension getMaximumSize() { return new Dimension(Integer.MAX_VALUE, getPreferredSize().height); }
+    /**
+     * Adds the notify.
+     */
     @Override public void addNotify() { super.addNotify(); reload(); }
+    /**
+     * Removes the notify.
+     */
     @Override public void removeNotify() { if (worker != null) { worker.cancel(true); worker = null; } super.removeNotify(); }
 
+    /**
+     * Performs the reload operation.
+     */
     private void reload() {
         if (worker != null) return;
         worker = new SwingWorker<>() {

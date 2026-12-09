@@ -9,20 +9,36 @@ import java.util.Locale;
 
 /** Search and filtering use the loaded immutable snapshot, never the database. */
 public final class AchievementsPanel extends JPanel {
+    /** Search stored as <code>NoirTextField</code>. */
     private final NoirTextField search = new NoirTextField("");
+    /** Category stored as <code>NoirComboBox&lt;String&gt;</code>. */
     private final NoirComboBox<String> category = new NoirComboBox<>();
+    /** Status stored as <code>NoirComboBox&lt;AchievementFilter.Status&gt;</code>. */
     private final NoirComboBox<AchievementFilter.Status> status = new NoirComboBox<>(AchievementFilter.Status.values());
+    /** Sort stored as <code>NoirComboBox&lt;AchievementFilter.Sort&gt;</code>. */
     private final NoirComboBox<AchievementFilter.Sort> sort = new NoirComboBox<>(AchievementFilter.Sort.values());
+    /** Summary stored as <code>JLabel</code>. */
     private final JLabel summary = label("Loading archive…", NoirTheme.TITLE_FONT, NoirTheme.TEXT);
+    /** Details stored as <code>JLabel</code>. */
     private final JLabel details = label("", NoirTheme.BODY_FONT, NoirTheme.SECONDARY_TEXT);
+    /** Count stored as <code>JLabel</code>. */
     private final JLabel count = label("", NoirTheme.SUBTITLE_FONT, NoirTheme.GOLD);
+    /** Mastery stored as <code>AchievementProgressBar</code>. */
     private final AchievementProgressBar mastery = new AchievementProgressBar(0, NoirTheme.GOLD, "Overall milestone completion");
+    /** Cards stored as <code>Cards</code>. */
     private final Cards cards = new Cards();
+    /** Scroll stored as <code>JScrollPane</code>. */
     private final JScrollPane scroll = new JScrollPane(cards);
+    /** Search delay stored as <code>Timer</code>. */
     private final Timer searchDelay = new Timer(120, e -> render());
+    /** Snapshot stored as <code>AchievementViewModel.Snapshot</code>. */
     private AchievementViewModel.Snapshot snapshot;
+    /** Changing model stored as <code>boolean</code>. */
     private boolean changingModel;
 
+    /**
+     * Creates a new <code>AchievementsPanel</code>.
+     */
     public AchievementsPanel() {
         super(new BorderLayout(0, 12));
         setBackground(NoirTheme.PANEL);
@@ -62,6 +78,11 @@ public final class AchievementsPanel extends JPanel {
         setControlsEnabled(false);
     }
 
+    /**
+     * Sets the snapshot.
+     *
+     * @param snapshot snapshot (<code>AchievementViewModel.Snapshot</code>)
+     */
     public void setSnapshot(AchievementViewModel.Snapshot snapshot) {
         this.snapshot = snapshot;
         changingModel = true;
@@ -82,22 +103,36 @@ public final class AchievementsPanel extends JPanel {
         setControlsEnabled(true); render();
     }
 
+    /**
+     * Shows the loading.
+     */
     public void showLoading() {
         setControlsEnabled(false);
         count.setText("READING PERSISTENT ACHIEVEMENT DATA…");
         if (snapshot == null) message("Opening investigator archive…");
     }
 
+    /**
+     * Shows the error.
+     */
     public void showError() {
         count.setText("ARCHIVE UNAVAILABLE — USE REFRESH TO RETRY");
         if (snapshot == null) message("Could not load achievements from the database.");
         else setControlsEnabled(true);
     }
 
+    /**
+     * Sets the controls enabled.
+     *
+     * @param enabled enabled (<code>boolean</code>)
+     */
     private void setControlsEnabled(boolean enabled) {
         search.setEnabled(enabled); category.setEnabled(enabled); status.setEnabled(enabled); sort.setEnabled(enabled);
     }
 
+    /**
+     * Renders the value or state handled by this method.
+     */
     private void render() {
         if (changingModel || snapshot == null || !search.isEnabled()) return;
         String selected = (String) category.getSelectedItem();
@@ -114,22 +149,78 @@ public final class AchievementsPanel extends JPanel {
         scroll.getVerticalScrollBar().setValue(0);
     }
 
+    /**
+     * Performs the message operation.
+     *
+     * @param text text (<code>String</code>)
+     */
     private void message(String text) {
         cards.removeAll(); cards.add(label(text, NoirTheme.BODY_FONT, NoirTheme.SECONDARY_TEXT));
         cards.revalidate(); cards.repaint();
     }
 
+    /**
+     * Returns the result of the label operation.
+     *
+     * @param text text (<code>String</code>)
+     * @param font font (<code>Font</code>)
+     * @param color color (<code>Color</code>)
+     * @return the resulting <code>JLabel</code> value
+     */
     private static JLabel label(String text, Font font, Color color) {
         JLabel label = new JLabel(text); label.setFont(font); label.setForeground(color); return label;
     }
+    /**
+     * Removes the notify.
+     */
     @Override public void removeNotify() { searchDelay.stop(); super.removeNotify(); }
 
+    /**
+     * Represents the cards.
+     * Extends <code>JPanel</code>.
+     * Implements <code>Scrollable</code>.
+     */
     private static final class Cards extends JPanel implements Scrollable {
+        /**
+         * Creates a new <code>Cards</code>.
+         */
         Cards() { setOpaque(false); setLayout(new BoxLayout(this, BoxLayout.Y_AXIS)); setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 5)); }
+        /**
+         * Returns the preferred scrollable viewport size.
+         *
+         * @return the preferred scrollable viewport size
+         */
         @Override public Dimension getPreferredScrollableViewportSize() { return new Dimension(720, 440); }
+        /**
+         * Returns the scrollable unit increment.
+         *
+         * @param r r (<code>Rectangle</code>)
+         * @param orientation orientation (<code>int</code>)
+         * @param direction direction (<code>int</code>)
+         * @return the scrollable unit increment
+         */
         @Override public int getScrollableUnitIncrement(Rectangle r, int orientation, int direction) { return 24; }
+        /**
+         * Returns the scrollable block increment.
+         * Delegates to <code>Math.max</code>.
+         *
+         * @param r r (<code>Rectangle</code>)
+         * @param orientation orientation (<code>int</code>)
+         * @param direction direction (<code>int</code>)
+         * @return the scrollable block increment
+         */
         @Override public int getScrollableBlockIncrement(Rectangle r, int orientation, int direction) { return Math.max(24, r.height - 24); }
+        /**
+         * Returns the scrollable tracks viewport width.
+         *
+         * @return the scrollable tracks viewport width
+         */
         @Override public boolean getScrollableTracksViewportWidth() { return true; }
+        /**
+         * Returns the scrollable tracks viewport height.
+         *
+         * @return the scrollable tracks viewport height
+         */
         @Override public boolean getScrollableTracksViewportHeight() { return false; }
     }
 }

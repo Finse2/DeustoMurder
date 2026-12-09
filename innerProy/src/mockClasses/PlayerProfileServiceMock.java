@@ -20,8 +20,17 @@ import java.nio.file.Path;
 
 import java.util.UUID;
 
+/**
+ * Represents the player profile service mock.
+ */
 public final class PlayerProfileServiceMock {
 
+    /**
+     * Entry point for <code>PlayerProfileServiceMock</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args)
             throws Exception {
 
@@ -420,6 +429,12 @@ public final class PlayerProfileServiceMock {
         }
     }
 
+    /**
+     * Checks the value or state handled by this method.
+     *
+     * @param condition condition (<code>boolean</code>)
+     * @param message message (<code>String</code>)
+     */
     private static void check(
             boolean condition,
             String message
@@ -431,6 +446,12 @@ public final class PlayerProfileServiceMock {
         }
     }
 
+    /**
+     * Performs the pass operation.
+     * Delegates to <code>System.out.println</code>.
+     *
+     * @param message message (<code>String</code>)
+     */
     private static void pass(String message) {
 
         System.out.println(

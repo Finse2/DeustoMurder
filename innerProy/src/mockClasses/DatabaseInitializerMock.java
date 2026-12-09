@@ -10,8 +10,17 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.UUID;
 
+/**
+ * Represents the database initializer mock.
+ */
 public class DatabaseInitializerMock {
 
+    /**
+     * Entry point for <code>DatabaseInitializerMock</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args)
             throws Exception {
 
@@ -187,6 +196,13 @@ public class DatabaseInitializerMock {
         );
     }
 
+    /**
+     * Performs the assert player statistics operation.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @param playerId player ID (<code>String</code>)
+     * @throws SQLException if a database operation fails
+     */
     private static void assertPlayerStatistics(
             DBManager db,
             String playerId

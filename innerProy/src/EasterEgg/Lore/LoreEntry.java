@@ -23,6 +23,16 @@ public record LoreEntry(
 
 ) {
 
+    /**
+     * Creates a new <code>LoreEntry</code>.
+     *
+     * @param command command (<code>String</code>)
+     * @param title title (<code>String</code>)
+     * @param resourcePath resource path (<code>String</code>)
+     * @param requirements requirements (<code>Set&lt;LoreDiscovery&gt;</code>)
+     * @param discovery discovery (<code>LoreDiscovery</code>)
+     * @param concealed concealed (<code>boolean</code>)
+     */
     public LoreEntry {
 
         command = LoreRegistry.normalize(
@@ -60,6 +70,13 @@ public record LoreEntry(
         }
     }
 
+    /**
+     * Reports whether accessible applies.
+     * Delegates to <code>discoveries.containsAll</code>.
+     *
+     * @param discoveries discoveries (<code>Set&lt;LoreDiscovery&gt;</code>)
+     * @return whether accessible applies
+     */
     public boolean isAccessible(
             Set<LoreDiscovery> discoveries
     ) {

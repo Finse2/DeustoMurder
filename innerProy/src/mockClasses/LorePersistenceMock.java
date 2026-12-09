@@ -8,10 +8,19 @@ import java.util.Set;
 
 import java.io.IOException;
 
+/**
+ * Represents the lore persistence mock.
+ */
 public final class LorePersistenceMock {
 
+    /** Passed stored as <code>int</code>. */
     private static int passed;
 
+    /**
+     * Entry point for <code>LorePersistenceMock</code>.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
 
         System.out.println(
@@ -175,6 +184,12 @@ public final class LorePersistenceMock {
         );
     }
 
+    /**
+     * Performs the verify operation.
+     *
+     * @param test test (<code>String</code>)
+     * @param condition condition (<code>boolean</code>)
+     */
     private static void verify(
             String test,
             boolean condition

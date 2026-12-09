@@ -9,15 +9,31 @@ import java.awt.image.BufferedImage;
 
 //La parte de las animaciones fue hecha por ChatGPT
 
+/**
+ * Represents the profile button.
+ * Extends <code>JButton</code>.
+ */
 public class ProfileButton extends JButton {
+    /** Picture stored as <code>BufferedImage</code>. */
     private BufferedImage picture;
+    /** Hover progress stored as <code>double</code>. */
     private double hoverProgress;
+    /** Ring period stored as <code>long</code>. */
     private static final long RING_PERIOD = 3000_000_000L;
+    /** Ring duration stored as <code>long</code>. */
     private static final long RING_DURATION = 2200_000_000L;
+    /** Ring started at stored as <code>long</code>. */
     private long ringStartedAt;
+    /** Ring progress stored as <code>double</code>. */
     private double ringProgress = 1;
+    /** Hover timer stored as <code>Timer</code>. */
     private final Timer hoverTimer = new Timer(16, e -> animateHover());
 
+    /**
+     * Creates a new <code>ProfileButton</code>.
+     *
+     * @param picture picture (<code>BufferedImage</code>)
+     */
     public ProfileButton(BufferedImage picture) {
         this.picture = picture;
         setPreferredSize(new Dimension(54, 54));
@@ -35,6 +51,9 @@ public class ProfileButton extends JButton {
             }
         });
     }
+    /**
+     * Updates the animation state.
+     */
     private void updateAnimationState() {
         if (isShowing()) {
             if (!hoverTimer.isRunning()) {
@@ -49,6 +68,9 @@ public class ProfileButton extends JButton {
         }
     }
 
+    /**
+     * Performs the animate hover operation.
+     */
     private void animateHover() {
         if (!isShowing()) {
             updateAnimationState();
@@ -66,6 +88,14 @@ public class ProfileButton extends JButton {
         }
     }
 
+    /**
+     * Paints the golden ring.
+     *
+     * @param graphics graphics (<code>Graphics2D</code>)
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @param size size (<code>int</code>)
+     */
     private void paintGoldenRing(Graphics2D graphics, int x, int y, int size) {
         if (ringProgress >= 1 || size < 12) return;
         Graphics2D g = (Graphics2D) graphics.create();
@@ -96,15 +126,28 @@ public class ProfileButton extends JButton {
         } finally { g.dispose(); }
     }
 
+    /**
+     * Adds the notify.
+     */
     @Override public void addNotify() {
         super.addNotify();
         SwingUtilities.invokeLater(this::updateAnimationState);
     }
+    /**
+     * Sets the picture.
+     *
+     * @param picture picture (<code>BufferedImage</code>)
+     */
     public void setPicture(BufferedImage picture) {
         this.picture = picture;
         repaint();
     }
 
+    /**
+     * Paints the component.
+     *
+     * @param g graphics context used for rendering
+     */
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
@@ -152,6 +195,9 @@ public class ProfileButton extends JButton {
             g2.dispose();
         }
     }
+    /**
+     * Removes the notify.
+     */
     @Override
     public void removeNotify() {
         hoverTimer.stop();

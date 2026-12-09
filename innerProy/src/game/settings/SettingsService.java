@@ -13,17 +13,29 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
+/**
+ * Represents the settings service.
+ */
 public final class SettingsService {
 
+    /** Settings DAO stored as <code>SettingsDAO</code>. */
     private final SettingsDAO settingsDAO;
 
     // CONSTRUCTORS
 
+    /**
+     * Creates a new <code>SettingsService</code>.
+     */
     public SettingsService() {
 
         this(DatabaseService.getInstance());
     }
 
+    /**
+     * Creates a new <code>SettingsService</code>.
+     *
+     * @param database database (<code>DatabaseService</code>)
+     */
     public SettingsService(DatabaseService database) {
 
         Objects.requireNonNull(database);
@@ -34,6 +46,12 @@ public final class SettingsService {
 
     // INITIALIZE PLAYER SETTINGS
 
+    /**
+     * Initializes the value or state handled by this method.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public void initialize(
             UUID playerId
     ) throws Exception {
@@ -65,6 +83,14 @@ public final class SettingsService {
 
     // GENERIC SETTER
 
+    /**
+     * Saves the value or state handled by this method.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param key key (<code>SettingKey</code>)
+     * @param value value (<code>String</code>)
+     * @throws Exception if the operation reports this exception
+     */
     private void save(
             UUID playerId,
             SettingKey key,
@@ -88,6 +114,14 @@ public final class SettingsService {
 
     // SET STRING
 
+    /**
+     * Sets the string.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param key key (<code>SettingKey</code>)
+     * @param value value (<code>String</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public void setString(
             UUID playerId,
             SettingKey key,
@@ -104,6 +138,14 @@ public final class SettingsService {
 
     // SET INTEGER
 
+    /**
+     * Sets the int.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param key key (<code>SettingKey</code>)
+     * @param value value (<code>int</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public void setInt(
             UUID playerId,
             SettingKey key,
@@ -124,6 +166,14 @@ public final class SettingsService {
 
     // SET BOOLEAN
 
+    /**
+     * Sets the boolean.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param key key (<code>SettingKey</code>)
+     * @param value value (<code>boolean</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public void setBoolean(
             UUID playerId,
             SettingKey key,
@@ -144,6 +194,14 @@ public final class SettingsService {
 
     // SET DOUBLE
 
+    /**
+     * Sets the double.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param key key (<code>SettingKey</code>)
+     * @param value value (<code>double</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public void setDouble(
             UUID playerId,
             SettingKey key,
@@ -164,6 +222,14 @@ public final class SettingsService {
 
     // LOAD VALIDATED VALUE
 
+    /**
+     * Loads the value or state handled by this method.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param key key (<code>SettingKey</code>)
+     * @return the resulting <code>String</code> value
+     * @throws Exception if the operation reports this exception
+     */
     private String load(
             UUID playerId,
             SettingKey key
@@ -199,6 +265,14 @@ public final class SettingsService {
 
     // GET STRING
 
+    /**
+     * Returns the string.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param key key (<code>SettingKey</code>)
+     * @return the string
+     * @throws Exception if the operation reports this exception
+     */
     public String getString(
             UUID playerId,
             SettingKey key
@@ -214,6 +288,14 @@ public final class SettingsService {
 
     // GET INTEGER
 
+    /**
+     * Returns the int.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param key key (<code>SettingKey</code>)
+     * @return the int
+     * @throws Exception if the operation reports this exception
+     */
     public int getInt(
             UUID playerId,
             SettingKey key
@@ -231,6 +313,14 @@ public final class SettingsService {
 
     // GET BOOLEAN
 
+    /**
+     * Returns the boolean.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param key key (<code>SettingKey</code>)
+     * @return the boolean
+     * @throws Exception if the operation reports this exception
+     */
     public boolean getBoolean(
             UUID playerId,
             SettingKey key
@@ -248,6 +338,14 @@ public final class SettingsService {
 
     // GET DOUBLE
 
+    /**
+     * Returns the double.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param key key (<code>SettingKey</code>)
+     * @return the double
+     * @throws Exception if the operation reports this exception
+     */
     public double getDouble(
             UUID playerId,
             SettingKey key
@@ -265,6 +363,13 @@ public final class SettingsService {
 
     // GET ALL EFFECTIVE SETTINGS
 
+    /**
+     * Returns the all settings.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the all settings
+     * @throws Exception if the operation reports this exception
+     */
     public Map<SettingKey, String> getAllSettings(
             UUID playerId
     ) throws Exception {
@@ -305,6 +410,13 @@ public final class SettingsService {
 
     // RESET INDIVIDUAL SETTING
 
+    /**
+     * Resets the setting.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param key key (<code>SettingKey</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public void resetSetting(
             UUID playerId,
             SettingKey key
@@ -322,6 +434,13 @@ public final class SettingsService {
 
     // RESET ALL SETTINGS
 
+    /**
+     * Resets the all settings.
+     * Delegates to <code>settingsDAO.resetSettings</code>.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public void resetAllSettings(
             UUID playerId
     ) throws Exception {
@@ -331,6 +450,13 @@ public final class SettingsService {
 
     // CALCULATE EFFECTIVE AUDIO VOLUME
 
+    /**
+     * Returns the effective music volume.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the effective music volume
+     * @throws Exception if the operation reports this exception
+     */
     public double getEffectiveMusicVolume(
             UUID playerId
     ) throws Exception {
@@ -356,6 +482,13 @@ public final class SettingsService {
         return master * music;
     }
 
+    /**
+     * Returns the effective sound effects volume.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the effective sound effects volume
+     * @throws Exception if the operation reports this exception
+     */
     public double getEffectiveSoundEffectsVolume(
             UUID playerId
     ) throws Exception {
@@ -385,6 +518,12 @@ public final class SettingsService {
 
     // TYPE VALIDATION
 
+    /**
+     * Performs the require type operation.
+     *
+     * @param key key (<code>SettingKey</code>)
+     * @param expected expected (<code>SettingKey.Type</code>)
+     */
     private static void requireType(
             SettingKey key,
             SettingKey.Type expected

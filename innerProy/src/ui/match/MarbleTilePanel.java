@@ -10,19 +10,39 @@ import java.io.IOException;
 import java.util.Random;
 import java.io.File;
 
+/**
+ * Represents the marble tile panel.
+ * Extends <code>JPanel</code>.
+ */
 public final class MarbleTilePanel extends JPanel {
 
+    /** Textures stored as <code>BufferedImage[]</code>. */
     private static final BufferedImage[] TEXTURES = loadTextures();
+    /** Random stored as <code>Random</code>. */
     private static final Random RANDOM = new Random();
 
+    /** Tile aspect stored as <code>TileAspect</code>. */
     private final TileAspect tileAspect;
+    /** Style stored as <code>int</code>. */
     private final int style;
+    /** Texture stored as <code>BufferedImage</code>. */
     private final BufferedImage texture;
 
+    /**
+     * Creates a new <code>MarbleTilePanel</code>.
+     *
+     * @param tileAspect tile aspect (<code>TileAspect</code>)
+     */
     public MarbleTilePanel(TileAspect tileAspect) {
         this(tileAspect, RANDOM.nextInt(6) + 1);
     }
 
+    /**
+     * Creates a new <code>MarbleTilePanel</code>.
+     *
+     * @param tileAspect tile aspect (<code>TileAspect</code>)
+     * @param style style (<code>int</code>)
+     */
     public MarbleTilePanel(TileAspect tileAspect, int style) {
 
         if (tileAspect == null) {
@@ -51,6 +71,11 @@ public final class MarbleTilePanel extends JPanel {
         add(tileAspect, BorderLayout.CENTER);
     }
 
+    /**
+     * Loads the textures.
+     *
+     * @return the resulting <code>BufferedImage[]</code> value
+     */
     private static BufferedImage[] loadTextures() {
 
         BufferedImage[] result = new BufferedImage[6];
@@ -86,6 +111,11 @@ public final class MarbleTilePanel extends JPanel {
         return result;
     }
 
+    /**
+     * Paints the component.
+     *
+     * @param g graphics context used for rendering
+     */
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
@@ -100,10 +130,22 @@ public final class MarbleTilePanel extends JPanel {
         );
     }
 
+    /**
+     * Returns the tile aspect.
+     * Reads <code>tileAspect</code>.
+     *
+     * @return the tile aspect
+     */
     public TileAspect getTileAspect() {
         return tileAspect;
     }
 
+    /**
+     * Returns the style.
+     * Reads <code>style</code>.
+     *
+     * @return the style
+     */
     public int getStyle() {
         return style;
     }

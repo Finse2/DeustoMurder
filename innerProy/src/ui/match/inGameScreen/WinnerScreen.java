@@ -26,15 +26,26 @@ import java.awt.geom.RoundRectangle2D;
 import java.util.Objects;
 
 
+/**
+ * Represents the winner screen.
+ * Extends <code>JFrame</code>.
+ */
 public final class WinnerScreen extends JFrame {
 
 
+    /** Reveal timer stored as <code>Timer</code>. */
     private final Timer revealTimer;
+    /** Headline stored as <code>FadePanel</code>. */
     private final FadePanel headline;
+    /** Evidence stored as <code>FadePanel</code>. */
     private final FadePanel evidence;
+    /** Elapsed ms stored as <code>int</code>. */
     private int elapsedMs;
+    /** Reveal started at stored as <code>long</code>. */
     private long revealStartedAt;
+    /** Return button stored as <code>JButton</code>. */
     private final JButton returnButton;
+    /** Return label stored as <code>String</code>. */
     private final String returnLabel;
 
     /**
@@ -61,6 +72,12 @@ public final class WinnerScreen extends JFrame {
         );
     }
 
+    /**
+     * Returns the result of the require finished operation.
+     *
+     * @param result result (<code>GameOverPacket</code>)
+     * @return the resulting <code>GameOverPacket</code> value
+     */
     private static GameOverPacket requireFinished(
             GameOverPacket result
     ) {
@@ -75,6 +92,18 @@ public final class WinnerScreen extends JFrame {
         return result;
     }
 
+    /**
+     * Creates a new <code>WinnerScreen</code>.
+     *
+     * @param winnerID winner ID (<code>int</code>)
+     * @param rawWinnerName raw winner name (<code>String</code>)
+     * @param murderer murderer (<code>String</code>)
+     * @param weapon weapon (<code>String</code>)
+     * @param room room (<code>String</code>)
+     * @param localPlayerID local player ID (<code>int</code>)
+     * @param returnLabel return label (<code>String</code>)
+     * @param onReturn on return (<code>Runnable</code>)
+     */
     public WinnerScreen(
             int winnerID,
             String rawWinnerName,
@@ -209,6 +238,11 @@ public final class WinnerScreen extends JFrame {
         });
 
     }
+    /**
+     * Entry point for <code>WinnerScreen</code>.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
         boolean previewAsLoser = args.length > 0
                 && "lose".equalsIgnoreCase(args[0]);
@@ -233,6 +267,12 @@ public final class WinnerScreen extends JFrame {
         });
     }
 
+    /**
+     * Creates a new <code>WinnerScreen</code>.
+     *
+     * @param result result (<code>GameOverPacket</code>)
+     * @param localPlayerID local player ID (<code>int</code>)
+     */
     public WinnerScreen(GameOverPacket result, int localPlayerID) {
         this(result, localPlayerID, null);
     }
@@ -247,6 +287,11 @@ public final class WinnerScreen extends JFrame {
                         : returnLabel
         );
     }
+    /**
+     * Sets the visible.
+     *
+     * @param visible visible (<code>boolean</code>)
+     */
     @Override
     public void setVisible(boolean visible) {
 
@@ -262,6 +307,9 @@ public final class WinnerScreen extends JFrame {
         super.setVisible(visible);
     }
 
+    /**
+     * Performs the dispose operation.
+     */
     @Override
     public void dispose() {
         if (revealTimer != null) {
@@ -270,10 +318,25 @@ public final class WinnerScreen extends JFrame {
         super.dispose();
     }
 
+    /**
+     * Returns the result of the readable operation.
+     *
+     * @param value value (<code>String</code>)
+     * @param fallback fallback (<code>String</code>)
+     * @return the resulting <code>String</code> value
+     */
     private static String readable(String value, String fallback) {
         return value == null || value.isBlank() ? fallback : value.trim();
     }
 
+    /**
+     * Returns the result of the centered label operation.
+     *
+     * @param text text (<code>String</code>)
+     * @param font font (<code>Font</code>)
+     * @param color color (<code>Color</code>)
+     * @return the resulting <code>JLabel</code> value
+     */
     private static JLabel centeredLabel(String text, Font font, Color color) {
         JLabel label = new JLabel(text, SwingConstants.CENTER);
         label.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -282,18 +345,37 @@ public final class WinnerScreen extends JFrame {
         return label;
     }
 
+    /**
+     * Represents the fade panel.
+     * Extends <code>JPanel</code>.
+     */
     private static final class FadePanel extends JPanel {
+        /** Opacity stored as <code>float</code>. */
         private float opacity;
 
+        /**
+         * Creates a new <code>FadePanel</code>.
+         * Delegates to <code>setOpaque</code>.
+         */
         FadePanel() {
             setOpaque(false);
         }
 
+        /**
+         * Sets the opacity.
+         *
+         * @param value value (<code>float</code>)
+         */
         void setOpacity(float value) {
             opacity = Math.max(0f, Math.min(1f, value));
             repaint();
         }
 
+        /**
+         * Paints the value or state handled by this method.
+         *
+         * @param graphics graphics (<code>Graphics</code>)
+         */
         @Override
         public void paint(Graphics graphics) {
             Graphics2D g2 = (Graphics2D) graphics.create();
@@ -303,7 +385,16 @@ public final class WinnerScreen extends JFrame {
         }
     }
 
+    /**
+     * Represents the gradient background.
+     * Extends <code>JPanel</code>.
+     */
     private static final class GradientBackground extends JPanel {
+        /**
+         * Paints the component.
+         *
+         * @param graphics graphics (<code>Graphics</code>)
+         */
         @Override
         protected void paintComponent(Graphics graphics) {
             super.paintComponent(graphics);
@@ -370,10 +461,23 @@ public final class WinnerScreen extends JFrame {
         return null;
     }
 
+    /**
+     * Returns the result of the same card name operation.
+     *
+     * @param first first (<code>String</code>)
+     * @param second second (<code>String</code>)
+     * @return the result of the check
+     */
     private static boolean sameCardName(String first, String second) {
         return normalizeCardName(first).equals(normalizeCardName(second));
     }
 
+    /**
+     * Returns the result of the normalize card name operation.
+     *
+     * @param name name (<code>String</code>)
+     * @return the resulting <code>String</code> value
+     */
     private static String normalizeCardName(String name) {
         return Normalizer.normalize(name.trim(), Normalizer.Form.NFD)
                 .replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT);
@@ -381,14 +485,27 @@ public final class WinnerScreen extends JFrame {
 
     /** Read-only animated card; no card selection or hand mutation. */
     private static final class CaseCard extends JPanel {
+        /** Card width stored as <code>int</code>. */
         private static final int CARD_WIDTH = 186;
+        /** Card height stored as <code>int</code>. */
         private static final int CARD_HEIGHT = 260;
+        /** Face stored as <code>BufferedImage</code>. */
         private final BufferedImage face;
+        /** Back stored as <code>BufferedImage</code>. */
         private final BufferedImage back;
+        /** Solution stored as <code>String</code>. */
         private final String solution;
+        /** Category stored as <code>String</code>. */
         private final String category;
+        /** Reveal stored as <code>double</code>. */
         private double reveal;
 
+        /**
+         * Creates a new <code>CaseCard</code>.
+         *
+         * @param category category (<code>String</code>)
+         * @param solution solution (<code>String</code>)
+         */
         CaseCard(String category, String solution) {
             this.category = category;
             this.solution = readable(solution, "Not revealed");
@@ -415,11 +532,21 @@ public final class WinnerScreen extends JFrame {
             back = backImage;
         }
 
+        /**
+         * Sets the reveal.
+         *
+         * @param progress progress (<code>double</code>)
+         */
         void setReveal(double progress) {
             reveal = Math.max(0.0, Math.min(1.0, progress));
             repaint();
         }
 
+        /**
+         * Paints the component.
+         *
+         * @param graphics graphics (<code>Graphics</code>)
+         */
         @Override protected void paintComponent(Graphics graphics) {
             super.paintComponent(graphics);
             Graphics2D g = (Graphics2D) graphics.create();
@@ -450,6 +577,12 @@ public final class WinnerScreen extends JFrame {
             }
         }
 
+        /**
+         * Paints the fallback.
+         *
+         * @param g graphics context used for rendering
+         * @param showFace show face (<code>boolean</code>)
+         */
         private void paintFallback(Graphics2D g, boolean showFace) {
             Shape shape = new RoundRectangle2D.Double(2, 2, CARD_WIDTH, CARD_HEIGHT, 14, 14);
             g.setPaint(new GradientPaint(0, 0, AllThemes.GranateDM,

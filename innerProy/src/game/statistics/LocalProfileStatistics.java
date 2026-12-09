@@ -6,34 +6,60 @@ import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+/**
+ * Represents the local profile statistics.
+ */
 public final class LocalProfileStatistics {
 
+    /** Local profile ID stored as <code>int</code>. */
     private static final int LOCAL_PROFILE_ID = 0;
 
+    /** Default path stored as <code>Path</code>. */
     private static final Path DEFAULT_PATH = Path.of(
             System.getProperty("user.home"),
             ".deustoCluedo",
             "statistics.properties"
     );
 
+    /** Instance stored as <code>LocalProfileStatistics</code>. */
     private static final LocalProfileStatistics INSTANCE =
             new LocalProfileStatistics(DEFAULT_PATH);
 
+    /** Manager stored as <code>StatisticsManager</code>. */
     private final StatisticsManager manager = new StatisticsManager();
+    /** File stored as <code>Path</code>. */
     private final Path file;
 
+    /** Listeners stored as <code>List&lt;Runnable&gt;</code>. */
     private final List<Runnable> listeners =
             new CopyOnWriteArrayList<>();
 
+    /**
+     * Returns the instance.
+     * Reads <code>INSTANCE</code>.
+     *
+     * @return the instance
+     */
     public static LocalProfileStatistics getInstance() {
         return INSTANCE;
     }
 
+    /**
+     * Creates a new <code>LocalProfileStatistics</code>.
+     *
+     * @param file file (<code>Path</code>)
+     */
     public LocalProfileStatistics(Path file) {
         this.file = Objects.requireNonNull(file);
         load();
     }
 
+    /**
+     * Returns the result of the snapshot operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the resulting <code>PlayerStatistics</code> value
+     */
     public synchronized PlayerStatistics snapshot() {
 
         PlayerStatistics stats =
@@ -52,6 +78,13 @@ public final class LocalProfileStatistics {
         );
     }
 
+    /**
+     * Records the finished match.
+     *
+     * @param playerName player name (<code>String</code>)
+     * @param won won (<code>boolean</code>)
+     * @param durationMillis duration millis (<code>long</code>)
+     */
     public void recordFinishedMatch(
             String playerName,
             boolean won,
@@ -88,14 +121,30 @@ public final class LocalProfileStatistics {
         }
     }
 
+    /**
+     * Adds the change listener.
+     * Delegates to <code>listeners.add</code>.
+     *
+     * @param listener listener to use for notifications
+     */
     public void addChangeListener(Runnable listener) {
         listeners.add(Objects.requireNonNull(listener));
     }
 
+    /**
+     * Removes the change listener.
+     * Delegates to <code>listeners.remove</code>.
+     *
+     * @param listener listener to use for notifications
+     */
     public void removeChangeListener(Runnable listener) {
         listeners.remove(listener);
     }
 
+    /**
+     * Loads the value or state handled by this method.
+     * Execution is synchronized on the method's monitor.
+     */
     private synchronized void load() {
 
         if (!Files.isRegularFile(file)) {
@@ -130,6 +179,10 @@ public final class LocalProfileStatistics {
         }
     }
 
+    /**
+     * Saves the value or state handled by this method.
+     * Execution is synchronized on the method's monitor.
+     */
     private synchronized void save() {
 
         PlayerStatistics stats =

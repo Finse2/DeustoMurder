@@ -18,29 +18,61 @@ import java.util.concurrent.locks.LockSupport;
 import java.util.logging.*;
 
 
+/**
+ * Represents the startup intro.
+ */
 public final class StartupIntro {
+    /** Duration stored as <code>double</code>. */
     static final double DURATION = 12.6;
+    /** Original duration stored as <code>double</code>. */
     private static final double ORIGINAL_DURATION = 8.4;
+    /** Reveal ms stored as <code>int</code>. */
     private static final int REVEAL_MS = 850;
+    /** W stored as <code>int</code>. */
     static final int W = 1280, H = 720;
+    /** Log stored as <code>Logger</code>. */
     private static final Logger LOG = Logger.getLogger(StartupIntro.class.getName());
+    /** Audio stored as <code>String</code>. */
     private static final String AUDIO = "CinematicMenu/audio/menu_intro.wav";
+    /** Played stored as <code>AtomicBoolean</code>. */
     private static final AtomicBoolean PLAYED = new AtomicBoolean();
+    /** Gold stored as <code>Color</code>. */
     private static final Color GOLD = new Color(202, 166, 112), IVORY = new Color(239, 222, 187);
+    /** Muted stored as <code>Color</code>. */
     private static final Color MUTED = new Color(139, 113, 94);
+    /** Mono stored as <code>Font</code>. */
     private static final Font MONO = new Font(Font.MONOSPACED, Font.PLAIN, 15);
+    /** Serif stored as <code>Font</code>. */
     private static final Font SERIF = serif(24, Font.PLAIN);
+    /** Small stored as <code>Font</code>. */
     private static final Font SMALL = serif(18, Font.PLAIN);
 
 
+    /**
+     * Creates a new <code>StartupIntro</code>.
+     */
     private StartupIntro() {}
 
 
+    /**
+     * Performs the play operation.
+     * Delegates to <code>playAndReveal</code>.
+     *
+     * @param volume volume (<code>int</code>)
+     * @param onFinished on finished (<code>Runnable</code>)
+     */
     public static void play(int volume, Runnable onFinished) {
         playAndReveal(volume, () -> { onFinished.run(); return null; }, e -> { throw e; });
     }
 
 
+    /**
+     * Performs the play and reveal operation.
+     *
+     * @param volume volume (<code>int</code>)
+     * @param openMenu open menu (<code>Supplier&lt;? extends Window&gt;</code>)
+     * @param onError on error (<code>Consumer&lt;RuntimeException&gt;</code>)
+     */
     public static void playAndReveal(int volume, Supplier<? extends Window> openMenu,
                                      Consumer<RuntimeException> onError) {
         if (!SwingUtilities.isEventDispatchThread()) {
@@ -107,11 +139,24 @@ public final class StartupIntro {
     }
 
 
+    /**
+     * Opens the without intro.
+     *
+     * @param openMenu open menu (<code>Supplier&lt;? extends Window&gt;</code>)
+     * @param onError on error (<code>Consumer&lt;RuntimeException&gt;</code>)
+     */
     private static void openWithoutIntro(Supplier<? extends Window> openMenu, Consumer<RuntimeException> onError) {
         try { openMenu.get(); } catch (RuntimeException e) { onError.accept(e); }
     }
 
 
+    /**
+     * Performs the reveal menu operation.
+     *
+     * @param cover cover (<code>JFrame</code>)
+     * @param openMenu open menu (<code>Supplier&lt;? extends Window&gt;</code>)
+     * @param onError on error (<code>Consumer&lt;RuntimeException&gt;</code>)
+     */
     private static void revealMenu(JFrame cover, Supplier<? extends Window> openMenu,
                                    Consumer<RuntimeException> onError) {
         // The intro is black now. Keep it covering the desktop while the menu is constructed.
@@ -159,6 +204,12 @@ public final class StartupIntro {
     }
 
 
+    /**
+     * Performs the fade inside menu operation.
+     *
+     * @param cover cover (<code>JFrame</code>)
+     * @param menu menu (<code>Window</code>)
+     */
     private static void fadeInsideMenu(JFrame cover, Window menu) {
         // Portable fallback: fade a lightweight black layer without replacing the existing glass pane.
         if (!(menu instanceof RootPaneContainer root)) { cover.dispose(); menu.toFront(); return; }
@@ -196,6 +247,15 @@ public final class StartupIntro {
     }
 
 
+    /**
+     * Runs the task implemented by this object.
+     *
+     * @param canvas canvas (<code>Canvas</code>)
+     * @param fps fps (<code>int</code>)
+     * @param volume volume (<code>int</code>)
+     * @param skip skip (<code>AtomicBoolean</code>)
+     * @param finish finish (<code>Runnable</code>)
+     */
     private static void run(Canvas canvas, int fps, int volume, AtomicBoolean skip, Runnable finish) {
         Clip clip = null;
         BufferStrategy buffer = null;
@@ -257,6 +317,12 @@ public final class StartupIntro {
     }
 
 
+    /**
+     * Opens the audio.
+     *
+     * @param volume volume (<code>int</code>)
+     * @return the resulting <code>Clip</code> value
+     */
     private static Clip openAudio(int volume) {
         Clip clip = null;
         try (InputStream source = audioStream()) {
@@ -284,6 +350,12 @@ public final class StartupIntro {
     }
 
 
+    /**
+     * Returns the result of the audio stream operation.
+     *
+     * @return the resulting <code>InputStream</code> value
+     * @throws IOException if an input or output operation fails
+     */
     private static InputStream audioStream() throws IOException {
         InputStream input = StartupIntro.class.getResourceAsStream("/" + AUDIO);
         if (input != null) return input;
@@ -295,23 +367,48 @@ public final class StartupIntro {
     }
 
 
+    /**
+     * Represents the renderer.
+     */
     static final class Renderer {
+        /** Backdrop stored as <code>BufferedImage[]</code>. */
         private final BufferedImage[] backdrop = backdrop();
+        /** Seal glow stored as <code>BufferedImage</code>. */
         private final BufferedImage sealGlow = sealGlow();
+        /** Seal stored as <code>BufferedImage</code>. */
         private final BufferedImage seal = seal();
+        /** Title stored as <code>BufferedImage</code>. */
         private final BufferedImage title = title();
+        /** Title mask stored as <code>BufferedImage</code>. */
         private final BufferedImage titleMask = titleMask(title);
+        /** Random stored as <code>Random</code>. */
         private final Random random = new Random();
+        /** Title small stored as <code>Font</code>. */
         private final Font titleSmall = serif(30, Font.PLAIN);
+        /** Code stored as <code>Font</code>. */
         private final Font code = new Font(Font.MONOSPACED, Font.PLAIN, 19);
+        /** Prompt stored as <code>Font</code>. */
         private final Font prompt = new Font(Font.MONOSPACED, Font.PLAIN, 12);
+        /** Amber stored as <code>Color[]</code>. */
         private final Color[] amber = new Color[13];
+        /** Noise colors stored as <code>Color[]</code>. */
         private final Color[] noiseColors = {new Color(194,145,98,35), new Color(161,60,78,40), new Color(236,212,168,55)};
+        /**
+         * Creates a new <code>Renderer</code>.
+         */
         Renderer() {
             for (int i = 0; i < amber.length; i++) amber[i] = new Color(202,166,112,i*12);
         }
 
 
+        /**
+         * Renders the value or state handled by this method.
+         *
+         * @param g graphics context used for rendering
+         * @param width width (<code>int</code>)
+         * @param height height (<code>int</code>)
+         * @param t t (<code>double</code>)
+         */
         void render(Graphics2D g, int width, int height, double t) {
             t = Math.max(0, Math.min(ORIGINAL_DURATION, t * ORIGINAL_DURATION / DURATION));
             g.setColor(Color.BLACK);
@@ -342,6 +439,12 @@ public final class StartupIntro {
         }
 
 
+        /**
+         * Draws the case.
+         *
+         * @param g graphics context used for rendering
+         * @param t t (<code>double</code>)
+         */
         private void drawCase(Graphics2D g, double t) {
             double alpha = smooth(.18,.65,t) * (1-smooth(1.75,2.4,t));
             if (alpha <= 0) return;
@@ -360,6 +463,12 @@ public final class StartupIntro {
         }
 
 
+        /**
+         * Draws the seal.
+         *
+         * @param g graphics context used for rendering
+         * @param t t (<code>double</code>)
+         */
         private void drawSeal(Graphics2D g, double t) {
             double a = smooth(1.72,2.05,t)*(1-smooth(4.4,5.15,t));
             double p = smooth(1.85,3.8,t);
@@ -389,6 +498,12 @@ public final class StartupIntro {
         }
 
 
+        /**
+         * Draws the title.
+         *
+         * @param g graphics context used for rendering
+         * @param t t (<code>double</code>)
+         */
         private void drawTitle(Graphics2D g, double t) {
             double a=smooth(4.35,5.04,t);
             if(a<=0) return;
@@ -421,6 +536,12 @@ public final class StartupIntro {
         }
 
 
+        /**
+         * Draws the interference.
+         *
+         * @param g graphics context used for rendering
+         * @param t t (<code>double</code>)
+         */
         private void drawInterference(Graphics2D g, double t) {
             double glitch=Math.max(pulse(t,1.80,.13),Math.max(pulse(t,4.42,.18),pulse(t,5.16,.11)));
             if(glitch>0) {
@@ -444,6 +565,11 @@ public final class StartupIntro {
     }
 
 
+    /**
+     * Returns the result of the backdrop operation.
+     *
+     * @return the resulting <code>BufferedImage[]</code> value
+     */
     private static BufferedImage[] backdrop() {
         BufferedImage base=background();
         BufferedImage[] noise=grain();
@@ -461,12 +587,22 @@ public final class StartupIntro {
         }
         return frames;
     }
+    /**
+     * Returns the result of the seal glow operation.
+     *
+     * @return the resulting <code>BufferedImage</code> value
+     */
     private static BufferedImage sealGlow(){
         BufferedImage im=new BufferedImage(520,520,BufferedImage.TYPE_INT_ARGB_PRE);Graphics2D g=im.createGraphics();
         g.setPaint(new RadialGradientPaint(new Point2D.Double(260,260),235,new float[]{0,.58f,1},new Color[]{new Color(120,50,48,150),new Color(90,31,42,50),new Color(0,0,0,0)}));g.fillRect(0,0,520,520);g.dispose();return im;
     }
 
 
+    /**
+     * Returns the result of the background operation.
+     *
+     * @return the resulting <code>BufferedImage</code> value
+     */
     private static BufferedImage background() {
         BufferedImage im=new BufferedImage(W,H,BufferedImage.TYPE_INT_RGB);
         Graphics2D g=im.createGraphics();
@@ -484,6 +620,11 @@ public final class StartupIntro {
     }
 
 
+    /**
+     * Returns the result of the seal operation.
+     *
+     * @return the resulting <code>BufferedImage</code> value
+     */
     private static BufferedImage seal() {
         BufferedImage im=new BufferedImage(360,360,BufferedImage.TYPE_INT_ARGB_PRE);
         Graphics2D g=im.createGraphics(); g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
@@ -507,6 +648,11 @@ public final class StartupIntro {
     }
 
 
+    /**
+     * Returns the result of the title operation.
+     *
+     * @return the resulting <code>BufferedImage</code> value
+     */
     private static BufferedImage title() {
         BufferedImage im=new BufferedImage(1140,155,BufferedImage.TYPE_INT_ARGB_PRE);
         Graphics2D g=im.createGraphics();g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
@@ -521,23 +667,86 @@ public final class StartupIntro {
     }
 
 
+    /**
+     * Returns the result of the title mask operation.
+     *
+     * @param title title (<code>BufferedImage</code>)
+     * @return the resulting <code>BufferedImage</code> value
+     */
     private static BufferedImage titleMask(BufferedImage title) {
         BufferedImage im=new BufferedImage(title.getWidth(),title.getHeight(),BufferedImage.TYPE_INT_ARGB_PRE);
         Graphics2D g=im.createGraphics();g.drawImage(title,0,0,null);g.setComposite(AlphaComposite.SrcIn);g.setColor(new Color(255,238,189));g.fillRect(0,0,im.getWidth(),im.getHeight());g.dispose();return im;
     }
+    /**
+     * Returns the result of the scanlines operation.
+     *
+     * @return the resulting <code>BufferedImage</code> value
+     */
     private static BufferedImage scanlines() {
         BufferedImage im = new BufferedImage(W,H,BufferedImage.TYPE_INT_ARGB_PRE);
         Graphics2D g=im.createGraphics();g.setColor(new Color(0,0,0,24));
         for(int y=0;y<H;y+=4) g.drawLine(0,y,W,y);g.dispose();return im;
     }
+    /**
+     * Returns the result of the grain operation.
+     *
+     * @return the resulting <code>BufferedImage[]</code> value
+     */
     private static BufferedImage[] grain() {
         BufferedImage[] frames=new BufferedImage[8];Random r=new Random(9182);
         for(int n=0;n<frames.length;n++){BufferedImage im=new BufferedImage(320,180,BufferedImage.TYPE_INT_ARGB_PRE);for(int y=0;y<180;y++)for(int x=0;x<320;x++){int v=r.nextInt(256);im.setRGB(x,y,((r.nextInt(54))<<24)|(v<<16)|(v<<8)|v);}frames[n]=im;}return frames;
     }
+    /**
+     * Performs the diamond operation.
+     *
+     * @param g graphics context used for rendering
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @param r r (<code>int</code>)
+     */
     private static void diamond(Graphics2D g,int x,int y,int r){Path2D p=new Path2D.Double();p.moveTo(x,y-r);p.lineTo(x+r,y);p.lineTo(x,y+r);p.lineTo(x-r,y);p.closePath();g.fill(p);}
+    /**
+     * Performs the tracked operation.
+     *
+     * @param g graphics context used for rendering
+     * @param text text (<code>String</code>)
+     * @param cx cx (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @param spacing spacing (<code>double</code>)
+     */
     private static void tracked(Graphics2D g,String text,int cx,int y,double spacing){FontMetrics fm=g.getFontMetrics();double width=fm.stringWidth(text)+Math.max(0,text.length()-1)*spacing;double x=cx-width/2;for(int i=0;i<text.length();i++){String c=text.substring(i,i+1);g.drawString(c,(float)x,y);x+=fm.charWidth(text.charAt(i))+spacing;}}
+    /**
+     * Performs the opacity operation.
+     * Delegates to <code>g.setComposite</code>.
+     *
+     * @param g graphics context used for rendering
+     * @param a a (<code>double</code>)
+     */
     private static void opacity(Graphics2D g,double a){g.setComposite(AlphaComposite.SrcOver.derive((float)Math.max(0,Math.min(1,a))));}
+    /**
+     * Returns the result of the smooth operation.
+     *
+     * @param a a (<code>double</code>)
+     * @param b b (<code>double</code>)
+     * @param t t (<code>double</code>)
+     * @return the resulting <code>double</code> value
+     */
     private static double smooth(double a,double b,double t){double p=Math.max(0,Math.min(1,(t-a)/(b-a)));return p*p*(3-2*p);}
+    /**
+     * Returns the result of the pulse operation.
+     *
+     * @param t t (<code>double</code>)
+     * @param center center (<code>double</code>)
+     * @param radius radius (<code>double</code>)
+     * @return the resulting <code>double</code> value
+     */
     private static double pulse(double t,double center,double radius){double p=1-Math.abs(t-center)/radius;return Math.max(0,p);}
+    /**
+     * Returns the result of the serif operation.
+     *
+     * @param size size (<code>int</code>)
+     * @param style style (<code>int</code>)
+     * @return the resulting <code>Font</code> value
+     */
     private static Font serif(int size,int style){Font f=new Font("Georgia",style,size);return f.getFamily().equals("Dialog")?new Font(Font.SERIF,style,size):f;}
 }

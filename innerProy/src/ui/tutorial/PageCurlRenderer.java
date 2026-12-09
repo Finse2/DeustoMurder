@@ -10,20 +10,46 @@ import java.util.Map;
 
 /** Cylindrical paper mesh with cached pixels and a reusable raster layer; drawing is EDT confined. */
 public final class PageCurlRenderer {
+    /** Strips stored as <code>int</code>. */
     private static final int STRIPS=48,W=600,H=675,SPINE=720,TOP=115;
+    /** X stored as <code>double[]</code>. */
     private final double[] x=new double[STRIPS+1],z=new double[STRIPS+1],y=new double[STRIPS+1],height=new double[STRIPS+1];
+    /** Order stored as <code>int[]</code>. */
     private final int[] order=new int[STRIPS];
+    /** Bounds stored as <code>int[]</code>. */
     private final int[] bounds=new int[STRIPS+1];
+    /** Frame w stored as <code>int</code>. */
     private static final int FRAME_W=1440,FRAME_H=900;
+    /** Pixels stored as <code>Map&lt;BufferedImage, int[]&gt;</code>. */
     private final Map<BufferedImage,int[]> pixels=new IdentityHashMap<>();
+    /** Frame stored as <code>BufferedImage</code>. */
     private final BufferedImage frame=new BufferedImage(FRAME_W,FRAME_H,BufferedImage.TYPE_INT_ARGB);
+    /** Raster stored as <code>int[]</code>. */
     private final int[] raster=((DataBufferInt)frame.getRaster().getDataBuffer()).getData();
+    /**
+     * Creates a new <code>PageCurlRenderer</code>.
+     */
     public PageCurlRenderer(){for(int i=0;i<=STRIPS;i++)bounds[i]=(int)Math.round(i*W/(double)STRIPS);}
+    /**
+     * Returns the result of the texture operation.
+     *
+     * @param image image (<code>BufferedImage</code>)
+     * @return the resulting <code>int[]</code> value
+     */
     private int[] texture(BufferedImage image){
         int[] cached=pixels.get(image);if(cached!=null)return cached;
         if(pixels.size()>=24)pixels.clear();
         int[] data=image.getRGB(0,0,W,H,null,0,W);pixels.put(image,data);return data;
     }
+    /**
+     * Paints the value or state handled by this method.
+     *
+     * @param target target (<code>Graphics2D</code>)
+     * @param front front (<code>BufferedImage</code>)
+     * @param back back (<code>BufferedImage</code>)
+     * @param forward forward (<code>boolean</code>)
+     * @param progress progress (<code>double</code>)
+     */
     public void paint(Graphics2D target,BufferedImage front,BufferedImage back,boolean forward,double progress){
         if(!Double.isFinite(progress))throw new IllegalArgumentException("Invalid progress");
         if(front.getWidth()!=W||back.getWidth()!=W||front.getHeight()!=H||back.getHeight()!=H)throw new IllegalArgumentException("Invalid page dimensions");
@@ -80,5 +106,11 @@ public final class PageCurlRenderer {
             g.setPaint(new GradientPaint(SPINE-12,0,new Color(29,15,10,0),SPINE,0,new Color(29,15,10,95),true));g.fillRect(SPINE-12,TOP,24,H);
         }finally{g.dispose();}
     }
+    /**
+     * Returns the result of the depth operation.
+     *
+     * @param i i (<code>int</code>)
+     * @return the resulting <code>double</code> value
+     */
     private double depth(int i){return (z[i]+z[i+1])*.5;}
 }

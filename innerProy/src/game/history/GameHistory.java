@@ -20,26 +20,55 @@ import java.util.concurrent.CopyOnWriteArrayList;
 /** Historial de eventos con búsqueda, filtros y CSV reversible. */
 public class GameHistory {
 
+    /** Events stored as <code>List&lt;GameEvent&gt;</code>. */
     private final List<GameEvent> events = new ArrayList<>();
+    /** Change listeners stored as <code>List&lt;Runnable&gt;</code>. */
     private final List<Runnable> changeListeners = new CopyOnWriteArrayList<>();
 
+    /**
+     * Adds the change listener.
+     * Delegates to <code>changeListeners.add</code>.
+     *
+     * @param listener listener to use for notifications
+     */
     public void addChangeListener(Runnable listener) {
         changeListeners.add(Objects.requireNonNull(listener));
     }
 
+    /**
+     * Removes the change listener.
+     * Delegates to <code>changeListeners.remove</code>.
+     *
+     * @param listener listener to use for notifications
+     */
     public void removeChangeListener(Runnable listener) {
         changeListeners.remove(listener);
     }
 
+    /**
+     * Notifies the change.
+     */
     private void notifyChange() {
         for (Runnable listener : changeListeners) listener.run();
     }
 
+    /**
+     * Adds the event.
+     *
+     * @param playerName player name (<code>String</code>)
+     * @param eventType event type (<code>String</code>)
+     * @param description description (<code>String</code>)
+     */
     public void addEvent(String playerName, String eventType, String description) {
         GameEvent.Type type = GameEvent.Type.valueOf(eventType.toUpperCase(Locale.ROOT));
         record(new GameEvent(type, null, playerName, description));
     }
 
+    /**
+     * Records the value or state handled by this method.
+     *
+     * @param event event (<code>GameEvent</code>)
+     */
     public void record(GameEvent event) {
         synchronized (this) {
             events.add(Objects.requireNonNull(event));
@@ -47,18 +76,48 @@ public class GameHistory {
         notifyChange(); // Nunca invocar listeners mientras se mantiene el bloqueo.
     }
 
+    /**
+     * Records the value or state handled by this method.
+     * Delegates to <code>record</code>.
+     *
+     * @param type type (<code>GameEvent.Type</code>)
+     * @param playerId player ID (<code>Integer</code>)
+     * @param playerName player name (<code>String</code>)
+     * @param description description (<code>String</code>)
+     */
     public void record(GameEvent.Type type, Integer playerId, String playerName, String description) {
         record(new GameEvent(type, playerId, playerName, description));
     }
 
+    /**
+     * Returns the all events.
+     * Delegates to <code>List.copyOf</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the all events
+     */
     public synchronized List<GameEvent> getAllEvents() {
         return List.copyOf(events);
     }
 
+    /**
+     * Returns the events for player.
+     * Delegates to <code>filterEvents</code>.
+     *
+     * @param playerId player ID (<code>int</code>)
+     * @return the events for player
+     */
     public List<GameEvent> getEventsForPlayer(int playerId) {
         return filterEvents(null, null, playerId, null, null, null);
     }
 
+    /**
+     * Returns the events of type.
+     * Delegates to <code>filterEvents</code>.
+     *
+     * @param type type (<code>GameEvent.Type</code>)
+     * @return the events of type
+     */
     public List<GameEvent> getEventsOfType(GameEvent.Type type) {
         return filterEvents(null, Objects.requireNonNull(type), null, null, null, null);
     }
@@ -87,26 +146,59 @@ public class GameHistory {
         return List.copyOf(result);
     }
 
+    /**
+     * Returns the last events.
+     *
+     * @param limit limit (<code>int</code>)
+     * @return the last events
+     */
     public List<GameEvent> getLastEvents(int limit) {
         if (limit < 0) throw new IllegalArgumentException("limit cannot be negative");
         List<GameEvent> snapshot = getAllEvents();
         return snapshot.subList(Math.max(0, snapshot.size() - limit), snapshot.size());
     }
 
+    /**
+     * Returns the result of the count by type operation.
+     *
+     * @return the resulting <code>Map&lt;GameEvent.Type, Long&gt;</code> value
+     */
     public Map<GameEvent.Type, Long> countByType() {
         Map<GameEvent.Type, Long> counts = new EnumMap<>(GameEvent.Type.class);
         for (GameEvent event : getAllEvents()) counts.merge(event.getType(), 1L, Long::sum);
         return counts;
     }
 
+    /**
+     * Returns the result of <code>events.size</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the resulting <code>int</code> value
+     */
     public synchronized int size() { return events.size(); }
+    /**
+     * Reports whether empty applies.
+     * Delegates to <code>events.isEmpty</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return whether empty applies
+     */
     public synchronized boolean isEmpty() { return events.isEmpty(); }
 
+    /**
+     * Clears the value or state handled by this method.
+     */
     public void clear() {
         synchronized (this) { events.clear(); }
         notifyChange();
     }
 
+    /**
+     * Performs the export csv operation.
+     *
+     * @param destination destination (<code>Path</code>)
+     * @throws IOException if an input or output operation fails
+     */
     public void exportCSV(Path destination) throws IOException {
         Objects.requireNonNull(destination);
         Path parent = destination.toAbsolutePath().getParent();
@@ -164,6 +256,12 @@ public class GameHistory {
         notifyChange();
     }
 
+    /**
+     * Returns the result of the csv operation.
+     *
+     * @param text text (<code>String</code>)
+     * @return the resulting <code>String</code> value
+     */
     private static String csv(String text) {
         return '"' + (text == null ? "" : text.replace("\"", "\"\"")) + '"';
     }

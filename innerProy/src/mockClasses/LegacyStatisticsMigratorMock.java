@@ -14,8 +14,17 @@ import java.nio.file.Path;
 
 import java.util.UUID;
 
+/**
+ * Represents the legacy statistics migrator mock.
+ */
 public final class LegacyStatisticsMigratorMock {
 
+    /**
+     * Entry point for <code>LegacyStatisticsMigratorMock</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args)
             throws Exception {
 
@@ -351,6 +360,12 @@ public final class LegacyStatisticsMigratorMock {
         }
     }
 
+    /**
+     * Checks the value or state handled by this method.
+     *
+     * @param condition condition (<code>boolean</code>)
+     * @param message message (<code>String</code>)
+     */
     private static void check(
             boolean condition,
             String message
@@ -362,6 +377,12 @@ public final class LegacyStatisticsMigratorMock {
         }
     }
 
+    /**
+     * Performs the pass operation.
+     * Delegates to <code>System.out.println</code>.
+     *
+     * @param message message (<code>String</code>)
+     */
     private static void pass(String message) {
 
         System.out.println(

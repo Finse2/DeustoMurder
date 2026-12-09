@@ -34,26 +34,96 @@ import java.util.*;
 // Centraliza el estado de la partida y valida las acciones antes de aplicarlas.
 // La interfaz consume vistas públicas en lugar de acceder directamente a la solución.
 public final class LocalMatchEngine implements AutoCloseable {
-    public enum Status { PLAYING, WON, NO_WINNER, CLOSED }
-    public enum EventType { STARTED, DICE, MOVED, PASSAGE, SUGGESTED, ACCUSED, TURN_ENDED, TIMEOUT, CLOSED }
+    /**
+     * Enumerates the supported status.
+     */
+    public enum Status { /** Enumeration value for playing. */ PLAYING, /** Enumeration value for won. */ WON, /** Enumeration value for no winner. */ NO_WINNER, /** Enumeration value for closed. */ CLOSED }
+    /**
+     * Enumerates the supported event type.
+     */
+    public enum EventType { /** Enumeration value for started. */ STARTED, /** Enumeration value for dice. */ DICE, /** Enumeration value for moved. */ MOVED, /** Enumeration value for passage. */ PASSAGE, /** Enumeration value for suggested. */ SUGGESTED, /** Enumeration value for accused. */ ACCUSED, /** Enumeration value for turn ended. */ TURN_ENDED, /** Enumeration value for timeout. */ TIMEOUT, /** Enumeration value for closed. */ CLOSED }
+    /**
+     * Represents the data record for participant.
+     * @param name name (<code>String</code>)
+     * @param actor actor (<code>String</code>)
+     * @param difficulty difficulty (<code>BotDifficulty</code>)
+     */
     public record Participant(String name, String actor, BotDifficulty difficulty) {
+        /**
+         * Creates a new <code>Participant</code>.
+         *
+         * @param name name (<code>String</code>)
+         * @param actor actor (<code>String</code>)
+         * @param difficulty difficulty (<code>BotDifficulty</code>)
+         */
         public Participant {
             name = Objects.requireNonNull(name).strip();
             actor = Objects.requireNonNull(actor).strip();
             if (name.isEmpty() || actor.isEmpty()) throw new IllegalArgumentException("Empty participant");
         }
+        /**
+         * Returns the result of the human operation.
+         *
+         * @return the result of the check
+         */
         public boolean human() { return difficulty == null; }
     }
+    /**
+     * Represents the data record for public player.
+     * @param id ID (<code>int</code>)
+     * @param name name (<code>String</code>)
+     * @param actor actor (<code>String</code>)
+     * @param difficulty difficulty (<code>BotDifficulty</code>)
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @param room room (<code>String</code>)
+     * @param eliminated eliminated (<code>boolean</code>)
+     * @param handSize hand size (<code>int</code>)
+     */
     public record PublicPlayer(int id, String name, String actor, BotDifficulty difficulty,
                                int x, int y, String room, boolean eliminated, int handSize) {}
     /** Only the local human's private reveal can appear here. */
     public record Event(long revision, EventType type, int playerId, Integer firstDie, Integer secondDie,
                         Theory theory, List<Integer> passedPlayers, Integer refuterId,
                         CardRef privateReveal, Boolean correctAccusation) {
+        /**
+         * Creates a new <code>Event</code>.
+         * Updates <code>passedPlayers</code>.
+         *
+         * @param revision revision (<code>long</code>)
+         * @param type type (<code>EventType</code>)
+         * @param playerId player ID (<code>int</code>)
+         * @param firstDie first die (<code>Integer</code>)
+         * @param secondDie second die (<code>Integer</code>)
+         * @param theory theory (<code>Theory</code>)
+         * @param passedPlayers passed players (<code>List&lt;Integer&gt;</code>)
+         * @param refuterId refuter ID (<code>Integer</code>)
+         * @param privateReveal private reveal (<code>CardRef</code>)
+         * @param correctAccusation correct accusation (<code>Boolean</code>)
+         */
         public Event { passedPlayers = List.copyOf(passedPlayers); }
     }
+    /**
+     * Represents the data record for public event.
+     * @param event event (<code>Event</code>)
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @param room room (<code>String</code>)
+     * @param eliminated eliminated (<code>boolean</code>)
+     */
     public record PublicEvent(Event event, int x, int y, String room, boolean eliminated) {}
+    /**
+     * Represents the data record for saved presentation.
+     * @param secondsRemaining seconds remaining (<code>int</code>)
+     * @param notes notes (<code>String</code>)
+     */
     public record SavedPresentation(int secondsRemaining, String notes) {
+        /**
+         * Creates a new <code>SavedPresentation</code>.
+         *
+         * @param secondsRemaining seconds remaining (<code>int</code>)
+         * @param notes notes (<code>String</code>)
+         */
         public SavedPresentation {
             if (secondsRemaining < 0 || secondsRemaining > 150 || notes == null || notes.length() > 16000)
                 throw new IllegalArgumentException("Invalid presentation metadata");
@@ -61,15 +131,72 @@ public final class LocalMatchEngine implements AutoCloseable {
     }
     /** A private request to the human refuter, outside their normal turn. */
     public record RefutationChoice(long revision, int investigatorId, Theory theory, List<CardRef> eligibleCards) {
+        /**
+         * Creates a new <code>RefutationChoice</code>.
+         * Updates <code>eligibleCards</code>.
+         *
+         * @param revision revision (<code>long</code>)
+         * @param investigatorId investigator ID (<code>int</code>)
+         * @param theory theory (<code>Theory</code>)
+         * @param eligibleCards eligible cards (<code>List&lt;CardRef&gt;</code>)
+         */
         public RefutationChoice { eligibleCards = List.copyOf(eligibleCards); }
     }
+    /**
+     * Represents the data record for pending refutation.
+     * @param choice choice (<code>RefutationChoice</code>)
+     * @param passedPlayers passed players (<code>List&lt;Integer&gt;</code>)
+     */
     private record PendingRefutation(RefutationChoice choice, List<Integer> passedPlayers) {
+        /**
+         * Creates a new <code>PendingRefutation</code>.
+         * Updates <code>passedPlayers</code>.
+         *
+         * @param choice choice (<code>RefutationChoice</code>)
+         * @param passedPlayers passed players (<code>List&lt;Integer&gt;</code>)
+         */
         private PendingRefutation { passedPlayers = List.copyOf(passedPlayers); }
     }
+    /**
+     * Represents the data record for view.
+     * @param matchId match ID (<code>UUID</code>)
+     * @param revision revision (<code>long</code>)
+     * @param turn turn (<code>long</code>)
+     * @param status status (<code>Status</code>)
+     * @param currentPlayerId current player ID (<code>Integer</code>)
+     * @param humanId human ID (<code>int</code>)
+     * @param players players (<code>List&lt;PublicPlayer&gt;</code>)
+     * @param ownCards own cards (<code>List&lt;CardRef&gt;</code>)
+     * @param publicClues public clues (<code>List&lt;CardRef&gt;</code>)
+     * @param humanActions human actions (<code>Optional&lt;BotSnapshot&gt;</code>)
+     * @param winnerId winner ID (<code>OptionalInt</code>)
+     * @param finalSolution final solution (<code>Optional&lt;Theory&gt;</code>)
+     * @param lastEvent last event (<code>Event</code>)
+     * @param history history (<code>List&lt;PublicEvent&gt;</code>)
+     * @param refutationChoice refutation choice (<code>Optional&lt;RefutationChoice&gt;</code>)
+     */
     public record View(UUID matchId, long revision, long turn, Status status, Integer currentPlayerId,
                        int humanId, List<PublicPlayer> players, List<CardRef> ownCards, List<CardRef> publicClues,
                        Optional<BotSnapshot> humanActions, OptionalInt winnerId, Optional<Theory> finalSolution,
                        Event lastEvent, List<PublicEvent> history, Optional<RefutationChoice> refutationChoice) {
+        /**
+         * Creates a new <code>View</code>.
+         *
+         * @param matchId match ID (<code>UUID</code>)
+         * @param revision revision (<code>long</code>)
+         * @param turn turn (<code>long</code>)
+         * @param status status (<code>Status</code>)
+         * @param currentPlayerId current player ID (<code>Integer</code>)
+         * @param humanId human ID (<code>int</code>)
+         * @param players players (<code>List&lt;PublicPlayer&gt;</code>)
+         * @param ownCards own cards (<code>List&lt;CardRef&gt;</code>)
+         * @param publicClues public clues (<code>List&lt;CardRef&gt;</code>)
+         * @param humanActions human actions (<code>Optional&lt;BotSnapshot&gt;</code>)
+         * @param winnerId winner ID (<code>OptionalInt</code>)
+         * @param finalSolution final solution (<code>Optional&lt;Theory&gt;</code>)
+         * @param lastEvent last event (<code>Event</code>)
+         * @param history history (<code>List&lt;PublicEvent&gt;</code>)
+         */
         public View(UUID matchId, long revision, long turn, Status status, Integer currentPlayerId,
                     int humanId, List<PublicPlayer> players, List<CardRef> ownCards, List<CardRef> publicClues,
                     Optional<BotSnapshot> humanActions, OptionalInt winnerId, Optional<Theory> finalSolution,
@@ -77,18 +204,63 @@ public final class LocalMatchEngine implements AutoCloseable {
             this(matchId, revision, turn, status, currentPlayerId, humanId, players, ownCards, publicClues,
                     humanActions, winnerId, finalSolution, lastEvent, history, Optional.empty());
         }
+        /**
+         * Creates a new <code>View</code>.
+         *
+         * @param matchId match ID (<code>UUID</code>)
+         * @param revision revision (<code>long</code>)
+         * @param turn turn (<code>long</code>)
+         * @param status status (<code>Status</code>)
+         * @param currentPlayerId current player ID (<code>Integer</code>)
+         * @param humanId human ID (<code>int</code>)
+         * @param players players (<code>List&lt;PublicPlayer&gt;</code>)
+         * @param ownCards own cards (<code>List&lt;CardRef&gt;</code>)
+         * @param publicClues public clues (<code>List&lt;CardRef&gt;</code>)
+         * @param humanActions human actions (<code>Optional&lt;BotSnapshot&gt;</code>)
+         * @param winnerId winner ID (<code>OptionalInt</code>)
+         * @param finalSolution final solution (<code>Optional&lt;Theory&gt;</code>)
+         * @param lastEvent last event (<code>Event</code>)
+         * @param history history (<code>List&lt;PublicEvent&gt;</code>)
+         * @param refutationChoice refutation choice (<code>Optional&lt;RefutationChoice&gt;</code>)
+         */
         public View {
             players = List.copyOf(players); ownCards = List.copyOf(ownCards); publicClues = List.copyOf(publicClues); history = List.copyOf(history);
         }
+        /**
+         * Returns the result of the human turn operation.
+         *
+         * @return the result of the check
+         */
         public boolean humanTurn() { return status == Status.PLAYING && Objects.equals(currentPlayerId, humanId); }
     }
+    /**
+     * Represents the data record for result.
+     * @param accepted accepted (<code>boolean</code>)
+     * @param message message (<code>String</code>)
+     * @param view view (<code>View</code>)
+     */
     public record Result(boolean accepted, String message, View view) {}
 
+    /** Start positions stored as <code>int[][]</code>. */
     private static final int[][] START_POSITIONS = {{0,5},{22,5},{22,15},{0,16}};
+    /**
+     * Represents the data record for command.
+     * @param player player (<code>int</code>)
+     * @param action action (<code>BotAction</code>)
+     * @param selectedRefutation selected refutation (<code>CardRef</code>)
+     */
     private record Command(int player, BotAction action, CardRef selectedRefutation) {
+        /**
+         * Creates a new <code>Command</code>.
+         *
+         * @param player player (<code>int</code>)
+         * @param action action (<code>BotAction</code>)
+         */
         private Command(int player, BotAction action) { this(player, action, null); }
     } // null action is a timeout
+    /** Save magic stored as <code>int</code>. */
     private static final int SAVE_MAGIC = 0x444D4F46, SAVE_VERSION = 2, MAX_COMMANDS = 10000;
+    /** Seed stored as <code>long</code>. */
     private final long seed;
     // Cada comando del diario contiene el jugador y la acción aplicada; un
     // valor nulo representa una expiración.
@@ -96,33 +268,61 @@ public final class LocalMatchEngine implements AutoCloseable {
     // para reproducir comandos.
     // El diario de comandos conserva las acciones aceptadas para poder reconstruir la partida.
     // El historial público tiene una finalidad distinta: exponer los acontecimientos a la interfaz.
+    /** Journal stored as <code>List&lt;Command&gt;</code>. */
     private final List<Command> journal = new ArrayList<>();
+    /** Public history stored as <code>List&lt;PublicEvent&gt;</code>. */
     private final List<PublicEvent> publicHistory = new ArrayList<>();
+    /** Restored presentation stored as <code>SavedPresentation</code>. */
     private SavedPresentation restoredPresentation = new SavedPresentation(150, "");
+    /** Match ID stored as <code>UUID</code>. */
     private final UUID matchId = UUID.randomUUID();
+    /** Participants stored as <code>List&lt;Participant&gt;</code>. */
     private final List<Participant> participants;
+    /** Players stored as <code>List&lt;Player&gt;</code>. */
     private final List<Player> players;
+    /** Bots stored as <code>Map&lt;Integer, ArtificialDetective&gt;</code>. */
     private final Map<Integer, ArtificialDetective> bots = new HashMap<>();
+    /** Controller stored as <code>BotController</code>. */
     private final BotController controller = new BotController(matchId);
+    /** Movement stored as <code>ServerMovementValidator</code>. */
     private final ServerMovementValidator movement = new ServerMovementValidator();
+    /** Rules stored as <code>TurnRules</code>. */
     private final TurnRules rules = new TurnRules();
+    /** Accusation stored as <code>AccusationValidator</code>. */
     private final AccusationValidator accusation = new AccusationValidator();
+    /** Rounds stored as <code>RoundManager</code>. */
     private final RoundManager rounds;
+    /** Dice stored as <code>Dice</code>. */
     private final Dice dice;
+    /** Catalogue stored as <code>CardCatalogue</code>. */
     private final CardCatalogue catalogue;
+    /** Cards stored as <code>Map&lt;CardRef, Card&gt;</code>. */
     private final Map<CardRef, Card> cards = new LinkedHashMap<>();
+    /** Solution stored as <code>List&lt;Card&gt;</code>. */
     private final List<Card> solution;
+    /** Solution theory stored as <code>Theory</code>. */
     private final Theory solutionTheory;
+    /** Clues stored as <code>List&lt;CardRef&gt;</code>. */
     private final List<CardRef> clues;
+    /** Human cards stored as <code>List&lt;CardRef&gt;</code>. */
     private final List<CardRef> humanCards;
+    /** Human ID stored as <code>int</code>. */
     private final int humanId;
+    /** Status stored as <code>Status</code>. */
     private Status status = Status.PLAYING;
+    /** Winner stored as <code>Integer</code>. */
     private Integer winner;
+    /** Revision stored as <code>long</code>. */
     private long revision;
+    /** Turn stored as <code>long</code>. */
     private long turn = 1;
+    /** Remaining moves stored as <code>int</code>. */
     private int remainingMoves;
+    /** Last event stored as <code>Event</code>. */
     private Event lastEvent;
+    /** Cached snapshot stored as <code>BotSnapshot</code>. */
     private BotSnapshot cachedSnapshot;
+    /** Pending refutation stored as <code>PendingRefutation</code>. */
     private PendingRefutation pendingRefutation;
 
     /** Stable across reloading a saved case; not used by the game protocol. */
@@ -137,6 +337,11 @@ public final class LocalMatchEngine implements AutoCloseable {
                 .getBytes(StandardCharsets.UTF_8));
     }
 
+    /**
+     * Creates a new <code>LocalMatchEngine</code>.
+     *
+     * @param participants participants (<code>List&lt;Participant&gt;</code>)
+     */
     public LocalMatchEngine(List<Participant> participants) { this(participants, new Random().nextLong()); }
     // La inicialización comprueba el número de jugadores y que las fichas
     // no se repitan.
@@ -145,6 +350,12 @@ public final class LocalMatchEngine implements AutoCloseable {
     // El reparto utiliza un orden aleatorio reproducible con la semilla.
     // La variante con semilla explícita permite reproducir las condiciones iniciales de la partida.
     // Es especialmente útil cuando se recupera una sesión o se comparan pruebas del motor.
+    /**
+     * Creates a new <code>LocalMatchEngine</code>.
+     *
+     * @param participants participants (<code>List&lt;Participant&gt;</code>)
+     * @param seed seed (<code>long</code>)
+     */
     public LocalMatchEngine(List<Participant> participants, long seed) {
         this.seed = seed;
         this.participants = List.copyOf(participants);
@@ -204,7 +415,19 @@ public final class LocalMatchEngine implements AutoCloseable {
         lastEvent = event(EventType.STARTED, -1, null, null, null, List.of(), null, null, null);
         recordPublicEvent();
     }
+    /**
+     * Returns the result of the refs operation.
+     *
+     * @param cards cards (<code>Collection&lt;Card&gt;</code>)
+     * @return the resulting <code>List&lt;CardRef&gt;</code> value
+     */
     private static List<CardRef> refs(Collection<Card> cards) { return cards.stream().map(DeustoBotAdapter::card).toList(); }
+    /**
+     * Returns the result of the view operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the resulting <code>View</code> value
+     */
     public synchronized View view() {
         Player current = status == Status.PLAYING ? rounds.getCurrentPlayer() : null;
         List<PublicPlayer> publicPlayers = players.stream().map(p -> {
@@ -224,6 +447,11 @@ public final class LocalMatchEngine implements AutoCloseable {
     // internas.
     // La instantánea describe las acciones legales que puede ejecutar el participante activo.
     // Se reutiliza la versión almacenada mientras exista una instantánea válida.
+    /**
+     * Returns the result of the snapshot operation.
+     *
+     * @return the resulting <code>BotSnapshot</code> value
+     */
     private BotSnapshot snapshot() {
         if (cachedSnapshot == null) {
             Player p = rounds.getCurrentPlayer();
@@ -232,6 +460,12 @@ public final class LocalMatchEngine implements AutoCloseable {
         }
         return cachedSnapshot;
     }
+    /**
+     * Returns the result of the eligible operation.
+     *
+     * @param investigator investigator (<code>Player</code>)
+     * @return the resulting <code>List&lt;Player&gt;</code> value
+     */
     private List<Player> eligible(Player investigator) {
         List<Player> eligible = new ArrayList<>();
         int index = players.indexOf(investigator);
@@ -251,6 +485,14 @@ public final class LocalMatchEngine implements AutoCloseable {
     // llamar a apply, de modo que no pueda actuar por otro participante.
     // La interfaz debe indicar la revisión desde la que se originó la acción.
     // Si el estado ha cambiado o es el turno de un bot, se rechaza la petición sin ejecutarla.
+    /**
+     * Returns the result of the submit human operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param expectedRevision expected revision (<code>long</code>)
+     * @param action action (<code>BotAction</code>)
+     * @return the resulting <code>Result</code> value
+     */
     public synchronized Result submitHuman(long expectedRevision, BotAction action) {
         if (pendingRefutation != null) return reject("Resolve the pending refutation first");
         if (status != Status.PLAYING || revision != expectedRevision) return reject("Match ended or stale revision");
@@ -294,8 +536,23 @@ public final class LocalMatchEngine implements AutoCloseable {
         journal.add(new Command(p.getPlayerID(), null));
         return result;
     }
+    /**
+     * Applies the value or state handled by this method.
+     * Delegates to <code>apply</code>.
+     *
+     * @param action action (<code>BotAction</code>)
+     * @return the resulting <code>Result</code> value
+     */
     private Result apply(BotAction action) { return apply(action, null, false); }
 
+    /**
+     * Applies the value or state handled by this method.
+     *
+     * @param action action (<code>BotAction</code>)
+     * @param replayChoice replay choice (<code>CardRef</code>)
+     * @param replaying replaying (<code>boolean</code>)
+     * @return the resulting <code>Result</code> value
+     */
     private Result apply(BotAction action, CardRef replayChoice, boolean replaying) {
         if (pendingRefutation != null) return reject("Resolve the pending refutation first");
         int id = rounds.getCurrentPlayer().getPlayerID();
@@ -309,6 +566,14 @@ public final class LocalMatchEngine implements AutoCloseable {
         if (result.accepted() && pendingRefutation == null) journal.add(new Command(id, action, replayChoice));
         return result;
     }
+    /**
+     * Applies the internal.
+     *
+     * @param action action (<code>BotAction</code>)
+     * @param replayChoice replay choice (<code>CardRef</code>)
+     * @param replaying replaying (<code>boolean</code>)
+     * @return the resulting <code>Result</code> value
+     */
     private Result applyInternal(BotAction action, CardRef replayChoice, boolean replaying) {
         // La tirada, los movimientos y los pasadizos pasan después por sus
         // propias comprobaciones de TurnRules.
@@ -399,12 +664,29 @@ public final class LocalMatchEngine implements AutoCloseable {
         return result;
     }
 
+    /**
+     * Resolves the refutation automatically.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param expectedRevision expected revision (<code>long</code>)
+     * @return the resulting <code>Result</code> value
+     */
     public synchronized Result resolveRefutationAutomatically(long expectedRevision) {
         if (pendingRefutation == null || pendingRefutation.choice().revision() != expectedRevision)
             return reject("No current refutation request");
         return selectRefutationCard(expectedRevision, pendingRefutation.choice().eligibleCards().getFirst());
     }
 
+    /**
+     * Returns the result of the publish suggestion operation.
+     *
+     * @param investigator investigator (<code>int</code>)
+     * @param theory theory (<code>Theory</code>)
+     * @param passed passed (<code>List&lt;Integer&gt;</code>)
+     * @param refuter refuter (<code>Integer</code>)
+     * @param revealed revealed (<code>CardRef</code>)
+     * @return the resulting <code>Result</code> value
+     */
     private Result publishSuggestion(int investigator, Theory theory, List<Integer> passed, Integer refuter, CardRef revealed) {
         // Each bot receives only the evidence it is entitled to know; the human view stays private as before.
         controller.publishEvidence(matchId, new RefutationObservation(revision + 1, investigator, theory, passed, refuter, revealed));
@@ -412,10 +694,19 @@ public final class LocalMatchEngine implements AutoCloseable {
                 investigator == humanId ? revealed : null, null);
     }
 
+    /**
+     * Performs the observe entry operation.
+     *
+     * @param id ID (<code>int</code>)
+     * @param room room (<code>String</code>)
+     */
     private void observeEntry(int id, String room) {
         ArtificialDetective bot = bots.get(id);
         if (bot != null && rules.hasEnteredRoom() && room != null) bot.observeRoomEntry(room);
     }
+    /**
+     * Performs the advance turn operation.
+     */
     private void advanceTurn() {
         remainingMoves = 0;
         rounds.nextTurn();
@@ -423,11 +714,44 @@ public final class LocalMatchEngine implements AutoCloseable {
         turn++;
         rules.beginTurn(movement.getRoomName(rounds.getCurrentPlayer()));
     }
+    /**
+     * Finishes the value or state handled by this method.
+     *
+     * @param terminal terminal (<code>Status</code>)
+     */
     private void finish(Status terminal) { pendingRefutation = null; status = terminal; rounds.stopTurns(); controller.close(); bots.clear(); }
+    /**
+     * Returns the result of the event operation.
+     *
+     * @param type type (<code>EventType</code>)
+     * @param id ID (<code>int</code>)
+     * @param first first (<code>Integer</code>)
+     * @param second second (<code>Integer</code>)
+     * @param theory theory (<code>Theory</code>)
+     * @param passed passed (<code>List&lt;Integer&gt;</code>)
+     * @param refuter refuter (<code>Integer</code>)
+     * @param reveal reveal (<code>CardRef</code>)
+     * @param correct correct (<code>Boolean</code>)
+     * @return the resulting <code>Event</code> value
+     */
     private Event event(EventType type, int id, Integer first, Integer second, Theory theory, List<Integer> passed,
                         Integer refuter, CardRef reveal, Boolean correct) {
         return new Event(revision, type, id, first, second, theory, passed, refuter, reveal, correct);
     }
+    /**
+     * Returns the result of the accept operation.
+     *
+     * @param type type (<code>EventType</code>)
+     * @param id ID (<code>int</code>)
+     * @param first first (<code>Integer</code>)
+     * @param second second (<code>Integer</code>)
+     * @param theory theory (<code>Theory</code>)
+     * @param passed passed (<code>List&lt;Integer&gt;</code>)
+     * @param refuter refuter (<code>Integer</code>)
+     * @param reveal reveal (<code>CardRef</code>)
+     * @param correct correct (<code>Boolean</code>)
+     * @return the resulting <code>Result</code> value
+     */
     private Result accept(EventType type, int id, Integer first, Integer second, Theory theory, List<Integer> passed,
                           Integer refuter, CardRef reveal, Boolean correct) {
         revision++; cachedSnapshot = null;
@@ -435,15 +759,39 @@ public final class LocalMatchEngine implements AutoCloseable {
         recordPublicEvent();
         return new Result(true, "OK", view());
     }
+    /**
+     * Records the public event.
+     */
     private void recordPublicEvent() {
         Player p = lastEvent.playerId() < 0 ? null : players.get(lastEvent.playerId());
         publicHistory.add(new PublicEvent(lastEvent, p == null ? -1 : p.getPiece().getX(), p == null ? -1 : p.getPiece().getY(),
                 p == null ? null : movement.getRoomName(p), p != null && p.isEliminated()));
     }
+    /**
+     * Returns the result of the restored presentation operation.
+     * Reads <code>restoredPresentation</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the resulting <code>SavedPresentation</code> value
+     */
     public synchronized SavedPresentation restoredPresentation() { return restoredPresentation; }
+    /**
+     * Returns the result of the reject operation.
+     *
+     * @param message message (<code>String</code>)
+     * @return the resulting <code>Result</code> value
+     */
     private Result reject(String message) { return new Result(false, message, view()); }
     /** Versioned local save; no Java object deserialization. The seed contains the hidden deal. */
     public synchronized void save(Path target) throws IOException { save(target, new SavedPresentation(150, "")); }
+    /**
+     * Saves the value or state handled by this method.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param target target (<code>Path</code>)
+     * @param presentation presentation (<code>SavedPresentation</code>)
+     * @throws IOException if an input or output operation fails
+     */
     public synchronized void save(Path target, SavedPresentation presentation) throws IOException {
         Objects.requireNonNull(presentation);
         if (status != Status.PLAYING) throw new IOException("Only ongoing matches can be saved");
@@ -468,6 +816,13 @@ public final class LocalMatchEngine implements AutoCloseable {
             catch (AtomicMoveNotSupportedException ex) { Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING); }
         } finally { Files.deleteIfExists(temp); }
     }
+    /**
+     * Loads the value or state handled by this method.
+     *
+     * @param path path (<code>Path</code>)
+     * @return the resulting <code>LocalMatchEngine</code> value
+     * @throws IOException if an input or output operation fails
+     */
     public static LocalMatchEngine load(Path path) throws IOException {
         if (Files.size(path) > 4_000_000) throw new IOException("Save exceeds size limit");
         LocalMatchEngine match = null;
@@ -504,6 +859,13 @@ public final class LocalMatchEngine implements AutoCloseable {
             throw new IOException("Invalid offline save", ex);
         }
     }
+    /**
+     * Writes the command.
+     *
+     * @param out out (<code>DataOutputStream</code>)
+     * @param command command (<code>Command</code>)
+     * @throws IOException if an input or output operation fails
+     */
     private static void writeCommand(DataOutputStream out, Command command) throws IOException {
         out.writeInt(command.player()); BotAction action = command.action();
         out.writeUTF(action == null ? "TIMEOUT" : action.type().name());
@@ -519,6 +881,14 @@ public final class LocalMatchEngine implements AutoCloseable {
             if (selected != null) { out.writeUTF(selected.kind().name()); out.writeUTF(selected.name()); }
         }
     }
+    /**
+     * Reads the command.
+     *
+     * @param in in (<code>DataInputStream</code>)
+     * @param version version (<code>int</code>)
+     * @return the resulting <code>Command</code> value
+     * @throws IOException if an input or output operation fails
+     */
     private static Command readCommand(DataInputStream in, int version) throws IOException {
         int player = in.readInt(); String type = in.readUTF();
         if ("TIMEOUT".equals(type)) return new Command(player, null);
@@ -535,6 +905,12 @@ public final class LocalMatchEngine implements AutoCloseable {
             selected = new CardRef(CardKind.valueOf(in.readUTF()), in.readUTF());
         return new Command(player, action, selected);
     }
+    /**
+     * Returns the result of the fingerprint operation.
+     *
+     * @param version version (<code>int</code>)
+     * @return the resulting <code>String</code> value
+     */
     private String fingerprint(int version) {
         View v = view();
         String data = v.revision()+"|"+v.turn()+"|"+v.status()+"|"+v.currentPlayerId()+"|"+v.players()+"|"+v.ownCards()+"|"+v.publicClues()+"|"+v.lastEvent()+"|"+remainingMoves+"|"+rules.hasRolledDice()+"|"+rules.hasCompletedMovement()+"|"+rules.hasMadeSuggestion()+"|"+rules.hasUsedSecretPassage()+"|"+publicHistory;
@@ -542,6 +918,16 @@ public final class LocalMatchEngine implements AutoCloseable {
         try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data.getBytes(StandardCharsets.UTF_8))); }
         catch (NoSuchAlgorithmException ex) { throw new IllegalStateException(ex); }
     }
+    /**
+     * Represents the data record for simulation.
+     * @param status status (<code>Status</code>)
+     * @param winnerId winner ID (<code>Integer</code>)
+     * @param turns turns (<code>long</code>)
+     * @param actions actions (<code>int</code>)
+     * @param suggestions suggestions (<code>int</code>)
+     * @param accusations accusations (<code>int</code>)
+     * @param refutations refutations (<code>int</code>)
+     */
     public record Simulation(Status status, Integer winnerId, long turns, int actions, int suggestions, int accusations, int refutations) {}
     /** Laboratory-only session: the human seat is controlled by a bot with exactly its own private evidence. */
     public static Simulation simulate(List<Participant> roster, BotDifficulty humanDifficulty, long seed, int actionLimit) {
@@ -566,6 +952,10 @@ public final class LocalMatchEngine implements AutoCloseable {
             return new Simulation(match.status, match.winner, match.turn, actions, suggestions, accusations, refutations);
         }
     }
+    /**
+     * Closes the resources managed by this object.
+     * Execution is synchronized on the method's monitor.
+     */
     @Override public synchronized void close() {
         if (status == Status.CLOSED) return;
         finish(Status.CLOSED); winner = null; remainingMoves = 0;

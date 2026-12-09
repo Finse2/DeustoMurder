@@ -48,67 +48,127 @@ import java.util.Objects;
 import java.util.Set;
 
 //Clase hecha con ayuda de ChatGPT
+/**
+ * Represents the playable match controller.
+ * Implements <code>AutoCloseable</code>.
+ */
 public final class PlayableMatchController implements AutoCloseable {
 
+    /**
+     * Enumerates the supported step.
+     */
     private enum Step {
+        /** Enumeration value for wait roll. */
         WAIT_ROLL,
+        /** Enumeration value for wait dice result. */
         WAIT_DICE_RESULT,
+        /** Enumeration value for animating dice. */
         ANIMATING_DICE,
+        /** Enumeration value for moving. */
         MOVING,
+        /** Enumeration value for wait move result. */
         WAIT_MOVE_RESULT,
+        /** Enumeration value for animating move. */
         ANIMATING_MOVE,
+        /** Enumeration value for wait secret passage. */
         WAIT_SECRET_PASSAGE,
+        /** Enumeration value for wait suggestion. */
         WAIT_SUGGESTION,
+        /** Enumeration value for wait accusation. */
         WAIT_ACCUSATION,
+        /** Enumeration value for finished. */
         FINISHED,
+        /** Enumeration value for wait turn result. */
         WAIT_TURN_RESULT,
+        /** Enumeration value for over. */
         OVER
     }
 
+    /** Game stored as <code>Game</code>. */
     private final Game game;
+    /** Client stored as <code>Client</code>. */
     private final Client client;
+    /** Screen stored as <code>InGameScreen</code>. */
     private final InGameScreen screen;
+    /** Board stored as <code>BoardLayout</code>. */
     private final BoardLayout board;
+    /** Hand stored as <code>PlayersCardsRenderer</code>. */
     private final PlayersCardsRenderer hand;
+    /** Chat stored as <code>Chat</code>. */
     private final Chat chat;
+    /** Actions stored as <code>GameActionsPanel</code>. */
     private final GameActionsPanel actions;
 
+    /** Turn rules stored as <code>TurnRules</code>. */
     private final TurnRules turnRules = new TurnRules();
 
+    /** Players stored as <code>List&lt;Player&gt;</code>. */
     private final List<Player> players = new ArrayList<>();
+    /** Public clues stored as <code>List&lt;Card&gt;</code>. */
     private final List<Card> publicClues = new ArrayList<>();
+    /** Revealed cards stored as <code>List&lt;Card&gt;</code>. */
     private final List<Card> revealedCards = new ArrayList<>();
 
+    /** Local player ID stored as <code>int</code>. */
     private final int localPlayerID;
 
+    /** Pending actions stored as <code>ArrayDeque&lt;GameActionPacket&gt;</code>. */
     private final ArrayDeque<GameActionPacket> pendingActions =
             new ArrayDeque<>();
 
+    /** Step stored as <code>Step</code>. */
     private Step step = Step.WAIT_ROLL;
+    /** Previous step stored as <code>Step</code>. */
     private Step previousStep;
 
+    /** Displayed player stored as <code>Player</code>. */
     private Player displayedPlayer;
+    /** Local player stored as <code>Player</code>. */
     private Player localPlayer;
+    /** Refutation dialog stored as <code>RefutationDialog</code>. */
     private RefutationDialog refutationDialog;
+    /** Refutation request ID stored as <code>int</code>. */
     private int refutationRequestID = -1;
 
+    /** Reachable stored as <code>Map&lt;Point, Integer&gt;</code>. */
     private Map<Point, Integer> reachable = Map.of();
 
+    /** Current player ID stored as <code>int</code>. */
     private int currentPlayerID = -1;
+    /** Rolled total stored as <code>int</code>. */
     private int rolledTotal;
+    /** First die stored as <code>int</code>. */
     private int firstDie;
+    /** Second die stored as <code>int</code>. */
     private int secondDie;
 
+    /** Remaining turn seconds stored as <code>int</code>. */
     private int remainingTurnSeconds = 60;
+    /** Total turn seconds stored as <code>int</code>. */
     private int totalTurnSeconds = 60;
 
+    /** Closed stored as <code>boolean</code>. */
     private boolean closed;
+    /** Initialized stored as <code>boolean</code>. */
     private boolean initialized;
+    /** Admin paused stored as <code>boolean</code>. */
     private boolean adminPaused;
 
+    /** Last hovered tile stored as <code>Point</code>. */
     private Point lastHoveredTile;
+    /** Board mouse listener stored as <code>MouseAdapter</code>. */
     private MouseAdapter boardMouseListener;
 
+    /**
+     * Creates a new <code>PlayableMatchController</code>.
+     *
+     * @param game game (<code>Game</code>)
+     * @param client client (<code>Client</code>)
+     * @param screen screen (<code>InGameScreen</code>)
+     * @param board board (<code>BoardLayout</code>)
+     * @param hand hand (<code>PlayersCardsRenderer</code>)
+     * @param chat chat (<code>Chat</code>)
+     */
     public PlayableMatchController(
             Game game,
             Client client,
@@ -139,6 +199,11 @@ public final class PlayableMatchController implements AutoCloseable {
         disableActions();
     }
 
+    /**
+     * Initializes the match.
+     *
+     * @param packet packet (<code>GameStartPacket</code>)
+     */
     public void initializeMatch(GameStartPacket packet) {
         if (!SwingUtilities.isEventDispatchThread()) {
             SwingUtilities.invokeLater(() -> initializeMatch(packet));
@@ -184,6 +249,12 @@ public final class PlayableMatchController implements AutoCloseable {
         System.out.println("[MATCH] Cards received: " + receivedCards.size());
     }
 
+    /**
+     * Finds the player.
+     *
+     * @param playerID player ID (<code>int</code>)
+     * @return the resulting <code>Player</code> value
+     */
     private Player findPlayer(int playerID) {
         for (Player player : players) {
             if (player.getPlayerID() == playerID) {
@@ -194,6 +265,12 @@ public final class PlayableMatchController implements AutoCloseable {
         return null;
     }
 
+    /**
+     * Returns the result of the player name operation.
+     *
+     * @param playerID player ID (<code>int</code>)
+     * @return the resulting <code>String</code> value
+     */
     private String playerName(int playerID) {
         Player player = findPlayer(playerID);
 
@@ -202,6 +279,12 @@ public final class PlayableMatchController implements AutoCloseable {
                 : player.getName();
     }
 
+    /**
+     * Returns the room name.
+     *
+     * @param player player (<code>Player</code>)
+     * @return the room name
+     */
     private String getRoomName(Player player) {
         if (player == null
                 || player.isEliminated()
@@ -230,6 +313,12 @@ public final class PlayableMatchController implements AutoCloseable {
         return tile.getRoom().getName();
     }
 
+    /**
+     * Returns the result of the decode card operation.
+     *
+     * @param data data (<code>GameStartPacket.CardData</code>)
+     * @return the resulting <code>Card</code> value
+     */
     private Card decodeCard(GameStartPacket.CardData data) {
         switch (data.type()) {
             case "Actor" -> {
@@ -262,6 +351,11 @@ public final class PlayableMatchController implements AutoCloseable {
         );
     }
 
+    /**
+     * Performs the decorate cards operation.
+     *
+     * @param cards cards (<code>List&lt;Card&gt;</code>)
+     */
     private void decorateCards(List<Card> cards) {
         for (Card card : cards) {
 
@@ -327,6 +421,11 @@ public final class PlayableMatchController implements AutoCloseable {
         }
     }
 
+    /**
+     * Initializes the public clues.
+     *
+     * @param packet packet (<code>GameStartPacket</code>)
+     */
     private void initializePublicClues(GameStartPacket packet) {
         publicClues.clear();
 
@@ -343,6 +442,9 @@ public final class PlayableMatchController implements AutoCloseable {
         );
     }
 
+    /**
+     * Refreshes the local hand.
+     */
     private void refreshLocalHand() {
         if (localPlayer == null || closed) {
             return;
@@ -355,10 +457,21 @@ public final class PlayableMatchController implements AutoCloseable {
         );
     }
 
+    /**
+     * Returns the revealed cards.
+     * Delegates to <code>List.copyOf</code>.
+     *
+     * @return the revealed cards
+     */
     public List<Card> getRevealedCards() {
         return List.copyOf(revealedCards);
     }
 
+    /**
+     * Reports whether the pending turn change is present.
+     *
+     * @return whether the pending turn change is present
+     */
     private boolean hasPendingTurnChange() {
         return pendingActions.stream().anyMatch(packet ->
                 packet.getActionType() == GameActionType.TURN_CHANGED
@@ -367,6 +480,11 @@ public final class PlayableMatchController implements AutoCloseable {
         );
     }
 
+    /**
+     * Reports whether current turn applies.
+     *
+     * @return whether current turn applies
+     */
     private boolean isCurrentTurn() {
         return initialized
                 && !adminPaused
@@ -380,6 +498,9 @@ public final class PlayableMatchController implements AutoCloseable {
                 && client.isConnected();
     }
 
+    /**
+     * Disables the actions.
+     */
     private void disableActions() {
         actions.getDiceButton().setEnabled(false);
         actions.getEndTurnButton().setEnabled(false);
@@ -388,6 +509,9 @@ public final class PlayableMatchController implements AutoCloseable {
         actions.getSecretPassageButton().setEnabled(false);
     }
 
+    /**
+     * Updates the actions.
+     */
     private void updateActions() {
         disableActions();
 
@@ -433,6 +557,9 @@ public final class PlayableMatchController implements AutoCloseable {
         );
     }
 
+    /**
+     * Updates the phase.
+     */
     private void updatePhase() {
         if (step == Step.OVER || closed) {
             return;
@@ -483,6 +610,9 @@ public final class PlayableMatchController implements AutoCloseable {
         }
     }
 
+    /**
+     * Clears the reachable tiles.
+     */
     private void clearReachableTiles() {
         reachable = Map.of();
         lastHoveredTile = null;
@@ -491,6 +621,9 @@ public final class PlayableMatchController implements AutoCloseable {
         board.setReachableTiles(Set.of());
     }
 
+    /**
+     * Performs the request roll operation.
+     */
     private void requestRoll() {
         if (!isCurrentTurn()
                 || step != Step.WAIT_ROLL
@@ -521,6 +654,9 @@ public final class PlayableMatchController implements AutoCloseable {
         }
     }
 
+    /**
+     * Performs the request end turn operation.
+     */
     private void requestEndTurn() {
         if (!isCurrentTurn()
                 || board.isMovementAnimating()
@@ -557,6 +693,9 @@ public final class PlayableMatchController implements AutoCloseable {
         }
     }
 
+    /**
+     * Performs the request secret passage operation.
+     */
     private void requestSecretPassage() {
         if (!isCurrentTurn()
                 || step != Step.WAIT_ROLL
@@ -583,6 +722,11 @@ public final class PlayableMatchController implements AutoCloseable {
         }
     }
 
+    /**
+     * Performs the request suggestion operation.
+     *
+     * @param selection selection (<code>AccusationCard.AccusationSelection</code>)
+     */
     private void requestSuggestion(
             AccusationCard.AccusationSelection selection
     ) {
@@ -637,6 +781,11 @@ public final class PlayableMatchController implements AutoCloseable {
         }
     }
 
+    /**
+     * Performs the request accusation operation.
+     *
+     * @param selection selection (<code>AccusationCard.AccusationSelection</code>)
+     */
     private void requestAccusation(
             AccusationCard.AccusationSelection selection
     ) {
@@ -689,6 +838,9 @@ public final class PlayableMatchController implements AutoCloseable {
         }
     }
 
+    /**
+     * Restores the previous step.
+     */
     private void restorePreviousStep() {
         if (closed || step == Step.OVER) {
             return;
@@ -708,6 +860,11 @@ public final class PlayableMatchController implements AutoCloseable {
         updatePhase();
     }
 
+    /**
+     * Performs the connection error operation.
+     *
+     * @param message message (<code>String</code>)
+     */
     private void connectionError(String message) {
         screen.getTurnHUD().setPhase("CONNECTION ERROR");
 
@@ -720,6 +877,11 @@ public final class PlayableMatchController implements AutoCloseable {
         );
     }
 
+    /**
+     * Handles the game action.
+     *
+     * @param packet packet (<code>GameActionPacket</code>)
+     */
     public void handleGameAction(GameActionPacket packet) {
         if (!SwingUtilities.isEventDispatchThread()) {
             SwingUtilities.invokeLater(
@@ -781,6 +943,9 @@ public final class PlayableMatchController implements AutoCloseable {
         processPendingActions();
     }
 
+    /**
+     * Processes the pending actions.
+     */
     private void processPendingActions() {
         while (!closed && !pendingActions.isEmpty()) {
 
@@ -913,6 +1078,14 @@ public final class PlayableMatchController implements AutoCloseable {
         }
     }
 
+    /**
+     * Performs the reject investigation action operation.
+     *
+     * @param packet packet (<code>GameActionPacket</code>)
+     * @param expectedStep expected step (<code>Step</code>)
+     * @param title title (<code>String</code>)
+     * @param message message (<code>String</code>)
+     */
     private void rejectInvestigationAction(
             GameActionPacket packet,
             Step expectedStep,
@@ -933,6 +1106,13 @@ public final class PlayableMatchController implements AutoCloseable {
         );
     }
 
+    /**
+     * Applies the dice result.
+     *
+     * @param playerID player ID (<code>int</code>)
+     * @param first first (<code>int</code>)
+     * @param second second (<code>int</code>)
+     */
     private void applyDiceResult(
             int playerID,
             int first,
@@ -977,6 +1157,12 @@ public final class PlayableMatchController implements AutoCloseable {
         );
     }
 
+    /**
+     * Performs the dice finished operation.
+     *
+     * @param first first (<code>int</code>)
+     * @param second second (<code>int</code>)
+     */
     private void diceFinished(int first, int second) {
         if (closed || step != Step.ANIMATING_DICE) {
             return;
@@ -1031,6 +1217,9 @@ public final class PlayableMatchController implements AutoCloseable {
         );
     }
 
+    /**
+     * Updates the reachable tiles.
+     */
     private void updateReachableTiles() {
         clearReachableTiles();
 
@@ -1074,6 +1263,9 @@ public final class PlayableMatchController implements AutoCloseable {
         updatePhase();
     }
 
+    /**
+     * Performs the install board listeners operation.
+     */
     private void installBoardListeners() {
         if (boardMouseListener != null) {
             return;
@@ -1130,6 +1322,11 @@ public final class PlayableMatchController implements AutoCloseable {
         registerBoardListeners(board);
     }
 
+    /**
+     * Registers the board listeners.
+     *
+     * @param component component (<code>Component</code>)
+     */
     private void registerBoardListeners(Component component) {
         component.addMouseListener(boardMouseListener);
         component.addMouseMotionListener(boardMouseListener);
@@ -1141,6 +1338,11 @@ public final class PlayableMatchController implements AutoCloseable {
         }
     }
 
+    /**
+     * Performs the preview destination operation.
+     *
+     * @param destination destination (<code>Point</code>)
+     */
     private void previewDestination(Point destination) {
         if (!isCurrentTurn()
                 || step != Step.MOVING
@@ -1178,6 +1380,11 @@ public final class PlayableMatchController implements AutoCloseable {
         board.setPreviewPath(path);
     }
 
+    /**
+     * Selects the destination.
+     *
+     * @param destination destination (<code>Point</code>)
+     */
     private void selectDestination(Point destination) {
         if (!isCurrentTurn()
                 || step != Step.MOVING
@@ -1220,6 +1427,11 @@ public final class PlayableMatchController implements AutoCloseable {
         }
     }
 
+    /**
+     * Performs the reject movement operation.
+     *
+     * @param playerID player ID (<code>int</code>)
+     */
     private void rejectMovement(int playerID) {
         if (closed
                 || playerID != localPlayerID
@@ -1239,6 +1451,11 @@ public final class PlayableMatchController implements AutoCloseable {
         );
     }
 
+    /**
+     * Applies the administrative teleport.
+     *
+     * @param packet packet (<code>GameActionPacket</code>)
+     */
     private void applyAdministrativeTeleport(GameActionPacket packet) {
         Player p = findPlayer(packet.getPlayerID());
         if (closed || p == null || p.isEliminated()) return;
@@ -1261,6 +1478,13 @@ public final class PlayableMatchController implements AutoCloseable {
         updatePhase();
     }
 
+    /**
+     * Applies the movement.
+     *
+     * @param playerID player ID (<code>int</code>)
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     */
     private void applyMovement(int playerID, int x, int y) {
         if (closed || playerID != currentPlayerID) {
             return;
@@ -1328,6 +1552,14 @@ public final class PlayableMatchController implements AutoCloseable {
         );
     }
 
+    /**
+     * Finishes the movement.
+     *
+     * @param player player (<code>Player</code>)
+     * @param origin origin (<code>Point</code>)
+     * @param destination destination (<code>Point</code>)
+     * @param originRoom origin room (<code>String</code>)
+     */
     private void finishMovement(
             Player player,
             Point origin,
@@ -1431,6 +1663,11 @@ public final class PlayableMatchController implements AutoCloseable {
         );
     }
 
+    /**
+     * Applies the secret passage.
+     *
+     * @param packet packet (<code>GameActionPacket</code>)
+     */
     private void applySecretPassage(GameActionPacket packet) {
         int playerID = packet.getPlayerID();
 
@@ -1503,6 +1740,11 @@ public final class PlayableMatchController implements AutoCloseable {
         updatePhase();
     }
 
+    /**
+     * Applies the suggestion.
+     *
+     * @param packet packet (<code>GameActionPacket</code>)
+     */
     private void applySuggestion(GameActionPacket packet) {
         if (packet.getPlayerID() != currentPlayerID) {
             return;
@@ -1534,6 +1776,11 @@ public final class PlayableMatchController implements AutoCloseable {
         }
     }
 
+    /**
+     * Opens the refutation choice.
+     *
+     * @param packet packet (<code>GameActionPacket</code>)
+     */
     private void openRefutationChoice(GameActionPacket packet) {
         if (packet.getPlayerID() != localPlayerID || localPlayer == null
                 || localPlayer.isEliminated() || currentPlayerID == localPlayerID
@@ -1556,18 +1803,35 @@ public final class PlayableMatchController implements AutoCloseable {
         refutationDialog.setVisible(true);
     }
 
+    /**
+     * Returns the result of the matches refutation card operation.
+     *
+     * @param card card (<code>Card</code>)
+     * @param packet packet (<code>GameActionPacket</code>)
+     * @return the result of the check
+     */
     private boolean matchesRefutationCard(Card card, GameActionPacket packet) {
         return card instanceof Actor actor && actor.getName().equalsIgnoreCase(packet.getActorName())
                 || card instanceof Weapon weapon && weapon.getName().equalsIgnoreCase(packet.getWeaponName())
                 || card instanceof Room room && room.getName().equalsIgnoreCase(packet.getRoomName());
     }
 
+    /**
+     * Closes the refutation choice.
+     *
+     * @param packet packet (<code>GameActionPacket</code>)
+     */
     private void closeRefutationChoice(GameActionPacket packet) {
         if (packet.getPlayerID() == localPlayerID && packet.getX() == refutationRequestID) {
             closeRefutationChoice();
         }
     }
 
+    /**
+     * Performs the retry refutation choice operation.
+     *
+     * @param packet packet (<code>GameActionPacket</code>)
+     */
     private void retryRefutationChoice(GameActionPacket packet) {
         if (packet.getPlayerID() == localPlayerID && packet.getX() == refutationRequestID
                 && refutationDialog != null) {
@@ -1575,6 +1839,9 @@ public final class PlayableMatchController implements AutoCloseable {
         }
     }
 
+    /**
+     * Closes the refutation choice.
+     */
     private void closeRefutationChoice() {
         RefutationDialog dialog = refutationDialog;
         refutationDialog = null;
@@ -1582,6 +1849,11 @@ public final class PlayableMatchController implements AutoCloseable {
         if (dialog != null) dialog.dispose();
     }
 
+    /**
+     * Applies the suggestion refuted.
+     *
+     * @param packet packet (<code>GameActionPacket</code>)
+     */
     private void applySuggestionRefuted(
             GameActionPacket packet
     ) {
@@ -1679,6 +1951,11 @@ public final class PlayableMatchController implements AutoCloseable {
         updatePhase();
     }
 
+    /**
+     * Applies the suggestion not refuted.
+     *
+     * @param packet packet (<code>GameActionPacket</code>)
+     */
     private void applySuggestionNotRefuted(
             GameActionPacket packet
     ) {
@@ -1700,6 +1977,11 @@ public final class PlayableMatchController implements AutoCloseable {
         updatePhase();
     }
 
+    /**
+     * Applies the correct accusation.
+     *
+     * @param playerID player ID (<code>int</code>)
+     */
     private void applyCorrectAccusation(int playerID) {
         String winner = playerName(playerID);
 
@@ -1714,6 +1996,11 @@ public final class PlayableMatchController implements AutoCloseable {
         screen.getTurnHUD().setPhase("CASE CLOSED");
     }
 
+    /**
+     * Applies the incorrect accusation.
+     *
+     * @param playerID player ID (<code>int</code>)
+     */
     private void applyIncorrectAccusation(int playerID) {
         if (playerID != currentPlayerID) {
             return;
@@ -1733,6 +2020,11 @@ public final class PlayableMatchController implements AutoCloseable {
         screen.getTurnHUD().setPhase("ACCUSATION FAILED");
     }
 
+    /**
+     * Applies the elimination.
+     *
+     * @param playerID player ID (<code>int</code>)
+     */
     private void applyElimination(int playerID) {
         Player eliminated = findPlayer(playerID);
 
@@ -1792,6 +2084,9 @@ public final class PlayableMatchController implements AutoCloseable {
         updatePhase();
     }
 
+    /**
+     * Refreshes the active players.
+     */
     private void refreshActivePlayers() {
         List<Player> activePlayers =
                 players.stream()
@@ -1810,6 +2105,9 @@ public final class PlayableMatchController implements AutoCloseable {
         );
     }
 
+    /**
+     * Finishes the match without winner.
+     */
     private void finishMatchWithoutWinner() {
         finishMatchInterface();
 
@@ -1822,6 +2120,9 @@ public final class PlayableMatchController implements AutoCloseable {
         );
     }
 
+    /**
+     * Finishes the match interface.
+     */
     private void finishMatchInterface() {
         closeRefutationChoice();
         step = Step.OVER;
@@ -1851,6 +2152,9 @@ public final class PlayableMatchController implements AutoCloseable {
         pendingActions.clear();
     }
 
+    /**
+     * Performs the begin turn operation.
+     */
     private void beginTurn() {
         if (closed || step == Step.OVER) {
             return;
@@ -1927,6 +2231,13 @@ public final class PlayableMatchController implements AutoCloseable {
         updatePhase();
     }
 
+    /**
+     * Applies the turn change.
+     *
+     * @param nextPlayerID next player ID (<code>int</code>)
+     * @param previousPlayerID previous player ID (<code>int</code>)
+     * @param timeExpired time expired (<code>boolean</code>)
+     */
     private void applyTurnChange(
             int nextPlayerID,
             int previousPlayerID,
@@ -1989,6 +2300,13 @@ public final class PlayableMatchController implements AutoCloseable {
         );
     }
 
+    /**
+     * Applies the timer update.
+     *
+     * @param playerID player ID (<code>int</code>)
+     * @param remainingSeconds remaining seconds (<code>int</code>)
+     * @param totalSeconds total seconds (<code>int</code>)
+     */
     private void applyTimerUpdate(
             int playerID,
             int remainingSeconds,
@@ -2038,6 +2356,11 @@ public final class PlayableMatchController implements AutoCloseable {
         }
     }
 
+    /**
+     * Performs the synchronization error operation.
+     *
+     * @param message message (<code>String</code>)
+     */
     private void synchronizationError(String message) {
         System.err.println(
                 "[MATCH] Synchronization error: "
@@ -2060,6 +2383,9 @@ public final class PlayableMatchController implements AutoCloseable {
         );
     }
 
+    /**
+     * Performs the uninstall board listeners operation.
+     */
     private void uninstallBoardListeners() {
         if (boardMouseListener == null) {
             return;
@@ -2073,6 +2399,11 @@ public final class PlayableMatchController implements AutoCloseable {
         board.clearPreviewPath();
     }
 
+    /**
+     * Removes the board listeners.
+     *
+     * @param component component (<code>Component</code>)
+     */
     private void removeBoardListeners(Component component) {
         component.removeMouseListener(
                 boardMouseListener
@@ -2089,6 +2420,9 @@ public final class PlayableMatchController implements AutoCloseable {
         }
     }
 
+    /**
+     * Closes the resources managed by this object.
+     */
     @Override
     public void close() {
         if (!SwingUtilities.isEventDispatchThread()) {

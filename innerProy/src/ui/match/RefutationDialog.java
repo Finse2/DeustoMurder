@@ -18,21 +18,48 @@ import java.util.function.Consumer;
 
 //Clase hecha por ChatGPT
 
+/**
+ * Represents the refutation dialog.
+ * Extends <code>NoirDialog</code>.
+ */
 public final class RefutationDialog extends NoirDialog {
+    /** Options stored as <code>List&lt;JToggleButton&gt;</code>. */
     private final List<JToggleButton> options = new ArrayList<>();
+    /** Status stored as <code>JLabel</code>. */
     private final JLabel status = new JLabel("", SwingConstants.CENTER);
+    /** Reveal stored as <code>NoirActionButton</code>. */
     private final NoirActionButton reveal = new NoirActionButton(
             "Reveal selected card", "Only the investigator will see it", NoirActionButton.Style.PRIMARY);
+    /** Deadline nanos stored as <code>long</code>. */
     private final long deadlineNanos;
+    /** Countdown stored as <code>Timer</code>. */
     private final Timer countdown;
+    /** Selected stored as <code>Card</code>. */
     private Card selected;
+    /** Submitting stored as <code>boolean</code>. */
     private boolean submitting;
 
+    /**
+     * Creates a new <code>RefutationDialog</code>.
+     *
+     * @param owner owner (<code>Window</code>)
+     * @param investigator investigator (<code>String</code>)
+     * @param theory theory (<code>String</code>)
+     * @param eligibleCards eligible cards (<code>List&lt;Card&gt;</code>)
+     * @param seconds seconds (<code>int</code>)
+     * @param onChoice on choice (<code>Consumer&lt;Card&gt;</code>)
+     */
     public RefutationDialog(Window owner, String investigator, String theory, List<Card> eligibleCards,
                             int seconds, Consumer<Card> onChoice) {
         this(owner, investigator, theory, eligibleCards, deadlineAfter(seconds), onChoice);
     }
 
+    /**
+     * Returns the result of the deadline after operation.
+     *
+     * @param seconds seconds (<code>int</code>)
+     * @return the resulting <code>long</code> value
+     */
     private static long deadlineAfter(int seconds) {
         if (seconds <= 0) throw new IllegalArgumentException("A positive deadline is required");
         return System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds);
@@ -109,6 +136,12 @@ public final class RefutationDialog extends NoirDialog {
         countdown.start();
     }
 
+    /**
+     * Creates the option.
+     *
+     * @param card card (<code>Card</code>)
+     * @return the resulting <code>JToggleButton</code> value
+     */
     private JToggleButton createOption(Card card) {
         JToggleButton button = new JToggleButton(nameOf(card), createIcon(card));
         button.setPreferredSize(new Dimension(174, 215));
@@ -126,6 +159,12 @@ public final class RefutationDialog extends NoirDialog {
         return button;
     }
 
+    /**
+     * Creates the icon.
+     *
+     * @param card card (<code>Card</code>)
+     * @return the resulting <code>Icon</code> value
+     */
     private Icon createIcon(Card card) {
         BufferedImage source = card.getMainBackgroundImage();
         if (source == null) source = card.getFrontCircleImage();
@@ -153,6 +192,12 @@ public final class RefutationDialog extends NoirDialog {
         return new ImageIcon(preview);
     }
 
+    /**
+     * Returns the result of the name of operation.
+     *
+     * @param card card (<code>Card</code>)
+     * @return the resulting <code>String</code> value
+     */
     public static String nameOf(Card card) {
         if (card instanceof Actor actor) return actor.getName();
         if (card instanceof Weapon weapon) return weapon.getName();
@@ -160,11 +205,19 @@ public final class RefutationDialog extends NoirDialog {
         throw new IllegalArgumentException("Unsupported card type");
     }
 
+    /**
+     * Returns the result of the remaining seconds operation.
+     *
+     * @return the resulting <code>int</code> value
+     */
     private int remainingSeconds() {
         long remaining = Math.max(0L, deadlineNanos - System.nanoTime());
         return (int) ((remaining + 999_999_999L) / 1_000_000_000L);
     }
 
+    /**
+     * Refreshes the selection.
+     */
     private void refreshSelection() {
         for (JToggleButton option : options) {
             option.setBackground(option.isSelected() ? NoirTheme.HOVER : NoirTheme.PANEL);
@@ -174,6 +227,9 @@ public final class RefutationDialog extends NoirDialog {
         }
     }
 
+    /**
+     * Refreshes the value or state handled by this method.
+     */
     private void refresh() {
         int seconds = remainingSeconds();
         boolean enabled = seconds > 0 && !submitting;
@@ -187,11 +243,17 @@ public final class RefutationDialog extends NoirDialog {
         if (!message.equals(status.getText())) status.setText(message);
     }
 
+    /**
+     * Performs the allow retry operation.
+     */
     public void allowRetry() {
         submitting = false;
         refresh();
     }
 
+    /**
+     * Performs the dispose operation.
+     */
     @Override public void dispose() {
         if (countdown != null) countdown.stop();
         super.dispose();

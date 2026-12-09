@@ -54,38 +54,79 @@ import ui.match.inGameScreen.WinnerScreen;
 
 /** Local controller for the same InGameScreen used by online matches. */
 public final class OfflineMatchScreen {
+    /** Ink stored as <code>Color</code>. */
     private static final Color INK = NoirTheme.BACKGROUND, SURFACE = NoirTheme.SURFACE, GOLD = NoirTheme.GOLD, IVORY = NoirTheme.TEXT, MUTED = NoirTheme.SECONDARY_TEXT;
+    /** Body stored as <code>Font</code>. */
     private static final Font BODY = NoirTheme.BODY_FONT;
+    /** Turn seconds stored as <code>int</code>. */
     private static final int TURN_SECONDS = 150;
+    /** Refutation seconds stored as <code>int</code>. */
     private static final int REFUTATION_SECONDS = 20;
+    /** Default save stored as <code>Path</code>. */
     private static final Path DEFAULT_SAVE = Path.of(System.getProperty("user.home"), ".deustoCluedo", "offline", "investigation.dmoff");
+    /** Parent menu stored as <code>JFrame</code>. */
     private final JFrame parentMenu;
+    /** Engine stored as <code>LocalMatchEngine</code>. */
     private final LocalMatchEngine engine;
+    /** Statistics profile stored as <code>String</code>. */
     private final String statisticsProfile;
+    /** Display players stored as <code>Map&lt;Integer, Player&gt;</code>. */
     private final Map<Integer, Player> displayPlayers = new LinkedHashMap<>();
+    /** History stored as <code>GameHistory</code>. */
     private final GameHistory history = new GameHistory();
+    /** Notes stored as <code>JTextArea</code>. */
     private final JTextArea notes = area(7);
+    /** Clock stored as <code>Timer</code>. */
     private final Timer clock = new Timer(120, e -> tick());
+    /** Catalogue stored as <code>CardCatalogue</code>. */
     private final CardCatalogue catalogue = DeustoBotAdapter.catalogue();
+    /** Screen stored as <code>InGameScreen</code>. */
     private final InGameScreen screen;
+    /** Board stored as <code>BoardLayout</code>. */
     private final BoardLayout board;
+    /** Actions stored as <code>GameActionsPanel</code>. */
     private final GameActionsPanel actions;
+    /** Hud stored as <code>TurnHUD</code>. */
     private final TurnHUD hud;
+    /** Dice stored as <code>DiceRollPanel</code>. */
     private final DiceRollPanel dice;
+    /** Save button stored as <code>JButton</code>. */
     private final JButton saveButton;
+    /** State stored as <code>View</code>. */
     private View state;
+    /** Animated refutation revision stored as <code>long</code>. */
     private long animatedRefutationRevision = -1;
+    /** Busy stored as <code>boolean</code>. */
     private boolean busy, closed, terminalShown, updating, failed, lastInteractive;
+    /** Deadline stored as <code>long</code>. */
     private long deadline, nextBotAt;
+    /** Rolled total stored as <code>int</code>. */
     private int rolledTotal;
+    /** Worker stored as <code>SwingWorker&lt;?, ?&gt;</code>. */
     private SwingWorker<?,?> worker;
+    /** Animation fallback stored as <code>Timer</code>. */
     private Timer animationFallback;
+    /** Dice finished stored as <code>Runnable</code>. */
     private Runnable diceFinished;
+    /** Refutation dialog stored as <code>RefutationDialog</code>. */
     private RefutationDialog refutationDialog;
+    /** Refutation deadline stored as <code>long</code>. */
     private long refutationDeadline;
+    /** Revealed evidence stored as <code>Set&lt;CardRef&gt;</code>. */
     private final Set<CardRef> revealedEvidence = new LinkedHashSet<>();
 
+    /**
+     * Entry point for <code>OfflineMatchScreen</code>.
+     * Delegates to <code>SwingUtilities.invokeLater</code>.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) { SwingUtilities.invokeLater(() -> open(null)); }
+    /**
+     * Opens the value or state handled by this method.
+     *
+     * @param owner owner (<code>JFrame</code>)
+     */
     public static void open(JFrame owner) {
         if (!SwingUtilities.isEventDispatchThread()) { SwingUtilities.invokeLater(() -> open(owner)); return; }
         JPanel menu = vertical();
@@ -101,6 +142,11 @@ public final class OfflineMatchScreen {
             if (file != null) start(owner, () -> LocalMatchEngine.load(file));
         } else if (choice == 2) laboratory(owner);
     }
+    /**
+     * Performs the configure operation.
+     *
+     * @param owner owner (<code>JFrame</code>)
+     */
     private static void configure(JFrame owner) {
         List<String> actors = GameSetup.createActors().stream().map(Actor::getName).toList();
         JTextField name = new NoirTextField("Detective");
@@ -131,7 +177,19 @@ public final class OfflineMatchScreen {
             start(owner,() -> new LocalMatchEngine(players)); return;
         }
     }
+    /**
+     * Represents the data record for loaded.
+     * @param engine engine (<code>LocalMatchEngine</code>)
+     * @param view view (<code>View</code>)
+     * @param presentation presentation (<code>SavedPresentation</code>)
+     */
     private record Loaded(LocalMatchEngine engine, View view, SavedPresentation presentation) {}
+    /**
+     * Starts the value or state handled by this method.
+     *
+     * @param owner owner (<code>JFrame</code>)
+     * @param supplier supplier (<code>Callable&lt;LocalMatchEngine&gt;</code>)
+     */
     private static void start(JFrame owner, Callable<LocalMatchEngine> supplier) {
         NoirDialog loading = progressDialog(owner, "PREPARING INVESTIGATION", "Assigning cards and preparing the crime scene", null);
         SwingWorker<Loaded,Void> task = new SwingWorker<>() {
@@ -156,6 +214,14 @@ public final class OfflineMatchScreen {
         };
         task.execute(); loading.open();
     }
+    /**
+     * Creates a new <code>OfflineMatchScreen</code>.
+     *
+     * @param owner owner (<code>JFrame</code>)
+     * @param engine engine (<code>LocalMatchEngine</code>)
+     * @param initial initial (<code>View</code>)
+     * @param presentation presentation (<code>SavedPresentation</code>)
+     */
     private OfflineMatchScreen(JFrame owner, LocalMatchEngine engine, View initial, SavedPresentation presentation) {
         this.parentMenu = owner;
         this.engine = engine;
@@ -221,9 +287,21 @@ public final class OfflineMatchScreen {
         });
         updateActions();
     }
+    /**
+     * Returns the result of the theory operation.
+     *
+     * @param s s (<code>AccusationCard.AccusationSelection</code>)
+     * @return the resulting <code>Theory</code> value
+     */
     private static Theory theory(AccusationCard.AccusationSelection s) {
         return new Theory(new CardRef(CardKind.ACTOR,s.actor().getName()), new CardRef(CardKind.WEAPON,s.weapon().getName()), new CardRef(CardKind.ROOM,s.room().getName()));
     }
+    /**
+     * Renders the card.
+     *
+     * @param ref ref (<code>CardRef</code>)
+     * @return the resulting <code>Card</code> value
+     */
     private static Card renderCard(CardRef ref) {
         return switch (ref.kind()) {
             case ACTOR -> {
@@ -253,6 +331,11 @@ public final class OfflineMatchScreen {
             }
         };
     }
+    /**
+     * Opens the match.
+     *
+     * @param presentation presentation (<code>SavedPresentation</code>)
+     */
     private void openMatch(SavedPresentation presentation) {
         screen.setVisible(true);
         startTurn(state);
@@ -261,6 +344,11 @@ public final class OfflineMatchScreen {
         clock.start();
         updateActions();
     }
+    /**
+     * Performs the install clicks operation.
+     *
+     * @param component component (<code>Component</code>)
+     */
     private void installClicks(Component component) {
         MouseAdapter listener=new MouseAdapter() {
             @Override public void mouseClicked(MouseEvent e) {
@@ -283,18 +371,37 @@ public final class OfflineMatchScreen {
         component.addMouseMotionListener(listener);
         if(component instanceof Container container) for(Component child:container.getComponents()) installClicks(child);
     }
+    /**
+     * Returns the result of the destination operation.
+     *
+     * @param e event supplied by the caller
+     * @return the resulting <code>MoveOption</code> value
+     */
     private MoveOption destination(MouseEvent e) {
         Point tile=board.pixelToTile(SwingUtilities.convertPoint(e.getComponent(),e.getPoint(),board));
         if(tile==null) return null;
         return state.humanActions().stream().flatMap(s -> s.moves().stream()).filter(m -> m.x()==tile.x && m.y()==tile.y).findFirst().orElse(null);
     }
+    /**
+     * Checks whether this object can interact.
+     *
+     * @return whether the requested interact operation is possible
+     */
     private boolean canInteract() {
         return !busy && !closed && !failed && !updating && state.refutationChoice().isEmpty() && !screen.isTurnTransitionActive() && state.humanTurn() && System.nanoTime()<deadline;
     }
+    /**
+     * Performs the human operation.
+     *
+     * @param action action (<code>BotAction</code>)
+     */
     private void human(BotAction action) {
         if(!canInteract() || state.humanActions().map(s -> !s.allows(action,catalogue)).orElse(true)) return;
         long revision=state.revision(); execute(() -> engine.submitHuman(revision,action));
     }
+    /**
+     * Performs the tick operation.
+     */
     private void tick() {
         if(closed || failed || state.status()!=Status.PLAYING) return;
         long now=System.nanoTime(); int seconds=(int)Math.max(0,Math.ceil((deadline-now)/1_000_000_000.0));
@@ -312,6 +419,11 @@ public final class OfflineMatchScreen {
         else if(!state.humanTurn() && now>=nextBotAt) { long revision=state.revision(); execute(() -> engine.stepBot(revision)); }
         else if(lastInteractive!=canInteract()) updateActions();
     }
+    /**
+     * Executes the value or state handled by this method.
+     *
+     * @param operation operation (<code>Callable&lt;Result&gt;</code>)
+     */
     private void execute(Callable<Result> operation) {
         if(busy || closed || failed) return;
         busy=true; board.clearPreviewPath(); updateActions();
@@ -374,6 +486,11 @@ public final class OfflineMatchScreen {
         };
         worker=task; task.execute();
     }
+    /**
+     * Shows the refutation choice.
+     *
+     * @param choice choice (<code>RefutationChoice</code>)
+     */
     private void showRefutationChoice(RefutationChoice choice) {
         closeRefutationDialog();
         refutationDeadline = Math.min(deadline, System.nanoTime() + REFUTATION_SECONDS * 1_000_000_000L);
@@ -400,10 +517,19 @@ public final class OfflineMatchScreen {
         refutationDialog.open();
     }
 
+    /**
+     * Closes the refutation dialog.
+     */
     private void closeRefutationDialog() {
         if (refutationDialog != null) { refutationDialog.dispose(); refutationDialog = null; }
     }
 
+    /**
+     * Performs the animate dice operation.
+     *
+     * @param e event supplied by the caller
+     * @param done done (<code>Runnable</code>)
+     */
     private void animateDice(Event e,Runnable done) {
         rolledTotal=e.firstDie()+e.secondDie();
         hud.setPhase("ROLLING DICE"); actions.clearDiceResult();
@@ -417,6 +543,12 @@ public final class OfflineMatchScreen {
         animationFallback=new Timer(6000,ev -> finish.run()); animationFallback.setRepeats(false); animationFallback.start();
         try { dice.playServerRoll(e.firstDie(),e.secondDie()); } catch(RuntimeException ex) { finish.run(); }
     }
+    /**
+     * Performs the animate move operation.
+     *
+     * @param next next (<code>View</code>)
+     * @param done done (<code>Runnable</code>)
+     */
     private void animateMove(View next,Runnable done) {
         Event event=next.lastEvent(); Player proxy=displayPlayers.get(event.playerId()); PublicPlayer target=player(next,event.playerId());
         if(proxy==null || target==null) { fail(new IllegalStateException("Missing display piece")); return; }
@@ -437,7 +569,16 @@ public final class OfflineMatchScreen {
             board.animatePieceMovement(piece,path,finish); if(!board.isMovementAnimating()) finish.run();
         } catch(RuntimeException ex) { finish.run(); }
     }
+    /**
+     * Stops the fallback.
+     */
     private void stopFallback() { if(animationFallback!=null) { animationFallback.stop(); animationFallback=null; } }
+    /**
+     * Performs the present operation.
+     *
+     * @param previous previous (<code>View</code>)
+     * @param next next (<code>View</code>)
+     */
     private void present(View previous,View next) {
         if(closed) return;
         try {
@@ -467,6 +608,11 @@ public final class OfflineMatchScreen {
         } catch(RuntimeException ex) { fail(ex); }
     }
 
+    /**
+     * Shows the winner screen.
+     *
+     * @param result result (<code>View</code>)
+     */
     private void showWinnerScreen(View result) {
         if (closed) {
             return;
@@ -517,6 +663,12 @@ public final class OfflineMatchScreen {
         }
     }
 
+    /**
+     * Notifies the event.
+     *
+     * @param v v (<code>View</code>)
+     * @param e event supplied by the caller
+     */
     private void notifyEvent(View v, Event e) {
         PublicPlayer p = player(v, e.playerId());
         String name = p == null ? "Detective" : p.name();
@@ -537,6 +689,12 @@ public final class OfflineMatchScreen {
         }
     }
 
+    /**
+     * Handles the suggestion result.
+     *
+     * @param v v (<code>View</code>)
+     * @param e event supplied by the caller
+     */
     private void handleSuggestionResult(View v, Event e) {
         PublicPlayer Investigator = player(v, e.playerId());
 
@@ -571,6 +729,12 @@ public final class OfflineMatchScreen {
         }
     }
 
+    /**
+     * Registers the private evidence.
+     *
+     * @param v v (<code>View</code>)
+     * @param evidence evidence (<code>CardRef</code>)
+     */
     private void registerPrivateEvidence(View v, CardRef evidence) {
         if (evidence == null) {
             return;
@@ -586,6 +750,12 @@ public final class OfflineMatchScreen {
 
 
 
+    /**
+     * Records the value or state handled by this method.
+     *
+     * @param v v (<code>View</code>)
+     * @param entry entry (<code>PublicEvent</code>)
+     */
     private void record(View v,PublicEvent entry) {
         Event e=entry.event(); PublicPlayer p=player(v,e.playerId());
         GameEvent.Type type=switch(e.type()) {
@@ -605,6 +775,11 @@ public final class OfflineMatchScreen {
             history.record(GameEvent.Type.SUGGESTION_REFUTED, e.refuterId(),refuterName, refuterName + " refuted " + investigatorName + "'s suggestion.");
         }
     }
+    /**
+     * Starts the turn.
+     *
+     * @param next next (<code>View</code>)
+     */
     private void startTurn(View next) {
         closeRefutationDialog();
         deadline=System.nanoTime()+TURN_SECONDS*1_000_000_000L;
@@ -614,6 +789,11 @@ public final class OfflineMatchScreen {
         hud.startTurn(p==null?null:p.name()); screen.setActivePlayer(p==null?null:p.name());
         if(p!=null) history.record(GameEvent.Type.TURN_STARTED,p.id(),p.name(),p.name()+" is investigating.");
     }
+    /**
+     * Restores the dice.
+     *
+     * @param view view (<code>View</code>)
+     */
     private void restoreDice(View view) {
         if(view.currentPlayerId()==null) return;
         boolean moved=false;
@@ -625,6 +805,9 @@ public final class OfflineMatchScreen {
             if(e.type()==EventType.DICE) { rolledTotal=e.firstDie()+e.secondDie(); hud.setDiceResult(e.firstDie(),e.secondDie()); hud.setRemainingMoves(moved?0:rolledTotal); break; }
         }
     }
+    /**
+     * Updates the actions.
+     */
     private void updateActions() {
         lastInteractive=canInteract();
         BotSnapshot s=lastInteractive?state.humanActions().orElse(null):null;
@@ -639,12 +822,20 @@ public final class OfflineMatchScreen {
         board.setReachableTiles(points);
         hud.setPhase(state.status()!=Status.PLAYING?"CASE CLOSED":failed?"INVESTIGATION ERROR":busy?"PROCESSING":state.refutationChoice().isPresent()?"CHOOSE PRIVATE EVIDENCE":!state.humanTurn()?"AI INVESTIGATING":s!=null&&s.mustAccuse()?"FINAL ACCUSATION REQUIRED":s!=null&&s.canSuggest()?"MAKE A SUGGESTION":s!=null&&s.canRoll()?"ROLL THE DICE":s!=null&&!s.moves().isEmpty()?"SELECT DESTINATION":"END YOUR TURN");
     }
+    /**
+     * Performs the fail operation.
+     *
+     * @param ex ex (<code>Exception</code>)
+     */
     private void fail(Exception ex) {
         if(closed || failed) return;
         failed=true; busy=false; clock.stop(); stopFallback(); diceFinished=null;
         closeRefutationDialog();
         actions.closeInvestigationDialogs(); updateActions(); error(screen,message(ex));
     }
+    /**
+     * Saves the value or state handled by this method.
+     */
     private void save() {
         if(busy || closed || failed || updating || state.status()!=Status.PLAYING || state.refutationChoice().isPresent()) return;
         updating=true; updateActions(); Path target=null;
@@ -667,6 +858,9 @@ public final class OfflineMatchScreen {
             @Override protected void done() { if(closed)return; worker=null; busy=false; updateActions(); try {get();screen.showNotification(NoirToastManager.Type.SUCCESS,"CASE SAVED",destination.getFileName().toString());}catch(Exception e){error(screen,message(e));} }
         }; worker=task; task.execute();
     }
+    /**
+     * Performs the request close operation.
+     */
     private void requestClose() {
         if(closed || updating) return;
         updating=true; boolean answer;
@@ -674,9 +868,18 @@ public final class OfflineMatchScreen {
         finally { updating=false; }
         if(answer) { cleanup(); screen.dispose(); }
     }
+    /**
+     * Performs the cleanup operation.
+     * Delegates to <code>cleanup</code>.
+     */
     private void cleanup() {
         cleanup(true);
     }
+    /**
+     * Performs the cleanup operation.
+     *
+     * @param reopenMenu reopen menu (<code>boolean</code>)
+     */
     private void cleanup(boolean reopenMenu) {
         if (closed) {
             return;
@@ -697,6 +900,10 @@ public final class OfflineMatchScreen {
             returnToMenu();
         }
     }
+    /**
+     * Performs the return to menu operation.
+     * Delegates to <code>SwingUtilities.invokeLater</code>.
+     */
     private void returnToMenu() {
         SwingUtilities.invokeLater(() -> {
             MusicManager music = MusicManager.getInstance();
@@ -709,9 +916,34 @@ public final class OfflineMatchScreen {
             }
         });
     }
+    /**
+     * Closes the async.
+     *
+     * @param engine engine (<code>LocalMatchEngine</code>)
+     */
     private static void closeAsync(LocalMatchEngine engine) { Thread t=new Thread(engine::close,"Offline-Cleanup"); t.setDaemon(true); t.start(); }
+    /**
+     * Returns the result of the player operation.
+     *
+     * @param view view (<code>View</code>)
+     * @param id ID (<code>int</code>)
+     * @return the resulting <code>PublicPlayer</code> value
+     */
     private static PublicPlayer player(View view,int id) { return view.players().stream().filter(p -> p.id()==id).findFirst().orElse(null); }
+    /**
+     * Returns the result of the theory text operation.
+     *
+     * @param t t (<code>Theory</code>)
+     * @return the resulting <code>String</code> value
+     */
     private static String theoryText(Theory t) { return t.actor().name()+" / "+t.weapon().name()+" / "+t.room().name(); }
+    /**
+     * Returns the result of the describe operation.
+     *
+     * @param v v (<code>View</code>)
+     * @param entry entry (<code>PublicEvent</code>)
+     * @return the resulting <code>String</code> value
+     */
     private static String describe(View v, PublicEvent entry) {
         Event e=entry.event(); PublicPlayer p=player(v,e.playerId()); String name=p==null?"System":p.name();
         return "["+e.revision()+"] "+switch(e.type()) {
@@ -722,9 +954,26 @@ public final class OfflineMatchScreen {
             case TURN_ENDED -> name+" ended the turn"; case TIMEOUT -> name+" ran out of time"+(entry.eliminated()?" and was eliminated":""); case CLOSED -> "Session closed";
         };
     }
+    /**
+     * Returns the result of the choose file operation.
+     * Delegates to <code>choosePath</code>.
+     *
+     * @param owner owner (<code>Component</code>)
+     * @param save save (<code>boolean</code>)
+     * @return the resulting <code>Path</code> value
+     */
     private static Path chooseFile(Component owner,boolean save) {
         return choosePath(owner,DEFAULT_SAVE,".dmoff",save);
     }
+    /**
+     * Returns the result of the choose path operation.
+     *
+     * @param owner owner (<code>Component</code>)
+     * @param initial initial (<code>Path</code>)
+     * @param extension extension (<code>String</code>)
+     * @param save save (<code>boolean</code>)
+     * @return the resulting <code>Path</code> value
+     */
     private static Path choosePath(Component owner,Path initial,String extension,boolean save) {
         Path absolute=initial.toAbsolutePath().normalize();
         NoirDialog dialog=dialog(owner,save?"ARCHIVE CASE FILE":"OPEN CASE FILE",save?"Choose where to store your file":"Select a saved investigation");
@@ -786,6 +1035,11 @@ public final class OfflineMatchScreen {
         cancel.addActionListener(e->dialog.dispose()); path.addActionListener(e->accept.doClick());
         dialog.setBody(body); dialog.pack(); dialog.open(); dialog.dispose(); return selected[0];
     }
+    /**
+     * Performs the laboratory operation.
+     *
+     * @param owner owner (<code>JFrame</code>)
+     */
     private static void laboratory(JFrame owner) {
         JTextField games=new NoirTextField("4"), actions=new NoirTextField("600");
         JPanel panel=fields(); addField(panel,"NUMBER OF MATCHES (1–100)",games); addField(panel,"ACTION LIMIT (50–5000)",actions);
@@ -815,6 +1069,15 @@ public final class OfflineMatchScreen {
         };
         cancel.addActionListener(e -> {cancel.setEnabled(false); task.cancel(true);}); task.execute(); dialog.open();
     }
+    /**
+     * Returns the result of the progress dialog operation.
+     *
+     * @param owner owner (<code>Component</code>)
+     * @param title title (<code>String</code>)
+     * @param subtitle subtitle (<code>String</code>)
+     * @param content content (<code>JComponent</code>)
+     * @return the resulting <code>NoirDialog</code> value
+     */
     private static NoirDialog progressDialog(Component owner,String title,String subtitle,JComponent content) {
         NoirDialog dialog=dialog(owner,title,subtitle); dialog.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         JPanel body=vertical();
@@ -822,34 +1085,156 @@ public final class OfflineMatchScreen {
         else body.add(content);
         dialog.setBody(body); dialog.pack(); return dialog;
     }
+    /**
+     * Returns the result of the dialog operation.
+     *
+     * @param owner owner (<code>Component</code>)
+     * @param title title (<code>String</code>)
+     * @param subtitle subtitle (<code>String</code>)
+     * @return the resulting <code>NoirDialog</code> value
+     */
     private static NoirDialog dialog(Component owner,String title,String subtitle) {
         Window window=owner instanceof Window w?w:owner==null?null:SwingUtilities.getWindowAncestor(owner);
         NoirDialog dialog=new NoirDialog(window,title,subtitle,Dialog.ModalityType.APPLICATION_MODAL);
         dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE); return dialog;
     }
+    /**
+     * Returns the result of the vertical operation.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private static JPanel vertical() { JPanel p=new JPanel(); p.setOpaque(false); p.setLayout(new BoxLayout(p,BoxLayout.Y_AXIS)); p.setBorder(BorderFactory.createEmptyBorder(8,0,4,0)); return p; }
+    /**
+     * Returns the result of the fields operation.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private static JPanel fields() { JPanel p=new JPanel(new GridLayout(0,2,10,9)); p.setOpaque(false); return p; }
+    /**
+     * Adds the field.
+     *
+     * @param fields fields (<code>JPanel</code>)
+     * @param title title (<code>String</code>)
+     * @param control control (<code>JComponent</code>)
+     */
     private static void addField(JPanel fields,String title,JComponent control) { fields.add(section(title)); fields.add(control); }
+    /**
+     * Returns the result of the section operation.
+     *
+     * @param title title (<code>String</code>)
+     * @return the resulting <code>JLabel</code> value
+     */
     private static JLabel section(String title) { JLabel l=new JLabel(title); l.setFont(NoirTheme.TITLE_FONT.deriveFont(13f)); l.setForeground(GOLD); l.setAlignmentX(Component.LEFT_ALIGNMENT); return l; }
+    /**
+     * Copies the value or state handled by this method.
+     *
+     * @param text text (<code>String</code>)
+     * @return the resulting <code>JTextArea</code> value
+     */
     private static JTextArea copy(String text) { JTextArea a=area(2); a.setText(text); a.setColumns(44); a.setBackground(INK); a.setFocusable(false); a.setAlignmentX(Component.LEFT_ALIGNMENT); a.setRows(Math.max(2,(text.length()+43)/44+1)); a.setMaximumSize(new Dimension(Integer.MAX_VALUE,a.getPreferredSize().height)); return a; }
+    /**
+     * Returns the result of the dialog button operation.
+     *
+     * @param title title (<code>String</code>)
+     * @param subtitle subtitle (<code>String</code>)
+     * @param style style (<code>NoirActionButton.Style</code>)
+     * @return the resulting <code>JButton</code> value
+     */
     private static JButton dialogButton(String title,String subtitle,NoirActionButton.Style style) { JButton b=new NoirActionButton(title,subtitle,style); b.setPreferredSize(new Dimension(420,54)); b.setMaximumSize(new Dimension(Integer.MAX_VALUE,54)); b.setAlignmentX(Component.LEFT_ALIGNMENT); return b; }
+    /**
+     * Returns the result of the options operation.
+     * Delegates to <code>options</code>.
+     *
+     * @param owner owner (<code>Component</code>)
+     * @param title title (<code>String</code>)
+     * @param subtitle subtitle (<code>String</code>)
+     * @param content content (<code>JComponent</code>)
+     * @param labels labels (<code>String[]</code>)
+     * @param subtitles subtitles (<code>String[]</code>)
+     * @param stacked stacked (<code>boolean</code>)
+     * @return the resulting <code>int</code> value
+     */
     private static int options(Component owner,String title,String subtitle,JComponent content,String[] labels,String[] subtitles,boolean stacked) {
         return options(owner,title,subtitle,content,labels,subtitles,stacked,false);
     }
+    /**
+     * Returns the result of the options operation.
+     *
+     * @param owner owner (<code>Component</code>)
+     * @param title title (<code>String</code>)
+     * @param subtitle subtitle (<code>String</code>)
+     * @param content content (<code>JComponent</code>)
+     * @param labels labels (<code>String[]</code>)
+     * @param subtitles subtitles (<code>String[]</code>)
+     * @param stacked stacked (<code>boolean</code>)
+     * @param danger danger (<code>boolean</code>)
+     * @return the resulting <code>int</code> value
+     */
     private static int options(Component owner,String title,String subtitle,JComponent content,String[] labels,String[] subtitles,boolean stacked,boolean danger) {
         NoirDialog dialog=dialog(owner,title,subtitle); int[] choice={-1}; JPanel body=vertical(); content.setAlignmentX(Component.LEFT_ALIGNMENT); body.add(content); body.add(Box.createVerticalStrut(12));
         JPanel buttons=new JPanel(new GridLayout(stacked?labels.length:1,stacked?1:labels.length,8,8)); buttons.setOpaque(false); buttons.setAlignmentX(Component.LEFT_ALIGNMENT);
         for(int i=0;i<labels.length;i++) { final int index=i; JButton button=dialogButton(labels[i],subtitles[i],i==0?(danger?NoirActionButton.Style.DANGER:NoirActionButton.Style.PRIMARY):NoirActionButton.Style.SECONDARY); if(!stacked) button.setPreferredSize(new Dimension(255,52)); button.addActionListener(e -> {choice[0]=index; dialog.dispose();}); buttons.add(button); }
         body.add(buttons); dialog.setBody(body); dialog.pack(); dialog.open(); dialog.dispose(); return choice[0];
     }
+    /**
+     * Returns the result of the confirm operation.
+     *
+     * @param owner owner (<code>Component</code>)
+     * @param title title (<code>String</code>)
+     * @param subtitle subtitle (<code>String</code>)
+     * @param body body (<code>JComponent</code>)
+     * @param action action (<code>String</code>)
+     * @param danger danger (<code>boolean</code>)
+     * @return the result of the check
+     */
     private static boolean confirm(Component owner,String title,String subtitle,JComponent body,String action,boolean danger) {return options(owner,title,subtitle,body,new String[]{action,"CANCEL"},new String[]{"","Return without changes"},false,danger)==0;}
+    /**
+     * Performs the notice operation.
+     *
+     * @param owner owner (<code>Component</code>)
+     * @param title title (<code>String</code>)
+     * @param subtitle subtitle (<code>String</code>)
+     * @param message message (<code>String</code>)
+     * @param danger danger (<code>boolean</code>)
+     */
     private static void notice(Component owner,String title,String subtitle,String message,boolean danger) {
         JTextArea text=area(Math.min(10,Math.max(3,(message.length()+49)/50))); text.setColumns(50); text.setText(message); text.setCaretPosition(0);
         options(owner,title,subtitle,scroll(text),new String[]{"CLOSE"},new String[]{""},false,danger);
     }
+    /**
+     * Returns the result of the progress operation.
+     *
+     * @param maximum maximum (<code>int</code>)
+     * @return the resulting <code>JProgressBar</code> value
+     */
     private static JProgressBar progress(int maximum) { JProgressBar p=new JProgressBar(0,maximum); p.setUI(new javax.swing.plaf.basic.BasicProgressBarUI(){ @Override protected Color getSelectionForeground(){return INK;} @Override protected Color getSelectionBackground(){return IVORY;} }); p.setForeground(GOLD); p.setBackground(SURFACE); p.setFont(BODY); p.setBorder(BorderFactory.createLineBorder(GOLD)); p.setStringPainted(true); p.setPreferredSize(new Dimension(420,22)); p.setMaximumSize(new Dimension(Integer.MAX_VALUE,22)); p.setAlignmentX(Component.LEFT_ALIGNMENT); return p; }
+    /**
+     * Returns the result of the scroll operation.
+     *
+     * @param component component (<code>Component</code>)
+     * @return the resulting <code>JScrollPane</code> value
+     */
     private static JScrollPane scroll(Component component) { JScrollPane s=new JScrollPane(component); s.setBackground(INK); s.getViewport().setBackground(INK); s.setBorder(BorderFactory.createLineBorder(new Color(80,60,55))); s.getVerticalScrollBar().setUI(new NoirScrollBarUI()); s.getHorizontalScrollBar().setUI(new NoirScrollBarUI()); return s; }
+    /**
+     * Returns the result of the area operation.
+     *
+     * @param rows rows (<code>int</code>)
+     * @return the resulting <code>JTextArea</code> value
+     */
     private static JTextArea area(int rows) { JTextArea a=new JTextArea(rows,24);a.setEditable(false);a.setLineWrap(true);a.setWrapStyleWord(true);a.setBackground(SURFACE);a.setForeground(IVORY);a.setFont(BODY);a.setCaretColor(IVORY);a.setBorder(BorderFactory.createEmptyBorder(6,6,6,6));return a; }
+    /**
+     * Returns the result of the message operation.
+     *
+     * @param ex ex (<code>Exception</code>)
+     * @return the resulting <code>String</code> value
+     */
     private static String message(Exception ex) { Throwable cause=ex instanceof ExecutionException&&ex.getCause()!=null?ex.getCause():ex;return cause.getMessage()==null?cause.toString():cause.getMessage(); }
+    /**
+     * Performs the error operation.
+     * Delegates to <code>notice</code>.
+     *
+     * @param owner owner (<code>Component</code>)
+     * @param message message (<code>String</code>)
+     */
     private static void error(Component owner,String message) { notice(owner,"INVESTIGATION ERROR","The operation could not be completed",message,true); }
 }

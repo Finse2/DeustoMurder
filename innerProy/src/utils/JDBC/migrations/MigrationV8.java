@@ -5,21 +5,41 @@ import utils.JDBC.DatabaseMigrationManager;
 
 import java.sql.SQLException;
 
+/**
+ * Represents the migration v8.
+ * Implements <code>DatabaseMigrationManager.Migration</code>.
+ */
 public final class MigrationV8
         implements DatabaseMigrationManager.Migration {
 
+    /**
+     * Returns the result of the version operation.
+     *
+     * @return the resulting <code>int</code> value
+     */
     @Override
     public int version() {
 
         return 8;
     }
 
+    /**
+     * Returns the result of the description operation.
+     *
+     * @return the resulting <code>String</code> value
+     */
     @Override
     public String description() {
 
         return "Persist authoritative network match statistics";
     }
 
+    /**
+     * Applies the value or state handled by this method.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @throws SQLException if a database operation fails
+     */
     @Override
     public void apply(DBManager db)
             throws SQLException {
@@ -31,6 +51,13 @@ public final class MigrationV8
 
     // NETWORK MATCH RECEIPTS
 
+    /**
+     * Creates the network match statistics table.
+     * Delegates to <code>db.execute</code>.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @throws SQLException if a database operation fails
+     */
     private void createNetworkMatchStatisticsTable(
             DBManager db
     ) throws SQLException {
@@ -71,6 +98,12 @@ public final class MigrationV8
 
     // AUTOMATIC STATISTICS UPDATE
 
+    /**
+     * Creates the statistics trigger.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @throws SQLException if a database operation fails
+     */
     private void createStatisticsTrigger(
             DBManager db
     ) throws SQLException {
@@ -202,6 +235,12 @@ public final class MigrationV8
 
     // VERIFICATION
 
+    /**
+     * Performs the verify operation.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @throws SQLException if a database operation fails
+     */
     @Override
     public void verify(DBManager db)
             throws SQLException {

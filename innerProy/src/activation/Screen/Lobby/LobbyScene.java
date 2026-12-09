@@ -21,35 +21,73 @@ import java.util.function.BiConsumer;
 
 /** Stationary photographic set with independent, depth-sorted actors. Mutate on the Swing EDT. */
 public final class LobbyScene extends JPanel implements AutoCloseable {
+    /**
+     * Represents the data record for actor view.
+     * @param id ID (<code>int</code>)
+     * @param slot slot (<code>int</code>)
+     * @param character character (<code>int</code>)
+     * @param x x (<code>double</code>)
+     * @param y y (<code>double</code>)
+     * @param state state (<code>String</code>)
+     * @param opacity opacity (<code>double</code>)
+     */
     public record ActorView(int id, int slot, int character, double x, double y, String state, double opacity) {}
 
+    /** Gold stored as <code>Color</code>. */
     private static final Color GOLD = new Color(187, 151, 91);
+    /** Name font stored as <code>Font</code>. */
     private static final Font NAME_FONT = new Font("Georgia", Font.BOLD, 14);
+    /** Status font stored as <code>Font</code>. */
     private static final Font STATUS_FONT = new Font("SansSerif", Font.PLAIN, 10);
+    /** Shadow stored as <code>BufferedImage</code>. */
     private static final BufferedImage SHADOW = shadow();
+    /** Depth stored as <code>Comparator&lt;LobbyActor&gt;</code>. */
     private static final Comparator<LobbyActor> DEPTH = Comparator.comparingDouble((LobbyActor a) -> a.y)
             .thenComparingInt(a -> a.player.slot());
+    /** Assets stored as <code>LobbyAssets</code>. */
     private final LobbyAssets assets;
+    /** Sprites stored as <code>LobbyAssets.CharacterSprites[]</code>. */
     private final LobbyAssets.CharacterSprites[] sprites = new LobbyAssets.CharacterSprites[LobbyAssets.CHARACTERS.length];
+    /** Requested stored as <code>boolean[]</code>. */
     private final boolean[] requested = new boolean[LobbyAssets.CHARACTERS.length];
+    /** Cast stored as <code>ArrayList&lt;LobbyActor&gt;</code>. */
     private final ArrayList<LobbyActor> cast = new ArrayList<>(CourtyardPath.SLOTS.length);
+    /** Worker stored as <code>ExecutorService</code>. */
     private final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
         Thread thread = new Thread(r, "Courtyard image loader");
         thread.setDaemon(true);
         return thread;
     });
+    /** Timer stored as <code>Timer</code>. */
     private final Timer timer;
+    /** Last tick stored as <code>long</code>. */
     private long lastTick;
+    /** Initialized stored as <code>boolean</code>. */
     private boolean initialized, automatic = true, paused, closed, photoLoaded;
+    /** Reduced motion stored as <code>boolean</code>. */
     private boolean reducedMotion;
+    /** Shadows stored as <code>boolean</code>. */
     private boolean shadows = !Boolean.getBoolean("deusto.lobby.lowQuality");
+    /** Reflections stored as <code>boolean</code>. */
     private boolean reflections = shadows;
+    /** Photo stored as <code>BufferedImage</code>. */
     private BufferedImage photo, defaultAvatar, backdrop;
+    /** Side stored as <code>int</code>. */
     private int side, left, top;
+    /** Planter stored as <code>Shape</code>. */
     private Shape planter;
+    /** Completion listener stored as <code>BiConsumer&lt;Integer, String&gt;</code>. */
     private BiConsumer<Integer, String> completionListener;
 
+    /**
+     * Creates a new <code>LobbyScene</code>.
+     */
     public LobbyScene() { this(null); }
+    /**
+     * Creates a new <code>LobbyScene</code>.
+     *
+     * @param resourceRoot resource root (<code>Path</code>)
+     */
     public LobbyScene(Path resourceRoot) {
         assets = new LobbyAssets(resourceRoot);
         setOpaque(true);
@@ -82,6 +120,13 @@ public final class LobbyScene extends JPanel implements AutoCloseable {
     }
     /** Network snapshots carry explicit late-join information, even if several updates preceded the first paint. */
     public void setLiveRoster(List<LobbyRoster.Entry> players) { reconcile(players, null, true); }
+    /**
+     * Performs the reconcile operation.
+     *
+     * @param players players (<code>List&lt;LobbyRoster.Entry&gt;</code>)
+     * @param local local (<code>Integer</code>)
+     * @param live live (<code>boolean</code>)
+     */
     private void reconcile(List<LobbyRoster.Entry> players, Integer local, boolean live) {
         if (closed) return;
         Set<Integer> present = new HashSet<>();
@@ -113,10 +158,21 @@ public final class LobbyScene extends JPanel implements AutoCloseable {
         cast.sort(DEPTH);
         repaint();
     }
+    /**
+     * Returns the result of the valid assignment operation.
+     *
+     * @param p p (<code>LobbyRoster.Entry</code>)
+     * @return the result of the check
+     */
     private static boolean validAssignment(LobbyRoster.Entry p) {
         return p.slot() >= 0 && p.slot() < CourtyardPath.SLOTS.length
                 && p.character() >= 0 && p.character() < LobbyAssets.CHARACTERS.length;
     }
+    /**
+     * Performs the request character operation.
+     *
+     * @param character character (<code>int</code>)
+     */
     private void requestCharacter(int character) {
         if (requested[character]) return;
         requested[character] = true;
@@ -128,23 +184,50 @@ public final class LobbyScene extends JPanel implements AutoCloseable {
         });
     }
 
+    /**
+     * Returns the result of the assets ready operation.
+     *
+     * @return the result of the check
+     */
     public boolean assetsReady() {
         for (int i = 0; i < sprites.length; i++) if (requested[i] && sprites[i] == null) return false;
         return photoLoaded;
     }
+    /**
+     * Returns the result of the sprites operation.
+     *
+     * @param a a (<code>LobbyActor</code>)
+     * @return the resulting <code>LobbyAssets.CharacterSprites</code> value
+     */
     private LobbyAssets.CharacterSprites sprites(LobbyActor a) {
         LobbyAssets.CharacterSprites s = sprites[a.player.character()];
         return s == null ? LobbyAssets.FALLBACK : s;
     }
 
+    /**
+     * Returns the result of the actors operation.
+     *
+     * @return the resulting <code>List&lt;ActorView&gt;</code> value
+     */
     public List<ActorView> actors() {
         return cast.stream().map(a -> new ActorView(a.player.playerID(), a.player.slot(), a.player.character(), a.x, a.y,
                 a.phase.name(), a.opacity)).toList();
     }
 
+    /**
+     * Sets the animation completion listener.
+     * Updates <code>completionListener</code>.
+     *
+     * @param listener listener to use for notifications
+     */
     public void setAnimationCompletionListener(BiConsumer<Integer, String> listener) {
         completionListener = listener;
     }
+    /**
+     * Performs the advance operation.
+     *
+     * @param seconds seconds (<code>double</code>)
+     */
     public void advance(double seconds) {
         if (closed || paused || !(seconds > 0) || !Double.isFinite(seconds)) return;
         for (int i = cast.size() - 1; i >= 0; i--) {
@@ -156,7 +239,17 @@ public final class LobbyScene extends JPanel implements AutoCloseable {
         cast.sort(DEPTH);
         repaint();
     }
+    /**
+     * Sets the paused.
+     *
+     * @param value value (<code>boolean</code>)
+     */
     public void setPaused(boolean value) { paused = value; schedule(); }
+    /**
+     * Sets the reduced motion.
+     *
+     * @param value value (<code>boolean</code>)
+     */
     public void setReducedMotion(boolean value) {
         if (value && !reducedMotion) {
             cast.removeIf(a -> a.phase == LobbyActor.Phase.LEAVING);
@@ -167,22 +260,45 @@ public final class LobbyScene extends JPanel implements AutoCloseable {
         schedule();
         repaint();
     }
+    /**
+     * Sets the automatic.
+     *
+     * @param value value (<code>boolean</code>)
+     */
     public void setAutomatic(boolean value) { automatic = value; schedule(); }
+    /**
+     * Sets the effects.
+     *
+     * @param shadows shadows (<code>boolean</code>)
+     * @param reflections reflections (<code>boolean</code>)
+     */
     public void setEffects(boolean shadows, boolean reflections) {
         this.shadows = shadows;
         this.reflections = reflections;
         repaint();
     }
+    /**
+     * Performs the schedule operation.
+     */
     private void schedule() {
         if (automatic && !paused && !reducedMotion && !closed && isShowing()) {
             if (!timer.isRunning()) { lastTick = System.nanoTime(); timer.start(); }
         } else timer.stop();
     }
+    /**
+     * Adds the notify.
+     */
     @Override public void addNotify() {
         super.addNotify();
         SwingUtilities.invokeLater(this::schedule);
     }
+    /**
+     * Removes the notify.
+     */
     @Override public void removeNotify() { timer.stop(); super.removeNotify(); }
+    /**
+     * Closes the resources managed by this object.
+     */
     @Override public void close() {
         closed = true;
         timer.stop();
@@ -192,6 +308,11 @@ public final class LobbyScene extends JPanel implements AutoCloseable {
         photo = defaultAvatar = backdrop = null;
     }
 
+    /**
+     * Paints the component.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     @Override protected void paintComponent(Graphics graphics) {
         super.paintComponent(graphics);
         if (closed || getWidth() < 1 || getHeight() < 1) return;
@@ -216,6 +337,9 @@ public final class LobbyScene extends JPanel implements AutoCloseable {
         }
     }
 
+    /**
+     * Performs the prepare backdrop operation.
+     */
     private void prepareBackdrop() {
         int w = getWidth(), h = getHeight();
         if (backdrop != null && backdrop.getWidth() == w && backdrop.getHeight() == h) return;
@@ -243,6 +367,11 @@ public final class LobbyScene extends JPanel implements AutoCloseable {
         p.closePath();
         planter = p;
     }
+    /**
+     * Restores the planter.
+     *
+     * @param g graphics context used for rendering
+     */
     private void restorePlanter(Graphics2D g) {
         if (photo == null || cast.isEmpty()) return;
         Shape previous = g.getClip();
@@ -251,6 +380,13 @@ public final class LobbyScene extends JPanel implements AutoCloseable {
         g.setClip(previous);
     }
 
+    /**
+     * Paints the figure.
+     *
+     * @param g graphics context used for rendering
+     * @param a a (<code>LobbyActor</code>)
+     * @param reflection reflection (<code>boolean</code>)
+     */
     private void paintFigure(Graphics2D g, LobbyActor a, boolean reflection) {
         if (automatic && sprites[a.player.character()] == null) return;
         LobbyAssets.CharacterSprites pack = sprites(a);
@@ -265,6 +401,16 @@ public final class LobbyScene extends JPanel implements AutoCloseable {
         paintFrame(g, a, clip, clock, reflection, alpha);
     }
 
+    /**
+     * Paints the frame.
+     *
+     * @param g graphics context used for rendering
+     * @param a a (<code>LobbyActor</code>)
+     * @param clip clip (<code>LobbyAssets.Clip</code>)
+     * @param clock clock (<code>double</code>)
+     * @param reflection reflection (<code>boolean</code>)
+     * @param alpha alpha (<code>float</code>)
+     */
     private void paintFrame(Graphics2D g, LobbyActor a, LobbyAssets.Clip clip, double clock,
                             boolean reflection, float alpha) {
         LobbyAssets.Frame frame = clip.frame(clock);
@@ -282,12 +428,23 @@ public final class LobbyScene extends JPanel implements AutoCloseable {
         if (alpha < 1) g.setComposite(AlphaComposite.SrcOver);
     }
 
+    /**
+     * Paints the shadow.
+     *
+     * @param g graphics context used for rendering
+     * @param a a (<code>LobbyActor</code>)
+     */
     private void paintShadow(Graphics2D g, LobbyActor a) {
         if (automatic && sprites[a.player.character()] == null) return;
         double h = side * CourtyardPath.bodyHeight(a.y);
         int w = (int) (h * .54), depth = Math.max(3, (int) (h * .09));
         g.drawImage(SHADOW, left + (int)(a.x*side) - w/2, top + (int)(a.y*side) - depth/2, w, depth, null);
     }
+    /**
+     * Returns the result of the shadow operation.
+     *
+     * @return the resulting <code>BufferedImage</code> value
+     */
     private static BufferedImage shadow() {
         BufferedImage out = new BufferedImage(90, 24, BufferedImage.TYPE_INT_ARGB_PRE);
         for (int y = 0; y < 24; y++) for (int x = 0; x < 90; x++) {
@@ -297,6 +454,12 @@ public final class LobbyScene extends JPanel implements AutoCloseable {
         return out;
     }
 
+    /**
+     * Paints the overlay.
+     *
+     * @param g graphics context used for rendering
+     * @param actor actor (<code>LobbyActor</code>)
+     */
     private void paintOverlay(Graphics2D g, LobbyActor actor) {
         int width = Math.max(56, Math.min(154, (int) (side * .180)));
         int height = Math.max(25, Math.min(42, (int) (width * .31)));
@@ -337,6 +500,14 @@ public final class LobbyScene extends JPanel implements AutoCloseable {
         g.drawString(ellipsize(status, g.getFontMetrics(), available), tx, y + height - 6);
         g.setComposite(AlphaComposite.SrcOver);
     }
+    /**
+     * Returns the result of the ellipsize operation.
+     *
+     * @param text text (<code>String</code>)
+     * @param fm fm (<code>FontMetrics</code>)
+     * @param width width (<code>int</code>)
+     * @return the resulting <code>String</code> value
+     */
     private static String ellipsize(String text, FontMetrics fm, int width) {
         if (fm.stringWidth(text) <= width) return text;
         int lo = 0, hi = text.length();

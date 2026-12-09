@@ -16,8 +16,17 @@ import utils.JDBC.DAO.AchievementDAO;
 import java.sql.SQLException;
 import java.util.UUID;
 
+/**
+ * Represents the match DAO mock.
+ */
 public class MatchDAOMock {
 
+    /**
+     * Entry point for <code>MatchDAOMock</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args)
             throws Exception {
 
@@ -863,6 +872,15 @@ public class MatchDAOMock {
 
     // TEST UTILITIES
 
+    /**
+     * Returns the stats.
+     * Delegates to <code>dao.getOrCreateStatistics</code>.
+     *
+     * @param dao DAO (<code>StatisticsDAO</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the stats
+     * @throws Exception if the operation reports this exception
+     */
     private static StatisticsSnapshot getStats(
 
             StatisticsDAO dao,
@@ -874,6 +892,12 @@ public class MatchDAOMock {
         return dao.getOrCreateStatistics(playerId);
     }
 
+    /**
+     * Checks the value or state handled by this method.
+     *
+     * @param condition condition (<code>boolean</code>)
+     * @param message message (<code>String</code>)
+     */
     private static void check(
 
             boolean condition,
@@ -888,6 +912,12 @@ public class MatchDAOMock {
         }
     }
 
+    /**
+     * Performs the pass operation.
+     * Delegates to <code>System.out.println</code>.
+     *
+     * @param message message (<code>String</code>)
+     */
     private static void pass(String message) {
 
         System.out.println(

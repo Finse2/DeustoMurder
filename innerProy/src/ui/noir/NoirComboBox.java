@@ -14,24 +14,46 @@ import java.awt.event.MouseEvent;
 import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
 
+/**
+ * Represents the noir combo box.
+ * Extends <code>JComboBox&lt;T&gt;</code>.
+ * @param <T> type parameter used by this declaration
+ */
 public class NoirComboBox<T> extends JComboBox<T> {
+    /** Combo font stored as <code>Font</code>. */
     private static final Font COMBO_FONT = new Font("Georgia", Font.BOLD, 12);
 
+    /**
+     * Creates a new <code>NoirComboBox</code>.
+     *
+     * @param items items (<code>T[]</code>)
+     */
     public NoirComboBox(T[] items) {
         super(items);
         initialize();
     }
 
+    /**
+     * Creates a new <code>NoirComboBox</code>.
+     *
+     * @param model model (<code>ComboBoxModel&lt;T&gt;</code>)
+     */
     public NoirComboBox(ComboBoxModel<T> model) {
         super(model);
         initialize();
     }
 
+    /**
+     * Creates a new <code>NoirComboBox</code>.
+     */
     public NoirComboBox() {
         super();
         initialize();
     }
 
+    /**
+     * Initializes the value or state handled by this method.
+     */
     private void initialize() {
         setFont(COMBO_FONT);
         setForeground(NoirTheme.TEXT);
@@ -44,12 +66,22 @@ public class NoirComboBox<T> extends JComboBox<T> {
         setBorder(BorderFactory.createEmptyBorder(3, 9, 3, 5));
     }
 
+    /**
+     * Represents the noir combo box UI.
+     * Extends <code>BasicComboBoxUI</code>.
+     */
     private static final class NoirComboBoxUI extends BasicComboBoxUI {
+        /** Arrow duration ms stored as <code>int</code>. */
         private static final int ARROW_DURATION_MS = 260;
+        /** Rotation stored as <code>double</code>. */
         private double rotation, startRotation, targetRotation;
+        /** Animation start stored as <code>long</code>. */
         private long animationStart;
+        /** Hovered stored as <code>boolean</code>. */
         private boolean hovered;
+        /** Glow stored as <code>double</code>. */
         private double glow;
+        /** Hover listener stored as <code>MouseAdapter</code>. */
         private final MouseAdapter hoverListener = new MouseAdapter() {
             @Override public void mouseEntered(MouseEvent e) {
                 hovered = true;
@@ -60,17 +92,23 @@ public class NoirComboBox<T> extends JComboBox<T> {
                 arrowTimer.start();
             }
         };
+        /** Focus listener stored as <code>FocusAdapter</code>. */
         private final FocusAdapter focusListener = new FocusAdapter() {
             @Override public void focusGained(FocusEvent e) { arrowTimer.start(); }
             @Override public void focusLost(FocusEvent e) { arrowTimer.start(); }
         };
+        /** Arrow timer stored as <code>Timer</code>. */
         private final Timer arrowTimer = new Timer(16, e -> updateArrow());
+        /** Arrow listener stored as <code>PopupMenuListener</code>. */
         private final PopupMenuListener arrowListener = new PopupMenuListener() {
             public void popupMenuWillBecomeVisible(PopupMenuEvent e) { animateArrow(1); }
             public void popupMenuWillBecomeInvisible(PopupMenuEvent e) { animateArrow(0); }
             public void popupMenuCanceled(PopupMenuEvent e) { animateArrow(0); }
         };
 
+        /**
+         * Performs the install listeners operation.
+         */
         @Override
         protected void installListeners() {
             super.installListeners();
@@ -79,6 +117,9 @@ public class NoirComboBox<T> extends JComboBox<T> {
             comboBox.addFocusListener(focusListener);
         }
 
+        /**
+         * Performs the uninstall listeners operation.
+         */
         @Override
         protected void uninstallListeners() {
             arrowTimer.stop();
@@ -89,6 +130,11 @@ public class NoirComboBox<T> extends JComboBox<T> {
             super.uninstallListeners();
         }
 
+        /**
+         * Performs the animate arrow operation.
+         *
+         * @param target target (<code>double</code>)
+         */
         private void animateArrow(double target) {
             if (targetRotation == target && (arrowTimer.isRunning() || rotation == target)) return;
             startRotation = rotation;
@@ -97,6 +143,9 @@ public class NoirComboBox<T> extends JComboBox<T> {
             arrowTimer.restart();
         }
 
+        /**
+         * Updates the arrow.
+         */
         private void updateArrow() {
             double targetGlow = comboBox.isEnabled() && (hovered || comboBox.hasFocus() || targetRotation > 0) ? 1 : 0;
             if (!comboBox.isShowing()) {
@@ -115,6 +164,12 @@ public class NoirComboBox<T> extends JComboBox<T> {
             if (t >= 1.0 && glow == targetGlow) arrowTimer.stop();
         }
 
+        /**
+         * Paints the value or state handled by this method.
+         *
+         * @param graphics graphics (<code>Graphics</code>)
+         * @param component component (<code>JComponent</code>)
+         */
         @Override
         public void paint(Graphics graphics, JComponent component) {
             Graphics2D g2 = (Graphics2D) graphics.create();
@@ -144,6 +199,14 @@ public class NoirComboBox<T> extends JComboBox<T> {
             }
         }
 
+        /**
+         * Returns the result of the mix operation.
+         *
+         * @param from from (<code>Color</code>)
+         * @param to to (<code>Color</code>)
+         * @param amount amount (<code>double</code>)
+         * @return the resulting <code>Color</code> value
+         */
         private static Color mix(Color from, Color to, double amount) {
             amount = Math.max(0, Math.min(1, amount));
             return new Color((int) Math.round(from.getRed() + (to.getRed() - from.getRed()) * amount),
@@ -151,6 +214,11 @@ public class NoirComboBox<T> extends JComboBox<T> {
                     (int) Math.round(from.getBlue() + (to.getBlue() - from.getBlue()) * amount));
         }
 
+        /**
+         * Creates the arrow button.
+         *
+         * @return the resulting <code>JButton</code> value
+         */
         @Override
         protected JButton createArrowButton() {
             JButton arrow = new JButton() {
@@ -193,11 +261,23 @@ public class NoirComboBox<T> extends JComboBox<T> {
             return arrow;
         }
 
+        /**
+         * Paints the current value background.
+         *
+         * @param graphics graphics (<code>Graphics</code>)
+         * @param bounds bounds (<code>Rectangle</code>)
+         * @param hasFocus has focus (<code>boolean</code>)
+         */
         @Override
         public void paintCurrentValueBackground(Graphics graphics, Rectangle bounds, boolean hasFocus) {
             // The animated background is painted by paint().
         }
 
+        /**
+         * Creates the popup.
+         *
+         * @return the resulting <code>ComboPopup</code> value
+         */
         @Override
         protected ComboPopup createPopup() {
             BasicComboPopup popup = new BasicComboPopup(comboBox) {
@@ -224,11 +304,23 @@ public class NoirComboBox<T> extends JComboBox<T> {
         }
     }
 
+    /**
+     * Represents the noir combo renderer.
+     * Extends <code>JPanel</code>.
+     * Implements <code>ListCellRenderer&lt;T&gt;</code>.
+     * @param <T> type parameter used by this declaration
+     */
     private static final class NoirComboRenderer<T> extends JPanel implements ListCellRenderer<T> {
+        /** Text label stored as <code>JLabel</code>. */
         private final JLabel textLabel = new JLabel();
+        /** Selected stored as <code>boolean</code>. */
         private boolean selected;
+        /** Popup row stored as <code>boolean</code>. */
         private boolean popupRow;
 
+        /**
+         * Creates a new <code>NoirComboRenderer</code>.
+         */
         private NoirComboRenderer() {
             setLayout(new BorderLayout());
             setOpaque(false);
@@ -238,6 +330,16 @@ public class NoirComboBox<T> extends JComboBox<T> {
             add(textLabel, BorderLayout.CENTER);
         }
 
+        /**
+         * Returns the list cell renderer component.
+         *
+         * @param list list (<code>JList&lt;? extends T&gt;</code>)
+         * @param value value (<code>T</code>)
+         * @param index index (<code>int</code>)
+         * @param isSelected is selected (<code>boolean</code>)
+         * @param cellHasFocus cell has focus (<code>boolean</code>)
+         * @return the list cell renderer component
+         */
         @Override
         public Component getListCellRendererComponent(JList<? extends T> list, T value, int index,
                                                       boolean isSelected, boolean cellHasFocus) {
@@ -248,6 +350,11 @@ public class NoirComboBox<T> extends JComboBox<T> {
             return this;
         }
 
+        /**
+         * Paints the component.
+         *
+         * @param graphics graphics (<code>Graphics</code>)
+         */
         @Override
         protected void paintComponent(Graphics graphics) {
             Graphics2D g2 = (Graphics2D) graphics.create();

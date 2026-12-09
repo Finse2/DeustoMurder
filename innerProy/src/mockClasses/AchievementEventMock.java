@@ -6,8 +6,16 @@ import java.util.UUID;
 
 import static achievements.AchievementEvent.*;
 
+/**
+ * Represents the achievement event mock.
+ */
 public final class AchievementEventMock {
 
+    /**
+     * Entry point for <code>AchievementEventMock</code>.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
 
         System.out.println(
@@ -131,6 +139,12 @@ public final class AchievementEventMock {
         );
     }
 
+    /**
+     * Checks the value or state handled by this method.
+     *
+     * @param condition condition (<code>boolean</code>)
+     * @param message message (<code>String</code>)
+     */
     private static void check(
             boolean condition,
             String message
@@ -143,6 +157,12 @@ public final class AchievementEventMock {
         System.out.println("[PASS] " + message);
     }
 
+    /**
+     * Performs the expect failure operation.
+     *
+     * @param action action (<code>Runnable</code>)
+     * @param message message (<code>String</code>)
+     */
     private static void expectFailure(
             Runnable action,
             String message

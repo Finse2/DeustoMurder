@@ -15,22 +15,44 @@ import static ui.tutorial.TutorialTheme.*;
 
 /** Optional, replayable illustrations. No scoring, validation or match state. */
 public final class TutorialDemoPanel extends JPanel {
+    /** W stored as <code>int</code>. */
     static final int W=500,H=420;
+    /** Bx stored as <code>int</code>. */
     private static final int BX=54,BY=20,CELL=17;
+    /** Plate stored as <code>BufferedImage</code>. */
     private static final BufferedImage PLATE=plateTexture();
+    /** Rooms stored as <code>RawRoom[]</code>. */
     private static final RawRoom[] ROOMS=BoardFactory.createRawRooms();
+    /** Card names stored as <code>String[]</code>. */
     private static final String[] CARD_NAMES={"David","Teclado","CRAI"};
+    /** Note names stored as <code>String[]</code>. */
     private static final String[] NOTE_NAMES={"David","Teclado","CRAI","Luka","Cable","Decanato"};
+    /** Path stored as <code>int[][]</code>. */
     private static final int[][] PATH={{7,5},{7,4},{7,3},{7,2},{3,2}};
+    /** Renderer stored as <code>TutorialBookRenderer</code>. */
     private final TutorialBookRenderer renderer;
+    /** Motion stored as <code>boolean</code>. */
     private final boolean motion,sound;
+    /** Clock stored as <code>Timer</code>. */
     private final Timer clock=TutorialBookPanel.animationTimer(this::tick);
+    /** Chapter stored as <code>int</code>. */
     private int chapter=-1,selected=-1,mask,hover=-1,keyboard;
+    /** Progress stored as <code>double</code>. */
     private double progress;
+    /** Started stored as <code>long</code>. */
     private long started;
+    /** Running stored as <code>boolean</code>. */
     private boolean running;
+    /** Dice stored as <code>DiceRollPanel</code>. */
     private DiceRollPanel dice;
 
+    /**
+     * Creates a new <code>TutorialDemoPanel</code>.
+     *
+     * @param renderer renderer (<code>TutorialBookRenderer</code>)
+     * @param motion motion (<code>boolean</code>)
+     * @param sound sound (<code>boolean</code>)
+     */
     TutorialDemoPanel(TutorialBookRenderer renderer,boolean motion,boolean sound) {
         this.renderer=renderer;this.motion=motion;this.sound=sound;
         setLayout(null);setOpaque(true);setBackground(NIGHT);setFocusable(true);
@@ -48,12 +70,43 @@ public final class TutorialDemoPanel extends JPanel {
         getActionMap().put("inspect",new AbstractAction(){public void actionPerformed(ActionEvent e){activate(keyboard);}});
         addFocusListener(new FocusAdapter(){public void focusGained(FocusEvent e){repaint();}public void focusLost(FocusEvent e){repaint();}});
     }
+    /**
+     * Shows the chapter.
+     *
+     * @param value value (<code>int</code>)
+     */
     void showChapter(int value){if(chapter!=value){deactivate();chapter=value;keyboard=0;getAccessibleContext().setAccessibleName(TutorialPage.ALL.get(value).plate());getAccessibleContext().setAccessibleDescription(TutorialPage.ALL.get(value).hint()+" Use Up or Down to select a detail and Enter to animate.");setToolTipText(TutorialPage.ALL.get(value).hint());}setVisible(true);repaint();}
+    /**
+     * Performs the deactivate operation.
+     */
     void deactivate(){clock.stop();running=false;stopDice();chapter=-1;selected=hover=-1;mask=0;progress=0;setVisible(false);}
+    /**
+     * Stops the dice.
+     */
     private void stopDice(){if(dice!=null){DiceRollPanel old=dice;dice=null;old.setOnRollComplete(null);remove(old);revalidate();}}
+    /**
+     * Removes the notify.
+     */
     @Override public void removeNotify(){deactivate();super.removeNotify();}
+    /**
+     * Returns the result of the logical operation.
+     *
+     * @param e event supplied by the caller
+     * @return the resulting <code>Point2D</code> value
+     */
     private Point2D logical(MouseEvent e){return new Point2D.Double(e.getX()*W/(double)Math.max(1,getWidth()),e.getY()*H/(double)Math.max(1,getHeight()));}
+    /**
+     * Returns the result of the hotspot count operation.
+     *
+     * @return the resulting <code>int</code> value
+     */
     private int hotspotCount(){return switch(chapter){case 1->3;case 2->ROOMS.length;case 6,7,9->2;case 8->6;default->1;};}
+    /**
+     * Returns the result of the hit operation.
+     *
+     * @param p p (<code>Point2D</code>)
+     * @return the resulting <code>int</code> value
+     */
     private int hit(Point2D p){double x=p.getX(),y=p.getY();if(chapter<0||running||dice!=null)return -1;
         if(chapter==1){for(int i=0;i<3;i++)if(new Rectangle(35+i*148,62,134,212).contains(p))return i;return -1;}
         if(chapter==2||chapter==6){for(int i=0;i<ROOMS.length;i++){int[] a=ROOMS[i].area();if(new Rectangle(BX+a[0]*CELL,BY+a[1]*CELL,a[2]*CELL,a[3]*CELL).contains(p)||entranceHit(ROOMS[i],p)){if(chapter==2)return i;return switch(i){case 0,9->0;case 2,7->1;default->-1;};}}return -1;}
@@ -65,23 +118,67 @@ public final class TutorialDemoPanel extends JPanel {
         if(chapter==9){for(int i=0;i<2;i++)if(new Rectangle(63+i*226,85,148,220).contains(p))return i;return -1;}
         return x>=20&&x<=480&&y>=20&&y<=365?0:-1;
     }
+    /**
+     * Returns the result of the entrance hit operation.
+     *
+     * @param room room (<code>RawRoom</code>)
+     * @param p p (<code>Point2D</code>)
+     * @return the result of the check
+     */
     private static boolean entranceHit(RawRoom room,Point2D p){for(Point[] entrance:room.entrance())for(Point cell:entrance)if(new Rectangle(BX+cell.x*CELL,BY+cell.y*CELL,CELL,CELL).contains(p))return true;return false;}
+    /**
+     * Performs the activate operation.
+     *
+     * @param target target (<code>int</code>)
+     */
     void activate(int target){if(chapter<0||target<0||target>=hotspotCount()||running||dice!=null)return;selected=target;if(chapter==1||chapter==8)mask^=1<<target;
         if(sound&&!SettingsManager.getInstance().isMuted())SoundEffect.playClick();
         if(chapter==4&&motion&&isShowing()){startDice();return;}
         started=System.nanoTime();progress=motion&&isShowing()?0:1;running=progress<1;if(running)clock.start();repaint();
     }
+    /**
+     * Starts the dice.
+     */
     private void startDice(){DiceRollPanel roll=new DiceRollPanel();dice=roll;progress=0;add(roll);doLayout();roll.setOnRollComplete((a,b)->{if(dice!=roll)return;stopDice();progress=1;repaint();});roll.playServerRoll(3,4);repaint();}
+    /**
+     * Performs the do layout operation.
+     */
     @Override public void doLayout(){if(dice!=null)dice.setBounds(getWidth()*28/W,getHeight()*44/H,getWidth()*444/W,getHeight()*292/H);}
+    /**
+     * Performs the tick operation.
+     */
     private void tick(){if(!running||!isShowing()){clock.stop();running=false;return;}double duration=switch(chapter){case 3->3.6;case 5,6->1.9;case 7->1.3;default->.65;};progress=Math.min(1,(System.nanoTime()-started)/1e9/duration);if(progress>=1){running=false;clock.stop();}repaint();}
+    /**
+     * Paints the component.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     @Override protected void paintComponent(Graphics graphics){if(chapter<0)return;Graphics2D g=(Graphics2D)graphics.create();quality(g);g.scale(getWidth()/(double)W,getHeight()/(double)H);paintScene(g,renderer,chapter,selected,mask,progress,hover>=0?hover:hasFocus()?keyboard:-1,dice!=null);g.dispose();}
 
+    /**
+     * Builds the map.
+     *
+     * @param r r (<code>TutorialBookRenderer</code>)
+     * @return the resulting <code>BufferedImage</code> value
+     */
     static BufferedImage buildMap(TutorialBookRenderer r){BufferedImage img=new BufferedImage(W,H,BufferedImage.TYPE_INT_ARGB);Graphics2D g=img.createGraphics();quality(g);
         g.setColor(new Color(48,34,25));g.fillRect(BX-4,BY-4,23*CELL+8,22*CELL+8);
         g.setColor(new Color(167,142,99));g.fillRect(BX,BY,23*CELL,22*CELL);
         g.setColor(new Color(101,77,51,110));for(int x=0;x<=23;x++)g.drawLine(BX+x*CELL,BY,BX+x*CELL,BY+22*CELL);for(int y=0;y<=22;y++)g.drawLine(BX,BY+y*CELL,BX+23*CELL,BY+y*CELL);
         for(RawRoom room:ROOMS){int[] a=room.area();int x=BX+a[0]*CELL,y=BY+a[1]*CELL,w=a[2]*CELL,h=a[3]*CELL;g.setColor(new Color(74,49,38));g.fillRect(x,y,w,h);BufferedImage art=r.artwork(room.name());if(art!=null){g.drawImage(art,x+2,y+2,w-4,h-4,null);g.setColor(new Color(24,16,13,105));g.fillRect(x,y,w,h);}for(Point q:room.ignoredPoints()){g.setColor(new Color(167,142,99));g.fillRect(BX+q.x*CELL,BY+q.y*CELL,CELL,CELL);g.setColor(new Color(101,77,51,110));g.drawRect(BX+q.x*CELL,BY+q.y*CELL,CELL,CELL);}g.setColor(GOLD.darker());g.drawRect(x,y,w,h);String name=room.name().startsWith("Sala de Acus")?"ACUSACIÓN":room.name();Font f=SERIF.deriveFont(Font.BOLD,12f);while(g.getFontMetrics(f).stringWidth(name)>w-6&&f.getSize2D()>8)f=f.deriveFont(f.getSize2D()-1);center(g,name,f,CREAM,x+w/2,y+h/2+4);for(Point[] en:room.entrance())for(Point p:en){g.setColor(new Color(185,110,66));g.fillRect(BX+p.x*CELL+4,BY+p.y*CELL+4,CELL-8,CELL-8);}}
         g.dispose();return img;}
+    /**
+     * Paints the scene.
+     *
+     * @param g graphics context used for rendering
+     * @param r r (<code>TutorialBookRenderer</code>)
+     * @param ch ch (<code>int</code>)
+     * @param selected selected (<code>int</code>)
+     * @param mask mask (<code>int</code>)
+     * @param p p (<code>double</code>)
+     * @param hover hover (<code>int</code>)
+     * @param rolling rolling (<code>boolean</code>)
+     */
     static void paintScene(Graphics2D g,TutorialBookRenderer r,int ch,int selected,int mask,double p,int hover,boolean rolling){quality(g);g.drawImage(PLATE,0,0,null);g.setColor(new Color(114,83,48));g.drawRect(1,1,W-3,H-3);g.setColor(new Color(178,140,83,115));g.drawRect(7,7,W-15,H-15);
         double t=p*p*(3-2*p);String caption="";
         switch(ch){
@@ -138,6 +235,11 @@ public final class TutorialDemoPanel extends JPanel {
         g.setColor(new Color(20,14,13,235));g.fillRect(8,395,W-16,17);Font f=SERIF.deriveFont(Font.ITALIC,13f);while(g.getFontMetrics(f).stringWidth(caption)>W-24&&f.getSize2D()>10)f=f.deriveFont(f.getSize2D()-1);center(g,caption,f,CREAM,250,407);
         if(hover>=0){g.setColor(new Color(228,184,110,130));g.setStroke(new BasicStroke(1.4f));g.drawRect(9,9,W-19,H-19);}
     }
+    /**
+     * Returns the result of the plate texture operation.
+     *
+     * @return the resulting <code>BufferedImage</code> value
+     */
     private static BufferedImage plateTexture(){
         BufferedImage image=new BufferedImage(W,H,BufferedImage.TYPE_INT_RGB);
         java.util.Random random=new java.util.Random(513);int[] pixels=new int[W*H];
@@ -148,6 +250,17 @@ public final class TutorialDemoPanel extends JPanel {
         }
         image.setRGB(0,0,W,H,pixels,0,W);return image;
     }
+    /**
+     * Performs the wax seal operation.
+     *
+     * @param g graphics context used for rendering
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @param r r (<code>double</code>)
+     * @param color color (<code>Color</code>)
+     * @param label label (<code>String</code>)
+     * @param hot hot (<code>boolean</code>)
+     */
     private static void waxSeal(Graphics2D g,int x,int y,double r,Color color,String label,boolean hot){
         Path2D edge=new Path2D.Double();for(int i=0;i<=96;i++){double a=i*Math.PI/48,rr=r*(1+.045*Math.sin(a*13)+.022*Math.cos(a*7));double xx=x+rr*Math.cos(a),yy=y+rr*Math.sin(a);if(i==0)edge.moveTo(xx,yy);else edge.lineTo(xx,yy);}edge.closePath();
         g.translate(3,6);g.setColor(new Color(0,0,0,140));g.fill(edge);g.translate(-3,-6);
@@ -158,9 +271,62 @@ public final class TutorialDemoPanel extends JPanel {
         center(g,label,SERIF.deriveFont(Font.BOLD,19f),CREAM,x,y+6);
         g.drawLine(x-20,y+17,x+20,y+17);
     }
-    private static int px(int x){return BX+x*CELL+CELL/2;}private static int py(int y){return BY+y*CELL+CELL/2;}
+    /**
+     * Returns the result of the px operation.
+     *
+     * @param x x (<code>int</code>)
+     * @return the resulting <code>int</code> value
+     */
+    private static int px(int x){return BX+x*CELL+CELL/2;}/**
+     * Returns the result of the py operation.
+     *
+     * @param y y (<code>int</code>)
+     * @return the resulting <code>int</code> value
+     */
+    private static int py(int y){return BY+y*CELL+CELL/2;}
+    /**
+     * Performs the piece operation.
+     *
+     * @param g graphics context used for rendering
+     * @param x x (<code>double</code>)
+     * @param y y (<code>double</code>)
+     */
     private static void piece(Graphics2D g,double x,double y){g.setColor(new Color(22,12,10,160));g.fill(new Ellipse2D.Double(x-9,y-5,20,19));g.setColor(WINE);g.fill(new Ellipse2D.Double(x-8,y-8,16,16));g.setColor(CREAM);g.setStroke(new BasicStroke(2));g.draw(new Ellipse2D.Double(x-8,y-8,16,16));}
+    /**
+     * Performs the envelope operation.
+     *
+     * @param g graphics context used for rendering
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @param w w (<code>int</code>)
+     * @param h h (<code>int</code>)
+     * @param hot hot (<code>boolean</code>)
+     */
     private static void envelope(Graphics2D g,int x,int y,int w,int h,boolean hot){g.setColor(new Color(13,9,8,90));g.fillRect(x+5,y+7,w,h);g.setPaint(new GradientPaint(x,y,new Color(207,177,122),x+w,y+h,new Color(143,102,64)));g.fillRect(x,y,w,h);g.setColor(FADED);g.drawRect(x,y,w,h);g.drawLine(x,y,x+w/2,y+h*2/3);g.drawLine(x+w,y,x+w/2,y+h*2/3);g.drawLine(x,y+h,x+w/2,y+h/2);g.drawLine(x+w,y+h,x+w/2,y+h/2);int r=Math.min(28,h/3);g.setColor(WINE);g.fillOval(x+w/2-r,y+h*2/3-r,r*2,r*2);g.setColor(hot?CREAM:GOLD);g.drawOval(x+w/2-r+4,y+h*2/3-r+4,r*2-8,r*2-8);center(g,"D",SERIF.deriveFont(Font.BOLD,(float)r),CREAM,x+w/2,y+h*2/3+r/3);}
+    /**
+     * Performs the card operation.
+     *
+     * @param g graphics context used for rendering
+     * @param r r (<code>TutorialBookRenderer</code>)
+     * @param name name (<code>String</code>)
+     * @param type type (<code>int</code>)
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @param w w (<code>int</code>)
+     * @param h h (<code>int</code>)
+     * @param face face (<code>double</code>)
+     * @param hot hot (<code>boolean</code>)
+     */
     private static void card(Graphics2D g,TutorialBookRenderer r,String name,int type,int x,int y,int w,int h,double face,boolean hot){Graphics2D c=(Graphics2D)g.create();double width=Math.max(.035,Math.abs(Math.cos(Math.PI*face)));c.translate(x+w/2.0,y+h/2.0);c.scale(width,1);c.translate(-w/2.0,-h/2.0);c.setColor(new Color(12,9,9,110));c.fillRoundRect(4,5,w,h,7,7);c.setColor(type==0?new Color(74,29,34):type==1?new Color(86,58,33):new Color(37,54,53));c.fillRoundRect(0,0,w,h,7,7);c.setColor(hot?CREAM:GOLD);c.drawRoundRect(1,1,w-3,h-3,7,7);c.drawRect(8,8,w-17,h-17);center(c,new String[]{"SUSPECT","WEAPON","LOCATION"}[type],MONO.deriveFont(11f),CREAM,w/2,24);if(face>=.5){BufferedImage art=r.artwork(name);if(art!=null){c.drawImage(art,13,36,w-26,h-74,null);}else{c.setColor(GOLD);c.drawOval(w/2-29,h/2-39,58,58);center(c,name.substring(0,1),SERIF.deriveFont(Font.BOLD,39f),CREAM,w/2,h/2+2);}center(c,name,SERIF.deriveFont(Font.BOLD,17f),CREAM,w/2,h-17);}else{c.setColor(GOLD);c.drawOval(w/2-32,h/2-36,64,64);c.drawOval(w/2-25,h/2-29,50,50);center(c,"?",SERIF.deriveFont(Font.BOLD,35f),CREAM,w/2,h/2+8);center(c,"SEALED",MONO,CREAM,w/2,h-20);}c.dispose();}
+    /**
+     * Performs the die operation.
+     *
+     * @param g graphics context used for rendering
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @param w w (<code>int</code>)
+     * @param value value (<code>int</code>)
+     * @param rotation rotation (<code>double</code>)
+     */
     private static void die(Graphics2D g,int x,int y,int w,int value,double rotation){Graphics2D d=(Graphics2D)g.create();d.rotate(rotation,x+w/2.0,y+w/2.0);d.setColor(new Color(10,7,6,140));d.fillRoundRect(x+8,y+12,w,w,14,14);d.setPaint(new GradientPaint(x,y,CREAM,x+w,y+w,new Color(164,125,78)));d.fillRoundRect(x,y,w,w,14,14);d.setColor(FADED);d.drawRoundRect(x,y,w,w,14,14);int[] spots=switch(value){case 3->new int[]{0,4,8};case 4->new int[]{0,2,6,8};default->new int[]{4};};d.setColor(INK);for(int i:spots)d.fillOval(x+20+i%3*25,y+20+i/3*25,11,11);d.dispose();}
 }

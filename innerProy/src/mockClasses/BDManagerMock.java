@@ -4,8 +4,17 @@ package mockClasses;
 import utils.JDBC.DBManager;
 import java.sql.ResultSet;
 
+/**
+ * Represents the bd manager mock.
+ */
 public class BDManagerMock {
 
+    /**
+     * Entry point for <code>BDManagerMock</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args) throws Exception {
 
         try (DBManager db = new DBManager(

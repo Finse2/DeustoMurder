@@ -7,6 +7,11 @@ import java.util.Locale;
 
 /** A single family, with its current level and every available tier. */
 public final class AchievementCard extends JPanel {
+    /**
+     * Creates a new <code>AchievementCard</code>.
+     *
+     * @param model model (<code>AchievementViewModel</code>)
+     */
     public AchievementCard(AchievementViewModel model) {
         super(new BorderLayout(14, 8));
         setBackground(NoirTheme.SURFACE);
@@ -84,6 +89,14 @@ public final class AchievementCard extends JPanel {
         add(body, BorderLayout.CENTER);
     }
 
+    /**
+     * Returns the result of the label operation.
+     *
+     * @param text text (<code>String</code>)
+     * @param font font (<code>Font</code>)
+     * @param color color (<code>Color</code>)
+     * @return the resulting <code>JLabel</code> value
+     */
     private static JLabel label(String text, Font font, Color color) {
         JLabel label = new JLabel(text);
         label.setFont(font); label.setForeground(color); label.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -92,6 +105,13 @@ public final class AchievementCard extends JPanel {
     }
 
 
+    /**
+     * Returns the result of the description operation.
+     *
+     * @param text text (<code>String</code>)
+     * @param rows rows (<code>int</code>)
+     * @return the resulting <code>JTextArea</code> value
+     */
     private static JTextArea description(String text, int rows) {
         JTextArea area = new JTextArea(text, rows, 0);
         area.setFont(NoirTheme.BODY_FONT);
@@ -104,6 +124,11 @@ public final class AchievementCard extends JPanel {
         return area;
     }
 
+    /**
+     * Returns the maximum size.
+     *
+     * @return the maximum size
+     */
     @Override public Dimension getMaximumSize() {
         return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
     }

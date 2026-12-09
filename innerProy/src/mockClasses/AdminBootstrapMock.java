@@ -9,10 +9,20 @@ import administration.authentication.AdminSession;
 import java.util.Arrays;
 import java.util.UUID;
 
+/**
+ * Represents the admin bootstrap mock.
+ */
 public final class AdminBootstrapMock {
 
+    /** Passed stored as <code>int</code>. */
     private static int passed;
 
+    /**
+     * Entry point for <code>AdminBootstrapMock</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args)
             throws Exception {
 
@@ -148,6 +158,12 @@ public final class AdminBootstrapMock {
         }
     }
 
+    /**
+     * Performs the verify operation.
+     *
+     * @param test test (<code>String</code>)
+     * @param condition condition (<code>boolean</code>)
+     */
     private static void verify(
             String test,
             boolean condition

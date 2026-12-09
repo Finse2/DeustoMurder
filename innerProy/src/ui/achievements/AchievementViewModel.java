@@ -18,12 +18,41 @@ public record AchievementViewModel(
         AchievementLevel level, boolean completed, long progress,
         List<Tier> tiers, BufferedImage icon, BufferedImage border
 ) {
+    /**
+     * Represents the data record for tier.
+     * @param level level (<code>AchievementLevel</code>)
+     * @param name name (<code>String</code>)
+     * @param description description (<code>String</code>)
+     * @param requirement requirement (<code>long</code>)
+     */
     public record Tier(AchievementLevel level, String name, String description, long requirement) {}
 
+    /**
+     * Creates a new <code>AchievementViewModel</code>.
+     * Updates <code>tiers</code>.
+     *
+     * @param name name (<code>String</code>)
+     * @param category category (<code>String</code>)
+     * @param description description (<code>String</code>)
+     * @param secret secret (<code>boolean</code>)
+     * @param masked masked (<code>boolean</code>)
+     * @param level level (<code>AchievementLevel</code>)
+     * @param completed completed (<code>boolean</code>)
+     * @param progress progress (<code>long</code>)
+     * @param tiers tiers (<code>List&lt;Tier&gt;</code>)
+     * @param icon icon (<code>BufferedImage</code>)
+     * @param border border (<code>BufferedImage</code>)
+     */
     public AchievementViewModel {
         tiers = List.copyOf(tiers);
     }
 
+    /**
+     * Returns the result of the from operation.
+     *
+     * @param achievement achievement (<code>Achievement</code>)
+     * @return the resulting <code>AchievementViewModel</code> value
+     */
     public static AchievementViewModel from(Achievement achievement) {
         Objects.requireNonNull(achievement);
         if (!achievement.isVisible()) {
@@ -40,14 +69,29 @@ public record AchievementViewModel(
                 achievement.getBorderPath().map(AchievementViewModel::loadImage).orElse(null));
     }
 
+    /**
+     * Returns the result of the next tier operation.
+     *
+     * @return the resulting <code>Optional&lt;Tier&gt;</code> value
+     */
     public Optional<Tier> nextTier() {
         return tiers.stream().filter(t -> t.level().isHigherThan(level)).findFirst();
     }
 
+    /**
+     * Returns the result of the current tier operation.
+     *
+     * @return the resulting <code>Optional&lt;Tier&gt;</code> value
+     */
     public Optional<Tier> currentTier() {
         return tiers.stream().filter(t -> t.level() == level).findFirst();
     }
 
+    /**
+     * Returns the result of the progress fraction operation.
+     *
+     * @return the resulting <code>double</code> value
+     */
     public double progressFraction() {
         if (masked) return 0;
         if (completed) return 1;
@@ -55,6 +99,11 @@ public record AchievementViewModel(
         return requirement == 0 ? 0 : Math.min(1.0, (double) progress / requirement);
     }
 
+    /**
+     * Returns the result of the searchable text operation.
+     *
+     * @return the resulting <code>String</code> value
+     */
     public String searchableText() {
         if (masked) return "classified achievement";
         StringBuilder text = new StringBuilder(name).append(' ').append(category).append(' ').append(description);
@@ -62,6 +111,12 @@ public record AchievementViewModel(
         return text.toString().toLowerCase(Locale.ROOT);
     }
 
+    /**
+     * Loads the image.
+     *
+     * @param resource resource (<code>String</code>)
+     * @return the resulting <code>BufferedImage</code> value
+     */
     private static BufferedImage loadImage(String resource) {
         for (Path path : List.of(utils.AppPaths.resolve("innerProy", resource), utils.AppPaths.resolve(resource))) {
             if (!Files.isRegularFile(path)) continue;
@@ -85,10 +140,37 @@ public record AchievementViewModel(
         return null;
     }
 
+    /**
+     * Represents the data record for snapshot.
+     * @param entries entries (<code>List&lt;AchievementViewModel&gt;</code>)
+     * @param unlockedFamilies unlocked families (<code>int</code>)
+     * @param completedFamilies completed families (<code>int</code>)
+     * @param unlockedMilestones unlocked milestones (<code>int</code>)
+     * @param totalMilestones total milestones (<code>int</code>)
+     * @param collectibleUnlocked collectible unlocked (<code>int</code>)
+     * @param collectibleTotal collectible total (<code>int</code>)
+     */
     public record Snapshot(List<AchievementViewModel> entries, int unlockedFamilies,
                            int completedFamilies, int unlockedMilestones, int totalMilestones,
                            int collectibleUnlocked, int collectibleTotal) {
+        /**
+         * Creates a new <code>Snapshot</code>.
+         * Updates <code>entries</code>.
+         *
+         * @param entries entries (<code>List&lt;AchievementViewModel&gt;</code>)
+         * @param unlockedFamilies unlocked families (<code>int</code>)
+         * @param completedFamilies completed families (<code>int</code>)
+         * @param unlockedMilestones unlocked milestones (<code>int</code>)
+         * @param totalMilestones total milestones (<code>int</code>)
+         * @param collectibleUnlocked collectible unlocked (<code>int</code>)
+         * @param collectibleTotal collectible total (<code>int</code>)
+         */
         public Snapshot { entries = List.copyOf(entries); }
+        /**
+         * Returns the result of the completion fraction operation.
+         *
+         * @return the resulting <code>double</code> value
+         */
         public double completionFraction() {
             return totalMilestones == 0 ? 0 : (double) unlockedMilestones / totalMilestones;
         }
@@ -99,6 +181,13 @@ public record AchievementViewModel(
         return snapshot(manager.getCatalogue(), manager.getAchievementModels(playerId));
     }
 
+    /**
+     * Returns the result of the snapshot operation.
+     *
+     * @param catalogue catalogue (<code>AchievementCatalogue</code>)
+     * @param models models (<code>List&lt;Achievement&gt;</code>)
+     * @return the resulting <code>Snapshot</code> value
+     */
     public static Snapshot snapshot(AchievementCatalogue catalogue, List<Achievement> models) {
         Map<String, Achievement> byCode = new HashMap<>();
         for (Achievement model : models) {

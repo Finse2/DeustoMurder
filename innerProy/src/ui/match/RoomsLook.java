@@ -21,19 +21,37 @@ import java.nio.file.Path;
 import java.text.Normalizer;
 import java.util.Locale;
 
+/**
+ * Represents the rooms look.
+ * Extends <code>JComponent</code>.
+ */
 class RoomsLook extends JComponent {
 
+    /** Room stored as <code>Room</code>. */
     private final Room room;
+    /** Image stored as <code>BufferedImage</code>. */
     private final BufferedImage image;
+    /** Min column stored as <code>int</code>. */
     private final int minColumn;
+    /** Min row stored as <code>int</code>. */
     private final int minRow;
+    /** Max column stored as <code>int</code>. */
     private final int maxColumn;
+    /** Max row stored as <code>int</code>. */
     private final int maxRow;
 
+    /** Tile width stored as <code>int</code>. */
     private int tileWidth = 1;
+    /** Tile height stored as <code>int</code>. */
     private int tileHeight = 1;
+    /** Local room shape stored as <code>Area</code>. */
     private Area localRoomShape = new Area();
 
+    /**
+     * Creates a new <code>RoomsLook</code>.
+     *
+     * @param room room (<code>Room</code>)
+     */
     RoomsLook(Room room) {
         if (room == null) throw new IllegalArgumentException("Room cannot be null");
         if (room.getOccupiedCells().isEmpty()) {
@@ -64,6 +82,12 @@ class RoomsLook extends JComponent {
 
 
 
+    /**
+     * Returns the image path.
+     *
+     * @param roomName room name (<code>String</code>)
+     * @return the image path
+     */
     private static String getImagePath(String roomName) {
         String normalized = Normalizer.normalize(
                         roomName, Normalizer.Form.NFD)
@@ -88,6 +112,12 @@ class RoomsLook extends JComponent {
 
 
 
+    /**
+     * Loads the image.
+     *
+     * @param relativePath relative path (<code>String</code>)
+     * @return the resulting <code>BufferedImage</code> value
+     */
     private static BufferedImage loadImage(String relativePath) {
         if (relativePath == null) return null;
 
@@ -118,12 +148,28 @@ class RoomsLook extends JComponent {
         throw new IllegalStateException("Board image not found: " + relativePath);
     }
 
+    /**
+     * Reads the image.
+     *
+     * @param input input (<code>InputStream</code>)
+     * @param source source (<code>String</code>)
+     * @return the resulting <code>BufferedImage</code> value
+     * @throws IOException if an input or output operation fails
+     */
     private static BufferedImage readImage(InputStream input, String source) throws IOException {
         BufferedImage result = ImageIO.read(input);
         if (result == null) throw new IOException("Invalid image: " + source);
         return result;
     }
 
+    /**
+     * Performs the place on grid operation.
+     *
+     * @param gridStartX grid start x (<code>int</code>)
+     * @param gridStartY grid start y (<code>int</code>)
+     * @param tileWidth tile width (<code>int</code>)
+     * @param tileHeight tile height (<code>int</code>)
+     */
     void placeOnGrid(int gridStartX, int gridStartY, int tileWidth, int tileHeight) {
         this.tileWidth = tileWidth;
         this.tileHeight = tileHeight;
@@ -141,6 +187,9 @@ class RoomsLook extends JComponent {
         rebuildShape();
     }
 
+    /**
+     * Performs the rebuild shape operation.
+     */
     private void rebuildShape() {
         Area shape = new Area();
 
@@ -159,6 +208,11 @@ class RoomsLook extends JComponent {
         localRoomShape = shape;
     }
 
+    /**
+     * Paints the component.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     @Override
     protected void paintComponent(Graphics graphics) {
         super.paintComponent(graphics);
@@ -189,6 +243,12 @@ class RoomsLook extends JComponent {
         }
     }
 
+    /**
+     * Draws the cover.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     * @param source source (<code>BufferedImage</code>)
+     */
     private void drawCover(Graphics2D g2, BufferedImage source) {
         int width = getWidth();
         int height = getHeight();
@@ -213,6 +273,14 @@ class RoomsLook extends JComponent {
         g2.drawImage(source, 0, 0, width, height, sx, sy, sx + sw, sy + sh, null);
     }
 
+    /**
+     * Returns the result of the contains operation.
+     * Delegates to <code>localRoomShape.contains</code>.
+     *
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @return the result of the check
+     */
     @Override
     public boolean contains(int x, int y) {
         return localRoomShape.contains(x, y);

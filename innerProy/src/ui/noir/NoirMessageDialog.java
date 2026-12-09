@@ -4,20 +4,41 @@ package ui.noir;
 import javax.swing.*;
 import java.awt.*;
 
+/**
+ * Represents the noir message dialog.
+ * Extends <code>NoirDialog</code>.
+ */
 public final class NoirMessageDialog extends NoirDialog {
 
+    /**
+     * Enumerates the supported type.
+     */
     public enum Type {
 
+        /** Enumeration value for success. */
         SUCCESS,
+        /** Enumeration value for error. */
         ERROR,
+        /** Enumeration value for warning. */
         WARNING,
+        /** Enumeration value for info. */
         INFO
     }
 
+    /** Type stored as <code>Type</code>. */
     private final Type type;
 
+    /** Message stored as <code>String</code>. */
     private final String message;
 
+    /**
+     * Creates a new <code>NoirMessageDialog</code>.
+     *
+     * @param owner owner (<code>Window</code>)
+     * @param title title (<code>String</code>)
+     * @param message message (<code>String</code>)
+     * @param type type (<code>Type</code>)
+     */
     public NoirMessageDialog(
 
             Window owner,
@@ -50,6 +71,11 @@ public final class NoirMessageDialog extends NoirDialog {
         setLocationRelativeTo(owner);
     }
 
+    /**
+     * Returns the accent.
+     *
+     * @return the accent
+     */
     private Color getAccent() {
 
         return switch (type) {
@@ -64,6 +90,11 @@ public final class NoirMessageDialog extends NoirDialog {
         };
     }
 
+    /**
+     * Creates the body.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createBody() {
 
         JPanel body = new JPanel(
@@ -180,6 +211,11 @@ public final class NoirMessageDialog extends NoirDialog {
         return body;
     }
 
+    /**
+     * Creates the icon.
+     *
+     * @return the resulting <code>JComponent</code> value
+     */
     private JComponent createIcon() {
 
         JComponent icon = new JComponent() {
@@ -265,6 +301,14 @@ public final class NoirMessageDialog extends NoirDialog {
         return icon;
     }
 
+    /**
+     * Shows the message.
+     *
+     * @param parent parent (<code>Component</code>)
+     * @param title title (<code>String</code>)
+     * @param message message (<code>String</code>)
+     * @param type type (<code>Type</code>)
+     */
     public static void showMessage(
 
             Component parent,

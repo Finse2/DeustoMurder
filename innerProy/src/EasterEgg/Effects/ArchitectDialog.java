@@ -35,35 +35,51 @@ import java.util.Optional;
 
 //Solution : 0X00000072
 
+/**
+ * Represents the architect dialog.
+ * Extends <code>NoirDialog</code>.
+ */
 public final class ArchitectDialog extends NoirDialog {
 
     // =====================================================
     // TERMINAL DESIGN
     // =====================================================
 
+    /** Terminal background stored as <code>Color</code>. */
     private static final Color TERMINAL_BACKGROUND =
             new Color(9, 13, 11);
 
+    /** Terminal green stored as <code>Color</code>. */
     private static final Color TERMINAL_GREEN =
             new Color(101, 187, 135);
 
+    /** Terminal border stored as <code>Color</code>. */
     private static final Color TERMINAL_BORDER =
             new Color(52, 90, 64);
 
+    /** Terminal red stored as <code>Color</code>. */
     private static final Color TERMINAL_RED =
             new Color(190, 65, 78);
 
+    /** Terminal dim stored as <code>Color</code>. */
     private static final Color TERMINAL_DIM =
             new Color(100, 130, 110);
 
+    /** Terminal font stored as <code>Font</code>. */
     private static final Font TERMINAL_FONT =
             new Font("Monospaced", Font.PLAIN, 13);
 
+    /** Boot speed stored as <code>int</code>. */
     private static final int BOOT_SPEED = 28;
+    /** Message speed stored as <code>int</code>. */
     private static final int MESSAGE_SPEED = 20;
+    /** Transmission speed stored as <code>int</code>. */
     private static final int TRANSMISSION_SPEED = 35;
+    /** Document speed stored as <code>int</code>. */
     private static final int DOCUMENT_SPEED = 5;
+    /** Lore manager stored as <code>LoreManager</code>. */
     private final LoreManager loreManager;
+    /** Lore commands stored as <code>LoreCommands</code>. */
     private final LoreCommands loreCommands;
 
 
@@ -71,6 +87,7 @@ public final class ArchitectDialog extends NoirDialog {
     // AVAILABLE COMMANDS
     // =====================================================
 
+    /** Available commands stored as <code>List&lt;String&gt;</code>. */
     private static final List<String> AVAILABLE_COMMANDS =
             List.of(
                     "HELP",
@@ -98,44 +115,58 @@ public final class ArchitectDialog extends NoirDialog {
     // PROCESSOR AND SESSION STATE
     // =====================================================
 
+    /** Processor stored as <code>VirtualProcessor</code>. */
     private final VirtualProcessor processor =
             new VirtualProcessor();
 
+    /** Expected answer stored as <code>int</code>. */
     private int expectedAnswer;
 
+    /** Attempts stored as <code>int</code>. */
     private int attempts;
 
+    /** Unlocked stored as <code>boolean</code>. */
     private boolean unlocked;
 
+    /** Command history stored as <code>List&lt;String&gt;</code>. */
     private final List<String> commandHistory =
             new ArrayList<>();
 
+    /** History index stored as <code>int</code>. */
     private int historyIndex;
 
+    /** Pending command stored as <code>String</code>. */
     private String pendingCommand = "";
 
     // =====================================================
     // UI COMPONENTS
     // =====================================================
 
+    /** Terminal stored as <code>JTextArea</code>. */
     private final JTextArea terminal =
             new JTextArea();
 
+    /** Answer stored as <code>JTextField</code>. */
     private final JTextField answer =
             new JTextField();
 
+    /** Status stored as <code>JLabel</code>. */
     private final JLabel status =
             new JLabel("SYSTEM OFFLINE");
 
+    /** Cursor stored as <code>JLabel</code>. */
     private final JLabel cursor =
             new JLabel("█");
 
+    /** Prompt stored as <code>JLabel</code>. */
     private final JLabel prompt =
             new JLabel(" > ");
 
+    /** Typewriter stored as <code>TerminalTypewriter</code>. */
     private final TerminalTypewriter typewriter =
             new TerminalTypewriter(terminal);
 
+    /** Cursor timer stored as <code>Timer</code>. */
     private final Timer cursorTimer =
             new Timer(
                     500,
@@ -144,14 +175,18 @@ public final class ArchitectDialog extends NoirDialog {
                     )
             );
 
+    /** Execute stored as <code>NoirActionButton</code>. */
     private NoirActionButton execute;
+    /** Terminate stored as <code>NoirActionButton</code>. */
     private NoirActionButton terminate;
+    /** Skip stored as <code>NoirActionButton</code>. */
     private NoirActionButton skip;
 
     // =====================================================
     // BOOT SEQUENCE
     // =====================================================
 
+    /** Boot sequence stored as <code>String</code>. */
     private static final String BOOT_SEQUENCE = """
             FINSE SYSTEMS
             ========================================
@@ -205,6 +240,7 @@ public final class ArchitectDialog extends NoirDialog {
     // SUCCESSFUL AUTHENTICATION TRANSMISSION
     // =====================================================
 
+    /** Success transmission stored as <code>String</code>. */
     private static final String SUCCESS_TRANSMISSION = """
 
             ========================================
@@ -262,11 +298,22 @@ public final class ArchitectDialog extends NoirDialog {
     // CONSTRUCTOR
     // =====================================================
 
+    /**
+     * Creates a new <code>ArchitectDialog</code>.
+     *
+     * @param owner owner (<code>Window</code>)
+     */
     public ArchitectDialog(Window owner) {
 
         this(owner, new LoreManager());
     }
 
+    /**
+     * Creates a new <code>ArchitectDialog</code>.
+     *
+     * @param owner owner (<code>Window</code>)
+     * @param loreManager lore manager (<code>LoreManager</code>)
+     */
     public ArchitectDialog(
             Window owner,
             LoreManager loreManager
@@ -342,6 +389,11 @@ public final class ArchitectDialog extends NoirDialog {
     // HEADER
     // =====================================================
 
+    /**
+     * Creates the header.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createHeader() {
 
         JPanel header = new JPanel(
@@ -395,6 +447,11 @@ public final class ArchitectDialog extends NoirDialog {
     // TERMINAL DISPLAY
     // =====================================================
 
+    /**
+     * Creates the terminal.
+     *
+     * @return the resulting <code>JScrollPane</code> value
+     */
     private JScrollPane createTerminal() {
 
         terminal.setEditable(false);
@@ -463,6 +520,11 @@ public final class ArchitectDialog extends NoirDialog {
     // FOOTER
     // =====================================================
 
+    /**
+     * Creates the footer.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createFooter() {
 
         JPanel footer = new JPanel();
@@ -515,6 +577,11 @@ public final class ArchitectDialog extends NoirDialog {
     // INPUT FIELD
     // =====================================================
 
+    /**
+     * Creates the input panel.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createInputPanel() {
 
         answer.setFont(TERMINAL_FONT);
@@ -592,6 +659,11 @@ public final class ArchitectDialog extends NoirDialog {
     // STATUS AND BLINKING CURSOR
     // =====================================================
 
+    /**
+     * Creates the status panel.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createStatusPanel() {
 
         status.setFont(TERMINAL_FONT);
@@ -640,6 +712,11 @@ public final class ArchitectDialog extends NoirDialog {
     // BUTTONS
     // =====================================================
 
+    /**
+     * Creates the buttons.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createButtons() {
 
         terminate = new NoirActionButton(
@@ -689,6 +766,9 @@ public final class ArchitectDialog extends NoirDialog {
     // KEYBOARD SHORTCUTS
     // =====================================================
 
+    /**
+     * Initializes the key bindings.
+     */
     private void initializeKeyBindings() {
 
         answer.setFocusTraversalKeysEnabled(false);
@@ -792,6 +872,9 @@ public final class ArchitectDialog extends NoirDialog {
     // COMMAND HISTORY
     // =====================================================
 
+    /**
+     * Performs the previous command operation.
+     */
     private void previousCommand() {
 
         if (!unlocked
@@ -820,6 +903,9 @@ public final class ArchitectDialog extends NoirDialog {
         );
     }
 
+    /**
+     * Performs the next command operation.
+     */
     private void nextCommand() {
 
         if (!unlocked
@@ -850,6 +936,11 @@ public final class ArchitectDialog extends NoirDialog {
         );
     }
 
+    /**
+     * Performs the remember command operation.
+     *
+     * @param command command (<code>String</code>)
+     */
     private void rememberCommand(String command) {
 
         if (commandHistory.isEmpty()
@@ -869,6 +960,9 @@ public final class ArchitectDialog extends NoirDialog {
     // COMMAND AUTOCOMPLETION
     // =====================================================
 
+    /**
+     * Performs the autocomplete command operation.
+     */
     private void autocompleteCommand() {
 
         if (!unlocked
@@ -948,6 +1042,9 @@ public final class ArchitectDialog extends NoirDialog {
     // PROCESSOR INITIALIZATION
     // =====================================================
 
+    /**
+     * Initializes the processor.
+     */
     private void initializeProcessor() {
 
         processor.reset();
@@ -978,6 +1075,9 @@ public final class ArchitectDialog extends NoirDialog {
     // BOOT ANIMATION
     // =====================================================
 
+    /**
+     * Starts the boot sequence.
+     */
     private void startBootSequence() {
 
         terminal.setText("");
@@ -1014,6 +1114,13 @@ public final class ArchitectDialog extends NoirDialog {
     // TRANSMISSION MANAGEMENT
     // =====================================================
 
+    /**
+     * Performs the play transmission operation.
+     *
+     * @param text text (<code>String</code>)
+     * @param speed speed (<code>int</code>)
+     * @param onFinished on finished (<code>Runnable</code>)
+     */
     private void playTransmission(
             String text,
             int speed,
@@ -1046,6 +1153,9 @@ public final class ArchitectDialog extends NoirDialog {
     // AUTHENTICATION
     // =====================================================
 
+    /**
+     * Performs the verify answer operation.
+     */
     private void verifyAnswer() {
 
         if (typewriter.isTyping()
@@ -1120,6 +1230,9 @@ public final class ArchitectDialog extends NoirDialog {
     // INVALID AUTHENTICATION INPUT
     // =====================================================
 
+    /**
+     * Performs the invalid input operation.
+     */
     private void invalidInput() {
 
         SoundEffect.playError();
@@ -1148,6 +1261,9 @@ public final class ArchitectDialog extends NoirDialog {
     // INCORRECT AUTHENTICATION ANSWER
     // =====================================================
 
+    /**
+     * Performs the reject answer operation.
+     */
     private void rejectAnswer() {
 
         SoundEffect.playError();
@@ -1181,6 +1297,9 @@ public final class ArchitectDialog extends NoirDialog {
         );
     }
 
+    /**
+     * Enables the authentication input.
+     */
     private void enableAuthenticationInput() {
 
         setStatus(
@@ -1201,6 +1320,9 @@ public final class ArchitectDialog extends NoirDialog {
 
 
 
+    /**
+     * Performs the unlock operation.
+     */
     private void unlock() {
 
         setInputEnabled(false);
@@ -1292,6 +1414,9 @@ public final class ArchitectDialog extends NoirDialog {
     // COMMAND EXECUTION
     // =====================================================
 
+    /**
+     * Executes the command.
+     */
     private void executeCommand() {
 
         if (!unlocked
@@ -1437,6 +1562,9 @@ public final class ArchitectDialog extends NoirDialog {
     // DEVELOPER ARCHIVE INPUT
     // =====================================================
 
+    /**
+     * Enables the command input.
+     */
     private void enableCommandInput() {
 
         answer.setText("");
@@ -1475,6 +1603,9 @@ public final class ArchitectDialog extends NoirDialog {
     // CLEAR TERMINAL
     // =====================================================
 
+    /**
+     * Clears the terminal.
+     */
     private void clearTerminal() {
 
         terminal.setText(
@@ -1500,6 +1631,9 @@ public final class ArchitectDialog extends NoirDialog {
     // TERMINATE SESSION
     // =====================================================
 
+    /**
+     * Performs the terminate session operation.
+     */
     private void terminateSession() {
 
         setInputEnabled(false);
@@ -1532,6 +1666,11 @@ public final class ArchitectDialog extends NoirDialog {
     // UI UTILITIES
     // =====================================================
 
+    /**
+     * Sets the input enabled.
+     *
+     * @param enabled enabled (<code>boolean</code>)
+     */
     private void setInputEnabled(boolean enabled) {
 
         answer.setEnabled(enabled);
@@ -1544,6 +1683,12 @@ public final class ArchitectDialog extends NoirDialog {
         }
     }
 
+    /**
+     * Sets the status.
+     *
+     * @param message message (<code>String</code>)
+     * @param color color (<code>Color</code>)
+     */
     private void setStatus(
             String message,
             Color color
@@ -1556,6 +1701,10 @@ public final class ArchitectDialog extends NoirDialog {
         cursor.setForeground(color);
     }
 
+    /**
+     * Performs the scroll to bottom operation.
+     * Delegates to <code>terminal.setCaretPosition</code>.
+     */
     private void scrollToBottom() {
 
         terminal.setCaretPosition(
@@ -1567,6 +1716,9 @@ public final class ArchitectDialog extends NoirDialog {
     // RESOURCE CLEANUP
     // =====================================================
 
+    /**
+     * Performs the dispose operation.
+     */
     @Override
     public void dispose() {
 
@@ -1584,6 +1736,9 @@ public final class ArchitectDialog extends NoirDialog {
     }
 
 
+    /**
+     * Opens the root terminal.
+     */
     private void openRootTerminal() {
 
         if (!loreManager.hasDiscovered(

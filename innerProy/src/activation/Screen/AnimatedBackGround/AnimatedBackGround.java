@@ -24,139 +24,268 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 import java.util.function.BooleanSupplier;
 
+/**
+ * Represents the animated back ground.
+ * Extends <code>JPanel</code>.
+ */
 public class AnimatedBackGround extends JPanel {
+    /** Current frame stored as <code>BufferedImage</code>. */
     private BufferedImage currentFrame;
+    /** Still frame stored as <code>BufferedImage</code>. */
     private BufferedImage stillFrame;
+    /** Still path stored as <code>Path</code>. */
     private Path stillPath;
+    /** Still mode stored as <code>boolean</code>. */
     private boolean stillMode;
+    /** Decoder stored as <code>ScheduledExecutorService</code>. */
     private final ScheduledExecutorService decoder = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread thread = new Thread(r, "MenuAnimation");
         thread.setDaemon(true);
         return thread;
     });
+    /** Generation stored as <code>AtomicInteger</code>. */
     private final AtomicInteger generation = new AtomicInteger();
+    /** Task stored as <code>ScheduledFuture&lt;?&gt;</code>. */
     private ScheduledFuture<?> task;
+    /** Ink stored as <code>Color</code>. */
     private static final Color INK = new Color(16, 13, 16);
+    /** Gold stored as <code>Color</code>. */
     private static final Color GOLD = new Color(183, 154, 116);
+    /** Transition ms stored as <code>int</code>. */
     private static final int TRANSITION_MS = 3550;
     // Set these to match the original video. All indices are zero-based.
+    /** Menu fps stored as <code>int</code>. */
     private static final int MENU_FPS = Math.max(1, Math.min(60, Integer.getInteger("deusto.menu.fps", 30)));
+    /** Storm flashes stored as <code>boolean</code>. */
     private static final boolean STORM_FLASHES = !Boolean.getBoolean("deusto.menu.noFlashes");
+    /** Storm presence stored as <code>boolean</code>. */
     private static final boolean STORM_PRESENCE = !Boolean.getBoolean("deusto.menu.noPresence");
+    /** Storm random stored as <code>Random</code>. */
     private final Random stormRandom = new Random();
+    /** Next strike stored as <code>long</code>. */
     private long nextStrike, strikeAt, thunderAt;
+    /** Strike count stored as <code>int</code>. */
     private int strikeCount, thunderVariant;
+    /** Presence stored as <code>boolean</code>. */
     private boolean presence;
+    /** Fog sprite stored as <code>BufferedImage</code>. */
     private BufferedImage fogSprite;
+    /** Scaled fog stored as <code>BufferedImage[]</code>. */
     private final BufferedImage[] scaledFog = new BufferedImage[3];
+    /** Fog w stored as <code>int</code>. */
     private int fogW, fogH;
+    /** Lightning bolt stored as <code>Path2D.Double</code>. */
     private Path2D.Double lightningBolt;
+    /** Thunder clips stored as <code>Clip[]</code>. */
     private Clip[] thunderClips;
+    /** Thunder loading stored as <code>boolean</code>. */
     private boolean thunderLoading, thunderFailed;
+    /**
+     * Returns the result of the menu audio operation.
+     *
+     * @param file file (<code>String</code>)
+     * @return the resulting <code>Path</code> value
+     */
     private static Path menuAudio(String file) {
         Path resources = utils.AppPaths.resolve("innerProy", "ressources");
         Path cinematic = resources.resolve("CinematicMenu").resolve("audio").resolve(file);
         return !Boolean.getBoolean("deusto.menu.legacyFrames") && Files.isRegularFile(cinematic)
                 ? cinematic : resources.resolve("audio").resolve(file);
     }
+    /** Thunder audio stored as <code>Path[]</code>. */
     private static final Path[] THUNDER_AUDIO = {
             menuAudio("menu_thunder_01.wav"),
             menuAudio("menu_thunder_02.wav")};
+    /** First frame stored as <code>int</code>. */
     private static final int FIRST_FRAME = Integer.getInteger("deusto.menu.firstFrame", 0);
+    /** Idle end frame stored as <code>int</code>. */
     private static final int IDLE_END_FRAME = Integer.getInteger("deusto.menu.idleEndFrame", 42);
+    /** Entry frame stored as <code>int</code>. */
     private static final int ENTRY_FRAME = Integer.getInteger("deusto.menu.entryFrame", 120);
+    /** Arch ms stored as <code>int</code>. */
     private static final int ARCH_MS = 1050;
+    /** Entry door x stored as <code>double</code>. */
     private static final double ENTRY_DOOR_X = .55;
+    /** Entry door y stored as <code>double</code>. */
     private static final double ENTRY_DOOR_Y = .62;
+    /** Sequence stored as <code>FrameSequence</code>. */
     private FrameSequence sequence;
+    /** Shot ms stored as <code>int</code>. */
     private static final int SHOT_MS = 850;
+    /** Dissolve ms stored as <code>int</code>. */
     private static final int DISSOLVE_MS = 260;
+    /** Story mode stored as <code>boolean</code>. */
     private boolean storyMode;
+    /** Continuous mode stored as <code>boolean</code>. */
     private boolean continuousMode;
+    /** Threshold ms stored as <code>int</code>. */
     private static final int THRESHOLD_MS = 2600;
+    /** Unlock ms stored as <code>int</code>. */
     private static final int UNLOCK_MS = 1120, DOOR_OPEN_MS = 1490;
+    /** Threshold active stored as <code>boolean</code>. */
     private boolean thresholdActive, unlockPlayed, doorPlayed;
+    /** Threshold clips stored as <code>Clip[]</code>. */
     private final Clip[] thresholdClips = new Clip[2];
+    /** Threshold audio requested stored as <code>boolean</code>. */
     private boolean thresholdAudioRequested;
+    /** Threshold audio stored as <code>Path[]</code>. */
     private static final Path[] THRESHOLD_AUDIO = {
             menuAudio("menu_unlock.wav"), menuAudio("menu_door_open.wav")};
+    /** Approach millis stored as <code>int</code>. */
     private int approachMillis = 4200;
+    /** Scene door x stored as <code>double</code>. */
     private double sceneDoorX = .662, sceneDoorY = .586, sceneMaxZoom = 1.38;
+    /** Continuous started stored as <code>long</code>. */
     private long continuousStarted;
+    /** Accelerated scene stored as <code>java.awt.image.VolatileImage</code>. */
     private java.awt.image.VolatileImage acceleratedScene;
+    /** Accelerated source stored as <code>BufferedImage</code>. */
     private BufferedImage acceleratedSource;
+    /** Accelerated config stored as <code>GraphicsConfiguration</code>. */
     private GraphicsConfiguration acceleratedConfig;
+    /** Splash seeds stored as <code>double[][]</code>. */
     private final double[][] splashSeeds = new double[18][4];
+    /** Story future stored as <code>CompletableFuture&lt;List&lt;BufferedImage&gt;&gt;</code>. */
     private CompletableFuture<List<BufferedImage>> storyFuture;
+    /** Story shots stored as <code>List&lt;BufferedImage&gt;</code>. */
     private List<BufferedImage> storyShots;
+    /** Story started stored as <code>long</code>. */
     private long storyStarted, storyWaiting;
+    /** Story index stored as <code>int</code>. */
     private int storyIndex;
+    /** Story mix stored as <code>float</code>. */
     private float storyMix;
+    /** Story rasters stored as <code>BufferedImage[]</code>. */
     private BufferedImage[] storyRasters;
+    /** Story raster w stored as <code>int</code>. */
     private int storyRasterW, storyRasterH;
 
+    /** Sequence mode stored as <code>boolean</code>. */
     private boolean sequenceMode, sequenceEntry;
+    /** Displayed frame stored as <code>int</code>. */
     private int displayedFrame = -1, firstFrame, idleEndFrame, entryFrame;
+    /** Frame cursor stored as <code>double</code>. */
     private double frameCursor;
+    /** Loop fade ms stored as <code>int</code>. */
     private static final int LOOP_FADE_MS = 360;
+    /** Loop fade started stored as <code>long</code>. */
     private long loopFadeStarted, lastFrameAdvance;
+    /** Loop blend stored as <code>float</code>. */
     private float loopBlend;
+    /** Loop start image stored as <code>BufferedImage</code>. */
     private BufferedImage loopStartImage;
+    /** Entering after blend stored as <code>boolean</code>. */
     private boolean enteringAfterBlend;
+    /** Entry wait started stored as <code>long</code>. */
     private long entryWaitStarted;
+    /** Frame tick stored as <code>long</code>. */
     private long frameTick, archStarted;
+    /** Entry start frame stored as <code>int</code>. */
     private int entryStartFrame;
+    /** Frame shade stored as <code>BufferedImage</code>. */
     private BufferedImage frameShade;
+    /** Menu render stored as <code>BufferedImage</code>. */
     private BufferedImage menuRender, menuRenderSource;
+    /** Menu render w stored as <code>int</code>. */
     private int menuRenderW, menuRenderH, menuLogicalW, menuLogicalH;
+    /** Menu render config stored as <code>GraphicsConfiguration</code>. */
     private GraphicsConfiguration menuRenderConfig;
+    /** Debug fps stored as <code>boolean</code>. */
     private static final boolean DEBUG_FPS = Boolean.getBoolean("deusto.menu.debugFps");
+    /** Fps started stored as <code>long</code>. */
     private long fpsStarted;
+    /** Fps paints stored as <code>int</code>. */
     private int fpsPaints, fpsChanges;
+    /** Fps last frame stored as <code>BufferedImage</code>. */
     private BufferedImage fpsLastFrame;
 
+    /** Door x stored as <code>double</code>. */
     private static final double DOOR_X = .622;
+    /** Door y stored as <code>double</code>. */
     private static final double DOOR_Y = .622;
+    /** Walk cycle seconds stored as <code>double</code>. */
     private static final double WALK_CYCLE_SECONDS = 14.0;
+    /** Walk min zoom stored as <code>double</code>. */
     private static final double WALK_MIN_ZOOM = 1.10;
+    /** Walk max zoom stored as <code>double</code>. */
     private static final double WALK_MAX_ZOOM = 1.29;
+    /** Max zoom stored as <code>double</code>. */
     private static final double MAX_ZOOM = 1.55;
+    /** Frame ms stored as <code>int</code>. */
     private static final int FRAME_MS = 16;
+    /** Reveal ms stored as <code>int</code>. */
     private static final int REVEAL_MS = 1200;
+    /** Asset wait limit ms stored as <code>int</code>. */
     private static final int ASSET_WAIT_LIMIT_MS = 5000;
+    /** Loading ms stored as <code>int</code>. */
     private static final int LOADING_MS = 4400;
+    /** Completion ms stored as <code>int</code>. */
     private static final int COMPLETION_MS = 600;
+    /** Loading messages stored as <code>String[]</code>. */
     private static final String[] LOADING_MESSAGES = {
             "Loading network packets...",
             "Loading environment content...",
             "Preparing investigator profiles...",
             "Initializing the Courtyard..."
     };
+    /** Cinematic timer stored as <code>MenuAnimationClock.Subscription</code>. */
     private final MenuAnimationClock.Subscription cinematicTimer = MenuAnimationClock.subscribe(this::updateCinematic);
+    /** Cinematic stored as <code>boolean</code>. */
     private boolean cinematic;
+    /** Cinematic started stored as <code>long</code>. */
     private long cinematicStarted;
+    /** Cinematic progress stored as <code>double</code>. */
     private double cinematicProgress;
+    /** Menu snapshot stored as <code>BufferedImage</code>. */
     private BufferedImage menuSnapshot;
+    /** Cinematic finished stored as <code>Runnable</code>. */
     private Runnable cinematicFinished;
+    /** Connection ready stored as <code>BooleanSupplier</code>. */
     private BooleanSupplier connectionReady = () -> true;
+    /** Loading tick stored as <code>long</code>. */
     private long loadingTick;
+    /** Loading elapsed stored as <code>double</code>. */
     private double loadingElapsed;
+    /** Completion elapsed stored as <code>double</code>. */
     private double completionElapsed;
+    /** Loading stored as <code>boolean</code>. */
     private boolean loading;
+    /** Loading backdrop stored as <code>BufferedImage</code>. */
     private BufferedImage loadingBackdrop;
+    /** Scene texture stored as <code>BufferedImage</code>. */
     private BufferedImage sceneTexture;
+    /**
+     * Represents the data record for camera.
+     * @param zoom zoom (<code>double</code>)
+     * @param x x (<code>double</code>)
+     * @param y y (<code>double</code>)
+     * @param focus focus (<code>double</code>)
+     */
     private record Camera(double zoom, double x, double y, double focus) {}
+    /** Camera raster stored as <code>BufferedImage</code>. */
     private BufferedImage cameraRaster, sampledTexture;
+    /** Output pixels stored as <code>int[]</code>. */
     private int[] outputPixels, texturePixels, xIndex, xNext, xWeight;
+    /** Render threads stored as <code>int</code>. */
     private static final int RENDER_THREADS = Math.max(1, Math.min(6, Runtime.getRuntime().availableProcessors()));
+    /** Render pool stored as <code>ForkJoinPool</code>. */
     private final ForkJoinPool renderPool = new ForkJoinPool(Math.max(1, RENDER_THREADS - 1));
+    /** Row scratch a stored as <code>int[][]</code>. */
     private int[][] rowScratchA, rowScratchB;
+    /** Shade mask stored as <code>byte[]</code>. */
     private byte[] shadeMask;
+    /** Native width stored as <code>int</code>. */
     private int nativeWidth, nativeHeight;
 
+    /** Rain audio stored as <code>Path</code>. */
     private static final Path RAIN_AUDIO = menuAudio("menu_rain.wav");
+    /** Motion enabled stored as <code>boolean</code>. */
     private boolean motionEnabled = true;
+    /** Atmosphere timer stored as <code>MenuAnimationClock.Subscription</code>. */
     private final MenuAnimationClock.Subscription atmosphereTimer = MenuAnimationClock.subscribe(this::updateAtmosphere);
+    /**
+     * Updates the atmosphere.
+     */
     private void updateAtmosphere() {
         if (!isShowing() || cinematic || !stillMode || !motionEnabled) {
             atmosphereTimer.stop();
@@ -167,30 +296,53 @@ public class AnimatedBackGround extends JPanel {
             repaint();
         }
     }
+    /** Atmosphere started stored as <code>long</code>. */
     private long atmosphereStarted = System.nanoTime();
+    /** Frozen time stored as <code>double</code>. */
     private double frozenTime;
+    /** Entry time stored as <code>double</code>. */
     private double entryTime;
+    /** Rain stored as <code>double[][]</code>. */
     private final double[][] rain = new double[210][5];
+    /** Rain paths stored as <code>Path2D.Float[]</code>. */
     private final Path2D.Float[] rainPaths = {new Path2D.Float(), new Path2D.Float(), new Path2D.Float()};
+    /** Rain strokes stored as <code>BasicStroke[]</code>. */
     private static final BasicStroke[] RAIN_STROKES = {
             new BasicStroke(.65f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND),
             new BasicStroke(.65f + .40f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND),
             new BasicStroke(.65f + 2 * .40f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)};
+    /** Rain color stored as <code>Color</code>. */
     private static final Color RAIN_COLOR = new Color(192, 207, 220);
+    /** Splash color stored as <code>Color</code>. */
     private static final Color SPLASH_COLOR = new Color(179,193,201);
+    /** Splash stroke stored as <code>BasicStroke</code>. */
     private static final BasicStroke SPLASH_STROKE = new BasicStroke(.75f);
+    /** Splash shape stored as <code>java.awt.geom.Ellipse2D.Double</code>. */
     private final java.awt.geom.Ellipse2D.Double splashShape = new java.awt.geom.Ellipse2D.Double();
+    /** Audio loader stored as <code>ExecutorService</code>. */
     private final ExecutorService audioLoader = Executors.newSingleThreadExecutor(r -> {
         Thread thread = new Thread(r, "Menu rain audio");
         thread.setDaemon(true);
         return thread;
     });
+    /** Rain clip stored as <code>Clip</code>. */
     private Clip rainClip, stepsClip;
+    /** Steps loading stored as <code>boolean</code>. */
     private boolean stepsLoading, stepsFailed;
+    /** Steps audio stored as <code>Path</code>. */
     private static final Path STEPS_AUDIO = menuAudio("menu_steps.wav");
+    /** Audio loading stored as <code>boolean</code>. */
     private boolean audioLoading, disposed, audioFailed, muted;
+    /** Rain volume stored as <code>int</code>. */
     private int rainVolume = 80;
 
+    /**
+     * Sets the ambient preferences.
+     *
+     * @param soundVolume sound volume (<code>int</code>)
+     * @param muted muted (<code>boolean</code>)
+     * @param animations animations (<code>boolean</code>)
+     */
     public void setAmbientPreferences(int soundVolume, boolean muted, boolean animations) {
         requireEdt();
         this.rainVolume = Math.max(0, Math.min(100, soundVolume));
@@ -205,9 +357,17 @@ public class AnimatedBackGround extends JPanel {
         repaint();
     }
 
+    /**
+     * Returns the result of the atmosphere time operation.
+     *
+     * @return the resulting <code>double</code> value
+     */
     private double atmosphereTime() {
         return motionEnabled ? (System.nanoTime() - atmosphereStarted) / 1_000_000_000.0 : frozenTime;
     }
+    /**
+     * Performs the sync atmosphere operation.
+     */
     private void syncAtmosphere() {
         boolean active = !disposed && isShowing() && stillMode && !cinematic && currentFrame != null;
         if (active && nextStrike == 0) nextStrike = System.nanoTime() + 4_800_000_000L;
@@ -268,10 +428,19 @@ public class AnimatedBackGround extends JPanel {
             if (!rainClip.isRunning()) rainClip.loop(Clip.LOOP_CONTINUOUSLY);
         } else rainClip.stop();
     }
+    /**
+     * Sets the gain if changed.
+     *
+     * @param gain gain (<code>FloatControl</code>)
+     * @param db db (<code>float</code>)
+     */
     private static void setGainIfChanged(FloatControl gain, float db) {
         float bounded = Math.max(gain.getMinimum(), Math.min(gain.getMaximum(), db));
         if (Math.abs(gain.getValue() - bounded) > .05f) gain.setValue(bounded);
     }
+    /**
+     * Performs the sync steps operation.
+     */
     private void syncSteps() {
         boolean walking = !thresholdActive && !disposed && isShowing() && stillMode && motionEnabled && cinematic && (continuousMode || storyMode || sequenceEntry && sequenceMode)
                 && !loading && archStarted == 0 && loopFadeStarted == 0
@@ -313,6 +482,9 @@ public class AnimatedBackGround extends JPanel {
             stepsClip.setFramePosition(0);
         }
     }
+    /**
+     * Loads the threshold audio.
+     */
     private void loadThresholdAudio() {
         if (thresholdAudioRequested || disposed) return;
         thresholdAudioRequested = true;
@@ -335,6 +507,12 @@ public class AnimatedBackGround extends JPanel {
         });
     }
 
+    /**
+     * Performs the play threshold cue operation.
+     *
+     * @param index index (<code>int</code>)
+     * @param volume volume (<code>double</code>)
+     */
     private void playThresholdCue(int index, double volume) {
         if (disposed || !isShowing() || muted || rainVolume == 0 || !motionEnabled || loading) return;
         Clip clip = thresholdClips[index];
@@ -349,10 +527,16 @@ public class AnimatedBackGround extends JPanel {
         clip.start();
     }
 
+    /**
+     * Stops the threshold audio.
+     */
     private void stopThresholdAudio() {
         for (Clip clip : thresholdClips) if (clip != null && clip.isRunning()) clip.stop();
     }
 
+    /**
+     * Stops the atmosphere.
+     */
     private void stopAtmosphere() {
         stopThresholdAudio();
         atmosphereTimer.stop();
@@ -361,6 +545,9 @@ public class AnimatedBackGround extends JPanel {
         if (stepsClip != null) { stepsClip.stop(); stepsClip.setFramePosition(0); }
     }
 
+    /**
+     * Loads the thunder.
+     */
     private void loadThunder() {
         if (thunderClips != null || thunderLoading || thunderFailed || disposed) return;
         thunderLoading = true;
@@ -385,20 +572,34 @@ public class AnimatedBackGround extends JPanel {
         });
     }
 
+    /**
+     * Stops the thunder.
+     */
     private void stopThunder() {
         thunderAt = 0;
         if (thunderClips != null) for (Clip clip : thunderClips) if (clip != null) clip.stop();
     }
 
+    /** Living mansion stored as <code>boolean</code>. */
     private static final boolean LIVING_MANSION = !Boolean.getBoolean("deusto.menu.noLivingMansion");
+    /** Living debug stored as <code>boolean</code>. */
     private static final boolean LIVING_DEBUG = Boolean.getBoolean("deusto.menu.livingDebug");
+    /** Mansion random stored as <code>Random</code>. */
     private final Random mansionRandom = new Random();
+    /** Mansion stored as <code>MansionEffects</code>. */
     private MansionEffects mansion = new MansionEffects();
+    /** Mansion next stored as <code>long</code>. */
     private long mansionNext, mansionStarted;
+    /** Mansion event stored as <code>int</code>. */
     private int mansionEvent = -1, previousMansionEvent = -1;
+    /** Mansion cue played stored as <code>boolean</code>. */
     private boolean mansionCuePlayed, mansionAudioRequested;
+    /** Mansion clip stored as <code>Clip</code>. */
     private Clip mansionClip;
 
+    /**
+     * Updates the mansion.
+     */
     private void updateMansion() {
         if (!LIVING_MANSION || !continuousMode || !stillMode || cinematic || loading || disposed
                 || !isShowing() || !motionEnabled || currentFrame == null) return;
@@ -429,10 +630,21 @@ public class AnimatedBackGround extends JPanel {
         }
     }
 
+    /**
+     * Returns the result of the mansion duration operation.
+     *
+     * @param event event (<code>int</code>)
+     * @return the resulting <code>int</code> value
+     */
     private static int mansionDuration(int event) {
         return event == 0 ? 4200 : event == 1 ? 3000 : 3400;
     }
 
+    /**
+     * Resets the mansion.
+     *
+     * @param preserveVisual preserve visual (<code>boolean</code>)
+     */
     private void resetMansion(boolean preserveVisual) {
         if (mansionClip != null) mansionClip.stop();
         if (!preserveVisual) {
@@ -442,6 +654,9 @@ public class AnimatedBackGround extends JPanel {
         }
     }
 
+    /**
+     * Loads the mansion audio.
+     */
     private void loadMansionAudio() {
         if (mansionAudioRequested || disposed || !LIVING_MANSION || !STORM_PRESENCE) return;
         mansionAudioRequested = true;
@@ -464,6 +679,9 @@ public class AnimatedBackGround extends JPanel {
         });
     }
 
+    /**
+     * Performs the play mansion cue operation.
+     */
     private void playMansionCue() {
         if (mansionClip == null || !mansionClip.isOpen() || !isShowing() || cinematic || muted || rainVolume == 0) return;
         mansionClip.stop();
@@ -476,6 +694,17 @@ public class AnimatedBackGround extends JPanel {
         mansionClip.start();
     }
 
+    /**
+     * Paints the mansion.
+     *
+     * @param g graphics context used for rendering
+     * @param source source (<code>BufferedImage</code>)
+     * @param x x (<code>double</code>)
+     * @param y y (<code>double</code>)
+     * @param iw iw (<code>double</code>)
+     * @param ih ih (<code>double</code>)
+     * @param opacity opacity (<code>double</code>)
+     */
     private void paintMansion(Graphics2D g, BufferedImage source, double x, double y, double iw, double ih, double opacity) {
         if (!LIVING_MANSION || !continuousMode || !motionEnabled || opacity <= .001) return;
         boolean flashShadow = !cinematic && STORM_FLASHES && STORM_PRESENCE && presence && strikeAt != 0 && elapsed(strikeAt) < 1100;
@@ -503,10 +732,21 @@ public class AnimatedBackGround extends JPanel {
         }
     }
 
+    /**
+     * Represents the mansion effects.
+     */
     private static final class MansionEffects {
+        /** Source stored as <code>BufferedImage</code>. */
         BufferedImage source;
+        /** Window stored as <code>WarmRegion</code>. */
         WarmRegion window, shadowWindow, lamp, reflection;
+        /** Shadows stored as <code>BufferedImage[]</code>. */
         BufferedImage[] shadows;
+        /**
+         * Performs the prepare operation.
+         *
+         * @param image image (<code>BufferedImage</code>)
+         */
         void prepare(BufferedImage image) {
             if (source == image) return;
             source = image;
@@ -518,6 +758,17 @@ public class AnimatedBackGround extends JPanel {
             shadows = new BufferedImage[48];
             for (int i=0;i<shadows.length;i++) shadows[i] = shadowWindow.shadow(i/(double)(shadows.length-1));
         }
+        /**
+         * Draws the shadow.
+         *
+         * @param g graphics context used for rendering
+         * @param x x (<code>double</code>)
+         * @param y y (<code>double</code>)
+         * @param iw iw (<code>double</code>)
+         * @param ih ih (<code>double</code>)
+         * @param progress progress (<code>double</code>)
+         * @param opacity opacity (<code>double</code>)
+         */
         void drawShadow(Graphics2D g,double x,double y,double iw,double ih,double progress,double opacity) {
             double index = Math.max(0, Math.min(shadows.length-1,progress*(shadows.length-1)));
             int lo = (int)index, hi = Math.min(shadows.length-1,lo+1);
@@ -525,14 +776,32 @@ public class AnimatedBackGround extends JPanel {
             shadowWindow.draw(g,x,y,iw,ih,opacity*(1-mix),shadows[lo]);
             if (mix>.001) shadowWindow.draw(g,x,y,iw,ih,opacity*mix,shadows[hi]);
         }
+        /**
+         * Clears the value or state handled by this method.
+         */
         void clear() { source = null; window = shadowWindow = lamp = reflection = null; shadows = null; }
     }
 
+    /**
+     * Represents the warm region.
+     */
     private static final class WarmRegion {
+        /** Nx stored as <code>double</code>. */
         final double nx,ny,nw,nh;
+        /** Dark stored as <code>BufferedImage</code>. */
         final BufferedImage dark;
+        /** Width stored as <code>int</code>. */
         final int width,height;
 
+        /**
+         * Creates a new <code>WarmRegion</code>.
+         *
+         * @param source source (<code>BufferedImage</code>)
+         * @param x0 x0 (<code>double</code>)
+         * @param y0 y0 (<code>double</code>)
+         * @param x1 x1 (<code>double</code>)
+         * @param y1 y1 (<code>double</code>)
+         */
         WarmRegion(BufferedImage source,double x0,double y0,double x1,double y1) {
             int sw=source.getWidth(),sh=source.getHeight();
             int sx=Math.min(sw-1,(int)Math.floor(sw*x0)), sy=Math.min(sh-1,(int)Math.floor(sh*y0));
@@ -551,6 +820,12 @@ public class AnimatedBackGround extends JPanel {
             }
         }
 
+        /**
+         * Returns the result of the shadow operation.
+         *
+         * @param progress progress (<code>double</code>)
+         * @return the resulting <code>BufferedImage</code> value
+         */
         BufferedImage shadow(double progress) {
             BufferedImage image=new BufferedImage(width,height,BufferedImage.TYPE_INT_ARGB_PRE);
             Graphics2D g=image.createGraphics();
@@ -571,6 +846,17 @@ public class AnimatedBackGround extends JPanel {
             } finally {g.dispose();}
             return image;
         }
+        /**
+         * Draws the value or state handled by this method.
+         *
+         * @param target target (<code>Graphics2D</code>)
+         * @param x x (<code>double</code>)
+         * @param y y (<code>double</code>)
+         * @param iw iw (<code>double</code>)
+         * @param ih ih (<code>double</code>)
+         * @param opacity opacity (<code>double</code>)
+         * @param image image (<code>BufferedImage</code>)
+         */
         void draw(Graphics2D target,double x,double y,double iw,double ih,double opacity,BufferedImage image) {
             if (opacity<=.001) return;
             Graphics2D g=(Graphics2D)target.create();
@@ -583,6 +869,9 @@ public class AnimatedBackGround extends JPanel {
             } finally {g.dispose();}
         }
     }
+    /**
+     * Updates the storm.
+     */
     private void updateStorm() {
         if (!isShowing() || disposed || !motionEnabled || loading) return;
         long now = System.nanoTime();
@@ -620,6 +909,11 @@ public class AnimatedBackGround extends JPanel {
             }
         }
     }
+    /**
+     * Returns the result of the fog texture operation.
+     *
+     * @return the resulting <code>BufferedImage</code> value
+     */
     private BufferedImage fogTexture() {
         if (fogSprite != null) return fogSprite;
         int w=384,h=96;
@@ -639,6 +933,19 @@ public class AnimatedBackGround extends JPanel {
         } finally { g.dispose(); }
         return fogSprite;
     }
+    /**
+     * Paints the storm.
+     *
+     * @param g graphics context used for rendering
+     * @param w w (<code>int</code>)
+     * @param h h (<code>int</code>)
+     * @param time time (<code>double</code>)
+     * @param outside outside (<code>double</code>)
+     * @param x x (<code>double</code>)
+     * @param y y (<code>double</code>)
+     * @param iw iw (<code>double</code>)
+     * @param ih ih (<code>double</code>)
+     */
     private void paintStorm(Graphics2D g,int w,int h,double time,double outside,double x,double y,double iw,double ih) {
         if(outside<=.001) return;
         Graphics2D fx=(Graphics2D)g.create();
@@ -700,6 +1007,12 @@ public class AnimatedBackGround extends JPanel {
         } finally { fx.dispose(); }
     }
 
+    /**
+     * Returns the result of the prepare scene texture operation.
+     *
+     * @param source source (<code>BufferedImage</code>)
+     * @return the resulting <code>BufferedImage</code> value
+     */
     private static BufferedImage prepareSceneTexture(BufferedImage source) {
         // Preserve the actual texture resolution. No invented pixels or enlargement
         // of a previously rendered screen.
@@ -714,10 +1027,22 @@ public class AnimatedBackGround extends JPanel {
         return result;
     }
 
+    /**
+     * Performs the play cinematic transition operation.
+     * Delegates to <code>playCinematicTransition</code>.
+     *
+     * @param onFinished on finished (<code>Runnable</code>)
+     */
     public void playCinematicTransition(Runnable onFinished) {
         playCinematicTransition(() -> true, onFinished);
     }
 
+    /**
+     * Performs the play cinematic transition operation.
+     *
+     * @param ready ready (<code>BooleanSupplier</code>)
+     * @param onFinished on finished (<code>Runnable</code>)
+     */
     public void playCinematicTransition(BooleanSupplier ready, Runnable onFinished) {
         requireEdt();
         entryTime = atmosphereTime();
@@ -795,6 +1120,9 @@ public class AnimatedBackGround extends JPanel {
         repaint();
     }
 
+    /**
+     * Updates the cinematic.
+     */
     private void updateCinematic() {
         if (!cinematic) { cinematicTimer.stop(); return; }
         long now = System.nanoTime();
@@ -835,24 +1163,56 @@ public class AnimatedBackGround extends JPanel {
         }
     }
 
+    /**
+     * Returns the result of the elapsed operation.
+     *
+     * @param start start (<code>long</code>)
+     * @return the resulting <code>double</code> value
+     */
     private static double elapsed(long start) {
         return (System.nanoTime() - start) / 1_000_000.0;
     }
 
+    /**
+     * Returns the result of the smooth operation.
+     *
+     * @param value value (<code>double</code>)
+     * @return the resulting <code>double</code> value
+     */
     private static double smooth(double value) {
         double t = Math.max(0, Math.min(1, value));
         return t * t * (3 - 2 * t);
     }
 
+    /**
+     * Returns the result of the alpha operation.
+     *
+     * @param color color (<code>Color</code>)
+     * @param opacity opacity (<code>double</code>)
+     * @return the resulting <code>Color</code> value
+     */
     private static Color alpha(Color color, double opacity) {
         return new Color(color.getRed(), color.getGreen(), color.getBlue(),
                 (int) Math.round(255 * Math.max(0, Math.min(1, opacity))));
     }
 
+    /**
+     * Returns the result of the capture window operation.
+     * Delegates to <code>captureRoot</code>.
+     *
+     * @param window window (<code>JFrame</code>)
+     * @return the resulting <code>BufferedImage</code> value
+     */
     public static BufferedImage captureWindow(JFrame window) {
         return captureRoot(window.getRootPane());
     }
 
+    /**
+     * Returns the result of the capture root operation.
+     *
+     * @param root root (<code>JRootPane</code>)
+     * @return the resulting <code>BufferedImage</code> value
+     */
     private static BufferedImage captureRoot(JRootPane root) {
         GraphicsConfiguration gc = root.getGraphicsConfiguration();
         AffineTransform device = gc == null ? new AffineTransform() : gc.getDefaultTransform();
@@ -879,11 +1239,28 @@ public class AnimatedBackGround extends JPanel {
         return image;
     }
 
+    /**
+     * Returns the result of the compatible image operation.
+     *
+     * @param gc gc (<code>GraphicsConfiguration</code>)
+     * @param w w (<code>int</code>)
+     * @param h h (<code>int</code>)
+     * @return the resulting <code>BufferedImage</code> value
+     */
     private static BufferedImage compatibleImage(GraphicsConfiguration gc, int w, int h) {
         return gc == null ? new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB)
                 : gc.createCompatibleImage(w, h, Transparency.OPAQUE);
     }
 
+    /**
+     * Returns the result of the fit raster operation.
+     *
+     * @param source source (<code>BufferedImage</code>)
+     * @param gc gc (<code>GraphicsConfiguration</code>)
+     * @param w w (<code>int</code>)
+     * @param h h (<code>int</code>)
+     * @return the resulting <code>BufferedImage</code> value
+     */
     private static BufferedImage fitRaster(BufferedImage source, GraphicsConfiguration gc, int w, int h) {
         if (source.getWidth() == w && source.getHeight() == h) return source;
         BufferedImage result = compatibleImage(gc, w, h);
@@ -895,10 +1272,24 @@ public class AnimatedBackGround extends JPanel {
         return result;
     }
 
+    /**
+     * Performs the reveal window operation.
+     * Delegates to <code>revealWindow</code>.
+     *
+     * @param window window (<code>JFrame</code>)
+     */
     public static void revealWindow(JFrame window) {
         revealWindow(window, null, () -> true, null);
     }
 
+    /**
+     * Performs the reveal window operation.
+     *
+     * @param window window (<code>JFrame</code>)
+     * @param previousFrame previous frame (<code>BufferedImage</code>)
+     * @param assetsReady assets ready (<code>BooleanSupplier</code>)
+     * @param onRevealed on revealed (<code>Runnable</code>)
+     */
     public static void revealWindow(JFrame window, BufferedImage previousFrame,
                                     BooleanSupplier assetsReady, Runnable onRevealed) {
         if (!SwingUtilities.isEventDispatchThread()) {
@@ -1030,6 +1421,9 @@ public class AnimatedBackGround extends JPanel {
         root.repaint();
     }
 
+    /**
+     * Creates a new <code>AnimatedBackGround</code>.
+     */
     public AnimatedBackGround() {
         setLayout(new BorderLayout());
         setBackground(INK);
@@ -1050,6 +1444,11 @@ public class AnimatedBackGround extends JPanel {
         });
     }
 
+    /**
+     * Shows the still.
+     *
+     * @param requestedImage requested image (<code>Path</code>)
+     */
     public void showStill(Path requestedImage) {
         requireEdt();
         stopPlayback();
@@ -1096,9 +1495,32 @@ public class AnimatedBackGround extends JPanel {
         repaint();
     }
 
+    /**
+     * Performs the play loop operation.
+     * Delegates to <code>play</code>.
+     *
+     * @param folder folder (<code>Path</code>)
+     * @param fps fps (<code>int</code>)
+     */
     public void playLoop(Path folder, int fps) { play(folder, fps, true, null); }
+    /**
+     * Performs the play once operation.
+     * Delegates to <code>play</code>.
+     *
+     * @param folder folder (<code>Path</code>)
+     * @param fps fps (<code>int</code>)
+     * @param onFinished on finished (<code>Runnable</code>)
+     */
     public void playOnce(Path folder, int fps, Runnable onFinished) { play(folder, fps, false, onFinished); }
 
+    /**
+     * Performs the play operation.
+     *
+     * @param folder folder (<code>Path</code>)
+     * @param fps fps (<code>int</code>)
+     * @param loop loop (<code>boolean</code>)
+     * @param onFinished on finished (<code>Runnable</code>)
+     */
     private void play(Path folder, int fps, boolean loop, Runnable onFinished) {
         requireEdt();
         if (fps <= 0) throw new IllegalArgumentException("FPS must be greater than zero");
@@ -1157,11 +1579,23 @@ public class AnimatedBackGround extends JPanel {
         }, 0, 1_000_000_000L / fps, TimeUnit.NANOSECONDS);
     }
 
+    /**
+     * Performs the require edt operation.
+     */
     private void requireEdt() {
         if (!SwingUtilities.isEventDispatchThread())
             throw new IllegalStateException("Animation changes must run on the Swing EDT");
     }
+    /**
+     * Stops the playback.
+     * Delegates to <code>stopPlayback</code>.
+     */
     public void stopPlayback() { stopPlayback(false); }
+    /**
+     * Stops the playback.
+     *
+     * @param preserveExterior preserve exterior (<code>boolean</code>)
+     */
     private void stopPlayback(boolean preserveExterior) {
         generation.incrementAndGet();
         resetMansion(preserveExterior);
@@ -1213,6 +1647,9 @@ public class AnimatedBackGround extends JPanel {
         paintStatsStart = paintCost = maxPaintCost = 0; paintCount = 0;
         if (task != null) { task.cancel(false); task = null; }
     }
+    /**
+     * Performs the dispose playback operation.
+     */
     public void disposePlayback() {
         disposed = true;
         stopPlayback();
@@ -1237,6 +1674,11 @@ public class AnimatedBackGround extends JPanel {
         audioLoader.shutdownNow();
         decoder.shutdownNow();
     }
+    /**
+     * Starts the menu frames.
+     *
+     * @param fallback fallback (<code>Path</code>)
+     */
     private void startMenuFrames(Path fallback) {
         if (!"MainMenuBackground.png".equalsIgnoreCase(fallback.getFileName().toString())) return;
         Path parent = fallback.getParent();
@@ -1294,12 +1736,28 @@ public class AnimatedBackGround extends JPanel {
         sequence = candidate;
         candidate.start();
     }
+    /**
+     * Returns the result of the number operation.
+     *
+     * @param props props (<code>java.util.Properties</code>)
+     * @param key key (<code>String</code>)
+     * @param fallback fallback (<code>double</code>)
+     * @param min min (<code>double</code>)
+     * @param max max (<code>double</code>)
+     * @return the resulting <code>double</code> value
+     */
     private static double number(java.util.Properties props, String key, double fallback, double min, double max) {
         try {
             double value = Double.parseDouble(props.getProperty(key, Double.toString(fallback)));
             return Double.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
         } catch (NumberFormatException ex) { return fallback; }
     }
+    /**
+     * Updates the threshold.
+     *
+     * @param now now (<code>long</code>)
+     * @return the resulting <code>double</code> value
+     */
     private double updateThreshold(long now) {
         double ms = Math.max(0, (now - cinematicStarted) / 1_000_000.0);
         if (!motionEnabled) return Math.min(1, ms / 220.0);
@@ -1313,6 +1771,12 @@ public class AnimatedBackGround extends JPanel {
         }
         return Math.min(1, ms / THRESHOLD_MS);
     }
+    /**
+     * Updates the continuous.
+     *
+     * @param now now (<code>long</code>)
+     * @return the resulting <code>double</code> value
+     */
     private double updateContinuous(long now) {
         if (archStarted != 0) return .76 + .24 * Math.min(1, elapsed(archStarted) / ARCH_MS);
         if (!motionEnabled) { archStarted = now; return .76; }
@@ -1322,6 +1786,11 @@ public class AnimatedBackGround extends JPanel {
         lastFrameAdvance = now;
         return .76 * Math.max(0, t);
     }
+    /**
+     * Starts the story.
+     *
+     * @param folder folder (<code>Path</code>)
+     */
     private void startStory(Path folder) {
         storyMode = true;
         CompletableFuture<List<BufferedImage>> future = CompletableFuture.supplyAsync(() -> {
@@ -1356,6 +1825,12 @@ public class AnimatedBackGround extends JPanel {
             repaint();
         }));
     }
+    /**
+     * Updates the story.
+     *
+     * @param now now (<code>long</code>)
+     * @return the resulting <code>double</code> value
+     */
     private double updateStory(long now) {
         if (archStarted != 0) return .76 + .24 * Math.min(1, elapsed(archStarted) / ARCH_MS);
         if (storyShots == null) {
@@ -1387,6 +1862,14 @@ public class AnimatedBackGround extends JPanel {
         lastFrameAdvance = now;
         return .76 * Math.min(1, time / length);
     }
+    /**
+     * Returns the result of the story raster operation.
+     *
+     * @param index index (<code>int</code>)
+     * @param dw dw (<code>int</code>)
+     * @param dh dh (<code>int</code>)
+     * @return the resulting <code>BufferedImage</code> value
+     */
     private BufferedImage storyRaster(int index, int dw, int dh) {
         if (storyRasters == null || storyRasterW != dw || storyRasterH != dh) {
             storyRasters = new BufferedImage[storyShots.size()];
@@ -1411,6 +1894,15 @@ public class AnimatedBackGround extends JPanel {
         }
         return storyRasters[index];
     }
+    /**
+     * Paints the story.
+     *
+     * @param g graphics context used for rendering
+     * @param w w (<code>int</code>)
+     * @param h h (<code>int</code>)
+     * @param progress progress (<code>double</code>)
+     * @param time time (<code>double</code>)
+     */
     private void paintStory(Graphics2D g, int w, int h, double progress, double time) {
         AffineTransform tx = g.getTransform();
         int dw = Math.max(1, (int)Math.ceil(w * Math.abs(tx.getScaleX())));
@@ -1432,6 +1924,9 @@ public class AnimatedBackGround extends JPanel {
         }
         paintEntrance(g,w,h,progress,w*.50,h*.58);
     }
+    /**
+     * Updates the menu frames.
+     */
     private void updateMenuFrames() {
         if (!sequenceMode || sequence == null || cinematic || !motionEnabled) return;
         long now = System.nanoTime();
@@ -1455,6 +1950,11 @@ public class AnimatedBackGround extends JPanel {
             }
         }
     }
+    /**
+     * Performs the present frame operation.
+     *
+     * @param desired desired (<code>int</code>)
+     */
     private void presentFrame(int desired) {
         int index = sequence.latestReady(displayedFrame, desired);
         if (index > displayedFrame) {
@@ -1466,6 +1966,12 @@ public class AnimatedBackGround extends JPanel {
             }
         }
     }
+    /**
+     * Updates the loop blend.
+     *
+     * @param now now (<code>long</code>)
+     * @return the result of the check
+     */
     private boolean updateLoopBlend(long now) {
         loopBlend = (float) smooth(elapsed(loopFadeStarted) / LOOP_FADE_MS);
         if (loopBlend < 1) return false;
@@ -1480,6 +1986,12 @@ public class AnimatedBackGround extends JPanel {
         sequence.request(firstFrame, 1);
         return true;
     }
+    /**
+     * Updates the entry frames.
+     *
+     * @param now now (<code>long</code>)
+     * @return the resulting <code>double</code> value
+     */
     private double updateEntryFrames(long now) {
         if (archStarted != 0) return .76 + .24 * Math.min(1, elapsed(archStarted) / ARCH_MS);
         if (sequence == null || sequence.isClosed()) {
@@ -1508,6 +2020,16 @@ public class AnimatedBackGround extends JPanel {
         return .76 * Math.max(0, (displayedFrame - entryStartFrame) / (double) Math.max(1, entryFrame - entryStartFrame));
     }
 
+    /**
+     * Paints the threshold.
+     *
+     * @param g graphics context used for rendering
+     * @param frame frame (<code>BufferedImage</code>)
+     * @param w w (<code>int</code>)
+     * @param h h (<code>int</code>)
+     * @param p p (<code>double</code>)
+     * @param time time (<code>double</code>)
+     */
     private void paintThreshold(Graphics2D g, BufferedImage frame, int w, int h, double p, double time) {
         double scale = Math.max(w / (double) frame.getWidth(), h / (double) frame.getHeight());
         double iw = frame.getWidth() * scale, ih = frame.getHeight() * scale;
@@ -1591,6 +2113,13 @@ public class AnimatedBackGround extends JPanel {
         if (DEBUG_FPS) reportContinuousFps();
     }
 
+    /**
+     * Returns the result of the threshold arch operation.
+     *
+     * @param halfWidth half width (<code>double</code>)
+     * @param halfHeight half height (<code>double</code>)
+     * @return the resulting <code>Path2D.Double</code> value
+     */
     private static Path2D.Double thresholdArch(double halfWidth, double halfHeight) {
         double shoulder = -halfHeight + halfWidth;
         Path2D.Double arch = new Path2D.Double();
@@ -1601,6 +2130,16 @@ public class AnimatedBackGround extends JPanel {
         return arch;
     }
 
+    /**
+     * Paints the continuous.
+     *
+     * @param g graphics context used for rendering
+     * @param frame frame (<code>BufferedImage</code>)
+     * @param w w (<code>int</code>)
+     * @param h h (<code>int</code>)
+     * @param p p (<code>double</code>)
+     * @param time time (<code>double</code>)
+     */
     private void paintContinuous(Graphics2D g, BufferedImage frame, int w, int h, double p, double time) {
         if (!cinematic) {
             paintSequenceFrame(g, frame, w, h, 0, time);
@@ -1632,6 +2171,19 @@ public class AnimatedBackGround extends JPanel {
         paintEntrance(g,w,h,p,x+iw*sceneDoorX,y+ih*sceneDoorY);
         if (DEBUG_FPS) reportContinuousFps();
     }
+    /**
+     * Draws the continuous texture.
+     *
+     * @param g graphics context used for rendering
+     * @param source source (<code>BufferedImage</code>)
+     * @param w w (<code>int</code>)
+     * @param h h (<code>int</code>)
+     * @param x x (<code>double</code>)
+     * @param y y (<code>double</code>)
+     * @param iw iw (<code>double</code>)
+     * @param ih ih (<code>double</code>)
+     * @param scale scale (<code>double</code>)
+     */
     private void drawContinuousTexture(Graphics2D g, BufferedImage source, int w, int h,
                                        double x, double y, double iw, double ih, double scale) {
         GraphicsConfiguration gc = g.getDeviceConfiguration();
@@ -1667,11 +2219,19 @@ public class AnimatedBackGround extends JPanel {
         drawProjectedRaster(g,source,dw,dh,sx,sy,x*sx,y*sy,iw*sx,ih*sy,0);
     }
 
+    /**
+     * Performs the upload scene operation.
+     *
+     * @param source source (<code>BufferedImage</code>)
+     */
     private void uploadScene(BufferedImage source) {
         Graphics2D g=acceleratedScene.createGraphics();
         try {g.setComposite(AlphaComposite.Src);g.drawImage(source,0,0,null);}
         finally {g.dispose();}
     }
+    /**
+     * Performs the report continuous fps operation.
+     */
     private void reportContinuousFps() {
         long now=System.nanoTime();
         if(fpsStarted==0) fpsStarted=now;
@@ -1682,6 +2242,15 @@ public class AnimatedBackGround extends JPanel {
             fpsStarted=now;fpsPaints=0;
         }
     }
+    /**
+     * Paints the wet ground.
+     *
+     * @param g graphics context used for rendering
+     * @param w w (<code>int</code>)
+     * @param h h (<code>int</code>)
+     * @param time time (<code>double</code>)
+     * @param opacity opacity (<code>double</code>)
+     */
     private void paintWetGround(Graphics2D g,int w,int h,double time,double opacity) {
         if(opacity<=.001) return;
         Graphics2D fx=(Graphics2D)g.create();
@@ -1701,6 +2270,18 @@ public class AnimatedBackGround extends JPanel {
         } finally {fx.dispose();}
     }
 
+    /**
+     * Draws the cached menu.
+     *
+     * @param g graphics context used for rendering
+     * @param frame frame (<code>BufferedImage</code>)
+     * @param w w (<code>int</code>)
+     * @param h h (<code>int</code>)
+     * @param x x (<code>double</code>)
+     * @param y y (<code>double</code>)
+     * @param iw iw (<code>double</code>)
+     * @param ih ih (<code>double</code>)
+     */
     private void drawCachedMenu(Graphics2D g, BufferedImage frame, int w, int h,
                                 double x, double y, double iw, double ih) {
         // Compose the opaque menu only when the source frame changes. Rain is still rendered each tick.
@@ -1729,6 +2310,16 @@ public class AnimatedBackGround extends JPanel {
         }
         g.drawImage(menuRender, 0, 0, w, h, null);
     }
+    /**
+     * Paints the sequence frame.
+     *
+     * @param g graphics context used for rendering
+     * @param frame frame (<code>BufferedImage</code>)
+     * @param w w (<code>int</code>)
+     * @param h h (<code>int</code>)
+     * @param p p (<code>double</code>)
+     * @param time time (<code>double</code>)
+     */
     private void paintSequenceFrame(Graphics2D g, BufferedImage frame, int w, int h, double p, double time) {
         double scale = Math.max(w / (double) frame.getWidth(), h / (double) frame.getHeight());
         double iw = frame.getWidth() * scale, ih = frame.getHeight() * scale;
@@ -1766,6 +2357,14 @@ public class AnimatedBackGround extends JPanel {
         }
     }
 
+    /**
+     * Paints the frame shade.
+     *
+     * @param g graphics context used for rendering
+     * @param w w (<code>int</code>)
+     * @param h h (<code>int</code>)
+     * @param shade shade (<code>double</code>)
+     */
     private void paintFrameShade(Graphics2D g, int w, int h, double shade) {
         if (shade <= .001) return;
         if (frameShade == null || frameShade.getWidth() != w || frameShade.getHeight() != h) {
@@ -1784,27 +2383,56 @@ public class AnimatedBackGround extends JPanel {
         g.drawImage(frameShade, 0, 0, null);
         g.setComposite(AlphaComposite.SrcOver);
     }
+    /**
+     * Represents the frame sequence.
+     * Implements <code>AutoCloseable</code>.
+     */
     private static final class FrameSequence implements AutoCloseable {
+        /** Folder stored as <code>Path</code>. */
         private final Path folder;
+        /** Initial stored as <code>int</code>. */
         private final int initial;
+        /** On ready stored as <code>java.util.function.Consumer&lt;FrameSequence&gt;</code>. */
         private final java.util.function.Consumer<FrameSequence> onReady;
+        /** Thread count stored as <code>int</code>. */
         private final int threadCount = Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() / 2));
+        /** Workers stored as <code>ExecutorService</code>. */
         private final ExecutorService workers = Executors.newFixedThreadPool(threadCount, r -> {
             Thread t = new Thread(r, "Menu frame decoder"); t.setDaemon(true); return t;
         });
+        /** Cache stored as <code>Map&lt;Integer, BufferedImage&gt;</code>. */
         private final Map<Integer, BufferedImage> cache = new HashMap<>();
+        /** In flight stored as <code>Set&lt;Integer&gt;</code>. */
         private final Set<Integer> inFlight = new HashSet<>();
+        /** Failed stored as <code>Set&lt;Integer&gt;</code>. */
         private final Set<Integer> failed = new HashSet<>();
+        /** Paths stored as <code>List&lt;Path&gt;</code>. */
         private List<Path> paths = List.of();
+        /** Wanted stored as <code>int</code>. */
         private int wanted, start, capacity = 8, end;
+        /** Closed stored as <code>boolean</code>. */
         private volatile boolean closed;
+        /** Ready sent stored as <code>boolean</code>. */
         private boolean readySent;
+        /** Prebuffer stored as <code>int</code>. */
         private int prebuffer;
+        /** Budget bytes stored as <code>long</code>. */
         private long budgetBytes;
 
+        /**
+         * Creates a new <code>FrameSequence</code>.
+         *
+         * @param folder folder (<code>Path</code>)
+         * @param initial initial (<code>int</code>)
+         * @param onReady on ready (<code>java.util.function.Consumer&lt;FrameSequence&gt;</code>)
+         */
         FrameSequence(Path folder, int initial, java.util.function.Consumer<FrameSequence> onReady) {
             this.folder = folder; this.initial = initial; this.onReady = onReady;
         }
+        /**
+         * Starts the value or state handled by this method.
+         * Delegates to <code>workers.execute</code>.
+         */
         void start() {
             workers.execute(() -> {
                 try {
@@ -1838,6 +2466,13 @@ public class AnimatedBackGround extends JPanel {
                 }
             });
         }
+        /**
+         * Reads the value or state handled by this method.
+         *
+         * @param path path (<code>Path</code>)
+         * @return the resulting <code>BufferedImage</code> value
+         * @throws IOException if an input or output operation fails
+         */
         private static BufferedImage read(Path path) throws IOException {
             // File is read once; MemoryCacheImageInputStream avoids ImageIO temporary disk caches.
             BufferedImage image;
@@ -1860,13 +2495,49 @@ public class AnimatedBackGround extends JPanel {
             image.setAccelerationPriority(1f);
             return image;
         }
+        /**
+         * Reports whether closed applies.
+         * Reads <code>closed</code>.
+         * Execution is synchronized on the method's monitor.
+         *
+         * @return whether closed applies
+         */
         synchronized boolean isClosed() { return closed; }
+        /**
+         * Returns the result of <code>paths.size</code>.
+         * Execution is synchronized on the method's monitor.
+         *
+         * @return the resulting <code>int</code> value
+         */
         synchronized int size() { return paths.size(); }
+        /**
+         * Returns the result of the frame operation.
+         * Delegates to <code>cache.get</code>.
+         * Execution is synchronized on the method's monitor.
+         *
+         * @param index index (<code>int</code>)
+         * @return the resulting <code>BufferedImage</code> value
+         */
         synchronized BufferedImage frame(int index) { return cache.get(index); }
+        /**
+         * Returns the result of the latest ready operation.
+         * Execution is synchronized on the method's monitor.
+         *
+         * @param current current (<code>int</code>)
+         * @param desired desired (<code>int</code>)
+         * @return the resulting <code>int</code> value
+         */
         synchronized int latestReady(int current, int desired) {
             for (int i = desired; i > current; i--) if (cache.containsKey(i)) return i;
             return current;
         }
+        /**
+         * Performs the request operation.
+         * Execution is synchronized on the method's monitor.
+         *
+         * @param index index (<code>int</code>)
+         * @param dir dir (<code>int</code>)
+         */
         synchronized void request(int index, int dir) {
             if (closed || paths.isEmpty()) return;
             int next = Math.max(start, Math.min(end, index));
@@ -1874,8 +2545,25 @@ public class AnimatedBackGround extends JPanel {
             wanted = next;
             notifyAll();
         }
+        /**
+         * Returns the result of the pinned operation.
+         *
+         * @param i i (<code>int</code>)
+         * @return the result of the check
+         */
         private boolean pinned(int i) { return i == start; }
+        /**
+         * Returns the result of the available operation.
+         *
+         * @param i i (<code>int</code>)
+         * @return the result of the check
+         */
         private boolean available(int i) { return cache.containsKey(i) || inFlight.contains(i) || failed.contains(i); }
+        /**
+         * Returns the result of the next job operation.
+         *
+         * @return the resulting <code>int</code> value
+         */
         private int nextJob() {
             int target = readySent ? wanted : start;
             int slots = capacity - (target > start ? 1 : 0);
@@ -1883,6 +2571,11 @@ public class AnimatedBackGround extends JPanel {
             for (int i = target; i <= limit; i++) if (!available(i)) return i;
             return -1;
         }
+        /**
+         * Performs the evict operation.
+         *
+         * @param incoming incoming (<code>int</code>)
+         */
         private void evict(int incoming) {
             if (cache.containsKey(incoming)) return;
             while (cache.size() >= capacity) {
@@ -1896,12 +2589,18 @@ public class AnimatedBackGround extends JPanel {
                 cache.remove(victim);
             }
         }
+        /**
+         * Notifies the ready.
+         */
         private void notifyReady() {
             if (readySent) return;
             for (int i = start; i < start + prebuffer; i++) if (!cache.containsKey(i) && !failed.contains(i)) return;
             readySent = true;
             SwingUtilities.invokeLater(() -> onReady.accept(this));
         }
+        /**
+         * Performs the decode loop operation.
+         */
         private void decodeLoop() {
             while (!Thread.currentThread().isInterrupted()) {
                 int job;
@@ -1935,12 +2634,22 @@ public class AnimatedBackGround extends JPanel {
             }
         }
 
+        /**
+         * Closes the resources managed by this object.
+         * Execution is synchronized on the method's monitor.
+         */
         @Override public synchronized void close() {
             if (closed) return;
             closed = true; cache.clear(); notifyAll(); workers.shutdownNow();
         }
     }
 
+    /**
+     * Returns the result of the walking camera operation.
+     *
+     * @param time time (<code>double</code>)
+     * @return the resulting <code>Camera</code> value
+     */
     private static Camera walkingCamera(double time) {
         // Smooth closed route: a forward approach, lateral curve and a return.
         // Every point of the photograph shares the same camera transform.
@@ -1953,6 +2662,15 @@ public class AnimatedBackGround extends JPanel {
         return new Camera(zoom, x, y, 0);
     }
 
+    /**
+     * Returns the result of the entrance camera operation.
+     *
+     * @param start start (<code>Camera</code>)
+     * @param progress progress (<code>double</code>)
+     * @param time time (<code>double</code>)
+     * @param motion motion (<code>boolean</code>)
+     * @return the resulting <code>Camera</code> value
+     */
     private static Camera entranceCamera(Camera start, double progress, double time, boolean motion) {
         double approach = smooth(progress / .76);
         double align = smooth(progress / .76);
@@ -1964,10 +2682,18 @@ public class AnimatedBackGround extends JPanel {
         return new Camera(zoom, moving.x * settle, moving.y * settle + bob, align);
     }
 
+    /** Debug performance stored as <code>boolean</code>. */
     private static final boolean DEBUG_PERFORMANCE = Boolean.getBoolean("deusto.menu.debugPerformance");
+    /** Paint stats start stored as <code>long</code>. */
     private long paintStatsStart, paintCost, maxPaintCost;
+    /** Paint count stored as <code>int</code>. */
     private int paintCount;
 
+    /**
+     * Paints the value or state handled by this method.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     @Override public void paint(Graphics graphics) {
         if (!DEBUG_PERFORMANCE) { super.paint(graphics); return; }
         long start = System.nanoTime();
@@ -1985,6 +2711,11 @@ public class AnimatedBackGround extends JPanel {
         }
     }
 
+    /**
+     * Paints the component.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     @Override protected void paintComponent(Graphics graphics) {
         if (loading) {
             graphics.setColor(INK);
@@ -2027,6 +2758,13 @@ public class AnimatedBackGround extends JPanel {
         } finally { g.dispose(); }
     }
 
+    /**
+     * Performs the prepare raster operation.
+     *
+     * @param texture texture (<code>BufferedImage</code>)
+     * @param w w (<code>int</code>)
+     * @param h h (<code>int</code>)
+     */
     private void prepareRaster(BufferedImage texture, int w, int h) {
         if (sampledTexture != texture) {
             sampledTexture = texture;
@@ -2055,6 +2793,16 @@ public class AnimatedBackGround extends JPanel {
         }
     }
 
+    /**
+     * Paints the rigid camera.
+     *
+     * @param g graphics context used for rendering
+     * @param texture texture (<code>BufferedImage</code>)
+     * @param w w (<code>int</code>)
+     * @param h h (<code>int</code>)
+     * @param camera camera (<code>Camera</code>)
+     * @param shade shade (<code>double</code>)
+     */
     private void paintRigidCamera(Graphics2D g, BufferedImage texture, int w, int h,
                                   Camera camera, double shade) {
         AffineTransform device = g.getTransform();
@@ -2073,6 +2821,21 @@ public class AnimatedBackGround extends JPanel {
         drawProjectedRaster(g,texture,dw,dh,sx,sy,x,y,iw,ih,shade);
     }
 
+    /**
+     * Draws the projected raster.
+     *
+     * @param g graphics context used for rendering
+     * @param texture texture (<code>BufferedImage</code>)
+     * @param dw dw (<code>int</code>)
+     * @param dh dh (<code>int</code>)
+     * @param sx sx (<code>double</code>)
+     * @param sy sy (<code>double</code>)
+     * @param x x (<code>double</code>)
+     * @param y y (<code>double</code>)
+     * @param iw iw (<code>double</code>)
+     * @param ih ih (<code>double</code>)
+     * @param shade shade (<code>double</code>)
+     */
     private void drawProjectedRaster(Graphics2D g,BufferedImage texture,int dw,int dh,
                                      double sx,double sy,double x,double y,double iw,double ih,double shade) {
         prepareRaster(texture,dw,dh);
@@ -2111,6 +2874,19 @@ public class AnimatedBackGround extends JPanel {
         } finally { nativeG.dispose(); }
     }
 
+    /**
+     * Renders the band.
+     *
+     * @param band band (<code>int</code>)
+     * @param first first (<code>int</code>)
+     * @param last last (<code>int</code>)
+     * @param dw dw (<code>int</code>)
+     * @param sw sw (<code>int</code>)
+     * @param sh sh (<code>int</code>)
+     * @param y y (<code>double</code>)
+     * @param invY inv y (<code>double</code>)
+     * @param amount amount (<code>int</code>)
+     */
     private void renderBand(int band, int first, int last, int dw, int sw, int sh,
                             double y, double invY, int amount) {
         int ia = -1, ib = -1;
@@ -2135,6 +2911,14 @@ public class AnimatedBackGround extends JPanel {
             }
         }
     }
+    /**
+     * Performs the sample row operation.
+     *
+     * @param row row (<code>int[]</code>)
+     * @param y y (<code>int</code>)
+     * @param width width (<code>int</code>)
+     * @param length length (<code>int</code>)
+     */
     private void sampleRow(int[] row, int y, int width, int length) {
         int base = y * width;
         for (int i = 0; i < length; i++) {
@@ -2142,14 +2926,41 @@ public class AnimatedBackGround extends JPanel {
             row[i] = mixRgb(texturePixels[base + x], texturePixels[base + xNext[i]], weight);
         }
     }
+    /**
+     * Returns the result of the mix RGB operation.
+     *
+     * @param a a (<code>int</code>)
+     * @param b b (<code>int</code>)
+     * @param weight weight (<code>int</code>)
+     * @return the resulting <code>int</code> value
+     */
     private static int mixRgb(int a, int b, int weight) {
         int inverse = 256 - weight;
         return ((((a & 0xff00ff) * inverse + (b & 0xff00ff) * weight) >>> 8) & 0xff00ff)
                 | ((((a & 0x00ff00) * inverse + (b & 0x00ff00) * weight) >>> 8) & 0x00ff00);
     }
+    /**
+     * Paints the entrance.
+     * Delegates to <code>paintEntrance</code>.
+     *
+     * @param g graphics context used for rendering
+     * @param w w (<code>int</code>)
+     * @param h h (<code>int</code>)
+     * @param p p (<code>double</code>)
+     */
     private static void paintEntrance(Graphics2D g, int w, int h, double p) {
         paintEntrance(g, w, h, p, w / 2.0, h / 2.0);
     }
+    /**
+     * Paints the entrance.
+     *
+     * @param g graphics context used for rendering
+     * @param w w (<code>int</code>)
+     * @param h h (<code>int</code>)
+     * @param p p (<code>double</code>)
+     * @param cx cx (<code>double</code>)
+     * @param cy cy (<code>double</code>)
+     */
     private static void paintEntrance(Graphics2D g, int w, int h, double p, double cx, double cy) {
         double t = smooth((p - .76) / .24);
         if (t <= 0) return;
@@ -2172,6 +2983,18 @@ public class AnimatedBackGround extends JPanel {
         g.setColor(alpha(INK, fade));
         g.fillRect(0, 0, w, h);
     }
+    /**
+     * Draws the camera.
+     *
+     * @param g graphics context used for rendering
+     * @param frame frame (<code>BufferedImage</code>)
+     * @param w w (<code>int</code>)
+     * @param h h (<code>int</code>)
+     * @param scale scale (<code>double</code>)
+     * @param focus focus (<code>double</code>)
+     * @param offsetX offset x (<code>double</code>)
+     * @param offsetY offset y (<code>double</code>)
+     */
     private static void drawCamera(Graphics2D g, BufferedImage frame, int w, int h,
                                    double scale, double focus, double offsetX, double offsetY) {
         double iw = frame.getWidth() * scale, ih = frame.getHeight() * scale;
@@ -2190,6 +3013,15 @@ public class AnimatedBackGround extends JPanel {
         int right = (int) Math.ceil(x + ex * scale), bottom = (int) Math.ceil(y + ey * scale);
         g.drawImage(frame, dx, dy, right, bottom, sx, sy, ex, ey, null);
     }
+    /**
+     * Paints the rain.
+     *
+     * @param g graphics context used for rendering
+     * @param w w (<code>int</code>)
+     * @param h h (<code>int</code>)
+     * @param time time (<code>double</code>)
+     * @param opacity opacity (<code>double</code>)
+     */
     private void paintRain(Graphics2D g, int w, int h, double time, double opacity) {
         if (opacity <= .001) return;
         Graphics2D r = (Graphics2D) g.create();
@@ -2215,6 +3047,11 @@ public class AnimatedBackGround extends JPanel {
         } finally { r.dispose(); }
     }
 
+    /**
+     * Paints the children.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     @Override protected void paintChildren(Graphics graphics) {
         if (!cinematic) { super.paintChildren(graphics); return; }
         Graphics2D g = (Graphics2D) graphics.create();
@@ -2230,6 +3067,13 @@ public class AnimatedBackGround extends JPanel {
             if (loading) paintCourtyardLoading(g, w, h);
         } finally { g.dispose(); }
     }
+    /**
+     * Paints the courtyard loading.
+     *
+     * @param g graphics context used for rendering
+     * @param w w (<code>int</code>)
+     * @param h h (<code>int</code>)
+     */
     private void paintCourtyardLoading(Graphics2D g, int w, int h) {
         if (w <= 0 || h <= 0) return;
         double t = (loadingElapsed + completionElapsed) / 1000.0;
@@ -2323,6 +3167,15 @@ public class AnimatedBackGround extends JPanel {
             centered(ui, "EVERYONE IS A SUSPECT", 0, 206);
         } finally { ui.dispose(); }
     }
+    /**
+     * Performs the centered operation.
+     * Delegates to <code>g.drawString</code>.
+     *
+     * @param g graphics context used for rendering
+     * @param text text (<code>String</code>)
+     * @param width width (<code>int</code>)
+     * @param baseline baseline (<code>int</code>)
+     */
     private static void centered(Graphics2D g, String text, int width, int baseline) {
         g.drawString(text, (width - g.getFontMetrics().stringWidth(text)) / 2, baseline);
     }

@@ -11,18 +11,32 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
+/**
+ * Represents the achievement service.
+ */
 public final class AchievementService {
 
+    /** Statistics DAO stored as <code>StatisticsDAO</code>. */
     private final StatisticsDAO statisticsDAO;
+    /** Manager stored as <code>AchievementManager</code>. */
     private final AchievementManager manager;
+    /** Match DAO stored as <code>AchievementMatchDAO</code>. */
     private final AchievementMatchDAO matchDAO;
 
     // CONSTRUCTORS
 
+    /**
+     * Creates a new <code>AchievementService</code>.
+     */
     public AchievementService() {
         this(DatabaseService.getInstance());
     }
 
+    /**
+     * Creates a new <code>AchievementService</code>.
+     *
+     * @param database database (<code>DatabaseService</code>)
+     */
     public AchievementService(DatabaseService database) {
 
         Objects.requireNonNull(database);
@@ -33,6 +47,16 @@ public final class AchievementService {
 
     // COMPLETE AUTHORITATIVE MATCH
 
+    /**
+     * Completes the match.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param packet packet (<code>GameOverPacket</code>)
+     * @param localProfileId local profile ID (<code>UUID</code>)
+     * @param localSessionId local session ID (<code>int</code>)
+     * @return the resulting <code>List&lt;AchievementManager.AchievementUnlock&gt;</code> value
+     * @throws Exception if the operation reports this exception
+     */
     public synchronized
     List<AchievementManager.AchievementUnlock> completeMatch(
 
@@ -109,6 +133,13 @@ public final class AchievementService {
 
     // COLLECTOR PROGRESSION
 
+    /**
+     * Performs the synchronize collector operation.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param unlocks unlocks (<code>List&lt;AchievementManager.AchievementUnlock&gt;</code>)
+     * @throws Exception if the operation reports this exception
+     */
     private void synchronizeCollector(
             UUID playerId,
             List<AchievementManager.AchievementUnlock> unlocks
@@ -122,6 +153,12 @@ public final class AchievementService {
     }
 
     // GETTERS
+    /**
+     * Returns the manager.
+     * Reads <code>manager</code>.
+     *
+     * @return the manager
+     */
     public AchievementManager getManager() {
         return manager;
     }

@@ -6,18 +6,38 @@ import javax.swing.event.PopupMenuListener;
 import javax.swing.plaf.basic.BasicMenuItemUI;
 import java.awt.*;
 
+/**
+ * Represents the noir popup menu.
+ * Extends <code>JPopupMenu</code>.
+ */
 public final class NoirPopupMenu extends JPopupMenu {
-    public enum MenuIcon { IMPORT, EXPORT, SUMMARY, SETTINGS, DELETE }
+    /**
+     * Enumerates the supported menu icon.
+     */
+    public enum MenuIcon { /** Enumeration value for import. */ IMPORT, /** Enumeration value for export. */ EXPORT, /** Enumeration value for summary. */ SUMMARY, /** Enumeration value for settings. */ SETTINGS, /** Enumeration value for delete. */ DELETE }
 
+    /** Open duration stored as <code>int</code>. */
     private static final int OPEN_DURATION = 220;
+    /** Item duration stored as <code>int</code>. */
     private static final int ITEM_DURATION = 180;
+    /** Item delay stored as <code>int</code>. */
     private static final int ITEM_DELAY = 45;
+    /** Selection progress stored as <code>String</code>. */
     private static final String SELECTION_PROGRESS = "noir.selectionProgress";
+    /** Opening progress stored as <code>double</code>. */
     private double openingProgress = 1.0;
+    /** Opening started at stored as <code>long</code>. */
     private long openingStartedAt;
+    /** Opening timer stored as <code>Timer</code>. */
     private final Timer openingTimer = new Timer(16, e -> updateOpeningAnimation());
+    /** Selection timer stored as <code>Timer</code>. */
     private final Timer selectionTimer = new Timer(16, e -> updateSelectionAnimation());
 
+    /**
+     * Creates a new <code>NoirPopupMenu</code>.
+     *
+     * @param title title (<code>String</code>)
+     */
     public NoirPopupMenu(String title) {
         setBackground(NoirTheme.PANEL);
         setOpaque(true);
@@ -36,6 +56,10 @@ public final class NoirPopupMenu extends JPopupMenu {
         installOpeningAnimation();
     }
 
+    /**
+     * Performs the install opening animation operation.
+     * Delegates to <code>addPopupMenuListener</code>.
+     */
     private void installOpeningAnimation() {
         addPopupMenuListener(new PopupMenuListener() {
             @Override public void popupMenuWillBecomeVisible(PopupMenuEvent e) {
@@ -55,6 +79,9 @@ public final class NoirPopupMenu extends JPopupMenu {
         });
     }
 
+    /**
+     * Updates the opening animation.
+     */
     private void updateOpeningAnimation() {
         if (!isShowing()) {
             stopOpeningAnimation();
@@ -67,6 +94,11 @@ public final class NoirPopupMenu extends JPopupMenu {
         if (elapsed >= totalOpeningDuration()) stopOpeningAnimation();
     }
 
+    /**
+     * Returns the result of the total opening duration operation.
+     *
+     * @return the resulting <code>int</code> value
+     */
     private int totalOpeningDuration() {
         int count = 0;
         for (Component component : getComponents()) {
@@ -75,6 +107,12 @@ public final class NoirPopupMenu extends JPopupMenu {
         return Math.max(OPEN_DURATION, ITEM_DURATION + Math.min(180, Math.max(0, count - 1) * ITEM_DELAY));
     }
 
+    /**
+     * Returns the result of the item opening progress operation.
+     *
+     * @param item item (<code>JMenuItem</code>)
+     * @return the resulting <code>double</code> value
+     */
     private double itemOpeningProgress(JMenuItem item) {
         if (!openingTimer.isRunning()) return 1.0;
         int index = 0;
@@ -87,17 +125,29 @@ public final class NoirPopupMenu extends JPopupMenu {
         return 1 - Math.pow(1 - t, 3);
     }
 
+    /**
+     * Stops the opening animation.
+     */
     private void stopOpeningAnimation() {
         openingTimer.stop();
         openingProgress = 1.0;
         repaint();
     }
 
+    /**
+     * Returns the result of the selection progress operation.
+     *
+     * @param item item (<code>JMenuItem</code>)
+     * @return the resulting <code>double</code> value
+     */
     private double selectionProgress(JMenuItem item) {
         Object progress = item.getClientProperty(SELECTION_PROGRESS);
         return progress instanceof Double value ? value : 0.0;
     }
 
+    /**
+     * Updates the selection animation.
+     */
     private void updateSelectionAnimation() {
         if (!isShowing()) {
             stopSelectionAnimation();
@@ -117,6 +167,9 @@ public final class NoirPopupMenu extends JPopupMenu {
         if (!animating) selectionTimer.stop();
     }
 
+    /**
+     * Stops the selection animation.
+     */
     private void stopSelectionAnimation() {
         selectionTimer.stop();
         for (Component component : getComponents()) {
@@ -126,6 +179,14 @@ public final class NoirPopupMenu extends JPopupMenu {
         repaint();
     }
 
+    /**
+     * Returns the result of the blend operation.
+     *
+     * @param from from (<code>Color</code>)
+     * @param to to (<code>Color</code>)
+     * @param progress progress (<code>double</code>)
+     * @return the resulting <code>Color</code> value
+     */
     private static Color blend(Color from, Color to, double progress) {
         return new Color(
                 (int) Math.round(from.getRed() + (to.getRed() - from.getRed()) * progress),
@@ -133,8 +194,18 @@ public final class NoirPopupMenu extends JPopupMenu {
                 (int) Math.round(from.getBlue() + (to.getBlue() - from.getBlue()) * progress));
     }
 
+    /**
+     * Reports whether painting origin applies.
+     *
+     * @return whether painting origin applies
+     */
     @Override protected boolean isPaintingOrigin() { return true; }
 
+    /**
+     * Paints the children.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     @Override protected void paintChildren(Graphics graphics) {
         Graphics2D g2 = (Graphics2D) graphics.create();
         try {
@@ -148,6 +219,13 @@ public final class NoirPopupMenu extends JPopupMenu {
         }
     }
 
+    /**
+     * Adds the action.
+     *
+     * @param title title (<code>String</code>)
+     * @param icon icon (<code>MenuIcon</code>)
+     * @param action action (<code>Runnable</code>)
+     */
     public void addAction(String title, MenuIcon icon, Runnable action) {
         JMenuItem item = new JMenuItem(title) {
             @Override public void paint(Graphics graphics) {
@@ -216,6 +294,9 @@ public final class NoirPopupMenu extends JPopupMenu {
         add(item);
     }
 
+    /**
+     * Adds the divider.
+     */
     public void addDivider() {
         JSeparator separator = new JSeparator() {
             @Override protected void paintComponent(Graphics g) {
@@ -229,11 +310,40 @@ public final class NoirPopupMenu extends JPopupMenu {
         add(separator);
     }
 
+    /**
+     * Represents the action icon.
+     * Implements <code>Icon</code>.
+     */
     private static final class ActionIcon implements Icon {
+        /** Type stored as <code>MenuIcon</code>. */
         private final MenuIcon type;
+        /**
+         * Creates a new <code>ActionIcon</code>.
+         * Updates <code>this.type</code>.
+         *
+         * @param type type (<code>MenuIcon</code>)
+         */
         private ActionIcon(MenuIcon type) { this.type = type; }
+        /**
+         * Returns the icon width.
+         *
+         * @return the icon width
+         */
         @Override public int getIconWidth() { return 20; }
+        /**
+         * Returns the icon height.
+         *
+         * @return the icon height
+         */
         @Override public int getIconHeight() { return 20; }
+        /**
+         * Paints the icon.
+         *
+         * @param component component (<code>Component</code>)
+         * @param graphics graphics (<code>Graphics</code>)
+         * @param x x (<code>int</code>)
+         * @param y y (<code>int</code>)
+         */
         @Override public void paintIcon(Component component, Graphics graphics, int x, int y) {
             Graphics2D g2 = (Graphics2D) graphics.create();
             try {
@@ -288,6 +398,9 @@ public final class NoirPopupMenu extends JPopupMenu {
         }
     }
 
+    /**
+     * Removes the notify.
+     */
     @Override public void removeNotify() {
         stopOpeningAnimation();
         stopSelectionAnimation();

@@ -3,8 +3,14 @@ package game.history;
 import java.io.IOException;
 import java.nio.file.Path;
 
+/**
+ * Represents the game history writer thread.
+ * Extends <code>Thread</code>.
+ */
 public class GameHistoryWriterThread extends Thread {
+    /** History stored as <code>GameHistory</code>. */
     private final GameHistory history;
+    /** Destination stored as <code>Path</code>. */
     private final Path destination;
     // El escritor recibe el historial que debe exportarse y la ruta de
     // destino.
@@ -15,8 +21,15 @@ public class GameHistoryWriterThread extends Thread {
     // parada entre el hilo que la realiza y el que ejecuta run.
     // El indicador volatile permite que el hilo de escritura observe la petición de parada
     // realizada desde otro hilo, sin depender de una copia local del valor.
+    /** Running stored as <code>boolean</code>. */
     private volatile boolean running = true;
 
+    /**
+     * Creates a new <code>GameHistoryWriterThread</code>.
+     *
+     * @param history history (<code>GameHistory</code>)
+     * @param destination destination (<code>Path</code>)
+     */
     public GameHistoryWriterThread(GameHistory history, Path destination) {
         this.history = history;
         this.destination = destination;
@@ -24,6 +37,9 @@ public class GameHistoryWriterThread extends Thread {
         setName("GameHistoryWriterThread");
     }
 
+    /**
+     * Runs the task implemented by this object.
+     */
     @Override
 
     public void run() {
@@ -70,6 +86,9 @@ public class GameHistoryWriterThread extends Thread {
     }
 
 
+    /**
+     * Stops the writer.
+     */
     public void stopWriter() {
         running = false;
         // stopWriter cambia primero el estado de ejecución para que el ciclo

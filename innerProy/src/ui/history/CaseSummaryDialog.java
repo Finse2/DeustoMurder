@@ -13,24 +13,40 @@ import java.util.Map;
 import java.util.Locale;
 import java.util.EnumMap;
 
+/**
+ * Represents the case summary dialog.
+ * Extends <code>NoirDialog</code>.
+ */
 public final class CaseSummaryDialog extends NoirDialog {
 
+    /** Title font stored as <code>Font</code>. */
     private static final Font TITLE_FONT =
             new Font("Georgia", Font.BOLD, 16);
 
+    /** Value font stored as <code>Font</code>. */
     private static final Font VALUE_FONT =
             new Font("Georgia", Font.BOLD, 30);
 
+    /** Body font stored as <code>Font</code>. */
     private static final Font BODY_FONT =
             new Font("Georgia", Font.PLAIN, 13);
 
+    /** Metadata font stored as <code>Font</code>. */
     private static final Font METADATA_FONT =
             new Font("Monospaced", Font.PLAIN, 10);
 
+    /** Counts stored as <code>Map&lt;GameEvent.Type, Long&gt;</code>. */
     private final Map<GameEvent.Type, Long> counts;
 
+    /** Total events stored as <code>long</code>. */
     private final long totalEvents;
 
+    /**
+     * Creates a new <code>CaseSummaryDialog</code>.
+     *
+     * @param owner owner (<code>Window</code>)
+     * @param history history (<code>GameHistory</code>)
+     */
     public CaseSummaryDialog(
             Window owner,
             GameHistory history
@@ -63,6 +79,11 @@ public final class CaseSummaryDialog extends NoirDialog {
 
     // MAIN BODY
 
+    /**
+     * Creates the body.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createBody() {
 
         JPanel body = new JPanel(
@@ -147,6 +168,11 @@ public final class CaseSummaryDialog extends NoirDialog {
 
     // STATISTICS CARDS
 
+    /**
+     * Creates the statistics panel.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createStatisticsPanel() {
 
         JPanel panel = new JPanel(
@@ -190,6 +216,14 @@ public final class CaseSummaryDialog extends NoirDialog {
         return panel;
     }
 
+    /**
+     * Creates the statistic card.
+     *
+     * @param title title (<code>String</code>)
+     * @param value value (<code>long</code>)
+     * @param accent accent (<code>Color</code>)
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createStatisticCard(
             String title,
             long value,
@@ -241,6 +275,11 @@ public final class CaseSummaryDialog extends NoirDialog {
 
     // ACTIVITY DISTRIBUTION
 
+    /**
+     * Creates the activity panel.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createActivityPanel() {
 
         JPanel panel = new JPanel();
@@ -330,6 +369,14 @@ public final class CaseSummaryDialog extends NoirDialog {
 
     // INDIVIDUAL ACTIVITY ROW
 
+    /**
+     * Creates the activity row.
+     *
+     * @param title title (<code>String</code>)
+     * @param value value (<code>long</code>)
+     * @param color color (<code>Color</code>)
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createActivityRow(
             String title,
             long value,
@@ -398,6 +445,13 @@ public final class CaseSummaryDialog extends NoirDialog {
 
     // CUSTOM PROGRESS BAR
 
+    /**
+     * Creates the progress bar.
+     *
+     * @param progress progress (<code>double</code>)
+     * @param color color (<code>Color</code>)
+     * @return the resulting <code>JComponent</code> value
+     */
     private JComponent createProgressBar(
             double progress,
             Color color
@@ -475,6 +529,11 @@ public final class CaseSummaryDialog extends NoirDialog {
 
     // DETAILED EVENT BREAKDOWN
 
+    /**
+     * Creates the detailed panel.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createDetailedPanel() {
 
         JPanel panel = new JPanel();
@@ -505,6 +564,13 @@ public final class CaseSummaryDialog extends NoirDialog {
         return panel;
     }
 
+    /**
+     * Creates the detail row.
+     *
+     * @param title title (<code>String</code>)
+     * @param amount amount (<code>long</code>)
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createDetailRow(
             String title,
             long amount
@@ -566,6 +632,12 @@ public final class CaseSummaryDialog extends NoirDialog {
 
     // FORMAT EVENT NAME
 
+    /**
+     * Formats the event name.
+     *
+     * @param type type (<code>GameEvent.Type</code>)
+     * @return the resulting <code>String</code> value
+     */
     private String formatEventName(
             GameEvent.Type type
     ) {
@@ -597,6 +669,13 @@ public final class CaseSummaryDialog extends NoirDialog {
         return result.toString();
     }
 
+    /**
+     * Returns the result of the count operation.
+     * Delegates to <code>counts.getOrDefault</code>.
+     *
+     * @param type type (<code>GameEvent.Type</code>)
+     * @return the resulting <code>long</code> value
+     */
     private long count(GameEvent.Type type) {
 
         return counts.getOrDefault(type, 0L);
@@ -604,6 +683,12 @@ public final class CaseSummaryDialog extends NoirDialog {
 
     // SECTION TITLE
 
+    /**
+     * Creates the section title.
+     *
+     * @param title title (<code>String</code>)
+     * @return the resulting <code>JLabel</code> value
+     */
     private JLabel createSectionTitle(String title) {
 
         JLabel label = new JLabel(title);
@@ -621,6 +706,11 @@ public final class CaseSummaryDialog extends NoirDialog {
 
     // DECORATIVE DIVIDER
 
+    /**
+     * Creates the divider.
+     *
+     * @return the resulting <code>JComponent</code> value
+     */
     private JComponent createDivider() {
 
         JComponent divider = new JComponent() {
@@ -654,6 +744,11 @@ public final class CaseSummaryDialog extends NoirDialog {
 
     // FOOTER
 
+    /**
+     * Creates the footer.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createFooter() {
 
         JPanel footer = new JPanel(

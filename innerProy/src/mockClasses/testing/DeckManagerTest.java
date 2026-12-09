@@ -9,13 +9,23 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+/**
+ * Represents the deck manager test.
+ */
 public class DeckManagerTest {
 
+    /** Passed stored as <code>int</code>. */
     private int passed = 0;
+    /** Failed stored as <code>int</code>. */
     private int failed = 0;
 
     // EJECUTAR TODOS LOS TESTS
 
+    /**
+     * Entry point for <code>DeckManagerTest</code>.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
 
         DeckManagerTest test = new DeckManagerTest();
@@ -23,6 +33,9 @@ public class DeckManagerTest {
         test.runAllTests();
     }
 
+    /**
+     * Performs the run all tests operation.
+     */
     private void runAllTests() {
 
         System.out.println("\n===== DECK MANAGER TESTS =====\n");
@@ -49,6 +62,9 @@ public class DeckManagerTest {
 
     // 1. COMPROBAR CREACIÓN DEL MAZO
 
+    /**
+     * Tests the deck creation.
+     */
     private void testDeckCreation() {
 
         List<Card> cards = createCards(10);
@@ -65,6 +81,9 @@ public class DeckManagerTest {
 
     // 2. COMPROBAR QUE EL MAZO COPIA LA LISTA ORIGINAL
 
+    /**
+     * Tests the original list is copied.
+     */
     private void testOriginalListIsCopied() {
 
         List<Card> cards = createCards(10);
@@ -83,6 +102,9 @@ public class DeckManagerTest {
 
     // 3. COMPROBAR EL BARAJADO
 
+    /**
+     * Tests the shuffle deck.
+     */
     private void testShuffleDeck() {
 
         List<Card> originalCards = createCards(10);
@@ -111,6 +133,9 @@ public class DeckManagerTest {
 
     // 4. COMPROBAR EL REPARTO DE CARTAS
 
+    /**
+     * Tests the deal cards.
+     */
     private void testDealCards() {
 
         List<Card> cards = createCards(12);
@@ -153,6 +178,9 @@ public class DeckManagerTest {
 
     // 5. COMPROBAR LAS CARTAS SOBRANTES
 
+    /**
+     * Tests the remaining cards.
+     */
     private void testRemainingCards() {
 
         List<Card> cards = createCards(10);
@@ -189,6 +217,9 @@ public class DeckManagerTest {
 
     // 6. COMPROBAR QUÉ PASA SI NO HAY SUFICIENTES CARTAS
 
+    /**
+     * Tests the not enough cards.
+     */
     private void testNotEnoughCards() {
 
         List<Card> cards = createCards(7);
@@ -221,6 +252,10 @@ public class DeckManagerTest {
 
     // 7. COMPROBAR MAZO NULO
 
+    /**
+     * Tests the null deck.
+     * Delegates to <code>assertThrows</code>.
+     */
     private void testNullDeck() {
 
         assertThrows(
@@ -233,6 +268,9 @@ public class DeckManagerTest {
 
     // 8. COMPROBAR LISTA DE JUGADORES NULA
 
+    /**
+     * Tests the null players.
+     */
     private void testNullPlayers() {
 
         DeckManager manager = new DeckManager(createCards(10));
@@ -250,6 +288,12 @@ public class DeckManagerTest {
 
     // CREAR CARTAS DE PRUEBA
 
+    /**
+     * Creates the cards.
+     *
+     * @param amount amount (<code>int</code>)
+     * @return the resulting <code>List&lt;Card&gt;</code> value
+     */
     private List<Card> createCards(int amount) {
 
         List<Card> cards = new ArrayList<>();
@@ -265,6 +309,13 @@ public class DeckManagerTest {
 
     // CREAR JUGADOR DE PRUEBA
 
+    /**
+     * Creates the player.
+     *
+     * @param name name (<code>String</code>)
+     * @param playerCards player cards (<code>List&lt;Card&gt;</code>)
+     * @return the resulting <code>Player</code> value
+     */
     private Player createPlayer(
             String name,
             List<Card> playerCards
@@ -283,6 +334,12 @@ public class DeckManagerTest {
 
     // EJECUTAR UN TEST
 
+    /**
+     * Performs the run test operation.
+     *
+     * @param name name (<code>String</code>)
+     * @param test test (<code>Runnable</code>)
+     */
     private void runTest(String name, Runnable test) {
 
         try {
@@ -306,6 +363,13 @@ public class DeckManagerTest {
 
     // COMPROBAR IGUALDAD
 
+    /**
+     * Performs the assert equals operation.
+     *
+     * @param expected expected (<code>int</code>)
+     * @param actual actual (<code>int</code>)
+     * @param message message (<code>String</code>)
+     */
     private void assertEquals(
             int expected,
             int actual,
@@ -325,6 +389,12 @@ public class DeckManagerTest {
 
     // COMPROBAR TRUE
 
+    /**
+     * Performs the assert true operation.
+     *
+     * @param condition condition (<code>boolean</code>)
+     * @param message message (<code>String</code>)
+     */
     private void assertTrue(boolean condition, String message) {
 
         if (!condition) {
@@ -336,6 +406,13 @@ public class DeckManagerTest {
 
     // COMPROBAR EXCEPCIONES
 
+    /**
+     * Performs the assert throws operation.
+     *
+     * @param expected expected (<code>Class&lt;? extends Throwable&gt;</code>)
+     * @param action action (<code>Runnable</code>)
+     * @param message message (<code>String</code>)
+     */
     private void assertThrows(
             Class<? extends Throwable> expected,
             Runnable action,
@@ -365,6 +442,9 @@ public class DeckManagerTest {
 
     // MOSTRAR RESULTADOS
 
+    /**
+     * Performs the print results operation.
+     */
     private void printResults() {
 
         System.out.println("\n===== RESULTS =====");

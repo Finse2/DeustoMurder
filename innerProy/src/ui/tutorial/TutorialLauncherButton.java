@@ -13,13 +13,26 @@ import java.util.concurrent.CompletableFuture;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+/**
+ * Represents the tutorial launcher button.
+ * Extends <code>JButton</code>.
+ */
 public final class TutorialLauncherButton extends JButton {
+    /** Log stored as <code>Logger</code>. */
     private static final Logger LOG=Logger.getLogger(TutorialLauncherButton.class.getName());
+    /** Cached book stored as <code>CompletableFuture&lt;TutorialBookRenderer&gt;</code>. */
     private static CompletableFuture<TutorialBookRenderer> cachedBook;
+    /** Emphasis stored as <code>double</code>. */
     private double emphasis, appearance;
+    /** Motion stored as <code>boolean</code>. */
     private boolean motion=true, loading;
+    /** Last stored as <code>long</code>. */
     private long last;
+    /** Clock stored as <code>MenuAnimationClock.Subscription</code>. */
     private final MenuAnimationClock.Subscription clock=MenuAnimationClock.subscribe(this::tick);
+    /**
+     * Creates a new <code>TutorialLauncherButton</code>.
+     */
     public TutorialLauncherButton(){
         super("Handbook");setPreferredSize(new Dimension(136,48));setOpaque(false);setContentAreaFilled(false);setBorderPainted(false);setFocusPainted(false);setRolloverEnabled(true);setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         setToolTipText("Detective's Handbook");getAccessibleContext().setAccessibleName("Detective's Handbook tutorial");
@@ -41,13 +54,43 @@ public final class TutorialLauncherButton extends JButton {
         }
         return cachedBook;
     }
+    /**
+     * Adds the notify.
+     */
     @Override public void addNotify(){super.addNotify();if(isShowing())prepareBook();}
+    /**
+     * Sets the animations enabled.
+     *
+     * @param enabled enabled (<code>boolean</code>)
+     */
     public void setAnimationsEnabled(boolean enabled){motion=enabled;update();}
+    /**
+     * Returns the result of the target operation.
+     *
+     * @return the resulting <code>double</code> value
+     */
     private double target(){return isEnabled()&&(getModel().isRollover()||getModel().isPressed())?1:0;}
+    /**
+     * Updates the value or state handled by this method.
+     */
     private void update(){if(!SwingUtilities.isEventDispatchThread()){SwingUtilities.invokeLater(this::update);return;}if(!isShowing()){stop();return;}if(!motion){appearance=1;emphasis=target();clock.stop();repaint();return;}if(!clock.isRunning()){last=System.nanoTime();clock.start();}}
+    /**
+     * Performs the tick operation.
+     */
     private void tick(){if(!isShowing()){stop();return;}long now=System.nanoTime();double dt=Math.min(.05,(now-last)/1e9);last=now;appearance=Math.min(1,appearance+dt*2.7);emphasis+=(target()-emphasis)*(1-Math.exp(-20*dt));if(appearance>=1&&Math.abs(emphasis-target())<.005){emphasis=target();clock.stop();}repaint();}
+    /**
+     * Stops the value or state handled by this method.
+     */
     private void stop(){clock.stop();appearance=emphasis=0;}
+    /**
+     * Removes the notify.
+     */
     @Override public void removeNotify(){stop();super.removeNotify();}
+    /**
+     * Paints the component.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     @Override protected void paintComponent(Graphics graphics){Graphics2D g=(Graphics2D)graphics.create();try{
         int w=getWidth(),h=getHeight();if(w<50||h<25)return;g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);g.setComposite(AlphaComposite.SrcOver.derive((float)(motion?appearance:1)));
         Path2D plate=new Path2D.Double();plate.moveTo(8,3);plate.lineTo(w-8,3);plate.lineTo(w-2,9);plate.lineTo(w-2,h-9);plate.lineTo(w-8,h-3);plate.lineTo(8,h-3);plate.lineTo(2,h-9);plate.lineTo(2,9);plate.closePath();
@@ -56,6 +99,9 @@ public final class TutorialLauncherButton extends JButton {
         g.setFont(NoirTheme.TITLE_FONT.deriveFont(Font.PLAIN,13f));g.setColor(NoirTheme.TEXT);g.drawString("HANDBOOK",51,h/2-2);g.setFont(NoirTheme.BODY_FONT.deriveFont(10f));g.setColor(NoirTheme.SECONDARY_TEXT);g.drawString("Field manual",51,h/2+12);
         if(getModel().isPressed()){g.setColor(new Color(255,230,190,20));g.fill(plate);}
     }finally{g.dispose();}}
+    /**
+     * Performs the launch operation.
+     */
     private void launch(){
         if(loading)return;Window owner=SwingUtilities.getWindowAncestor(this);if(owner==null)return;
         loading=true;setEnabled(false);
@@ -81,10 +127,22 @@ public final class TutorialLauncherButton extends JButton {
         }catch(RuntimeException failure){LOG.log(Level.WARNING,"Unable to open handbook",failure);}
         finally{loading=false;setEnabled(true);getModel().setRollover(false);emphasis=0;repaint();}
     }
+    /**
+     * Creates the dialog.
+     *
+     * @param owner owner (<code>Window</code>)
+     * @return the resulting <code>JDialog</code> value
+     */
     private static JDialog createDialog(Window owner){
         JDialog dialog=new JDialog(owner,"The Detective's Handbook",Dialog.ModalityType.APPLICATION_MODAL);
         dialog.setUndecorated(true);dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);return dialog;
     }
+    /**
+     * Performs the size dialog operation.
+     *
+     * @param dialog dialog (<code>JDialog</code>)
+     * @param owner owner (<code>Window</code>)
+     */
     private static void sizeDialog(JDialog dialog,Window owner){
         dialog.pack();
         if(owner!=null)dialog.setBounds(owner.getBounds());else{
@@ -92,9 +150,24 @@ public final class TutorialLauncherButton extends JButton {
             dialog.setSize(Math.min(b.width,1440),Math.min(b.height,900));dialog.setLocationRelativeTo(null);
         }
     }
+    /**
+     * Returns the result of the install book operation.
+     *
+     * @param dialog dialog (<code>JDialog</code>)
+     * @param renderer renderer (<code>TutorialBookRenderer</code>)
+     * @param backdrop backdrop (<code>BufferedImage</code>)
+     * @return the resulting <code>TutorialBookPanel</code> value
+     */
     private static TutorialBookPanel installBook(JDialog dialog,TutorialBookRenderer renderer,BufferedImage backdrop){
         TutorialBookPanel panel=new TutorialBookPanel(renderer,dialog::dispose);panel.setBackdrop(backdrop);dialog.setContentPane(panel);return panel;
     }
+    /**
+     * Shows the book.
+     *
+     * @param owner owner (<code>Window</code>)
+     * @param renderer renderer (<code>TutorialBookRenderer</code>)
+     * @param backdrop backdrop (<code>BufferedImage</code>)
+     */
     public static void showBook(Window owner,TutorialBookRenderer renderer,BufferedImage backdrop){
         if(!SwingUtilities.isEventDispatchThread())throw new IllegalStateException("Handbook requires EDT");
         JDialog dialog=createDialog(owner);TutorialBookPanel panel=installBook(dialog,renderer,backdrop);sizeDialog(dialog,owner);

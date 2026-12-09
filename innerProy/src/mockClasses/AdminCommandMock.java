@@ -22,10 +22,19 @@ import java.util.UUID;
 import static administration.commands.AdminCommandResult
         .TerminalAction.*;
 
+/**
+ * Represents the admin command mock.
+ */
 public final class AdminCommandMock {
 
+    /** Passed stored as <code>int</code>. */
     private static int passed;
 
+    /**
+     * Entry point for <code>AdminCommandMock</code>.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
 
         System.out.println(
@@ -407,6 +416,12 @@ public final class AdminCommandMock {
         }
     }
 
+    /**
+     * Performs the verify operation.
+     *
+     * @param test test (<code>String</code>)
+     * @param condition condition (<code>boolean</code>)
+     */
     private static void verify(
 
             String test,

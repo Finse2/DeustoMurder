@@ -7,24 +7,49 @@ import java.awt.event.MouseEvent;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Represents the smooth message list.
+ * Extends <code>JList&lt;T&gt;</code>.
+ * @param <T> type parameter used by this declaration
+ */
 final class SmoothMessageList<T> extends JList<T> {
+    /** Fade ms stored as <code>int</code>. */
     private static final int FADE_MS = 160;
+    /** Scroll ms stored as <code>int</code>. */
     private static final int SCROLL_MS = 220;
+    /** Bottom threshold stored as <code>int</code>. */
     private static final int BOTTOM_THRESHOLD = 28;
 
+    /** Messages stored as <code>DefaultListModel&lt;T&gt;</code>. */
     private final DefaultListModel<T> messages;
+    /** Arriving stored as <code>Map&lt;Integer, Long&gt;</code>. */
     private final Map<Integer, Long> arriving = new HashMap<>();
+    /** Animation stored as <code>Timer</code>. */
     private final Timer animation = new Timer(16, e -> tick());
+    /** Scroll bar stored as <code>JScrollBar</code>. */
     private JScrollBar scrollBar;
+    /** Scrolling stored as <code>boolean</code>. */
     private boolean scrolling;
+    /** Scroll from stored as <code>int</code>. */
     private int scrollFrom;
+    /** Scroll started stored as <code>long</code>. */
     private long scrollStarted;
 
+    /**
+     * Creates a new <code>SmoothMessageList</code>.
+     *
+     * @param model model (<code>DefaultListModel&lt;T&gt;</code>)
+     */
     SmoothMessageList(DefaultListModel<T> model) {
         super(model);
         messages = model;
     }
 
+    /**
+     * Performs the attach scroll pane operation.
+     *
+     * @param pane pane (<code>JScrollPane</code>)
+     */
     void attachScrollPane(JScrollPane pane) {
         scrollBar = pane.getVerticalScrollBar();
         pane.addMouseWheelListener(e -> scrolling = false);
@@ -43,6 +68,11 @@ final class SmoothMessageList<T> extends JList<T> {
         }
     }
 
+    /**
+     * Performs the append message operation.
+     *
+     * @param message message (<code>T</code>)
+     */
     void appendMessage(T message) {
         boolean visible = isShowing();
         boolean follow = visible && scrollBar != null
@@ -63,15 +93,28 @@ final class SmoothMessageList<T> extends JList<T> {
         repaint();
     }
 
+    /**
+     * Returns the result of the near bottom operation.
+     *
+     * @return the result of the check
+     */
     private boolean nearBottom() {
         return bottom() - scrollBar.getValue() <= BOTTOM_THRESHOLD;
     }
 
+    /**
+     * Returns the result of <code>Math.max</code>.
+     *
+     * @return the resulting <code>int</code> value
+     */
     private int bottom() {
         return Math.max(scrollBar.getMinimum(),
                 scrollBar.getMaximum() - scrollBar.getVisibleAmount());
     }
 
+    /**
+     * Performs the tick operation.
+     */
     private void tick() {
         if (!isShowing()) {
             cancelAnimations();
@@ -96,14 +139,32 @@ final class SmoothMessageList<T> extends JList<T> {
         if (!scrolling && arriving.isEmpty()) animation.stop();
     }
 
+    /**
+     * Returns the result of the elapsed operation.
+     *
+     * @param now now (<code>long</code>)
+     * @param start start (<code>long</code>)
+     * @return the resulting <code>double</code> value
+     */
     private static double elapsed(long now, long start) {
         return (now - start) / 1_000_000.0;
     }
 
+    /**
+     * Returns the result of the ease operation.
+     *
+     * @param t t (<code>double</code>)
+     * @return the resulting <code>double</code> value
+     */
     private static double ease(double t) {
         return 1 - Math.pow(1 - t, 3);
     }
 
+    /**
+     * Paints the component.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     @Override
     protected void paintComponent(Graphics graphics) {
         super.paintComponent(graphics);
@@ -127,6 +188,9 @@ final class SmoothMessageList<T> extends JList<T> {
         }
     }
 
+    /**
+     * Cancels the animations.
+     */
     void cancelAnimations() {
         animation.stop();
         scrolling = false;
@@ -134,6 +198,9 @@ final class SmoothMessageList<T> extends JList<T> {
         repaint();
     }
 
+    /**
+     * Removes the notify.
+     */
     @Override
     public void removeNotify() {
         cancelAnimations();

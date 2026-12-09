@@ -19,16 +19,33 @@ import java.util.*;
  * avoids Java object deserialization. Intended for one application process per database.
  */
 public final class PendingAchievementStore {
+    /** Magic stored as <code>int</code>. */
     private static final int MAGIC = 0x444D4157; // DMAW
+    /** Version stored as <code>int</code>. */
     private static final int VERSION = 1;
+    /** Max bytes stored as <code>int</code>. */
     private static final int MAX_BYTES = 256 * 1024;
+    /** Hash bytes stored as <code>int</code>. */
     private static final int HASH_BYTES = 32;
+    /** Directory stored as <code>Path</code>. */
     private final Path directory;
 
+    /**
+     * Creates a new <code>PendingAchievementStore</code>.
+     * Updates <code>this.directory</code>.
+     *
+     * @param directory directory (<code>Path</code>)
+     */
     public PendingAchievementStore(Path directory) {
         this.directory = Objects.requireNonNull(directory).toAbsolutePath().normalize();
     }
 
+    /**
+     * Returns the result of the for database operation.
+     *
+     * @param config config (<code>DatabaseConfig</code>)
+     * @return the resulting <code>PendingAchievementStore</code> value
+     */
     public static PendingAchievementStore forDatabase(DatabaseConfig config) {
         // Separate production, test and remote database queues.
         String identity = config.isManagedRqlite()
@@ -40,6 +57,13 @@ public final class PendingAchievementStore {
                 ".deustomurder", "pending-achievements", namespace));
     }
 
+    /**
+     * Performs the enqueue operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param pending pending (<code>PendingAchievementResult</code>)
+     * @throws IOException if an input or output operation fails
+     */
     public synchronized void enqueue(PendingAchievementResult pending) throws IOException {
         Path target = path(pending.playerId(), pending.matchId());
         Files.createDirectories(target.getParent());
@@ -65,6 +89,14 @@ public final class PendingAchievementStore {
         }
     }
 
+    /**
+     * Returns the result of the list operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the resulting <code>List&lt;PendingAchievementResult&gt;</code> value
+     * @throws IOException if an input or output operation fails
+     */
     public synchronized List<PendingAchievementResult> list(UUID playerId) throws IOException {
         Objects.requireNonNull(playerId);
         Path profile = directory.resolve(playerId.toString());
@@ -85,6 +117,13 @@ public final class PendingAchievementStore {
         return List.copyOf(results);
     }
 
+    /**
+     * Removes the value or state handled by this method.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param pending pending (<code>PendingAchievementResult</code>)
+     * @throws IOException if an input or output operation fails
+     */
     public synchronized void remove(PendingAchievementResult pending) throws IOException {
         Path target = path(pending.playerId(), pending.matchId());
         if (Files.notExists(target)) return;
@@ -93,14 +132,33 @@ public final class PendingAchievementStore {
         forceDirectory(target.getParent());
     }
 
+    /**
+     * Returns the result of the path operation.
+     *
+     * @param player player (<code>UUID</code>)
+     * @param match match (<code>UUID</code>)
+     * @return the resulting <code>Path</code> value
+     */
     private Path path(UUID player, UUID match) {
         return directory.resolve(player.toString()).resolve(match + ".pending");
     }
 
+    /**
+     * Writes the fully.
+     *
+     * @param channel channel (<code>FileChannel</code>)
+     * @param buffer buffer (<code>ByteBuffer</code>)
+     * @throws IOException if an input or output operation fails
+     */
     private static void writeFully(FileChannel channel, ByteBuffer buffer) throws IOException {
         while (buffer.hasRemaining()) channel.write(buffer);
     }
 
+    /**
+     * Performs the force directory operation.
+     *
+     * @param directory directory (<code>Path</code>)
+     */
     private static void forceDirectory(Path directory) {
         // Windows generally cannot open directory handles through FileChannel.
         // File contents are forced and rename is atomic; directory forcing is best effort.
@@ -109,11 +167,24 @@ public final class PendingAchievementStore {
         } catch (IOException | UnsupportedOperationException ignored) { }
     }
 
+    /**
+     * Returns the result of the hash operation.
+     *
+     * @param bytes bytes (<code>byte[]</code>)
+     * @return the resulting <code>byte[]</code> value
+     */
     private static byte[] hash(byte[] bytes) {
         try { return MessageDigest.getInstance("SHA-256").digest(bytes); }
         catch (NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
     }
 
+    /**
+     * Reads the value or state handled by this method.
+     *
+     * @param path path (<code>Path</code>)
+     * @return the resulting <code>PendingAchievementResult</code> value
+     * @throws IOException if an input or output operation fails
+     */
     private static PendingAchievementResult read(Path path) throws IOException {
         byte[] all;
         try (InputStream input = Files.newInputStream(path)) {
@@ -170,6 +241,13 @@ public final class PendingAchievementStore {
         }
     }
 
+    /**
+     * Returns the result of the encode operation.
+     *
+     * @param pending pending (<code>PendingAchievementResult</code>)
+     * @return the resulting <code>byte[]</code> value
+     * @throws IOException if an input or output operation fails
+     */
     private static byte[] encode(PendingAchievementResult pending) throws IOException {
         var match = pending.match();
         bounded(match.players().size(), 2, 4, "players");
@@ -200,25 +278,77 @@ public final class PendingAchievementStore {
         }
         return buffer.toByteArray();
     }
+    /**
+     * Returns the result of the bounded operation.
+     *
+     * @param n n (<code>int</code>)
+     * @param min min (<code>int</code>)
+     * @param max max (<code>int</code>)
+     * @param field field (<code>String</code>)
+     * @return the resulting <code>int</code> value
+     * @throws IOException if an input or output operation fails
+     */
     private static int bounded(int n, int min, int max, String field) throws IOException {
         if (n < min || n > max) throw new IOException("Invalid " + field + ": " + n);
         return n;
     }
+    /**
+     * Performs the UUID operation.
+     *
+     * @param out out (<code>DataOutputStream</code>)
+     * @param id ID (<code>UUID</code>)
+     * @throws IOException if an input or output operation fails
+     */
     private static void uuid(DataOutputStream out, UUID id) throws IOException {
         out.writeLong(id.getMostSignificantBits()); out.writeLong(id.getLeastSignificantBits());
     }
+    /**
+     * Returns the result of the UUID operation.
+     *
+     * @param in in (<code>DataInputStream</code>)
+     * @return the resulting <code>UUID</code> value
+     * @throws IOException if an input or output operation fails
+     */
     private static UUID uuid(DataInputStream in) throws IOException {
         return new UUID(in.readLong(), in.readLong());
     }
+    /**
+     * Performs the nullable UUID operation.
+     *
+     * @param out out (<code>DataOutputStream</code>)
+     * @param id ID (<code>UUID</code>)
+     * @throws IOException if an input or output operation fails
+     */
     private static void nullableUuid(DataOutputStream out, UUID id) throws IOException {
         out.writeBoolean(id != null); if (id != null) uuid(out, id);
     }
+    /**
+     * Returns the result of the nullable UUID operation.
+     *
+     * @param in in (<code>DataInputStream</code>)
+     * @return the resulting <code>UUID</code> value
+     * @throws IOException if an input or output operation fails
+     */
     private static UUID nullableUuid(DataInputStream in) throws IOException {
         return in.readBoolean() ? uuid(in) : null;
     }
+    /**
+     * Performs the nullable string operation.
+     *
+     * @param out out (<code>DataOutputStream</code>)
+     * @param s s (<code>String</code>)
+     * @throws IOException if an input or output operation fails
+     */
     private static void nullableString(DataOutputStream out, String s) throws IOException {
         out.writeBoolean(s != null); if (s != null) out.writeUTF(s);
     }
+    /**
+     * Returns the result of the nullable string operation.
+     *
+     * @param in in (<code>DataInputStream</code>)
+     * @return the resulting <code>String</code> value
+     * @throws IOException if an input or output operation fails
+     */
     private static String nullableString(DataInputStream in) throws IOException {
         return in.readBoolean() ? in.readUTF() : null;
     }

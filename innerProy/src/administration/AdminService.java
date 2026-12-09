@@ -17,23 +17,38 @@ import Networking.server.LocalServerRegistry;
 import Networking.server.LocalServerRegistry.ServerSnapshot;
 import Networking.server.LocalServerRegistry.PlayerSnapshot;
 
+/**
+ * Represents the admin service.
+ */
 public final class AdminService {
 
+    /** Authenticator stored as <code>AdminAuthenticator</code>. */
     private final AdminAuthenticator authenticator;
 
+    /** Permission manager stored as <code>PermissionManager</code>. */
     private final PermissionManager permissionManager;
 
+    /** Audit log stored as <code>AdminAuditLog</code>. */
     private final AdminAuditLog auditLog;
 
+    /** Active contexts stored as <code>Set&lt;UUID&gt;</code>. */
     private final Set<UUID> activeContexts =
             new HashSet<>();
 
+    /** Closed stored as <code>boolean</code>. */
     private boolean closed;
 
     // =====================================================
     // CONSTRUCTOR
     // =====================================================
 
+    /**
+     * Creates a new <code>AdminService</code>.
+     *
+     * @param authenticator authenticator (<code>AdminAuthenticator</code>)
+     * @param permissionManager permission manager (<code>PermissionManager</code>)
+     * @param auditLog audit log (<code>AdminAuditLog</code>)
+     */
     public AdminService(
 
             AdminAuthenticator authenticator,
@@ -57,6 +72,12 @@ public final class AdminService {
     // CONTEXT MANAGEMENT
     // =====================================================
 
+    /**
+     * Opens the context.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the resulting <code>UUID</code> value
+     */
     public synchronized UUID openContext() {
 
         if (closed) {
@@ -81,6 +102,13 @@ public final class AdminService {
         return contextId;
     }
 
+    /**
+     * Closes the context.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param contextId context ID (<code>UUID</code>)
+     * @return the result of the check
+     */
     public synchronized boolean closeContext(
             UUID contextId
     ) {
@@ -108,6 +136,15 @@ public final class AdminService {
     // AUTHENTICATION
     // =====================================================
 
+    /**
+     * Returns the result of the login operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param accountId account ID (<code>String</code>)
+     * @param password password (<code>char[]</code>)
+     * @param contextId context ID (<code>UUID</code>)
+     * @return the resulting <code>Optional&lt;AdminSession&gt;</code> value
+     */
     public synchronized Optional<AdminSession> login(
 
             String accountId,
@@ -208,6 +245,14 @@ public final class AdminService {
     // LOGOUT
     // =====================================================
 
+    /**
+     * Returns the result of the logout operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param token token (<code>UUID</code>)
+     * @param contextId context ID (<code>UUID</code>)
+     * @return the result of the check
+     */
     public synchronized boolean logout(
 
             UUID token,
@@ -261,6 +306,13 @@ public final class AdminService {
     // SESSION VALIDATION
     // =====================================================
 
+    /**
+     * Finds the identity.
+     *
+     * @param token token (<code>UUID</code>)
+     * @param contextId context ID (<code>UUID</code>)
+     * @return the resulting <code>Optional&lt;AdminIdentity&gt;</code> value
+     */
     private Optional<AdminIdentity> findIdentity(
 
             UUID token,
@@ -281,6 +333,14 @@ public final class AdminService {
         );
     }
 
+    /**
+     * Reports whether session valid applies.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param token token (<code>UUID</code>)
+     * @param contextId context ID (<code>UUID</code>)
+     * @return whether session valid applies
+     */
     public synchronized boolean isSessionValid(
 
             UUID token,
@@ -307,6 +367,14 @@ public final class AdminService {
     // AUTHORIZATION
     // =====================================================
 
+    /**
+     * Returns the result of the require permission operation.
+     *
+     * @param token token (<code>UUID</code>)
+     * @param contextId context ID (<code>UUID</code>)
+     * @param permission permission (<code>AdminPermission</code>)
+     * @return the resulting <code>AdminIdentity</code> value
+     */
     private AdminIdentity requirePermission(
 
             UUID token,
@@ -376,6 +444,14 @@ public final class AdminService {
     // IDENTITY REPORT
     // =====================================================
 
+    /**
+     * Returns the identity report.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param token token (<code>UUID</code>)
+     * @param contextId context ID (<code>UUID</code>)
+     * @return the identity report
+     */
     public synchronized String getIdentityReport(
 
             UUID token,
@@ -399,6 +475,14 @@ public final class AdminService {
     // PERMISSION REPORT
     // =====================================================
 
+    /**
+     * Returns the permission report.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param token token (<code>UUID</code>)
+     * @param contextId context ID (<code>UUID</code>)
+     * @return the permission report
+     */
     public synchronized String getPermissionReport(
 
             UUID token,
@@ -424,6 +508,14 @@ public final class AdminService {
     // SERVICE STATUS
     // =====================================================
 
+    /**
+     * Returns the status.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param token token (<code>UUID</code>)
+     * @param contextId context ID (<code>UUID</code>)
+     * @return the status
+     */
     public synchronized String getStatus(
 
             UUID token,
@@ -475,6 +567,14 @@ public final class AdminService {
     // AUDIT LOG ACCESS
     // =====================================================
 
+    /**
+     * Returns the audit entries.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param token token (<code>UUID</code>)
+     * @param contextId context ID (<code>UUID</code>)
+     * @return the audit entries
+     */
     public synchronized List<AdminAuditLog.Entry>
     getAuditEntries(
 
@@ -495,6 +595,14 @@ public final class AdminService {
         return auditLog.snapshot();
     }
 
+    /**
+     * Returns the audit report.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param token token (<code>UUID</code>)
+     * @param contextId context ID (<code>UUID</code>)
+     * @return the audit report
+     */
     public synchronized String getAuditReport(
 
             UUID token,
@@ -515,6 +623,14 @@ public final class AdminService {
     }
 
 
+    /**
+     * Returns the available permissions.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param token token (<code>UUID</code>)
+     * @param contextId context ID (<code>UUID</code>)
+     * @return the available permissions
+     */
     public synchronized Set<AdminPermission> getAvailablePermissions(
 
             UUID token,
@@ -535,6 +651,10 @@ public final class AdminService {
     }
 
 
+    /**
+     * Performs the shutdown operation.
+     * Execution is synchronized on the method's monitor.
+     */
     public synchronized void shutdown() {
 
         if (closed) {
@@ -552,6 +672,13 @@ public final class AdminService {
         activeContexts.clear();
     }
 
+    /**
+     * Reads the server snapshot.
+     *
+     * @param token token (<code>UUID</code>)
+     * @param contextId context ID (<code>UUID</code>)
+     * @return the resulting <code>Optional&lt;ServerSnapshot&gt;</code> value
+     */
     private Optional<ServerSnapshot> readServerSnapshot(
 
             UUID token,
@@ -606,6 +733,13 @@ public final class AdminService {
 // SERVER REPORT
 // =====================================================
 
+    /**
+     * Returns the server report.
+     *
+     * @param token token (<code>UUID</code>)
+     * @param contextId context ID (<code>UUID</code>)
+     * @return the server report
+     */
     public String getServerReport(
 
             UUID token,
@@ -665,6 +799,13 @@ public final class AdminService {
 // PLAYER DIRECTORY
 // =====================================================
 
+    /**
+     * Returns the players report.
+     *
+     * @param token token (<code>UUID</code>)
+     * @param contextId context ID (<code>UUID</code>)
+     * @return the players report
+     */
     public String getPlayersReport(
 
             UUID token,
@@ -727,6 +868,13 @@ public final class AdminService {
 // MATCH REPORT
 // =====================================================
 
+    /**
+     * Returns the match report.
+     *
+     * @param token token (<code>UUID</code>)
+     * @param contextId context ID (<code>UUID</code>)
+     * @return the match report
+     */
     public String getMatchReport(
 
             UUID token,
@@ -775,11 +923,28 @@ public final class AdminService {
         );
     }
 
+    /**
+     * Performs the authorize terminal command operation.
+     * Delegates to <code>requirePermission</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param token token (<code>UUID</code>)
+     * @param contextId context ID (<code>UUID</code>)
+     * @param permission permission (<code>AdminPermission</code>)
+     */
     public synchronized void authorizeTerminalCommand(
             UUID token, UUID contextId, AdminPermission permission) {
         requirePermission(token, contextId, permission);
     }
 
+    /**
+     * Performs the authorize achievement command operation.
+     * Delegates to <code>requirePermission</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param token token (<code>UUID</code>)
+     * @param contextId context ID (<code>UUID</code>)
+     */
     public synchronized void authorizeAchievementCommand(
             UUID token,
             UUID contextId

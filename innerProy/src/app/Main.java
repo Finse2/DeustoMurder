@@ -13,11 +13,23 @@ import java.util.Arrays;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+/**
+ * Represents the main.
+ */
 public final class Main {
+    /** Logger stored as <code>Logger</code>. */
     private static final Logger LOGGER = Logger.getLogger(Main.class.getName());
 
+    /**
+     * Creates a new <code>Main</code>.
+     */
     private Main() {}
 
+    /**
+     * Entry point for <code>Main</code>.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
         utils.AppPaths.configureDatabase();
         if (Arrays.asList(args).contains("--offline")) {
@@ -78,6 +90,14 @@ public final class Main {
         });
     }
 
+    /**
+     * Shows the error.
+     * Delegates to <code>JOptionPane.showMessageDialog</code>.
+     *
+     * @param message message (<code>String</code>)
+     * @param e e (<code>Exception</code>)
+     * @param title title (<code>String</code>)
+     */
     private static void showError(String message, Exception e, String title) {
         JOptionPane.showMessageDialog(
                 null,

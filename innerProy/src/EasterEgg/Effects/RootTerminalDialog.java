@@ -28,33 +28,45 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * Represents the root terminal dialog.
+ * Extends <code>NoirDialog</code>.
+ */
 public final class RootTerminalDialog extends NoirDialog {
 
     // =====================================================
     // TERMINAL DESIGN
     // =====================================================
 
+    /** Background stored as <code>Color</code>. */
     private static final Color BACKGROUND =
             new Color(15, 8, 10);
 
+    /** Surface stored as <code>Color</code>. */
     private static final Color SURFACE =
             new Color(30, 13, 17);
 
+    /** Red stored as <code>Color</code>. */
     private static final Color RED =
             new Color(213, 92, 112);
 
+    /** Text stored as <code>Color</code>. */
     private static final Color TEXT =
             new Color(227, 135, 145);
 
+    /** Border stored as <code>Color</code>. */
     private static final Color BORDER =
             new Color(128, 48, 63);
 
+    /** Terminal font stored as <code>Font</code>. */
     private static final Font TERMINAL_FONT =
             new Font("Monospaced", Font.PLAIN, 13);
 
+    /** Prompt stored as <code>String</code>. */
     private static final String PROMPT =
             "root@creation:~# ";
 
+    /** Boot sequence stored as <code>String</code>. */
     private static final String BOOT_SEQUENCE = """
 
             ============================================
@@ -82,73 +94,101 @@ public final class RootTerminalDialog extends NoirDialog {
     // ADMINISTRATIVE STATE
     // =====================================================
 
+    /** Service stored as <code>AdminService</code>. */
     private final AdminService service;
 
+    /** Commands stored as <code>AdminCommandManager</code>. */
     private final AdminCommandManager commands;
 
+    /** Context ID stored as <code>UUID</code>. */
     private final UUID contextId;
 
+    /** Session stored as <code>AdminSession</code>. */
     private AdminSession session;
 
+    /** Command context stored as <code>AdminCommandContext</code>. */
     private AdminCommandContext commandContext;
 
+    /** Available commands stored as <code>List&lt;String&gt;</code>. */
     private List<String> availableCommands = List.of();
 
+    /** Busy stored as <code>boolean</code>. */
     private boolean busy;
 
+    /** Closing stored as <code>boolean</code>. */
     private boolean closing;
 
     // =====================================================
     // COMMAND HISTORY
     // =====================================================
 
+    /** History stored as <code>List&lt;String&gt;</code>. */
     private final List<String> history =
             new ArrayList<>();
 
+    /** History index stored as <code>int</code>. */
     private int historyIndex;
 
+    /** Pending command stored as <code>String</code>. */
     private String pendingCommand = "";
 
     // =====================================================
     // INTERFACE COMPONENTS
     // =====================================================
 
+    /** Terminal stored as <code>JTextArea</code>. */
     private final JTextArea terminal =
             new JTextArea();
 
+    /** Account field stored as <code>JTextField</code>. */
     private final JTextField accountField =
             new JTextField("000");
 
+    /** Password field stored as <code>JPasswordField</code>. */
     private final JPasswordField passwordField =
             new JPasswordField();
 
+    /** Command field stored as <code>JTextField</code>. */
     private final JTextField commandField =
             new JTextField();
 
+    /** Status stored as <code>JLabel</code>. */
     private final JLabel status =
             new JLabel("SYSTEM OFFLINE");
 
+    /** Submit button stored as <code>JButton</code>. */
     private final JButton submitButton =
             new JButton("Authenticate");
 
+    /** Skip button stored as <code>JButton</code>. */
     private final JButton skipButton =
             new JButton("Skip");
 
+    /** Close button stored as <code>JButton</code>. */
     private final JButton closeButton =
             new JButton("Terminate");
 
+    /** Input layout stored as <code>CardLayout</code>. */
     private final CardLayout inputLayout =
             new CardLayout();
 
+    /** Input cards stored as <code>JPanel</code>. */
     private final JPanel inputCards =
             new JPanel(inputLayout);
 
+    /** Typewriter stored as <code>TerminalTypewriter</code>. */
     private final TerminalTypewriter typewriter =
             new TerminalTypewriter(terminal);
 
+    /** Session timer stored as <code>Timer</code>. */
     private final Timer sessionTimer =
             new Timer(1000, event -> checkExpiration());
 
+    /**
+     * Represents the data record for login result.
+     * @param session session (<code>AdminSession</code>)
+     * @param availableCommands available commands (<code>List&lt;String&gt;</code>)
+     */
     private record LoginResult(
             AdminSession session,
             List<String> availableCommands
@@ -158,6 +198,12 @@ public final class RootTerminalDialog extends NoirDialog {
     // CONSTRUCTOR
     // =====================================================
 
+    /**
+     * Creates a new <code>RootTerminalDialog</code>.
+     *
+     * @param owner owner (<code>Window</code>)
+     * @param service service (<code>AdminService</code>)
+     */
     public RootTerminalDialog(
             Window owner,
             AdminService service
@@ -217,6 +263,11 @@ public final class RootTerminalDialog extends NoirDialog {
     // HEADER
     // =====================================================
 
+    /**
+     * Creates the header.
+     *
+     * @return the resulting <code>JComponent</code> value
+     */
     private JComponent createHeader() {
 
         JPanel header = new JPanel(
@@ -252,6 +303,11 @@ public final class RootTerminalDialog extends NoirDialog {
     // TERMINAL OUTPUT
     // =====================================================
 
+    /**
+     * Creates the terminal.
+     *
+     * @return the resulting <code>JComponent</code> value
+     */
     private JComponent createTerminal() {
 
         terminal.setEditable(false);
@@ -300,6 +356,11 @@ public final class RootTerminalDialog extends NoirDialog {
     // FOOTER
     // =====================================================
 
+    /**
+     * Creates the footer.
+     *
+     * @return the resulting <code>JComponent</code> value
+     */
     private JComponent createFooter() {
 
         JPanel footer = new JPanel();
@@ -367,6 +428,11 @@ public final class RootTerminalDialog extends NoirDialog {
         return footer;
     }
 
+    /**
+     * Creates the login panel.
+     *
+     * @return the resulting <code>JComponent</code> value
+     */
     private JComponent createLoginPanel() {
 
         JPanel panel = new JPanel(
@@ -393,6 +459,11 @@ public final class RootTerminalDialog extends NoirDialog {
         return panel;
     }
 
+    /**
+     * Creates the command panel.
+     *
+     * @return the resulting <code>JComponent</code> value
+     */
     private JComponent createCommandPanel() {
 
         JPanel panel = new JPanel(
@@ -420,6 +491,12 @@ public final class RootTerminalDialog extends NoirDialog {
         return panel;
     }
 
+    /**
+     * Creates the label.
+     *
+     * @param text text (<code>String</code>)
+     * @return the resulting <code>JLabel</code> value
+     */
     private JLabel createLabel(String text) {
 
         JLabel label = new JLabel(text);
@@ -431,6 +508,11 @@ public final class RootTerminalDialog extends NoirDialog {
         return label;
     }
 
+    /**
+     * Performs the style input operation.
+     *
+     * @param field field (<code>JTextField</code>)
+     */
     private void styleInput(JTextField field) {
 
         field.setBackground(SURFACE);
@@ -453,6 +535,11 @@ public final class RootTerminalDialog extends NoirDialog {
         );
     }
 
+    /**
+     * Performs the style button operation.
+     *
+     * @param button button (<code>JButton</code>)
+     */
     private void styleButton(JButton button) {
 
         button.setBackground(SURFACE);
@@ -485,6 +572,9 @@ public final class RootTerminalDialog extends NoirDialog {
     // INPUT MANAGEMENT
     // =====================================================
 
+    /**
+     * Performs the submit operation.
+     */
     private void submit() {
 
         if (busy || closing || typewriter.isTyping()) {
@@ -502,6 +592,11 @@ public final class RootTerminalDialog extends NoirDialog {
         }
     }
 
+    /**
+     * Sets the busy.
+     *
+     * @param busy busy (<code>boolean</code>)
+     */
     private void setBusy(boolean busy) {
 
         this.busy = busy;
@@ -523,11 +618,20 @@ public final class RootTerminalDialog extends NoirDialog {
         submitButton.setEnabled(!busy);
     }
 
+    /**
+     * Sets the status.
+     * Delegates to <code>status.setText</code>.
+     *
+     * @param message message (<code>String</code>)
+     */
     private void setStatus(String message) {
 
         status.setText(message);
     }
 
+    /**
+     * Performs the ready operation.
+     */
     private void ready() {
 
         if (closing) {
@@ -557,6 +661,9 @@ public final class RootTerminalDialog extends NoirDialog {
     // AUTHENTICATION
     // =====================================================
 
+    /**
+     * Performs the authenticate operation.
+     */
     private void authenticate() {
 
         String accountId =
@@ -717,6 +824,9 @@ public final class RootTerminalDialog extends NoirDialog {
         }.execute();
     }
 
+    /**
+     * Performs the authentication failed operation.
+     */
     private void authenticationFailed() {
 
         SoundEffect.playError();
@@ -742,6 +852,9 @@ public final class RootTerminalDialog extends NoirDialog {
     // COMMAND EXECUTION
     // =====================================================
 
+    /**
+     * Executes the command.
+     */
     private void executeCommand() {
 
         String command =
@@ -804,6 +917,11 @@ public final class RootTerminalDialog extends NoirDialog {
         }.execute();
     }
 
+    /**
+     * Handles the result.
+     *
+     * @param result result (<code>AdminCommandResult</code>)
+     */
     private void handleResult(
             AdminCommandResult result
     ) {
@@ -848,6 +966,12 @@ public final class RootTerminalDialog extends NoirDialog {
     // TERMINAL ANIMATION
     // =====================================================
 
+    /**
+     * Performs the transmit operation.
+     *
+     * @param output output (<code>String</code>)
+     * @param onFinished on finished (<code>Runnable</code>)
+     */
     private void transmit(
             String output,
             Runnable onFinished
@@ -894,6 +1018,9 @@ public final class RootTerminalDialog extends NoirDialog {
     // SESSION MANAGEMENT
     // =====================================================
 
+    /**
+     * Shows the login.
+     */
     private void showLogin() {
 
         session = null;
@@ -924,6 +1051,9 @@ public final class RootTerminalDialog extends NoirDialog {
         ready();
     }
 
+    /**
+     * Checks the expiration.
+     */
     private void checkExpiration() {
 
         if (closing || busy || session == null) {
@@ -946,6 +1076,11 @@ public final class RootTerminalDialog extends NoirDialog {
     // COMMAND HISTORY
     // =====================================================
 
+    /**
+     * Performs the remember command operation.
+     *
+     * @param command command (<code>String</code>)
+     */
     private void rememberCommand(String command) {
 
         if (history.isEmpty()
@@ -966,6 +1101,9 @@ public final class RootTerminalDialog extends NoirDialog {
         pendingCommand = "";
     }
 
+    /**
+     * Performs the previous command operation.
+     */
     private void previousCommand() {
 
         if (busy || history.isEmpty()) {
@@ -989,6 +1127,9 @@ public final class RootTerminalDialog extends NoirDialog {
         );
     }
 
+    /**
+     * Performs the next command operation.
+     */
     private void nextCommand() {
 
         if (busy || history.isEmpty()) {
@@ -1015,6 +1156,9 @@ public final class RootTerminalDialog extends NoirDialog {
     // AUTOCOMPLETION
     // =====================================================
 
+    /**
+     * Performs the autocomplete operation.
+     */
     private void autocomplete() {
 
         if (busy || session == null) {
@@ -1048,6 +1192,9 @@ public final class RootTerminalDialog extends NoirDialog {
         }
     }
 
+    /**
+     * Performs the install key bindings operation.
+     */
     private void installKeyBindings() {
 
         commandField.setFocusTraversalKeysEnabled(false);
@@ -1065,6 +1212,13 @@ public final class RootTerminalDialog extends NoirDialog {
         );
     }
 
+    /**
+     * Performs the bind operation.
+     *
+     * @param key key (<code>String</code>)
+     * @param name name (<code>String</code>)
+     * @param action action (<code>Runnable</code>)
+     */
     private void bind(
             String key,
             String name,
@@ -1095,6 +1249,9 @@ public final class RootTerminalDialog extends NoirDialog {
     // RESOURCE CLEANUP
     // =====================================================
 
+    /**
+     * Performs the dispose operation.
+     */
     @Override
     public void dispose() {
 

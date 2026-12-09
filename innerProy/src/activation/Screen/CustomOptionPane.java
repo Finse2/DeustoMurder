@@ -8,52 +8,94 @@ import java.awt.*;
 import java.awt.event.*;
 import java.awt.geom.RoundRectangle2D;
 
+/**
+ * Represents the custom option pane.
+ * Extends <code>JDialog</code>.
+ */
 public class CustomOptionPane extends JDialog {
 
     // Color themes
 
+    /** Default stored as <code>Color</code>. */
     public static final Color DEFAULT = AllThemes.MoradoOscuroDM;
+    /** Error stored as <code>Color</code>. */
     public static final Color ERROR = AllThemes.MarronOscuro3DM;
+    /** Success stored as <code>Color</code>. */
     public static final Color SUCCESS = AllThemes.VerdeDM;
+    /** Warning stored as <code>Color</code>. */
     public static final Color WARNING = AllThemes.MielDM;
 
     // Return values
 
+    /** Yes option stored as <code>int</code>. */
     public static final int YES_OPTION = 0;
+    /** Ok option stored as <code>int</code>. */
     public static final int OK_OPTION = 0;
+    /** No option stored as <code>int</code>. */
     public static final int NO_OPTION = 1;
+    /** Cancel option stored as <code>int</code>. */
     public static final int CANCEL_OPTION = 2;
+    /** Closed option stored as <code>int</code>. */
     public static final int CLOSED_OPTION = -1;
 
     // Option types
 
+    /** Yes no option stored as <code>int</code>. */
     public static final int YES_NO_OPTION = 0;
+    /** Yes no cancel option stored as <code>int</code>. */
     public static final int YES_NO_CANCEL_OPTION = 1;
+    /** Ok cancel option stored as <code>int</code>. */
     public static final int OK_CANCEL_OPTION = 2;
 
     // Design settings
 
+    /** Radius stored as <code>int</code>. */
     private static final int RADIUS = 24;
+    /** Border size stored as <code>int</code>. */
     private static final int BORDER_SIZE = 3;
+    /** Image size stored as <code>int</code>. */
     private static final int IMAGE_SIZE = 64;
+    /** Background color stored as <code>Color</code>. */
     private final Color backgroundColor;
+    /** Border color stored as <code>Color</code>. */
     private final Color borderColor;
+    /** Text color stored as <code>Color</code>. */
     private final Color textColor;
+    /** Button panel stored as <code>JPanel</code>. */
     private final JPanel buttonPanel;
+    /** Content panel stored as <code>JPanel</code>. */
     private final JPanel contentPanel;
+    /** Message panel stored as <code>JPanel</code>. */
     private final JPanel messagePanel;
+    /** Input field stored as <code>JTextField</code>. */
     private JTextField inputField;
+    /** Input result stored as <code>String</code>. */
     private String inputResult = null;
+    /** Selected option stored as <code>int</code>. */
     private int selectedOption = CLOSED_OPTION;
 
+    /** Mouse position stored as <code>Point</code>. */
     private Point mousePosition;
 
     // Constructors
 
+    /**
+     * Creates a new <code>CustomOptionPane</code>.
+     *
+     * @param image image (<code>ImageIcon</code>)
+     * @param text text (<code>String</code>)
+     */
     public CustomOptionPane(ImageIcon image, String text) {
         this(image, text, DEFAULT);
     }
 
+    /**
+     * Creates a new <code>CustomOptionPane</code>.
+     *
+     * @param image image (<code>ImageIcon</code>)
+     * @param text text (<code>String</code>)
+     * @param background background (<code>Color</code>)
+     */
     public CustomOptionPane(
             ImageIcon image,
             String text,
@@ -62,6 +104,14 @@ public class CustomOptionPane extends JDialog {
         this(null, image, text, background);
     }
 
+    /**
+     * Creates a new <code>CustomOptionPane</code>.
+     *
+     * @param parent parent (<code>Component</code>)
+     * @param image image (<code>ImageIcon</code>)
+     * @param text text (<code>String</code>)
+     * @param background background (<code>Color</code>)
+     */
     public CustomOptionPane(
             Component parent,
             ImageIcon image,
@@ -261,6 +311,11 @@ public class CustomOptionPane extends JDialog {
 
     // TITLE BAR
 
+    /**
+     * Creates the title bar.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createTitleBar() {
 
         JPanel titleBar = new JPanel(new BorderLayout()) {
@@ -401,6 +456,13 @@ public class CustomOptionPane extends JDialog {
 
     // CUSTOM BUTTON
 
+    /**
+     * Creates the button.
+     *
+     * @param text text (<code>String</code>)
+     * @param action action (<code>Runnable</code>)
+     * @return the resulting <code>JButton</code> value
+     */
     private JButton createButton(
             String text,
             Runnable action
@@ -462,6 +524,9 @@ public class CustomOptionPane extends JDialog {
 
     // MESSAGE DIALOG
 
+    /**
+     * Performs the configure message dialog operation.
+     */
     private void configureMessageDialog() {
 
         buttonPanel.removeAll();
@@ -477,6 +542,9 @@ public class CustomOptionPane extends JDialog {
 
     // INPUT DIALOG
 
+    /**
+     * Performs the configure input dialog operation.
+     */
     private void configureInputDialog() {
 
         buttonPanel.removeAll();
@@ -533,6 +601,11 @@ public class CustomOptionPane extends JDialog {
 
     // CONFIRMATION DIALOG
 
+    /**
+     * Performs the configure confirm dialog operation.
+     *
+     * @param optionType option type (<code>int</code>)
+     */
     private void configureConfirmDialog(int optionType) {
 
         buttonPanel.removeAll();
@@ -590,6 +663,12 @@ public class CustomOptionPane extends JDialog {
 
     // IMAGE SCALING
 
+    /**
+     * Returns the result of the scale image operation.
+     *
+     * @param image image (<code>ImageIcon</code>)
+     * @return the resulting <code>ImageIcon</code> value
+     */
     private ImageIcon scaleImage(ImageIcon image) {
 
         int width = image.getIconWidth();
@@ -614,6 +693,12 @@ public class CustomOptionPane extends JDialog {
 
     // AUTOMATIC TEXT COLOR
 
+    /**
+     * Returns the contrast color.
+     *
+     * @param color color (<code>Color</code>)
+     * @return the contrast color
+     */
     private static Color getContrastColor(Color color) {
 
         double brightness =
@@ -628,6 +713,9 @@ public class CustomOptionPane extends JDialog {
 
     // SHOW DIALOG
 
+    /**
+     * Shows the dialog.
+     */
     public void showDialog() {
 
         pack();
@@ -637,6 +725,13 @@ public class CustomOptionPane extends JDialog {
 
     // STATIC MESSAGE METHODS
 
+    /**
+     * Shows the message dialog.
+     * Delegates to <code>showMessageDialog</code>.
+     *
+     * @param image image (<code>ImageIcon</code>)
+     * @param text text (<code>String</code>)
+     */
     public static void showMessageDialog(
             ImageIcon image,
             String text
@@ -644,6 +739,14 @@ public class CustomOptionPane extends JDialog {
         showMessageDialog(null, image, text, DEFAULT);
     }
 
+    /**
+     * Shows the message dialog.
+     * Delegates to <code>showMessageDialog</code>.
+     *
+     * @param image image (<code>ImageIcon</code>)
+     * @param text text (<code>String</code>)
+     * @param background background (<code>Color</code>)
+     */
     public static void showMessageDialog(
             ImageIcon image,
             String text,
@@ -653,6 +756,14 @@ public class CustomOptionPane extends JDialog {
         showMessageDialog(null, image, text, background);
     }
 
+    /**
+     * Shows the message dialog.
+     *
+     * @param parent parent (<code>Component</code>)
+     * @param image image (<code>ImageIcon</code>)
+     * @param text text (<code>String</code>)
+     * @param background background (<code>Color</code>)
+     */
     public static void showMessageDialog(
             Component parent,
             ImageIcon image,
@@ -669,6 +780,14 @@ public class CustomOptionPane extends JDialog {
 
     // STATIC INPUT METHODS
 
+    /**
+     * Shows the input dialog.
+     * Delegates to <code>showInputDialog</code>.
+     *
+     * @param image image (<code>ImageIcon</code>)
+     * @param text text (<code>String</code>)
+     * @return the resulting <code>String</code> value
+     */
     public static String showInputDialog(
             ImageIcon image,
             String text
@@ -677,6 +796,15 @@ public class CustomOptionPane extends JDialog {
         return showInputDialog(null, image, text, DEFAULT);
     }
 
+    /**
+     * Shows the input dialog.
+     * Delegates to <code>showInputDialog</code>.
+     *
+     * @param image image (<code>ImageIcon</code>)
+     * @param text text (<code>String</code>)
+     * @param background background (<code>Color</code>)
+     * @return the resulting <code>String</code> value
+     */
     public static String showInputDialog(
             ImageIcon image,
             String text,
@@ -686,6 +814,15 @@ public class CustomOptionPane extends JDialog {
         return showInputDialog(null, image, text, background);
     }
 
+    /**
+     * Shows the input dialog.
+     *
+     * @param parent parent (<code>Component</code>)
+     * @param image image (<code>ImageIcon</code>)
+     * @param text text (<code>String</code>)
+     * @param background background (<code>Color</code>)
+     * @return the resulting <code>String</code> value
+     */
     public static String showInputDialog(
             Component parent,
             ImageIcon image,
@@ -704,6 +841,15 @@ public class CustomOptionPane extends JDialog {
 
     // STATIC CONFIRMATION METHODS
 
+    /**
+     * Shows the confirm dialog.
+     * Delegates to <code>showConfirmDialog</code>.
+     *
+     * @param image image (<code>ImageIcon</code>)
+     * @param text text (<code>String</code>)
+     * @param optionType option type (<code>int</code>)
+     * @return the resulting <code>int</code> value
+     */
     public static int showConfirmDialog(
             ImageIcon image,
             String text,
@@ -714,6 +860,16 @@ public class CustomOptionPane extends JDialog {
         );
     }
 
+    /**
+     * Shows the confirm dialog.
+     * Delegates to <code>showConfirmDialog</code>.
+     *
+     * @param image image (<code>ImageIcon</code>)
+     * @param text text (<code>String</code>)
+     * @param background background (<code>Color</code>)
+     * @param optionType option type (<code>int</code>)
+     * @return the resulting <code>int</code> value
+     */
     public static int showConfirmDialog(
             ImageIcon image,
             String text,
@@ -725,6 +881,16 @@ public class CustomOptionPane extends JDialog {
         );
     }
 
+    /**
+     * Shows the confirm dialog.
+     *
+     * @param parent parent (<code>Component</code>)
+     * @param image image (<code>ImageIcon</code>)
+     * @param text text (<code>String</code>)
+     * @param background background (<code>Color</code>)
+     * @param optionType option type (<code>int</code>)
+     * @return the resulting <code>int</code> value
+     */
     public static int showConfirmDialog(
             Component parent,
             ImageIcon image,
@@ -743,6 +909,12 @@ public class CustomOptionPane extends JDialog {
 
     // TEST
 
+    /**
+     * Entry point for <code>CustomOptionPane</code>.
+     * Delegates to <code>SwingUtilities.invokeLater</code>.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
 
         SwingUtilities.invokeLater(() -> {

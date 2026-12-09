@@ -12,23 +12,46 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
+/**
+ * Represents the network address resolver.
+ */
 public final class NetworkAddressResolver {
 
+    /**
+     * Creates a new <code>NetworkAddressResolver</code>.
+     */
     private NetworkAddressResolver() {}
 
     // NETWORK TYPES
 
+    /**
+     * Enumerates the supported network type.
+     */
     public enum NetworkType {
+        /** Enumeration value for ethernet. */
         ETHERNET,
+        /** Enumeration value for wifi. */
         WIFI,
+        /** Enumeration value for tailscale. */
         TAILSCALE,
+        /** Enumeration value for vpn. */
         VPN,
+        /** Enumeration value for virtual. */
         VIRTUAL,
+        /** Enumeration value for other. */
         OTHER
     }
 
     // NETWORK ADDRESS RECORD
 
+    /**
+     * Represents the data record for network address.
+     * @param ipAddress IP address (<code>String</code>)
+     * @param interfaceName interface name (<code>String</code>)
+     * @param displayName display name (<code>String</code>)
+     * @param type type (<code>NetworkType</code>)
+     * @param privateAddress private address (<code>boolean</code>)
+     */
     public record NetworkAddress(
             String ipAddress,
             String interfaceName,
@@ -37,6 +60,11 @@ public final class NetworkAddressResolver {
             boolean privateAddress
     ) {
 
+        /**
+         * Returns a string representation of this object.
+         *
+         * @return string representation of this object
+         */
         @Override
         public String toString() {
             return ipAddress + " | " + type
@@ -46,6 +74,12 @@ public final class NetworkAddressResolver {
 
     // DISCOVER AVAILABLE NETWORK ADDRESSES
 
+    /**
+     * Resolves the all.
+     *
+     * @return the resulting <code>List&lt;NetworkAddress&gt;</code> value
+     * @throws SocketException if the operation reports this exception
+     */
     public static List<NetworkAddress> resolveAll()
             throws SocketException {
 
@@ -108,6 +142,12 @@ public final class NetworkAddressResolver {
 
     // VALIDATE NETWORK ADDRESS
 
+    /**
+     * Reports whether valid address applies.
+     *
+     * @param address address (<code>InetAddress</code>)
+     * @return whether valid address applies
+     */
     private static boolean isValidAddress(
             InetAddress address
     ) {
@@ -121,6 +161,12 @@ public final class NetworkAddressResolver {
 
     // DETECT NETWORK TYPE
 
+    /**
+     * Returns the result of the detect network type operation.
+     *
+     * @param network network (<code>NetworkInterface</code>)
+     * @return the resulting <code>NetworkType</code> value
+     */
     private static NetworkType detectNetworkType(
             NetworkInterface network
     ) {
@@ -179,6 +225,12 @@ public final class NetworkAddressResolver {
 
     // ADDRESS PRIORITY
 
+    /**
+     * Returns the result of the priority operation.
+     *
+     * @param address address (<code>NetworkAddress</code>)
+     * @return the resulting <code>int</code> value
+     */
     private static int priority(NetworkAddress address) {
 
         return switch (address.type()) {
@@ -201,6 +253,12 @@ public final class NetworkAddressResolver {
 
     // GET PREFERRED NETWORK ADDRESS
 
+    /**
+     * Resolves the preferred.
+     *
+     * @return the resulting <code>Optional&lt;NetworkAddress&gt;</code> value
+     * @throws SocketException if the operation reports this exception
+     */
     public static Optional<NetworkAddress> resolvePreferred()
             throws SocketException {
 
@@ -213,6 +271,13 @@ public final class NetworkAddressResolver {
 
     // GET PREFERRED ADDRESS OF A SPECIFIC TYPE
 
+    /**
+     * Resolves the preferred.
+     *
+     * @param type type (<code>NetworkType</code>)
+     * @return the resulting <code>Optional&lt;NetworkAddress&gt;</code> value
+     * @throws SocketException if the operation reports this exception
+     */
     public static Optional<NetworkAddress> resolvePreferred(
             NetworkType type
     ) throws SocketException {
@@ -224,6 +289,12 @@ public final class NetworkAddressResolver {
 
     // GET PREFERRED IP
 
+    /**
+     * Resolves the IP.
+     *
+     * @return the resulting <code>String</code> value
+     * @throws SocketException if the operation reports this exception
+     */
     public static String resolveIP()
             throws SocketException {
 
@@ -238,6 +309,11 @@ public final class NetworkAddressResolver {
 
     // LOCAL TESTING ONLY
 
+    /**
+     * Resolves the local IP.
+     *
+     * @return the resulting <code>String</code> value
+     */
     public static String resolveLocalIP() {
         return "127.0.0.1";
     }

@@ -6,8 +6,18 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 
+/**
+ * Represents the achievement tier badge.
+ * Extends <code>JComponent</code>.
+ */
 public final class AchievementTierBadge extends JComponent {
+    /** Model stored as <code>AchievementViewModel</code>. */
     private final AchievementViewModel model;
+    /**
+     * Creates a new <code>AchievementTierBadge</code>.
+     *
+     * @param model model (<code>AchievementViewModel</code>)
+     */
     public AchievementTierBadge(AchievementViewModel model) {
         this.model = model;
         setPreferredSize(new Dimension(86, 86));
@@ -16,6 +26,12 @@ public final class AchievementTierBadge extends JComponent {
         getAccessibleContext();
     }
 
+    /**
+     * Returns the result of the color operation.
+     *
+     * @param level level (<code>AchievementLevel</code>)
+     * @return the resulting <code>Color</code> value
+     */
     public static Color color(AchievementLevel level) {
         return switch (level) {
             case LOCKED -> NoirTheme.SECONDARY_TEXT;
@@ -26,6 +42,11 @@ public final class AchievementTierBadge extends JComponent {
         };
     }
 
+    /**
+     * Paints the component.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     @Override protected void paintComponent(Graphics graphics) {
         super.paintComponent(graphics);
         Graphics2D g = (Graphics2D) graphics.create();
@@ -53,6 +74,15 @@ public final class AchievementTierBadge extends JComponent {
             if (model.border() != null && !model.masked()) drawFit(g, model.border(), x, y, size);
         } finally { g.dispose(); }
     }
+    /**
+     * Draws the fit.
+     *
+     * @param g graphics context used for rendering
+     * @param image image (<code>BufferedImage</code>)
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @param size size (<code>int</code>)
+     */
     private static void drawFit(Graphics2D g, BufferedImage image, int x, int y, int size) {
         double scale = (double) size / Math.max(image.getWidth(), image.getHeight());
         int w = Math.max(1, (int) Math.round(image.getWidth() * scale));

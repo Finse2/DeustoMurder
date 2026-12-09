@@ -9,11 +9,22 @@ import utils.AllPaths.BoardRooms;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Represents the game setup.
+ */
 public final class GameSetup {
 
+    /**
+     * Creates a new <code>GameSetup</code>.
+     */
     private GameSetup() {
     }
 
+    /**
+     * Creates the rooms.
+     *
+     * @return the resulting <code>List&lt;Room&gt;</code> value
+     */
     public static List<Room> createRooms() {
         List<Room> rooms = new ArrayList<>();
 
@@ -50,16 +61,34 @@ public final class GameSetup {
         return rooms;
     }
 
+    /**
+     * Creates the room cards.
+     *
+     * @return the resulting <code>List&lt;Room&gt;</code> value
+     */
     public static List<Room> createRoomCards() {
         List<Room> rooms = createRooms();
         rooms.removeIf(room -> isAccusationRoom(room.getName()));
         return rooms;
     }
 
+    /**
+     * Reports whether accusation room applies.
+     * Delegates to <code>BoardRooms.NAME_SALA_ACUSACION.equalsIgnoreCase</code>.
+     *
+     * @param roomName room name (<code>String</code>)
+     * @return whether accusation room applies
+     */
     public static boolean isAccusationRoom(String roomName) {
         return BoardRooms.NAME_SALA_ACUSACION.equalsIgnoreCase(roomName);
     }
 
+    /**
+     * Returns the secret passage destination.
+     *
+     * @param roomName room name (<code>String</code>)
+     * @return the secret passage destination
+     */
     public static String getSecretPassageDestination(String roomName) {
         if (roomName == null) return null;
 
@@ -81,6 +110,11 @@ public final class GameSetup {
         return null;
     }
 
+    /**
+     * Creates the actors.
+     *
+     * @return the resulting <code>List&lt;Actor&gt;</code> value
+     */
     public static List<Actor> createActors() {
         List<Actor> actors = new ArrayList<>();
 
@@ -93,6 +127,11 @@ public final class GameSetup {
         return actors;
     }
 
+    /**
+     * Creates the weapons.
+     *
+     * @return the resulting <code>List&lt;Weapon&gt;</code> value
+     */
     public static List<Weapon> createWeapons() {
         List<Weapon> weapons = new ArrayList<>();
 

@@ -3,11 +3,18 @@ package EasterEgg.Architect;
 
 import java.util.Locale;
 
+/**
+ * Represents the architect commands.
+ */
 public final class ArchitectCommands {
 
+    /** Prompt stored as <code>String</code>. */
     public static final String PROMPT =
             "investigator@architects:~$";
 
+    /**
+     * Creates a new <code>ArchitectCommands</code>.
+     */
     private ArchitectCommands() {
     }
 
@@ -15,6 +22,12 @@ public final class ArchitectCommands {
     // COMMAND INTERPRETER
     // =====================================================
 
+    /**
+     * Executes the value or state handled by this method.
+     *
+     * @param input input (<code>String</code>)
+     * @return the resulting <code>String</code> value
+     */
     public static String execute(String input) {
 
         if (input == null || input.isBlank()) {
@@ -77,6 +90,12 @@ public final class ArchitectCommands {
         };
     }
 
+    /**
+     * Returns the architect dossier.
+     *
+     * @param parameter parameter (<code>String</code>)
+     * @return the architect dossier
+     */
     private static String getArchitectDossier(
             String parameter
     ) {
@@ -105,6 +124,7 @@ public final class ArchitectCommands {
     // HELP
     // =====================================================
 
+    /** Help stored as <code>String</code>. */
     private static final String HELP = """
 
             ============================================
@@ -154,6 +174,7 @@ public final class ArchitectCommands {
     // PROJECT REPORT
     // =====================================================
 
+    /** Report stored as <code>String</code>. */
     private static final String REPORT = """
 
             ============================================
@@ -329,6 +350,7 @@ public final class ArchitectCommands {
     // CREDITS
     // =====================================================
 
+    /** Credits stored as <code>String</code>. */
     private static final String CREDITS = """
 
             ============================================
@@ -406,6 +428,7 @@ public final class ArchitectCommands {
     // TECHNICAL ARCHITECTURE
     // =====================================================
 
+    /** System stored as <code>String</code>. */
     private static final String SYSTEM = """
 
             ============================================
@@ -481,6 +504,7 @@ public final class ArchitectCommands {
     // PROJECT STATISTICS
     // =====================================================
 
+    /** Stats stored as <code>String</code>. */
     private static final String STATS = """
 
             ============================================
@@ -518,6 +542,7 @@ public final class ArchitectCommands {
     // DEVELOPMENT HISTORY
     // =====================================================
 
+    /** History stored as <code>String</code>. */
     private static final String HISTORY = """
 
             ============================================
@@ -574,6 +599,7 @@ public final class ArchitectCommands {
     // CLASSIFIED INFORMATION
     // =====================================================
 
+    /** Secrets stored as <code>String</code>. */
     private static final String SECRETS = """
 
             ============================================
@@ -623,6 +649,7 @@ public final class ArchitectCommands {
     // ABOUT AND IDENTITY
     // =====================================================
 
+    /** About stored as <code>String</code>. */
     private static final String ABOUT = """
 
             ============================================
@@ -648,6 +675,7 @@ public final class ArchitectCommands {
             ============================================
             """;
 
+    /** Who am i stored as <code>String</code>. */
     private static final String WHO_AM_I = """
 
             ============================================
@@ -671,6 +699,7 @@ public final class ArchitectCommands {
             ============================================
             """;
 
+    /** Version stored as <code>String</code>. */
     private static final String VERSION = """
 
             FINSE SYSTEMS

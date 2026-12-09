@@ -9,22 +9,40 @@ import java.awt.image.BufferedImage;
 
 /** Resolution-independent main-menu wordmark and investigator seal. */
 public final class NoirDetectiveIdentity extends JComponent {
+    /** W stored as <code>int</code>. */
     private static final int W = 350, H = 166, SEAL = 116;
+    /** Cx stored as <code>int</code>. */
     private static final int CX = 290, CY = 86;
+    /** Intro ns stored as <code>long</code>. */
     private static final long INTRO_NS = 1_250_000_000L;
+    /** Gold stored as <code>Color</code>. */
     private static final Color GOLD = new Color(192, 157, 111);
+    /** Light stored as <code>Color</code>. */
     private static final Color LIGHT = new Color(245, 231, 205);
+    /** Dark gold stored as <code>Color</code>. */
     private static final Color DARK_GOLD = new Color(116, 79, 45);
+    /** Serif stored as <code>Font</code>. */
     private static final Font SERIF = titleFont();
+    /** Mono stored as <code>Font</code>. */
     private static final Font MONO = new Font("Monospaced", Font.PLAIN, 9);
+    /** Timer stored as <code>Timer</code>. */
     private final Timer timer = new Timer(16, e -> tick());
+    /** Motion stored as <code>boolean</code>. */
     private boolean motion = true;
+    /** Epoch stored as <code>long</code>. */
     private long epoch;
+    /** Introduced stored as <code>boolean</code>. */
     private boolean introduced;
+    /** Top stored as <code>BufferedImage</code>. */
     private BufferedImage top, bottom, ornaments, outerRing, innerRing, sealCore;
+    /** Cache scale x stored as <code>double</code>. */
     private double cacheScaleX, cacheScaleY;
+    /** Cache config stored as <code>GraphicsConfiguration</code>. */
     private GraphicsConfiguration cacheConfig;
 
+    /**
+     * Creates a new <code>NoirDetectiveIdentity</code>.
+     */
     public NoirDetectiveIdentity() {
         Dimension size = new Dimension(W, H);
         setPreferredSize(size);
@@ -43,11 +61,21 @@ public final class NoirDetectiveIdentity extends JComponent {
         });
     }
 
+    /**
+     * Returns the result of the title font operation.
+     *
+     * @return the resulting <code>Font</code> value
+     */
     private static Font titleFont() {
         Font georgia = new Font("Georgia", Font.PLAIN, 51);
         return georgia.getFamily().equalsIgnoreCase("Georgia") ? georgia : new Font("Serif", Font.PLAIN, 51);
     }
 
+    /**
+     * Sets the animations enabled.
+     *
+     * @param enabled enabled (<code>boolean</code>)
+     */
     public void setAnimationsEnabled(boolean enabled) {
         if (motion == enabled) return;
         motion = enabled;
@@ -58,6 +86,11 @@ public final class NoirDetectiveIdentity extends JComponent {
         } else if (isShowing()) startAnimation(false);
     }
 
+    /**
+     * Starts the animation.
+     *
+     * @param intro intro (<code>boolean</code>)
+     */
     private void startAnimation(boolean intro) {
         if (!motion || !isShowing()) { introduced = true; repaint(); return; }
         epoch = System.nanoTime();
@@ -71,6 +104,9 @@ public final class NoirDetectiveIdentity extends JComponent {
         repaint();
     }
 
+    /**
+     * Performs the tick operation.
+     */
     private void tick() {
         if (!motion || !isShowing()) { timer.stop(); return; }
         if (!introduced) {
@@ -82,12 +118,20 @@ public final class NoirDetectiveIdentity extends JComponent {
         }
     }
 
+    /**
+     * Removes the notify.
+     */
     @Override public void removeNotify() {
         timer.stop();
         releaseTextures();
         super.removeNotify();
     }
 
+    /**
+     * Paints the component.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     @Override protected void paintComponent(Graphics graphics) {
         Graphics2D g = (Graphics2D) graphics.create();
         try {
@@ -113,6 +157,13 @@ public final class NoirDetectiveIdentity extends JComponent {
         } finally { g.dispose(); }
     }
 
+    /**
+     * Performs the reveal word operation.
+     *
+     * @param g graphics context used for rendering
+     * @param image image (<code>BufferedImage</code>)
+     * @param p p (<code>double</code>)
+     */
     private void revealWord(Graphics2D g, BufferedImage image, double p) {
         if (p <= 0) return;
         Graphics2D layer = (Graphics2D) g.create();
@@ -123,6 +174,14 @@ public final class NoirDetectiveIdentity extends JComponent {
         } finally { layer.dispose(); }
     }
 
+    /**
+     * Draws the ring.
+     *
+     * @param g graphics context used for rendering
+     * @param texture texture (<code>BufferedImage</code>)
+     * @param angle angle (<code>double</code>)
+     * @param opacity opacity (<code>float</code>)
+     */
     private void drawRing(Graphics2D g, BufferedImage texture, double angle, float opacity) {
         Graphics2D ring = (Graphics2D) g.create();
         try {
@@ -131,6 +190,17 @@ public final class NoirDetectiveIdentity extends JComponent {
         } finally { ring.dispose(); }
     }
 
+    /**
+     * Draws the texture.
+     *
+     * @param g graphics context used for rendering
+     * @param image image (<code>BufferedImage</code>)
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @param w w (<code>int</code>)
+     * @param h h (<code>int</code>)
+     * @param alpha alpha (<code>float</code>)
+     */
     private static void drawTexture(Graphics2D g, BufferedImage image, int x, int y, int w, int h, float alpha) {
         if (alpha <= 0) return;
         Composite previous = g.getComposite();
@@ -139,6 +209,11 @@ public final class NoirDetectiveIdentity extends JComponent {
         g.setComposite(previous);
     }
 
+    /**
+     * Ensures the textures.
+     *
+     * @param g graphics context used for rendering
+     */
     private void ensureTextures(Graphics2D g) {
         AffineTransform tx = g.getTransform();
         double sx = Math.max(1, Math.hypot(tx.getScaleX(), tx.getShearY()));
@@ -155,6 +230,14 @@ public final class NoirDetectiveIdentity extends JComponent {
         sealCore = texture(SEAL, SEAL, this::drawSealCore);
     }
 
+    /**
+     * Returns the result of the texture operation.
+     *
+     * @param w w (<code>int</code>)
+     * @param h h (<code>int</code>)
+     * @param painter painter (<code>java.util.function.Consumer&lt;Graphics2D&gt;</code>)
+     * @return the resulting <code>BufferedImage</code> value
+     */
     private BufferedImage texture(int w, int h, java.util.function.Consumer<Graphics2D> painter) {
         int pw = Math.max(1, (int) Math.ceil(w * cacheScaleX));
         int ph = Math.max(1, (int) Math.ceil(h * cacheScaleY));
@@ -173,6 +256,9 @@ public final class NoirDetectiveIdentity extends JComponent {
         return image;
     }
 
+    /**
+     * Performs the release textures operation.
+     */
     private void releaseTextures() {
         for (BufferedImage image : new BufferedImage[]{top, bottom, ornaments, outerRing, innerRing, sealCore})
             if (image != null) image.flush();
@@ -180,6 +266,15 @@ public final class NoirDetectiveIdentity extends JComponent {
         cacheConfig = null;
     }
 
+    /**
+     * Draws the word.
+     *
+     * @param g graphics context used for rendering
+     * @param text text (<code>String</code>)
+     * @param baseline baseline (<code>int</code>)
+     * @param upper upper (<code>Color</code>)
+     * @param lower lower (<code>Color</code>)
+     */
     private static void drawWord(Graphics2D g, String text, int baseline, Color upper, Color lower) {
         Font font = SERIF.deriveFont(java.util.Map.of(java.awt.font.TextAttribute.TRACKING, .035f));
         TextLayout layout = new TextLayout(text, font, g.getFontRenderContext());
@@ -198,6 +293,11 @@ public final class NoirDetectiveIdentity extends JComponent {
         g.draw(shape);
     }
 
+    /**
+     * Draws the ornaments.
+     *
+     * @param g graphics context used for rendering
+     */
     private void drawOrnaments(Graphics2D g) {
         g.setFont(MONO);
         g.setColor(GOLD);
@@ -213,6 +313,11 @@ public final class NoirDetectiveIdentity extends JComponent {
         g.drawString(label, CX - g.getFontMetrics().stringWidth(label) / 2f, 148);
     }
 
+    /**
+     * Draws the outer ring.
+     *
+     * @param g graphics context used for rendering
+     */
     private void drawOuterRing(Graphics2D g) {
         g.translate(SEAL / 2.0, SEAL / 2.0);
         g.setStroke(new BasicStroke(.75f));
@@ -234,6 +339,11 @@ public final class NoirDetectiveIdentity extends JComponent {
         g.draw(new Arc2D.Double(-50, -50, 100, 100, 195, 41, Arc2D.OPEN));
     }
 
+    /**
+     * Draws the inner ring.
+     *
+     * @param g graphics context used for rendering
+     */
     private void drawInnerRing(Graphics2D g) {
         g.translate(SEAL / 2.0, SEAL / 2.0);
         g.setColor(new Color(177, 137, 88, 130));
@@ -249,6 +359,11 @@ public final class NoirDetectiveIdentity extends JComponent {
             g.draw(new Arc2D.Double(-38, -38, 76, 76, i * 120 + 10, 25, Arc2D.OPEN));
     }
 
+    /**
+     * Draws the seal core.
+     *
+     * @param g graphics context used for rendering
+     */
     private void drawSealCore(Graphics2D g) {
         g.translate(SEAL / 2.0, SEAL / 2.0);
         g.setPaint(new RadialGradientPaint(new Point2D.Double(0, 0), 55,
@@ -273,21 +388,47 @@ public final class NoirDetectiveIdentity extends JComponent {
         g.fill(key);
     }
 
+    /**
+     * Performs the circle operation.
+     * Delegates to <code>g.draw</code>.
+     *
+     * @param g graphics context used for rendering
+     * @param r r (<code>double</code>)
+     */
     private static void circle(Graphics2D g, double r) {
         g.draw(new Ellipse2D.Double(-r, -r, r * 2, r * 2));
     }
 
+    /**
+     * Performs the diamond operation.
+     *
+     * @param g graphics context used for rendering
+     * @param x x (<code>double</code>)
+     * @param y y (<code>double</code>)
+     * @param r r (<code>double</code>)
+     */
     private static void diamond(Graphics2D g, double x, double y, double r) {
         Path2D p = new Path2D.Double();
         p.moveTo(x, y - r); p.lineTo(x + r, y); p.lineTo(x, y + r); p.lineTo(x - r, y); p.closePath();
         g.draw(p);
     }
 
+    /**
+     * Returns the result of the smooth operation.
+     *
+     * @param v v (<code>double</code>)
+     * @return the resulting <code>double</code> value
+     */
     private static double smooth(double v) {
         double p = Math.max(0, Math.min(1, v));
         return p * p * (3 - 2 * p);
     }
 
+    /**
+     * Performs the configure operation.
+     *
+     * @param g graphics context used for rendering
+     */
     private static void configure(Graphics2D g) {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);

@@ -10,18 +10,36 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.function.Function;
 
+/**
+ * Represents the profile dialog.
+ * Extends <code>NoirDialog</code>.
+ */
 public final class ProfileDialog extends NoirDialog {
+    /** Data stored as <code>ProfileData</code>. */
     private final ProfileData data;
+    /** Portrait stored as <code>Image</code>. */
     private Image portrait;
+    /** Picture changer stored as <code>Function&lt;Component, Image&gt;</code>. */
     private final Function<Component, Image> pictureChanger;
+    /** Title font stored as <code>Font</code>. */
     private static final Font TITLE_FONT =
             new Font("Georgia", Font.BOLD, 24);
+    /** Section font stored as <code>Font</code>. */
     private static final Font SECTION_FONT =
             new Font("Georgia", Font.BOLD, 16);
+    /** Body font stored as <code>Font</code>. */
     private static final Font BODY_FONT =
             new Font("Georgia", Font.PLAIN, 13);
+    /** Metadata font stored as <code>Font</code>. */
     private static final Font METADATA_FONT =
             new Font("Monospaced", Font.PLAIN, 10);
+    /**
+     * Creates a new <code>ProfileDialog</code>.
+     *
+     * @param owner owner (<code>Window</code>)
+     * @param data data (<code>ProfileData</code>)
+     * @param portrait portrait (<code>Image</code>)
+     */
     public ProfileDialog(
             Window owner,
             ProfileData data,
@@ -30,6 +48,14 @@ public final class ProfileDialog extends NoirDialog {
         this(owner, data, portrait, null);
     }
 
+    /**
+     * Creates a new <code>ProfileDialog</code>.
+     *
+     * @param owner owner (<code>Window</code>)
+     * @param data data (<code>ProfileData</code>)
+     * @param portrait portrait (<code>Image</code>)
+     * @param pictureChanger picture changer (<code>Function&lt;Component, Image&gt;</code>)
+     */
     public ProfileDialog(
             Window owner,
             ProfileData data,
@@ -69,6 +95,11 @@ public final class ProfileDialog extends NoirDialog {
         setLocationRelativeTo(owner);
     }
 
+    /**
+     * Creates the body.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createBody() {
         JPanel body = new JPanel(
                 new BorderLayout(0, 14)
@@ -122,6 +153,11 @@ public final class ProfileDialog extends NoirDialog {
         return body;
     }
 
+    /**
+     * Creates the profile header.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createProfileHeader() {
         JPanel header = new JPanel(
                 new BorderLayout(20, 0)
@@ -185,6 +221,11 @@ public final class ProfileDialog extends NoirDialog {
         return header;
     }
 
+    /**
+     * Creates the avatar.
+     *
+     * @return the resulting <code>JComponent</code> value
+     */
     private JComponent createAvatar() {
         JComponent avatar = new JComponent() {
             @Override
@@ -324,6 +365,11 @@ public final class ProfileDialog extends NoirDialog {
         return avatar;
     }
 
+    /**
+     * Creates the experience bar.
+     *
+     * @return the resulting <code>JComponent</code> value
+     */
     private JComponent createExperienceBar() {
         JComponent bar = new JComponent() {
             private final double target = Math.max(0, Math.min(1, data.getLevelProgress() / 1000.0));
@@ -401,6 +447,11 @@ public final class ProfileDialog extends NoirDialog {
         return bar;
     }
 
+    /**
+     * Creates the statistics panel.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createStatisticsPanel() {
         String[] titles = {"Games Played", "Cases Solved", "Games Lost", "Win Rate"};
         double[] values = {data.gamesPlayed(), data.gamesWon(), data.gamesLost(), data.getWinRate()};
@@ -458,11 +509,26 @@ public final class ProfileDialog extends NoirDialog {
         return panel;
     }
 
+    /**
+     * Formats the statistic.
+     *
+     * @param value value (<code>double</code>)
+     * @param percent percent (<code>boolean</code>)
+     * @return the resulting <code>String</code> value
+     */
     private static String formatStatistic(double value, boolean percent) {
         return percent ? String.format(Locale.ROOT, "%.1f%%", value)
                 : Long.toString(Math.round(value));
     }
 
+    /**
+     * Creates the statistic card.
+     *
+     * @param title title (<code>String</code>)
+     * @param valueLabel value label (<code>JLabel</code>)
+     * @param valueColor value color (<code>Color</code>)
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createStatisticCard(String title, JLabel valueLabel, Color valueColor) {
         JPanel card = new JPanel(new BorderLayout(0, 6));
         card.setBackground(NoirTheme.SURFACE);
@@ -480,11 +546,23 @@ public final class ProfileDialog extends NoirDialog {
         return card;
     }
 
+    /**
+     * Creates the achievements panel.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createAchievementsPanel() {
 
         return new ui.achievements.ProfileAchievementPanel();
     }
 
+    /**
+     * Creates the achievement.
+     *
+     * @param title title (<code>String</code>)
+     * @param requiredWins required wins (<code>int</code>)
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createAchievement(
             String title,
             int requiredWins
@@ -646,6 +724,12 @@ public final class ProfileDialog extends NoirDialog {
         return card;
     }
 
+    /**
+     * Creates the section title.
+     *
+     * @param title title (<code>String</code>)
+     * @return the resulting <code>JLabel</code> value
+     */
     private JLabel createSectionTitle(String title) {
         JLabel label = new JLabel(title);
         label.setFont(SECTION_FONT);
@@ -656,6 +740,11 @@ public final class ProfileDialog extends NoirDialog {
         return label;
     }
 
+    /**
+     * Creates the divider.
+     *
+     * @return the resulting <code>JComponent</code> value
+     */
     private JComponent createDivider() {
         JComponent divider = new JComponent() {
             @Override
@@ -679,6 +768,11 @@ public final class ProfileDialog extends NoirDialog {
         return divider;
     }
 
+    /**
+     * Creates the footer.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createFooter() {
         JPanel footer = new JPanel(
                 new BorderLayout()

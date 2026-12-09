@@ -5,18 +5,37 @@ import javax.swing.plaf.basic.BasicScrollBarUI;
 import java.awt.*;
 import java.awt.geom.RoundRectangle2D;
 
+/**
+ * Represents the noir scroll bar UI.
+ * Extends <code>BasicScrollBarUI</code>.
+ */
 public class NoirScrollBarUI extends BasicScrollBarUI {
+    /** Hover progress stored as <code>double</code>. */
     private double hoverProgress, dragProgress;
+    /** Animation timer stored as <code>Timer</code>. */
     private final Timer animationTimer = new Timer(16, e -> updateAnimation());
 
+    /**
+     * Returns the result of the hover target operation.
+     *
+     * @return the resulting <code>double</code> value
+     */
     private double hoverTarget() {
         return scrollbar.isEnabled() && (isThumbRollover() || isDragging) ? 1 : 0;
     }
 
+    /**
+     * Returns the result of the drag target operation.
+     *
+     * @return the resulting <code>double</code> value
+     */
     private double dragTarget() {
         return scrollbar.isEnabled() && isDragging ? 1 : 0;
     }
 
+    /**
+     * Updates the animation.
+     */
     private void updateAnimation() {
         if (scrollbar == null || !scrollbar.isShowing()) {
             animationTimer.stop();
@@ -34,12 +53,22 @@ public class NoirScrollBarUI extends BasicScrollBarUI {
         scrollbar.repaint();
     }
 
+    /**
+     * Performs the configure scroll bar colors operation.
+     */
     @Override
     protected void configureScrollBarColors() {
         trackColor = NoirTheme.BACKGROUND;
         thumbColor = NoirTheme.GOLD;
     }
 
+    /**
+     * Paints the track.
+     *
+     * @param g graphics context used for rendering
+     * @param c c (<code>JComponent</code>)
+     * @param bounds bounds (<code>Rectangle</code>)
+     */
     @Override
     protected void paintTrack(Graphics g, JComponent c, Rectangle bounds) {
         Graphics2D g2 = (Graphics2D) g.create();
@@ -48,6 +77,13 @@ public class NoirScrollBarUI extends BasicScrollBarUI {
         g2.dispose();
     }
 
+    /**
+     * Paints the thumb.
+     *
+     * @param g graphics context used for rendering
+     * @param c c (<code>JComponent</code>)
+     * @param bounds bounds (<code>Rectangle</code>)
+     */
     @Override
     protected void paintThumb(Graphics g, JComponent c, Rectangle bounds) {
         if (bounds.isEmpty() || !scrollbar.isEnabled()) return;
@@ -69,15 +105,42 @@ public class NoirScrollBarUI extends BasicScrollBarUI {
         g2.dispose();
     }
 
+    /**
+     * Returns the result of the blend operation.
+     *
+     * @param a a (<code>Color</code>)
+     * @param b b (<code>Color</code>)
+     * @param t t (<code>double</code>)
+     * @return the resulting <code>Color</code> value
+     */
     private static Color blend(Color a, Color b, double t) {
         return new Color((int) Math.round(a.getRed() + (b.getRed() - a.getRed()) * t),
                 (int) Math.round(a.getGreen() + (b.getGreen() - a.getGreen()) * t),
                 (int) Math.round(a.getBlue() + (b.getBlue() - a.getBlue()) * t));
     }
 
+    /**
+     * Creates the decrease button.
+     * Delegates to <code>createInvisibleButton</code>.
+     *
+     * @param orientation orientation (<code>int</code>)
+     * @return the resulting <code>JButton</code> value
+     */
     @Override protected JButton createDecreaseButton(int orientation) { return createInvisibleButton(); }
+    /**
+     * Creates the increase button.
+     * Delegates to <code>createInvisibleButton</code>.
+     *
+     * @param orientation orientation (<code>int</code>)
+     * @return the resulting <code>JButton</code> value
+     */
     @Override protected JButton createIncreaseButton(int orientation) { return createInvisibleButton(); }
 
+    /**
+     * Creates the invisible button.
+     *
+     * @return the resulting <code>JButton</code> value
+     */
     private JButton createInvisibleButton() {
         JButton button = new JButton();
         Dimension size = new Dimension(0, 0);
@@ -90,6 +153,11 @@ public class NoirScrollBarUI extends BasicScrollBarUI {
         return button;
     }
 
+    /**
+     * Performs the uninstall UI operation.
+     *
+     * @param c c (<code>JComponent</code>)
+     */
     @Override
     public void uninstallUI(JComponent c) {
         animationTimer.stop();

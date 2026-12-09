@@ -34,47 +34,85 @@ import java.util.concurrent.ExecutionException;
 /** Vista del historial real: búsqueda, filtros, contador, CSV y turno actual. */
 public final class GameHistoryPanel extends JPanel {
 
+    /** Background stored as <code>Color</code>. */
     private static final Color BACKGROUND = NoirTheme.BACKGROUND;
+    /** Gold stored as <code>Color</code>. */
     private static final Color GOLD = NoirTheme.GOLD;
+    /** Text stored as <code>Color</code>. */
     private static final Color TEXT = NoirTheme.TEXT;
+    /** Blue stored as <code>Color</code>. */
     private static final Color BLUE = NoirTheme.GOLD;
 
+    /** Secondary text stored as <code>Color</code>. */
     private static final Color SECONDARY_TEXT = NoirTheme.SECONDARY_TEXT;
+    /** Button background stored as <code>Color</code>. */
     private static final Color BUTTON_BACKGROUND = NoirTheme.SURFACE;
+    /** Hover background stored as <code>Color</code>. */
     private static final Color HOVER_BACKGROUND = NoirTheme.HOVER;
+    /** Border color stored as <code>Color</code>. */
     private static final Color BORDER_COLOR = NoirTheme.BORDER;
 
+    /** Hour stored as <code>DateTimeFormatter</code>. */
     private static final DateTimeFormatter HOUR = DateTimeFormatter.ofPattern("HH:mm:ss")
             .withZone(ZoneId.systemDefault());
 
+    /** History stored as <code>GameHistory</code>. */
     private final GameHistory history;
+    /** Player colors stored as <code>Map&lt;String, Color&gt;</code>. */
     private final Map<String, Color> playerColors = new HashMap<>();
+    /** Entries stored as <code>JPanel</code>. */
     private final JPanel entries = new JPanel();
+    /** Turn label stored as <code>JLabel</code>. */
     private final JLabel turnLabel = new JLabel("");
+    /** Timer label stored as <code>JLabel</code>. */
     private final JLabel timerLabel = new JLabel("");
+    /** Result count stored as <code>JLabel</code>. */
     private final JLabel resultCount = new JLabel("0 eventos");
+    /** Turn box stored as <code>JPanel</code>. */
     private final JPanel turnBox = new JPanel(new BorderLayout(8, 0));
+    /** Scroll pane stored as <code>JScrollPane</code>. */
     private final JScrollPane scrollPane;
+    /** Search field stored as <code>JTextField</code>. */
     private final JTextField searchField = createSearchField();
+    /** Type filter stored as <code>NoirComboBox&lt;Object&gt;</code>. */
     private final NoirComboBox<Object> typeFilter = new NoirComboBox<>();
+    /** Player filter stored as <code>NoirComboBox&lt;String&gt;</code>. */
     private final NoirComboBox<String> playerFilter = new NoirComboBox<>();
+    /** Date filter stored as <code>NoirComboBox&lt;String&gt;</code>. */
     private final NoirComboBox<String> dateFilter = new NoirComboBox<>(new String[]{"Todo", "1 h", "24 h", "7 d"});
+    /** Limit filter stored as <code>NoirComboBox&lt;String&gt;</code>. */
     private final NoirComboBox<String> limitFilter = new NoirComboBox<>(new String[]{"Últ. 200", "Todos"});
+    /** Refresh pending stored as <code>AtomicBoolean</code>. */
     private final AtomicBoolean refreshPending = new AtomicBoolean();
+    /** History changed stored as <code>Runnable</code>. */
     private final Runnable historyChanged = this::refreshFromHistory;
+    /** Timer changed stored as <code>Consumer&lt;Integer&gt;</code>. */
     private final Consumer<Integer> timerChanged = this::updateRemainingTime;
 
+    /** Bound game stored as <code>Game</code>. */
     private Game boundGame;
 
+    /** Turn hud stored as <code>TurnHUD</code>. */
     private TurnHUD turnHUD;
+    /** Total turn seconds stored as <code>int</code>. */
     private int totalTurnSeconds;
 
+    /** Updating players stored as <code>boolean</code>. */
     private boolean updatingPlayers;
 
+    /**
+     * Creates a new <code>GameHistoryPanel</code>.
+     */
     public GameHistoryPanel() {
         this(new GameHistory(), List.of());
     }
 
+    /**
+     * Creates a new <code>GameHistoryPanel</code>.
+     *
+     * @param history history (<code>GameHistory</code>)
+     * @param actors actors (<code>List&lt;Actor&gt;</code>)
+     */
     public GameHistoryPanel(GameHistory history, List<Actor> actors) {
         super(new BorderLayout(0, 4));
         this.history = Objects.requireNonNull(history);
@@ -306,6 +344,12 @@ public final class GameHistoryPanel extends JPanel {
         refreshFromHistory();
     }
 
+    /**
+     * Returns the result of the mini button operation.
+     *
+     * @param label label (<code>String</code>)
+     * @return the resulting <code>JButton</code> value
+     */
     private static JButton miniButton(String label) {
 
         JButton button = new JButton(label) {
@@ -385,6 +429,11 @@ public final class GameHistoryPanel extends JPanel {
         return button;
     }
 
+    /**
+     * Creates the search field.
+     *
+     * @return the resulting <code>JTextField</code> value
+     */
     private JTextField createSearchField() {
         JTextField field = new JTextField() {
             private double progress = 0;
@@ -517,6 +566,11 @@ public final class GameHistoryPanel extends JPanel {
         return field;
     }
 
+    /**
+     * Performs the style scroll bar operation.
+     *
+     * @param scrollBar scroll bar (<code>JScrollBar</code>)
+     */
     private void styleScrollBar(JScrollBar scrollBar) {
 
         scrollBar.setPreferredSize(new Dimension(9, 9));
@@ -526,6 +580,12 @@ public final class GameHistoryPanel extends JPanel {
         scrollBar.setUI(new NoirScrollBarUI());
     }
 
+    /**
+     * Performs the bind turn hud operation.
+     *
+     * @param turnHUD turn hud (<code>TurnHUD</code>)
+     * @param totalSeconds total seconds (<code>int</code>)
+     */
     public void bindTurnHUD(TurnHUD turnHUD, int totalSeconds) {
         this.turnHUD = Objects.requireNonNull(turnHUD);
         this.totalTurnSeconds = Math.max(1, totalSeconds);
@@ -542,6 +602,11 @@ public final class GameHistoryPanel extends JPanel {
         if (game != null) game.addTurnTimeListener(timerChanged);
     }
 
+    /**
+     * Updates the remaining time.
+     *
+     * @param seconds seconds (<code>int</code>)
+     */
     private void updateRemainingTime(int seconds) {
 
         if (!SwingUtilities.isEventDispatchThread()) {
@@ -558,6 +623,9 @@ public final class GameHistoryPanel extends JPanel {
         }
     }
 
+    /**
+     * Refreshes the from history.
+     */
     private void refreshFromHistory() {
         if (!SwingUtilities.isEventDispatchThread()) {
             if (refreshPending.compareAndSet(false, true)) {
@@ -634,6 +702,11 @@ public final class GameHistoryPanel extends JPanel {
         });
     }
 
+    /**
+     * Updates the player filter.
+     *
+     * @param all all (<code>List&lt;GameEvent&gt;</code>)
+     */
     private void updatePlayerFilter(List<GameEvent> all) {
         String selected = (String) playerFilter.getSelectedItem();
         TreeSet<String> names = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
@@ -658,6 +731,12 @@ public final class GameHistoryPanel extends JPanel {
         }
     }
 
+    /**
+     * Creates the entry.
+     *
+     * @param event event (<code>GameEvent</code>)
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createEntry(GameEvent event) {
 
         Color eventColor = getEventColor(event.getType());
@@ -802,6 +881,12 @@ public final class GameHistoryPanel extends JPanel {
         return row;
     }
 
+    /**
+     * Returns the event color.
+     *
+     * @param type type (<code>GameEvent.Type</code>)
+     * @return the event color
+     */
     private Color getEventColor(GameEvent.Type type) {
 
         return switch (type) {
@@ -834,6 +919,12 @@ public final class GameHistoryPanel extends JPanel {
         };
     }
 
+    /**
+     * Creates the event icon.
+     *
+     * @param type type (<code>GameEvent.Type</code>)
+     * @return the resulting <code>JComponent</code> value
+     */
     private JComponent createEventIcon(GameEvent.Type type) {
 
         JComponent icon = new JComponent() {
@@ -960,6 +1051,9 @@ public final class GameHistoryPanel extends JPanel {
         return icon;
     }
 
+    /**
+     * Performs the export history operation.
+     */
     private void exportHistory() {
 
         NoirFileChooser chooser =
@@ -994,6 +1088,9 @@ public final class GameHistoryPanel extends JPanel {
         );
     }
 
+    /**
+     * Performs the import history operation.
+     */
     private void importHistory() {
 
         NoirFileChooser chooser =
@@ -1035,8 +1132,22 @@ public final class GameHistoryPanel extends JPanel {
         );
     }
 
-    private interface FileTask { void run() throws IOException; }
+    /**
+     * Defines the contract for file task.
+     */
+    private interface FileTask { /**
+     * Runs the task implemented by this object.
+     *
+     * @throws IOException if an input or output operation fails
+     */
+    void run() throws IOException; }
 
+    /**
+     * Performs the run file task operation.
+     *
+     * @param task task (<code>FileTask</code>)
+     * @param success success (<code>String</code>)
+     */
     private void runFileTask(
             FileTask task,
             String success
@@ -1115,6 +1226,9 @@ public final class GameHistoryPanel extends JPanel {
         }.execute();
     }
 
+    /**
+     * Shows the summary.
+     */
     private void showSummary() {
 
         Window owner =
@@ -1129,6 +1243,12 @@ public final class GameHistoryPanel extends JPanel {
         dialog.setVisible(true);
     }
 
+    /**
+     * Returns the result of the event narrative operation.
+     *
+     * @param event event (<code>GameEvent</code>)
+     * @return the resulting <code>String</code> value
+     */
     private static String eventNarrative(GameEvent event) {
         String description = event.getDescription().trim();
         return switch (event.getType()) {
@@ -1151,27 +1271,62 @@ public final class GameHistoryPanel extends JPanel {
         };
     }
 
+    /**
+     * Returns the result of the hex operation.
+     * Delegates to <code>String.format</code>.
+     *
+     * @param color color (<code>Color</code>)
+     * @return the resulting <code>String</code> value
+     */
     private static String hex(Color color) {
         return String.format("#%02x%02x%02x", color.getRed(), color.getGreen(), color.getBlue());
     }
 
+    /**
+     * Returns the result of the escape operation.
+     *
+     * @param value value (<code>String</code>)
+     * @return the resulting <code>String</code> value
+     */
     private static String escape(String value) {
         return value.replace("&", "&amp;").replace("<", "&lt;")
                 .replace(">", "&gt;").replace("\"", "&quot;");
     }
 
+    /**
+     * Represents the registry icon.
+     * Implements <code>Icon</code>.
+     */
     private static final class RegistryIcon implements Icon {
 
+        /**
+         * Returns the icon width.
+         *
+         * @return the icon width
+         */
         @Override
         public int getIconWidth() {
             return 24;
         }
 
+        /**
+         * Returns the icon height.
+         *
+         * @return the icon height
+         */
         @Override
         public int getIconHeight() {
             return 26;
         }
 
+        /**
+         * Paints the icon.
+         *
+         * @param component component (<code>Component</code>)
+         * @param graphics graphics (<code>Graphics</code>)
+         * @param x x (<code>int</code>)
+         * @param y y (<code>int</code>)
+         */
         @Override
         public void paintIcon(
                 Component component,
@@ -1212,6 +1367,18 @@ public final class GameHistoryPanel extends JPanel {
         }
     }
 
+    /**
+     * Returns the history.
+     * Reads <code>history</code>.
+     *
+     * @return the history
+     */
     public GameHistory getHistory() { return history; }
+    /**
+     * Returns the visible event count.
+     * Delegates to <code>entries.getComponentCount</code>.
+     *
+     * @return the visible event count
+     */
     public int getVisibleEventCount() { return entries.getComponentCount(); }
 }

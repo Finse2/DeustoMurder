@@ -11,16 +11,29 @@ import java.util.Arrays;
 import java.util.Optional;
 import java.util.concurrent.FutureTask;
 
+/**
+ * Represents the admin bootstrap.
+ */
 public final class AdminBootstrap {
 
+    /** Enable property stored as <code>String</code>. */
     public static final String ENABLE_PROPERTY =
             "deustomurder.localAdmin";
 
+    /**
+     * Creates a new <code>AdminBootstrap</code>.
+     */
     private AdminBootstrap() {
     }
 
     // TRUSTED LOCAL ACCOUNT PROVISIONING
 
+    /**
+     * Creates the local service.
+     *
+     * @param password password (<code>char[]</code>)
+     * @return the resulting <code>AdminService</code> value
+     */
     public static AdminService createLocalService(
             char[] password
     ) {
@@ -46,6 +59,12 @@ public final class AdminBootstrap {
 
     // OPTIONAL DEVELOPER STARTUP
 
+    /**
+     * Returns the result of the provision if requested operation.
+     *
+     * @return the resulting <code>Optional&lt;AdminService&gt;</code> value
+     * @throws Exception if the operation reports this exception
+     */
     public static Optional<AdminService>
     provisionIfRequested() throws Exception {
 
@@ -82,6 +101,11 @@ public final class AdminBootstrap {
 
     // PRIVATE PASSWORD INPUT
 
+    /**
+     * Returns the result of the request password operation.
+     *
+     * @return the resulting <code>char[]</code> value
+     */
     private static char[] requestPassword() {
 
         JPasswordField passwordField =

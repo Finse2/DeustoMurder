@@ -16,15 +16,30 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+/**
+ * Represents the dice pathfinder.
+ */
 public final class DicePathfinder {
 
+    /** Directions stored as <code>int[][]</code>. */
     private static final int[][] DIRECTIONS = {
             {0, -1}, {1, 0}, {0, 1}, {-1, 0}
     };
 
+    /**
+     * Creates a new <code>DicePathfinder</code>.
+     */
     private DicePathfinder() {
     }
 
+    /**
+     * Returns the result of the distances operation.
+     *
+     * @param board board (<code>BoardLayout</code>)
+     * @param piece piece (<code>Piece</code>)
+     * @param maxSteps max steps (<code>int</code>)
+     * @return the resulting <code>Map&lt;Point, Integer&gt;</code> value
+     */
     public static Map<Point, Integer> distances(
             BoardLayout board,
             Piece piece,
@@ -40,6 +55,16 @@ public final class DicePathfinder {
         return Collections.unmodifiableMap(distances);
     }
 
+    /**
+     * Returns the result of the shortest distance operation.
+     *
+     * @param board board (<code>BoardLayout</code>)
+     * @param piece piece (<code>Piece</code>)
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @param limit limit (<code>int</code>)
+     * @return the resulting <code>int</code> value
+     */
     public static int shortestDistance(
             BoardLayout board,
             Piece piece,
@@ -51,6 +76,15 @@ public final class DicePathfinder {
                 .getOrDefault(new Point(x, y), -1);
     }
 
+    /**
+     * Finds the path.
+     *
+     * @param board board (<code>BoardLayout</code>)
+     * @param piece piece (<code>Piece</code>)
+     * @param destination destination (<code>Point</code>)
+     * @param maxSteps max steps (<code>int</code>)
+     * @return the resulting <code>List&lt;Point&gt;</code> value
+     */
     public static List<Point> findPath(
             BoardLayout board,
             Piece piece,
@@ -65,6 +99,14 @@ public final class DicePathfinder {
                 .getOrDefault(destination, List.of());
     }
 
+    /**
+     * Returns the result of the search paths operation.
+     *
+     * @param board board (<code>BoardLayout</code>)
+     * @param piece piece (<code>Piece</code>)
+     * @param maxSteps max steps (<code>int</code>)
+     * @return the resulting <code>Map&lt;Point, List&lt;Point&gt;&gt;</code> value
+     */
     private static Map<Point, List<Point>> searchPaths(
             BoardLayout board,
             Piece piece,
@@ -179,6 +221,12 @@ public final class DicePathfinder {
         return Collections.unmodifiableMap(paths);
     }
 
+    /**
+     * Returns the result of the collect room destinations operation.
+     *
+     * @param board board (<code>BoardLayout</code>)
+     * @return the resulting <code>Map&lt;Point, List&lt;Point&gt;&gt;</code> value
+     */
     private static Map<Point, List<Point>> collectRoomDestinations(
             BoardLayout board
     ) {
@@ -214,6 +262,14 @@ public final class DicePathfinder {
         return destinations;
     }
 
+    /**
+     * Reports whether available corridor applies.
+     *
+     * @param board board (<code>BoardLayout</code>)
+     * @param piece piece (<code>Piece</code>)
+     * @param point point (<code>Point</code>)
+     * @return whether available corridor applies
+     */
     private static boolean isAvailableCorridor(
             BoardLayout board,
             Piece piece,
@@ -234,6 +290,13 @@ public final class DicePathfinder {
         return occupyingPiece == null || occupyingPiece == piece;
     }
 
+    /**
+     * Returns the result of the append point operation.
+     *
+     * @param path path (<code>List&lt;Point&gt;</code>)
+     * @param point point (<code>Point</code>)
+     * @return the resulting <code>List&lt;Point&gt;</code> value
+     */
     private static List<Point> appendPoint(
             List<Point> path,
             Point point
@@ -243,6 +306,13 @@ public final class DicePathfinder {
         return Collections.unmodifiableList(result);
     }
 
+    /**
+     * Saves the shortest path.
+     *
+     * @param paths paths (<code>Map&lt;Point, List&lt;Point&gt;&gt;</code>)
+     * @param destination destination (<code>Point</code>)
+     * @param path path (<code>List&lt;Point&gt;</code>)
+     */
     private static void saveShortestPath(
             Map<Point, List<Point>> paths,
             Point destination,
@@ -255,6 +325,13 @@ public final class DicePathfinder {
         }
     }
 
+    /**
+     * Returns the result of the inside operation.
+     *
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @return the result of the check
+     */
     private static boolean inside(int x, int y) {
         return x >= 0 && x < BoardLayout.GRID_COLUMNS
                 && y >= 0 && y < BoardLayout.GRID_ROWS;

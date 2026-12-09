@@ -10,13 +10,78 @@ import java.util.UUID;
 import java.util.concurrent.*;
 import java.util.function.BooleanSupplier;
 
+/**
+ * Represents the AFK integration test.
+ */
 public class AfkIntegrationTest {
+  /**
+   * Checks the value or state handled by this method.
+   *
+   * @param b b (<code>boolean</code>)
+   * @param msg msg (<code>String</code>)
+   */
   static void check(boolean b,String msg){if(!b)throw new AssertionError(msg);}
+  /**
+   * Performs the wait for operation.
+   *
+   * @param b b (<code>BooleanSupplier</code>)
+   * @throws Exception if the operation reports this exception
+   */
   static void waitFor(BooleanSupplier b) throws Exception {long end=System.nanoTime()+TimeUnit.SECONDS.toNanos(5);while(!b.getAsBoolean()){if(System.nanoTime()>end)throw new AssertionError("Timeout");Thread.sleep(10);}}
+  /**
+   * Returns the result of the field operation.
+   *
+   * @param n n (<code>String</code>)
+   * @return the resulting <code>Field</code> value
+   * @throws Exception if the operation reports this exception
+   */
   static Field field(String n)throws Exception{Field f=GameServer.class.getDeclaredField(n);f.setAccessible(true);return f;}
+  /**
+   * Returns the result of the current operation.
+   *
+   * @param s s (<code>GameServer</code>)
+   * @return the resulting <code>int</code> value
+   * @throws Exception if the operation reports this exception
+   */
   static int current(GameServer s)throws Exception{synchronized(s){Game g=(Game)field("activeGame").get(s);return g==null?-1:g.getCurrentPlayer().getPlayerID();}}
+  /**
+   * Performs the expire operation.
+   *
+   * @param s s (<code>GameServer</code>)
+   * @throws Exception if the operation reports this exception
+   */
   static void expire(GameServer s)throws Exception{synchronized(s){field("turnDeadlineNanos").setLong(s,System.nanoTime()-1);Method m=GameServer.class.getDeclaredMethod("tickTurnTimer",long.class);m.setAccessible(true);m.invoke(s,field("turnSequence").getLong(s));}}
-  static class L implements Client.Listener {volatile int id=-1;volatile boolean started;volatile int kicked;volatile int eliminated=-1;public void onConnected(int id){this.id=id;}public void onGameStarted(){started=true;}public void onGameAction(GameActionPacket p){if(p.getActionType()==GameActionType.PLAYER_KICKED_AFK)kicked=p.getX();if(p.getActionType()==GameActionType.PLAYER_ELIMINATED)eliminated=p.getPlayerID();} public void onError(Exception e){} }
+  /**
+   * Represents the l.
+   * Implements <code>Client.Listener</code>.
+   */
+  static class L implements Client.Listener {/** ID stored as <code>int</code>. */ volatile int id=-1;/** Started stored as <code>boolean</code>. */ volatile boolean started;/** Kicked stored as <code>int</code>. */ volatile int kicked;/** Eliminated stored as <code>int</code>. */ volatile int eliminated=-1;/**
+   * Handles the connected event.
+   * Updates <code>this.id</code>.
+   *
+   * @param id ID (<code>int</code>)
+   */
+  public void onConnected(int id){this.id=id;}/**
+   * Handles the game started event.
+   * Updates <code>started</code>.
+   */
+  public void onGameStarted(){started=true;}/**
+   * Handles the game action event.
+   *
+   * @param p p (<code>GameActionPacket</code>)
+   */
+  public void onGameAction(GameActionPacket p){if(p.getActionType()==GameActionType.PLAYER_KICKED_AFK)kicked=p.getX();if(p.getActionType()==GameActionType.PLAYER_ELIMINATED)eliminated=p.getPlayerID();} /**
+   * Handles the error event.
+   *
+   * @param e e (<code>Exception</code>)
+   */
+  public void onError(Exception e){} }
+  /**
+   * Entry point for <code>AfkIntegrationTest</code>.
+   *
+   * @param args command-line arguments
+   * @throws Exception if the operation reports this exception
+   */
   public static void main(String[] args)throws Exception{
     AfkTracker t=new AfkTracker(3);t.beginTurn(1);check(t.finishTimedOutTurn(1)==1,"first");check(t.finishTimedOutTurn(1)==0,"duplicate");t.beginTurn(2);check(t.finishTimedOutTurn(2)==1,"independent");t.beginTurn(1);t.recordActivity(2);check(t.finishTimedOutTurn(1)==2,"wrong player");t.beginTurn(1);t.recordActivity(1);check(t.finishTimedOutTurn(1)==0,"reset");t.beginTurn(1);check(t.finishTimedOutTurn(1)==1,"reset counter");t.beginTurn(1);check(t.finishTimedOutTurn(1)==2,"second");t.beginTurn(1);check(t.finishTimedOutTurn(1)==3,"third");t.reset();t.beginTurn(1);check(t.finishTimedOutTurn(1)==1,"match reset");System.out.println("PASS tracker");
     UUID hostId=UUID.randomUUID();GameServer s=new GameServer(0,hostId);Thread server=new Thread(s::start);server.setDaemon(true);server.start();waitFor(s::isRunning);int port=s.getPort();L hl=new L(),gl=new L(),jl=new L();Client h=new Client("127.0.0.1",port,hl),g=new Client("127.0.0.1",port,gl),j=new Client("127.0.0.1",port,jl);

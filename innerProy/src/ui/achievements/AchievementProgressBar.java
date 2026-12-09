@@ -4,7 +4,18 @@ import ui.noir.NoirTheme;
 import javax.swing.*;
 import java.awt.*;
 
+/**
+ * Represents the achievement progress bar.
+ * Extends <code>JProgressBar</code>.
+ */
 public final class AchievementProgressBar extends JProgressBar {
+    /**
+     * Creates a new <code>AchievementProgressBar</code>.
+     *
+     * @param fraction fraction (<code>double</code>)
+     * @param accent accent (<code>Color</code>)
+     * @param accessibleName accessible name (<code>String</code>)
+     */
     public AchievementProgressBar(double fraction, Color accent, String accessibleName) {
         super(0, 1000);
         setValue((int) Math.round(1000 * Math.max(0, Math.min(1, fraction))));
@@ -15,6 +26,11 @@ public final class AchievementProgressBar extends JProgressBar {
         setForeground(accent);
         getAccessibleContext().setAccessibleName(accessibleName);
     }
+    /**
+     * Paints the component.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     @Override protected void paintComponent(Graphics graphics) {
         Graphics2D g = (Graphics2D) graphics.create();
         try {
