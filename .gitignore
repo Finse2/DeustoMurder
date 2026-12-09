@@ -36,3 +36,9 @@ Thumbs.db
 desktop.ini
 *.bak
 *~
+# App Builder outputs
+/build/
+/dist/
+/out/
+*.dmg
+*.msi

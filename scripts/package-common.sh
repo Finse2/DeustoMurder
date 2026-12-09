@@ -29,7 +29,7 @@ prepare_package_layout() {
   ARCH=$("$JDK_BIN/java" -XshowSettings:properties -version 2>&1 | awk '/os.arch =/{print $3}')
   case "$ARCH" in aarch64|arm64) ARCH=arm64;; amd64|x86_64) ARCH=x86_64;; esac
   if ! lipo -archs "$RQLITE" | grep -qw "$ARCH"; then echo "rqlited architecture does not match JDK ($ARCH)." >&2; exit 1; fi
-  "$PROJECT_DIR/scripts/build.sh"
+  sh "$PROJECT_DIR/scripts/build.sh"
   rm -rf "$PACKAGE_DIR"
   mkdir -p "$INPUT_DIR/innerProy/src/game/achievements/data" "$INPUT_DIR/native"
   # jpackage automatically adds top-level dependency jars to its classpath.
@@ -37,6 +37,12 @@ prepare_package_layout() {
   "$JDK_BIN/jar" --create --file "$INPUT_DIR/$MAIN_JAR" -C build/appbuilder/classes .
   cp -R innerProy/ressources "$INPUT_DIR/innerProy/ressources"
   cp innerProy/src/game/achievements/data/*.csv "$INPUT_DIR/innerProy/src/game/achievements/data/"
+  # Bluetooth helpers must be next to the packaged main JAR (AppPaths.root()).
+  mkdir -p "$INPUT_DIR/tools/bluetooth"
+  for helper in ble_bridge.py check_requirements.py setup-macos.sh setup-windows.ps1 diagnose_winrt.py; do
+    [ -s "tools/bluetooth/$helper" ] || { echo "Missing Bluetooth helper: $helper" >&2; exit 1; }
+    cp "tools/bluetooth/$helper" "$INPUT_DIR/tools/bluetooth/$helper"
+  done
   cp -L "$RQLITE" "$INPUT_DIR/native/rqlited"
   chmod +x "$INPUT_DIR/native/rqlited"
   if [ -f LICENSE ]; then cp LICENSE "$INPUT_DIR/DeustoMurder-LICENSE.txt"; fi

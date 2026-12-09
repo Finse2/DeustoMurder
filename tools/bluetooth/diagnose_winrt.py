@@ -3,6 +3,8 @@ No Java, database, or Bless server required. Does not change radio settings.
 """
 import asyncio
 import contextlib
+import os
+import threading
 import sys
 import uuid
 from types import SimpleNamespace
@@ -17,7 +19,8 @@ async def main():
         GattLocalCharacteristicParameters, GattCharacteristicProperties,
         GattProtectionLevel,
     )
-    adapter = await BluetoothAdapter.get_default_async()
+    print("Native WinRT: detecting default adapter", flush=True)
+    adapter = await asyncio.wait_for(BluetoothAdapter.get_default_async(), 8)
     if adapter is None:
         raise RuntimeError('No default Bluetooth adapter')
     await report_windows_adapter(adapter)
@@ -25,7 +28,7 @@ async def main():
         raise RuntimeError('Peripheral role not supported')
     service_id = uuid.uuid4()
     print('Native WinRT test service:', service_id, flush=True)
-    result = await GattServiceProvider.create_async(service_id)
+    result = await asyncio.wait_for(GattServiceProvider.create_async(service_id), 8)
     print('GATT creation:', enum_description(result.error), flush=True)
     if int(result.error) != 0 or result.service_provider is None:
         raise RuntimeError('Native GATT service creation failed')
@@ -34,7 +37,8 @@ async def main():
         params = GattLocalCharacteristicParameters()
         params.characteristic_properties = GattCharacteristicProperties.READ
         params.read_protection_level = GattProtectionLevel.PLAIN
-        char = await provider.service.create_characteristic_async(uuid.uuid4(), params)
+        print("Native WinRT: creating characteristic", flush=True)
+        char = await asyncio.wait_for(provider.service.create_characteristic_async(uuid.uuid4(), params), 8)
         print('Characteristic creation:', enum_description(char.error), flush=True)
         if int(char.error) != 0:
             raise RuntimeError('Native GATT characteristic creation failed')
@@ -51,4 +55,15 @@ async def main():
             provider.stop_advertising()
 
 if __name__ == '__main__':
-    asyncio.run(main())
+    # Last-resort bound for this standalone probe only, even if a native
+    # call stalls the Python event loop. The OS releases process resources.
+    def watchdog():
+        print('Native WinRT diagnostic exceeded 45 seconds; last logged stage identifies the stall.', file=sys.stderr, flush=True)
+        os._exit(124)
+    timer = threading.Timer(45, watchdog)
+    timer.daemon = True
+    timer.start()
+    try:
+        asyncio.run(main())
+    finally:
+        timer.cancel()

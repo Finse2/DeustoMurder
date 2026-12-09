@@ -41,6 +41,14 @@ try {
     Invoke-Jdk 'jar' @('--create','--file',(Join-Path $InputDir 'DeustoMurder.jar'),'-C','build/appbuilder/classes','.')
     Copy-Item -LiteralPath 'innerProy/ressources' -Destination (Join-Path $InputDir 'innerProy/ressources') -Recurse -Force
     Copy-Item -Path 'innerProy/src/game/achievements/data/*.csv' -Destination (Join-Path $InputDir 'innerProy/src/game/achievements/data')
+    # Bluetooth helpers must be next to the packaged main JAR (AppPaths.root()).
+    $BluetoothDir = Join-Path $InputDir 'tools/bluetooth'
+    New-Item -ItemType Directory -Path $BluetoothDir -Force | Out-Null
+    foreach ($helper in @('ble_bridge.py','check_requirements.py','setup-macos.sh','setup-windows.ps1','diagnose_winrt.py')) {
+        $source = Join-Path $Root "tools/bluetooth/$helper"
+        if (-not (Test-Path -LiteralPath $source -PathType Leaf) -or (Get-Item -LiteralPath $source).Length -eq 0) { throw "Missing Bluetooth helper: $helper" }
+        Copy-Item -LiteralPath $source -Destination $BluetoothDir -Force
+    }
     Copy-Item -LiteralPath $Rqlite -Destination (Join-Path $InputDir 'native/rqlited.exe')
     if (Test-Path 'LICENSE') { Copy-Item -LiteralPath 'LICENSE' -Destination (Join-Path $InputDir 'DeustoMurder-LICENSE.txt') }
     if ($env:RQLITE_LICENSE_PATH) { Copy-Item -LiteralPath $env:RQLITE_LICENSE_PATH -Destination (Join-Path $InputDir 'native/RQLITE-LICENSE.txt') }

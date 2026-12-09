@@ -2,7 +2,7 @@
 import asyncio
 import unittest
 from types import SimpleNamespace
-from ble_bridge import start_winrt_advertising
+from ble_bridge import start_winrt_advertising, report_windows_adapter
 
 class Params:
     is_connectable = False
@@ -46,6 +46,14 @@ class EventProvider(Provider3):
 class Tests(unittest.IsolatedAsyncioTestCase):
     def server(self, provider):
         return SimpleNamespace(services={'service': SimpleNamespace(service_provider=provider)}, _advertising=False)
+    async def test_adapter_report_never_queries_radio(self):
+        class Adapter:
+            is_low_energy_supported = True
+            is_central_role_supported = True
+            is_peripheral_role_supported = True
+            def get_radio_async(self):
+                raise AssertionError('Radio query must not occur in startup')
+        await asyncio.wait_for(report_windows_adapter(Adapter()), 1)
     async def test_v3(self):
         p = Provider3(); s = self.server(p)
         await start_winrt_advertising(s, Params)

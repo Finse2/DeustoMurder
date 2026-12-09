@@ -171,7 +171,7 @@ public final class BluetoothBridge implements AutoCloseable {
         String service = serviceFor(token);
         BluetoothBridge bridge = launchHelper("host", Integer.toString(port), token, service);
         try {
-            String[] parts = bridge.awaitReady(60).split(" ");
+            String[] parts = bridge.awaitReady(75).split(" ");
             if (parts.length != 2 || !service.equalsIgnoreCase(parts[1]))
                 throw new IOException("Unexpected BLE host response.");
             bridge.endpoint = new Endpoint(service, token);

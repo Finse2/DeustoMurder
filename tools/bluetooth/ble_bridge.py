@@ -231,7 +231,7 @@ BLUETOOTH_ERRORS = {
     9: "TransportNotSupported",
 }
 
-async def start_winrt_advertising(server, parameters_type, timeout=30):
+async def start_winrt_advertising(server, parameters_type, timeout=18):
     """Use the explicit overload and capture the native BluetoothError event."""
     providers = []
     subscriptions = []
@@ -317,11 +317,10 @@ async def report_windows_adapter(adapter):
     log("BLE adapter:", "LE", adapter.is_low_energy_supported,
         "central", adapter.is_central_role_supported,
         "peripheral", adapter.is_peripheral_role_supported)
-    try:
-        radio = await adapter.get_radio_async()
-        log("BLE radio:", radio.name, enum_description(radio.state)) if radio else log("BLE radio: unavailable")
-    except Exception as exc:
-        log("BLE radio information unavailable:", repr(exc))
+    # Optional radio information is not needed to create or advertise a GATT
+    # service. On some Windows systems get_radio_async() never completes.
+    # Do not call it in the host or native diagnostic startup path.
+    log("BLE radio query skipped (not required for GATT hosting).")
 
 async def host_mode(port, token, service):
     try:
@@ -334,8 +333,8 @@ async def host_mode(port, token, service):
     if sys.platform == "win32":
         # Explicit capability check: the host radio must support peripheral mode.
         from winrt.windows.devices.bluetooth import BluetoothAdapter
-        log("BLE startup: checking Windows adapter")
-        adapter = await BluetoothAdapter.get_default_async()
+        log("BLE startup: checking Windows adapter (main dbf5a92 patch)")
+        adapter = await asyncio.wait_for(BluetoothAdapter.get_default_async(), 8)
         if adapter is None or not adapter.is_peripheral_role_supported:
             raise RuntimeError("This Windows Bluetooth adapter/driver does not support BLE peripheral (host) mode.")
         await report_windows_adapter(adapter)
@@ -351,11 +350,11 @@ async def host_mode(port, token, service):
                                on_read=read_cb, on_write=write_cb)
     try:
         log("BLE startup: creating GATT service")
-        await server.add_new_service(service, primary=True)
+        await asyncio.wait_for(server.add_new_service(service, primary=True), 8 if sys.platform == "win32" else None)
         log("BLE startup: creating RX characteristic")
-        await server.add_new_characteristic(service, RX, P.write | P.write_without_response, None, A.writable)
+        await asyncio.wait_for(server.add_new_characteristic(service, RX, P.write | P.write_without_response, None, A.writable), 8 if sys.platform == "win32" else None)
         log("BLE startup: creating TX characteristic")
-        await server.add_new_characteristic(service, TX, P.read, None, A.readable)
+        await asyncio.wait_for(server.add_new_characteristic(service, TX, P.read, None, A.readable), 8 if sys.platform == "win32" else None)
         log("BLE startup: starting advertisement")
         # Keep the 128-bit service UUID in the macOS advertisement.
         if sys.platform == "win32":
@@ -375,7 +374,7 @@ async def host_mode(port, token, service):
     finally:
         host.close()
         with contextlib.suppress(Exception):
-            await server.stop()
+            await asyncio.wait_for(server.stop(), 3)
 
 async def guest_mode(service, token):
     from bleak import BleakClient, BleakScanner
