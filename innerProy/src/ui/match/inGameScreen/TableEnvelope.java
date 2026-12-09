@@ -11,17 +11,23 @@ final class TableEnvelope extends JComponent {
     void setOpening(double value) { opening = Math.max(0, Math.min(1, value)); repaint(); }
     TableEnvelope() {
         setName("table.solutionEnvelope");
-        setPreferredSize(new Dimension(108, 94));
-        setMinimumSize(new Dimension(70, 65));
+        setPreferredSize(new Dimension(108, 126));
+        setMinimumSize(new Dimension(70, 94));
         setToolTipText("Sealed solution — opens only after the investigation ends.");
         setOpaque(false);
     }
     @Override protected void paintComponent(Graphics graphics) {
         Graphics2D g = (Graphics2D) graphics.create();
         try {
-            double w = Math.min(getWidth()-10, 98), h = w * .64;
-            if(w <= 0 || getHeight() < 15) return;
-            draw(g, (getWidth()-w)/2, Math.max(2,(getHeight()-h-18)/2), w, h, opening, 1);
+            // Reserve room above for the raised flap (74/154 body heights),
+            // below for the shadow, and at the bottom for the caption.
+            double availableHeight = getHeight() - 22.0;
+            double w = Math.min(98.0, Math.min(getWidth() - 12.0, availableHeight / (.64 * 1.56)));
+            double h = w * .64;
+            if (w <= 0) return;
+            double fullHeight = h * 1.56;
+            double y = 2 + Math.max(0, (availableHeight - fullHeight) / 2) + h * .50;
+            draw(g, (getWidth()-w)/2, y, w, h, opening, 1);
             quality(g); g.setColor(GOLD); g.setFont(new Font("SansSerif", Font.BOLD, 9));
             centered(g,"SEALED SOLUTION",getWidth()/2.0,getHeight()-6);
         } finally { g.dispose(); }

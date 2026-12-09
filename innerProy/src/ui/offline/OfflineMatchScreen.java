@@ -343,21 +343,34 @@ public final class OfflineMatchScreen {
      * @param presentation presentation (<code>SavedPresentation</code>)
      */
     private void openMatch(SavedPresentation presentation, boolean newMatch) {
+        boolean intro = newMatch && state.history().size() == 1
+                && state.lastEvent().type() == EventType.STARTED
+                && screen.prepareOpeningDeal(() -> beginOfflineClock(presentation));
         screen.setVisible(true);
         startTurn(state);
         restoreDice(state);
-        deadline=System.nanoTime()+presentation.secondsRemaining()*1_000_000_000L;
-        clock.start();
-        updateActions();
-        // A resumed investigation must not redeal its cards.
-        if (newMatch && state.history().size() == 1 && state.lastEvent().type() == EventType.STARTED) {
+        // Offline time is locally owned: start the full turn only after the deal.
+        deadline = System.nanoTime() + presentation.secondsRemaining() * 1_000_000_000L;
+        if (intro) {
+            updateActions();
             SwingUtilities.invokeLater(() -> {
-                if (!closed && state.history().size() == 1) {
+                if (!closed && !failed) {
                     screen.playOpeningDeal(state.players().stream().map(PublicPlayer::id).toList(),
                             state.humanId(), state.ownCards().size(), state.publicClues().size());
                 }
             });
+        } else {
+            beginOfflineClock(presentation);
         }
+    }
+
+    private void beginOfflineClock(SavedPresentation presentation) {
+        if (closed || failed || !screen.isShowing() || state.status() != Status.PLAYING) return;
+        deadline = System.nanoTime() + presentation.secondsRemaining() * 1_000_000_000L;
+        nextBotAt = System.nanoTime() + 550_000_000L;
+        hud.updateTimer(presentation.secondsRemaining(), TURN_SECONDS);
+        clock.start();
+        updateActions();
     }
     /**
      * Performs the install clicks operation.
@@ -403,7 +416,7 @@ public final class OfflineMatchScreen {
      * @return whether the requested interact operation is possible
      */
     private boolean canInteract() {
-        return !busy && !closed && !failed && !updating && state.refutationChoice().isEmpty() && !screen.isTurnTransitionActive() && state.humanTurn() && System.nanoTime()<deadline;
+        return !screen.isOpeningDealPending() && !busy && !closed && !failed && !updating && state.refutationChoice().isEmpty() && !screen.isTurnTransitionActive() && state.humanTurn() && System.nanoTime()<deadline;
     }
     /**
      * Performs the human operation.
@@ -418,7 +431,7 @@ public final class OfflineMatchScreen {
      * Performs the tick operation.
      */
     private void tick() {
-        if(closed || failed || state.status()!=Status.PLAYING) return;
+        if(closed || failed || screen.isOpeningDealPending() || state.status()!=Status.PLAYING) return;
         long now=System.nanoTime(); int seconds=(int)Math.max(0,Math.ceil((deadline-now)/1_000_000_000.0));
         hud.updateTimer(seconds,TURN_SECONDS);
         if(busy || updating || screen.isTurnTransitionActive()) return;
@@ -840,10 +853,10 @@ public final class OfflineMatchScreen {
         actions.getAccusationButton().setEnabled(s!=null&&s.mustAccuse());
         actions.getEndTurnButton().setEnabled(s!=null&&s.canEnd());
         actions.setSuggestionRoom(s!=null&&s.canSuggest()?s.currentRoom():null);
-        saveButton.setEnabled(!busy&&!closed&&!failed&&!updating&&state.status()==Status.PLAYING&&state.refutationChoice().isEmpty());
+        saveButton.setEnabled(!screen.isOpeningDealPending()&&!busy&&!closed&&!failed&&!updating&&state.status()==Status.PLAYING&&state.refutationChoice().isEmpty());
         Set<Point> points=new HashSet<>(); if(s!=null) s.moves().forEach(m -> points.add(new Point(m.x(),m.y())));
         board.setReachableTiles(points);
-        hud.setPhase(state.status()!=Status.PLAYING?"CASE CLOSED":failed?"INVESTIGATION ERROR":busy?"PROCESSING":state.refutationChoice().isPresent()?"CHOOSE PRIVATE EVIDENCE":!state.humanTurn()?"AI INVESTIGATING":s!=null&&s.mustAccuse()?"FINAL ACCUSATION REQUIRED":s!=null&&s.canSuggest()?"MAKE A SUGGESTION":s!=null&&s.canRoll()?"ROLL THE DICE":s!=null&&!s.moves().isEmpty()?"SELECT DESTINATION":"END YOUR TURN");
+        hud.setPhase(state.status()!=Status.PLAYING?"CASE CLOSED":failed?"INVESTIGATION ERROR":screen.isOpeningDealPending()?"DEALING THE EVIDENCE":busy?"PROCESSING":state.refutationChoice().isPresent()?"CHOOSE PRIVATE EVIDENCE":!state.humanTurn()?"AI INVESTIGATING":s!=null&&s.mustAccuse()?"FINAL ACCUSATION REQUIRED":s!=null&&s.canSuggest()?"MAKE A SUGGESTION":s!=null&&s.canRoll()?"ROLL THE DICE":s!=null&&!s.moves().isEmpty()?"SELECT DESTINATION":"END YOUR TURN");
     }
     /**
      * Performs the fail operation.
@@ -860,7 +873,7 @@ public final class OfflineMatchScreen {
      * Saves the value or state handled by this method.
      */
     private void save() {
-        if(busy || closed || failed || updating || state.status()!=Status.PLAYING || state.refutationChoice().isPresent()) return;
+        if(screen.isOpeningDealPending() || busy || closed || failed || updating || state.status()!=Status.PLAYING || state.refutationChoice().isPresent()) return;
         updating=true; updateActions(); Path target=null;
         try {
             if(!confirm(screen,"ARCHIVE INVESTIGATION","Optional notes for your saved case",scroll(notes),"CHOOSE FILE",false)) return;

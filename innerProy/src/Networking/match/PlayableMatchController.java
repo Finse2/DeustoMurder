@@ -239,6 +239,8 @@ public final class PlayableMatchController implements AutoCloseable {
         decorateCards(localPlayer.getCards());
         refreshLocalHand();
         initializePublicClues(packet);
+        // Conceal the hand before MainScreen makes the game window visible.
+        screen.prepareOpeningDeal(this::openingDealFinished);
 
         initialized = true;
 
@@ -251,9 +253,24 @@ public final class PlayableMatchController implements AutoCloseable {
 
     /** Animate the initial deal after the lobby loading screen has closed. */
     public void playOpeningDeal() {
-        if (closed || !initialized || localPlayer == null || step != Step.WAIT_ROLL) return;
+        if (closed || !initialized || localPlayer == null || step != Step.WAIT_ROLL) {
+            screen.skipOpeningDeal();
+            return;
+        }
         screen.playOpeningDeal(players.stream().map(Player::getPlayerID).toList(),
                 localPlayerID, localPlayer.getCards().size(), publicClues.size());
+    }
+
+    /** Restore controls from the latest authoritative state, not a stale snapshot. */
+    private void openingDealFinished() {
+        if (closed || !initialized || step == Step.OVER) return;
+        if (step == Step.MOVING) updateReachableTiles();
+        updateActions();
+        updatePhase();
+    }
+
+    private boolean canRequestAction() {
+        return !screen.isOpeningDealPending() && isCurrentTurn();
     }
 
     /**
@@ -522,7 +539,7 @@ public final class PlayableMatchController implements AutoCloseable {
     private void updateActions() {
         disableActions();
 
-        if (!isCurrentTurn() || board.isMovementAnimating()) {
+        if (!canRequestAction() || board.isMovementAnimating()) {
             return;
         }
 
@@ -586,6 +603,10 @@ public final class PlayableMatchController implements AutoCloseable {
             return;
         }
 
+        if (screen.isOpeningDealPending()) {
+            screen.getTurnHUD().setPhase("DEALING THE EVIDENCE");
+            return;
+        }
         if (!isCurrentTurn()) {
             screen.getTurnHUD().setPhase("WAITING FOR PLAYER");
             return;
@@ -632,7 +653,7 @@ public final class PlayableMatchController implements AutoCloseable {
      * Performs the request roll operation.
      */
     private void requestRoll() {
-        if (!isCurrentTurn()
+        if (!canRequestAction()
                 || step != Step.WAIT_ROLL
                 || !turnRules.canRollDice()) {
             return;
@@ -665,7 +686,7 @@ public final class PlayableMatchController implements AutoCloseable {
      * Performs the request end turn operation.
      */
     private void requestEndTurn() {
-        if (!isCurrentTurn()
+        if (!canRequestAction()
                 || board.isMovementAnimating()
                 || !turnRules.canEndTurn()) {
             return;
@@ -704,7 +725,7 @@ public final class PlayableMatchController implements AutoCloseable {
      * Performs the request secret passage operation.
      */
     private void requestSecretPassage() {
-        if (!isCurrentTurn()
+        if (!canRequestAction()
                 || step != Step.WAIT_ROLL
                 || !turnRules.canUseSecretPassage()) {
             return;
@@ -737,7 +758,7 @@ public final class PlayableMatchController implements AutoCloseable {
     private void requestSuggestion(
             AccusationCard.AccusationSelection selection
     ) {
-        if (!isCurrentTurn()
+        if (!canRequestAction()
                 || selection == null
                 || step != Step.FINISHED
                 || !turnRules.canMakeSuggestion()) {
@@ -796,7 +817,7 @@ public final class PlayableMatchController implements AutoCloseable {
     private void requestAccusation(
             AccusationCard.AccusationSelection selection
     ) {
-        if (!isCurrentTurn()
+        if (!canRequestAction()
                 || selection == null
                 || step != Step.FINISHED
                 && step != Step.WAIT_ROLL
@@ -1230,7 +1251,7 @@ public final class PlayableMatchController implements AutoCloseable {
     private void updateReachableTiles() {
         clearReachableTiles();
 
-        if (!isCurrentTurn()
+        if (!canRequestAction()
                 || step != Step.MOVING
                 || !turnRules.canMove()) {
             return;
@@ -1351,7 +1372,7 @@ public final class PlayableMatchController implements AutoCloseable {
      * @param destination destination (<code>Point</code>)
      */
     private void previewDestination(Point destination) {
-        if (!isCurrentTurn()
+        if (!canRequestAction()
                 || step != Step.MOVING
                 || !turnRules.canMove()
                 || !board.isHighlightMovesEnabled()
@@ -1393,7 +1414,7 @@ public final class PlayableMatchController implements AutoCloseable {
      * @param destination destination (<code>Point</code>)
      */
     private void selectDestination(Point destination) {
-        if (!isCurrentTurn()
+        if (!canRequestAction()
                 || step != Step.MOVING
                 || !turnRules.canMove()
                 || board.isMovementAnimating()
@@ -1809,6 +1830,7 @@ public final class PlayableMatchController implements AutoCloseable {
             System.err.println("[MATCH] No matching local card for refutation request.");
             return;
         }
+        screen.skipOpeningDeal();
         int requestID = packet.getX();
         refutationRequestID = requestID;
         String theory = packet.getActorName() + " / " + packet.getWeaponName() + " / " + packet.getRoomName();

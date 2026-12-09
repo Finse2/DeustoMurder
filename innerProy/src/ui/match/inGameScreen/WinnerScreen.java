@@ -212,6 +212,13 @@ public final class WinnerScreen extends JFrame {
 
         background.add(content);
 
+        final boolean animateReveal = ui.settings.SettingsManager.getInstance().isMovementAnimations();
+        if (!animateReveal) {
+            headline.setOpacity(1f);
+            evidence.setOpacity(1f);
+            cards.setElapsed(3600);
+            for (CaseCard card : solutionCards) card.setReveal(1.0);
+        }
         revealTimer = new Timer(16, e -> {
             elapsedMs = (int) Math.min(3600L,
                     (System.nanoTime() - revealStartedAt) / 1_000_000L);
@@ -229,8 +236,10 @@ public final class WinnerScreen extends JFrame {
         revealTimer.setCoalesce(true);
         addWindowListener(new java.awt.event.WindowAdapter() {
             @Override public void windowOpened(java.awt.event.WindowEvent e) {
-                revealStartedAt = System.nanoTime();
-                revealTimer.start();
+                if (animateReveal) {
+                    revealStartedAt = System.nanoTime();
+                    revealTimer.start();
+                }
             }
         });
 
