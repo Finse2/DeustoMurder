@@ -14,6 +14,7 @@ public final class LobbyControl implements AutoCloseable {
         private final Server server;
         /** Server thread stored as <code>Thread</code>. */
         private final Thread serverThread;
+        private Networking.bluetooth.BluetoothBridge bluetooth;
 /**
          * Private constructor for the LobbyControl class.
          * Initializes the server and its associated thread.
@@ -34,8 +35,11 @@ public final class LobbyControl implements AutoCloseable {
          * @throws IOException If an error occurs while starting the server or if the port is already in use.
          */
         public static LobbyControl host(int port) throws IOException {
+            return host(port, false);
+        }
 
-            Server server = new Server(port);
+        public static LobbyControl host(int port, boolean loopbackOnly) throws IOException {
+            Server server = new Server(port, loopbackOnly);
             Thread thread = new Thread(server::start, "DeustoCluedo-server-01");
             thread.setDaemon(true);
             thread.start();
@@ -90,13 +94,32 @@ public final class LobbyControl implements AutoCloseable {
         return server.getPort();
     }
 
-    /**
-     * Closes the resources managed by this object.
-     * Delegates to <code>server.stop</code>.
-     */
+    /** Attaches the BLE host process to the lifetime of the server. */
+    public synchronized void attachBluetooth(Networking.bluetooth.BluetoothBridge bridge) {
+        if (!server.isRunning()) {
+            bridge.close();
+            throw new IllegalStateException("Server stopped before Bluetooth startup.");
+        }
+        bluetooth = bridge;
+        Thread watcher = new Thread(() -> {
+            try { serverThread.join(); }
+            catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+            finally { bridge.close(); }
+        }, "bluetooth-host-lifecycle");
+        watcher.setDaemon(true);
+        watcher.start();
+    }
+
+    public synchronized Networking.bluetooth.BluetoothBridge.Endpoint getBluetoothEndpoint() {
+        if (bluetooth == null) throw new IllegalStateException("Bluetooth host is not active.");
+        return bluetooth.endpoint();
+    }
+
+    /** Closes the BLE bridge and stops the server. */
     @Override
-    public void close() {
-            server.stop();
+    public synchronized void close() {
+        if (bluetooth != null) { bluetooth.close(); bluetooth = null; }
+        server.stop();
     }
 }
 

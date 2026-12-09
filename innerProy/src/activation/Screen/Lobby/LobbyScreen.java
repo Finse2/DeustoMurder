@@ -79,6 +79,7 @@ public final class LobbyScreen extends JFrame {
     private final String hostname = connectionValues.getHostName();
     /** Port stored as <code>int</code>. */
     private final int port = connectionValues.getPort();
+    private final Networking.bluetooth.BluetoothBridge.Endpoint bluetoothEndpoint = connectionValues.getBluetooth();
     /** Preferences stored as <code>SettingsManager</code>. */
     private final SettingsManager preferences = SettingsManager.getInstance();
     /** Brightness stored as <code>NoirBrightnessOverlay</code>. */
@@ -210,7 +211,7 @@ public final class LobbyScreen extends JFrame {
         leave.addActionListener(e -> dispose());
         JButton serverInfo = button("Server", "Connection details", NoirActionButton.Style.SECONDARY);
         serverInfo.addActionListener(e -> NoirMessageDialog.showMessage(this, "SERVER INFORMATION",
-                hostname + "\n" + ip + "  ·  Port " + port, NoirMessageDialog.Type.INFO));
+                hostname + "\n" + (bluetoothEndpoint == null ? ip + "  ·  Port " + port : "Bluetooth"), NoirMessageDialog.Type.INFO));
         copy.setEnabled(false);
         copy.addActionListener(e -> copyCode());
         controls.add(leave);
@@ -276,7 +277,8 @@ public final class LobbyScreen extends JFrame {
         }
         setVisible(true);
         applyPreferences();
-        async(() -> ServerCode.Encode(ip, port, hostname), result -> {
+        async(() -> bluetoothEndpoint == null ? ServerCode.Encode(ip, port, hostname)
+                : ServerCode.encodeBluetooth(bluetoothEndpoint, hostname), result -> {
             code = result;
             copy.setEnabled(true);
         }, true);

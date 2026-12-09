@@ -18,7 +18,12 @@ public final class Server {
      * @param port port (<code>int</code>)
      */
     public Server(int port) {
-        server = new GameServer(port);
+        this(port, false);
+    }
+
+    /** Creates a server bound to IPv4 loopback when requested by the BLE bridge. */
+    public Server(int port, boolean loopbackOnly) {
+        server = new GameServer(port, loopbackOnly);
     }
 
     /**

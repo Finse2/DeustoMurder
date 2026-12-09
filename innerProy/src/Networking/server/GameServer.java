@@ -281,6 +281,7 @@ public final class GameServer {
     private volatile boolean running;
     /** Server socket stored as <code>ServerSocket</code>. */
     private volatile ServerSocket serverSocket;
+    private final boolean loopbackOnly;
     /**
      * Creates a new <code>GameServer</code>.
      *
@@ -306,6 +307,16 @@ public final class GameServer {
      * @param castingRandom casting random (<code>RandomGenerator</code>)
      */
     public GameServer(int port, UUID hostProfileId, RandomGenerator castingRandom) {
+        this(port, hostProfileId, castingRandom, false);
+    }
+
+    public GameServer(int port, boolean loopbackOnly) {
+        this(port, ApplicationContext.getInstance().isInitialized() ? ApplicationContext.getInstance().getLocalPlayerId() : null,
+                RandomGenerator.getDefault(), loopbackOnly);
+    }
+
+    private GameServer(int port, UUID hostProfileId, RandomGenerator castingRandom, boolean loopbackOnly) {
+        this.loopbackOnly = loopbackOnly;
         if (port < 0 || port > 65535) {
             throw new IllegalArgumentException("Port must be between 0 and 65535");
         }
@@ -332,7 +343,9 @@ public final class GameServer {
         if (running) {
             throw new IllegalStateException("Server is already running.");
         }
-        try (ServerSocket listeningSocket = new ServerSocket(port)) {
+        try (ServerSocket listeningSocket = loopbackOnly
+                ? new ServerSocket(port, 50, java.net.InetAddress.getByName("127.0.0.1"))
+                : new ServerSocket(port)) {
             serverSocket = listeningSocket;
             running = true;
             LocalServerRegistry.register(this);
@@ -344,7 +357,14 @@ public final class GameServer {
                 int playerID = nextPlayerID.getAndIncrement();
                 ServersClientHandler handler = new ServersClientHandler(clientSocket, this, playerID);
                 clients.put(playerID, handler);
-                clientExecutor.execute(handler);
+                try {
+                    clientExecutor.execute(handler);
+                } catch (RejectedExecutionException e) {
+                    // stop() can shut down the executor just after accept() returns.
+                    handler.disconnect();
+                    if (running) throw e;
+                    break;
+                }
             }
         } catch (IOException e) {
             if (running) {

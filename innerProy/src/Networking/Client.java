@@ -158,6 +158,7 @@ public final class Client {
     private final GameClient client;
     /** Listener stored as <code>Listener</code>. */
     private final Listener listener;
+    private final java.util.concurrent.atomic.AtomicReference<Networking.bluetooth.BluetoothBridge> bluetooth = new java.util.concurrent.atomic.AtomicReference<>();
     /** Chat listeners stored as <code>List&lt;BiConsumer&lt;String, String&gt;&gt;</code>. */
     private final List<BiConsumer<String, String>> chatListeners = new CopyOnWriteArrayList<>();
     /** Chat packet listeners stored as <code>List&lt;Consumer&lt;ChatMessagePacket&gt;&gt;</code>. */
@@ -178,16 +179,21 @@ public final class Client {
      * @param listener listener to use for notifications
      */
     public Client(String host, int port, Listener listener) {
+        this(host, port, listener, false);
+    }
+
+    public Client(String host, int port, Listener listener, boolean bluetoothTransport) {
         this.listener = listener;
         this.client = new GameClient(host, port, new GameClient.PacketListener() {
             @Override public void onPacket(Packet packet) { dispatch(packet); }
             @Override public void onDisconnected() {
+                closeBluetooth();
                 if (Client.this.listener != null) { Client.this.listener.onDisconnected(); }
             }
             @Override public void onError(Exception exception) {
                 if (Client.this.listener != null) { Client.this.listener.onError(exception); }
             }
-        });
+        }, bluetoothTransport ? 90000 : 5000);
     }
 
     /**
@@ -439,11 +445,19 @@ public final class Client {
      * @param listener listener to use for notifications
      */
     public void removeChatListener(BiConsumer<String, String> listener) { chatListeners.remove(listener); }
-    /**
-     * Disconnects the value or state handled by this method.
-     * Delegates to <code>client.disconnect</code>.
-     */
-    public void disconnect() { client.disconnect(); }
+    /** Attaches the BLE guest process to the lifetime of the client. */
+    public void attachBluetooth(Networking.bluetooth.BluetoothBridge bridge) {
+        if (!bluetooth.compareAndSet(null, bridge)) {
+            bridge.close();
+            throw new IllegalStateException("Bluetooth helper already attached.");
+        }
+    }
+    private void closeBluetooth() {
+        Networking.bluetooth.BluetoothBridge bridge = bluetooth.getAndSet(null);
+        if (bridge != null) bridge.close();
+    }
+    /** Disconnects the client and releases its optional Bluetooth bridge. */
+    public void disconnect() { try { client.disconnect(); } finally { closeBluetooth(); } }
     /**
      * Reports whether connected applies.
      * Delegates to <code>client.isConnected</code>.
