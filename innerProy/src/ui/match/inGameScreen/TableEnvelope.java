@@ -3,12 +3,18 @@ package ui.match.inGameScreen;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.geom.*;
+import java.awt.image.BufferedImage;
 
 /** A purely visual envelope. It never contains or receives solution data. */
 final class TableEnvelope extends JComponent {
     static final Color GOLD = new Color(211, 176, 115);
     private double opening;
-    void setOpening(double value) { opening = Math.max(0, Math.min(1, value)); repaint(); }
+    void setOpening(double value) {
+        double next = Math.max(0, Math.min(1, value));
+        if (Double.compare(opening, next) == 0) return;
+        opening = next;
+        repaint();
+    }
     TableEnvelope() {
         setName("table.solutionEnvelope");
         setPreferredSize(new Dimension(108, 126));
@@ -66,7 +72,30 @@ final class TableEnvelope extends JComponent {
             g.setColor(new Color(72,48,36)); g.setFont(new Font("Georgia",Font.BOLD,14)); centered(g,"CONFIDENTIAL",120,140);
         } finally { g.dispose(); }
     }
+    // Render the intricate back once at 3x resolution, then reuse the premultiplied sprite.
+    private static final int SPRITE_SCALE = 3;
+    private static final BufferedImage CARD_BACK_SPRITE = createCardBackSprite();
+    private static BufferedImage createCardBackSprite() {
+        BufferedImage image = new BufferedImage(64 * SPRITE_SCALE, 84 * SPRITE_SCALE,
+                BufferedImage.TYPE_INT_ARGB_PRE);
+        Graphics2D g = image.createGraphics();
+        try {
+            g.translate(32 * SPRITE_SCALE, 42 * SPRITE_SCALE);
+            g.scale(SPRITE_SCALE, SPRITE_SCALE);
+            paintCardBack(g, 0, 0, 1, 0);
+        } finally { g.dispose(); }
+        return image;
+    }
     static void cardBack(Graphics2D graphics,double x,double y,double scale,double angle) {
+        Graphics2D g = (Graphics2D)graphics.create();
+        try {
+            g.translate(x, y); g.rotate(angle); g.scale(scale, scale);
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                    RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g.drawImage(CARD_BACK_SPRITE, -32, -42, 64, 84, null);
+        } finally { g.dispose(); }
+    }
+    private static void paintCardBack(Graphics2D graphics,double x,double y,double scale,double angle) {
         Graphics2D g=(Graphics2D)graphics.create();
         try {
             quality(g); g.translate(x,y); g.rotate(angle); g.scale(scale,scale);

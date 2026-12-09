@@ -29,6 +29,7 @@ final class EvidenceFlightOverlay extends JComponent {
     private long started;
     /** Ended stored as <code>boolean</code>. */
     private boolean ended;
+    private boolean settledFramePainted;
 
     /**
      * Creates a new <code>EvidenceFlightOverlay</code>.
@@ -48,7 +49,7 @@ final class EvidenceFlightOverlay extends JComponent {
         this.completed = completed;
         setOpaque(false);
         setFocusable(false);
-        timer = new Timer(16, e -> tick());
+        timer = TableAnimationTiming.timer(e -> tick());
         timer.setCoalesce(true);
     }
 
@@ -83,11 +84,16 @@ final class EvidenceFlightOverlay extends JComponent {
      */
     private void tick() {
         if (ended) return;
-        if (elapsed() >= duration()) { finish(true); return; }
-        if (getWidth() != layer.getWidth() || getHeight() != layer.getHeight()) {
-            setBounds(0, 0, layer.getWidth(), layer.getHeight());
-        }
-        repaint();
+        double time = elapsed();
+        if (time >= duration()) { finish(true); return; }
+        boolean resized = getWidth() != layer.getWidth() || getHeight() != layer.getHeight();
+        if (resized) setBounds(0, 0, layer.getWidth(), layer.getHeight());
+        boolean holding = privateCard != null && time >= FLIGHT_MS + FLIP_MS
+                && time < duration() - FADE_MS;
+        if (!holding || !settledFramePainted || resized) repaint();
+        settledFramePainted = holding;
+        // Keep checking the real clock during the static hold, but spend fewer EDT pulses.
+        timer.setDelay(holding ? 40 : TableAnimationTiming.frameDelayMillis());
     }
 
     /**
@@ -189,7 +195,9 @@ final class EvidenceFlightOverlay extends JComponent {
         Graphics2D g = (Graphics2D)graphics.create();
         try {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                    time < FLIGHT_MS + FLIP_MS ? RenderingHints.VALUE_INTERPOLATION_BILINEAR
+                            : RenderingHints.VALUE_INTERPOLATION_BICUBIC);
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             if (time >= FLIGHT_MS) {
                 rotation = 0;

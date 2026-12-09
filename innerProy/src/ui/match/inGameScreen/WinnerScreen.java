@@ -219,7 +219,7 @@ public final class WinnerScreen extends JFrame {
             cards.setElapsed(3600);
             for (CaseCard card : solutionCards) card.setReveal(1.0);
         }
-        revealTimer = new Timer(16, e -> {
+        revealTimer = TableAnimationTiming.timer(e -> {
             elapsedMs = (int) Math.min(3600L,
                     (System.nanoTime() - revealStartedAt) / 1_000_000L);
             headline.setOpacity(Math.min(1f, elapsedMs / 650f));
@@ -373,7 +373,9 @@ public final class WinnerScreen extends JFrame {
          * @param value value (<code>float</code>)
          */
         void setOpacity(float value) {
-            opacity = Math.max(0f, Math.min(1f, value));
+            float next = Math.max(0f, Math.min(1f, value));
+            if (Float.compare(opacity, next) == 0) return;
+            opacity = next;
             repaint();
         }
 
@@ -384,6 +386,8 @@ public final class WinnerScreen extends JFrame {
          */
         @Override
         public void paint(Graphics graphics) {
+            if (opacity <= 0f) return;
+            if (opacity >= 1f) { super.paint(graphics); return; }
             Graphics2D g2 = (Graphics2D) graphics.create();
             g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, opacity));
             super.paint(g2);
@@ -544,7 +548,9 @@ public final class WinnerScreen extends JFrame {
          * @param progress progress (<code>double</code>)
          */
         void setReveal(double progress) {
-            reveal = Math.max(0.0, Math.min(1.0, progress));
+            double next = Math.max(0.0, Math.min(1.0, progress));
+            if (Double.compare(reveal, next) == 0) return;
+            reveal = next;
             repaint();
         }
 
@@ -558,7 +564,9 @@ public final class WinnerScreen extends JFrame {
             Graphics2D g = (Graphics2D) graphics.create();
             try {
                 g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                        reveal > 0 && reveal < 1 ? RenderingHints.VALUE_INTERPOLATION_BILINEAR
+                                : RenderingHints.VALUE_INTERPOLATION_BICUBIC);
                 g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
                 g.setFont(AllFonts.SANS_SERIF_BOLD_12);
                 g.setColor(AllThemes.CremaDM);

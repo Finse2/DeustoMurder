@@ -25,7 +25,6 @@ public final class EvidenceStackPanel extends JComponent {
     private static final Color CREAM = new Color(246, 224, 184);
     private static final BufferedImage BACK = EvidenceDeckButton.cardBackImage();
     private static final double RATIO = 1.4;
-    private static final int FRAME_MS = 16;
     private static final double TRAVEL_MS = 540;
     private static final double STAGGER_MS = 45;
     private static final double MAX_STAGGER_MS = 300;
@@ -62,6 +61,8 @@ public final class EvidenceStackPanel extends JComponent {
     private long duration;
     private int focusedCard = -1;
     private int detailCard = -1;
+    private int cachedWidth = -1, cachedHeight = -1, cachedOriginY;
+    private List<Pose> cachedDestinations = List.of();
 
     /** Convert the existing public-clue list; no private hand or solution is accepted here. */
     public static List<Face> publicFaces(List<Card> publicClues) {
@@ -98,7 +99,7 @@ public final class EvidenceStackPanel extends JComponent {
         getAccessibleContext().setAccessibleName("Public evidence stack");
         getAccessibleContext().setAccessibleDescription(
                 faces.size() + " public cards. Enter unfolds or inspects; Escape closes.");
-        timer = new Timer(FRAME_MS, e -> updateAnimation());
+        timer = TableAnimationTiming.timer(e -> updateAnimation());
         timer.setCoalesce(true);
         installInput();
     }
@@ -293,6 +294,8 @@ public final class EvidenceStackPanel extends JComponent {
         int n = faces.size();
         if (n == 0) return List.of();
         Rectangle origin = stackArea();
+        if (cachedWidth == getWidth() && cachedHeight == getHeight() && cachedOriginY == origin.y)
+            return cachedDestinations;
         double margin = Math.min(24, Math.max(8, getWidth()*.045));
         double left = margin;
         double usableW = Math.max(1,getWidth()-2*margin);
@@ -328,7 +331,9 @@ public final class EvidenceStackPanel extends JComponent {
             double x = left+(usableW-totalW)/2+bestWidth/2+col*(bestWidth+gap);
             result.add(new Pose(x,startY+row*(rowH+gap),bestWidth,0));
         }
-        return result;
+        cachedWidth = getWidth(); cachedHeight = getHeight(); cachedOriginY = origin.y;
+        cachedDestinations = List.copyOf(result);
+        return cachedDestinations;
     }
 
     private int hitCard(Point point) {
