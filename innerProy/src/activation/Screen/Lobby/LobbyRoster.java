@@ -18,6 +18,17 @@ import java.util.function.Consumer;
 
 /** The connection listener writes snapshots. Swing observes a stable, immutable list. */
 public final class LobbyRoster {
+    private volatile boolean allowSpectators;
+    private volatile int requestedBots;
+    private volatile String botDifficulty = "DETECTIVE";
+    public int requestedBots() { return requestedBots; }
+    public String botDifficulty() { return botDifficulty; }
+    public void configureBots(int count, String difficulty) {
+        requestedBots = Math.max(0, Math.min(3, count));
+        botDifficulty = java.util.Objects.requireNonNull(difficulty);
+    }
+    public boolean allowsSpectators() { return allowSpectators; }
+    public void setAllowSpectators(boolean allowed) { allowSpectators = allowed; }
     /**
      * Represents the data record for entry.
      * @param playerID player ID (<code>int</code>)

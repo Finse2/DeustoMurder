@@ -28,6 +28,7 @@ public final class JoinPacket extends Packet {
     private final UUID profileId;
     /** Supports lobby state stored as <code>boolean</code>. */
     private final boolean supportsLobbyState;
+    private final boolean supportsPracticeMatches;
     /** Portrait stored as <code>int[]</code>. */
     private final int[] portrait;
 
@@ -72,6 +73,7 @@ public final class JoinPacket extends Packet {
                        boolean supportsLobbyState) {
         super(PacketType.JOIN);
         this.supportsLobbyState = supportsLobbyState;
+        this.supportsPracticeMatches = supportsLobbyState;
         this.portrait = LobbyPortraitPacket.copyPixels(portrait);
 
         this.computerName = computerName;
@@ -91,6 +93,7 @@ public final class JoinPacket extends Packet {
      * @return the result of the check
      */
     public boolean supportsLobbyState() { return supportsLobbyState; }
+    public boolean supportsPracticeMatches() { return supportsPracticeMatches; }
     /**
      * Returns the result of <code>LobbyPortraitPacket.copyPixels</code>.
      *

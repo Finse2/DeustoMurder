@@ -19,6 +19,9 @@ final class ServersClientHandler implements Runnable {
 
     /** Profile ID stored as <code>UUID</code>. */
     private volatile UUID profileId;
+    private boolean supportsPracticeMatches;
+    void setSupportsPracticeMatches(boolean supported) { supportsPracticeMatches = supported; }
+    boolean supportsPracticeMatches() { return supportsPracticeMatches; }
 
     /** Socket stored as <code>Socket</code>. */
     private final Socket socket;    //connects to the Client
@@ -62,6 +65,15 @@ final class ServersClientHandler implements Runnable {
         this.server = server;
         this.playerID = playerID;
     }
+    /** Server-owned virtual endpoint. No socket, no database registration, no client thread. */
+    static ServersClientHandler virtualBot(GameServer server, int id, int slot, int character, String name) {
+        ServersClientHandler bot = new ServersClientHandler(null, server, id);
+        bot.setProfileId(UUID.randomUUID()); // match-local identity, never persisted
+        bot.setUserName(name); bot.setComputerName("Server AI");
+        bot.assignLobbySlot(slot, character, false, null);
+        return bot;
+    }
+    boolean isBot() { return socket == null; }
 /**
      * The main loop for handling incoming packets from the client.
      * It reads packets from the input stream and passes them to the server for processing.
@@ -69,6 +81,7 @@ final class ServersClientHandler implements Runnable {
      */
     @Override
     public void run() {
+        if (isBot()) return;
         try {
             output = new ObjectOutputStream(socket.getOutputStream());
             output.flush();
@@ -124,6 +137,7 @@ final class ServersClientHandler implements Runnable {
      * Closes the socket.
      */
     private void closeSocket() {
+        if (isBot()) return;
         try {
             socket.close();
         } catch (IOException e) {

@@ -1,4 +1,24 @@
 package Networking.server;
+
+import game.ai.knowledge.BotKnowledge.RefutationObservation;
+
+import game.ai.model.BotSnapshot;
+
+import game.ai.integration.DeustoBotAdapter;
+
+import game.ai.core.BotController;
+
+import game.ai.core.BotDecision;
+
+import game.ai.core.BotDifficulty;
+
+import game.ai.core.ArtificialDetective;
+
+import Networking.packets.SpectatorSnapshotPacket;
+
+import Networking.packets.SpectatorRequestPacket;
+
+import game.replay.PublicReplay;
 import Networking.common.Packet;
 import Networking.common.PacketType;
 import Networking.common.ChatChannel;
@@ -35,6 +55,154 @@ import java.util.random.RandomGenerator;
  * Represents the game server.
  */
 public final class GameServer {
+    private static final int MAX_SPECTATORS = 4;
+    private static final long SPECTATOR_MIN_INTERVAL = 200_000_000L;
+    private record Watcher(ServersClientHandler handler, UUID matchId, long lastRequest) {}
+    private final Map<Integer, Watcher> spectators = new ConcurrentHashMap<>();
+    private boolean spectatorsAllowed;
+    private final Map<Integer, ArtificialDetective> bots = new HashMap<>();
+    private BotController botController;
+    private final ExecutorService botExecutor = Executors.newSingleThreadExecutor(task -> {
+        Thread thread = new Thread(task, "Server-AI"); thread.setDaemon(true); return thread;
+    });
+    private Future<?> botWork;
+    private long botRevision, botEvidenceId, nextBotNanos;
+    private UUID completedPracticeMatch;
+
+    /** Virtual identities only exist while preparing or playing this practice match. */
+    private void removeVirtualBots() {
+        if (botWork != null) { if (!Thread.currentThread().getName().equals("Server-AI")) botWork.cancel(true); botWork = null; }
+        bots.clear(); botController = null;
+        clients.entrySet().removeIf(entry -> entry.getValue().isBot());
+    }
+
+    private void initializeBots(UUID matchId, BotDifficulty difficulty) {
+        if (clients.values().stream().noneMatch(ServersClientHandler::isBot)) return;
+        botController = new BotController(matchId); botRevision = 0; botEvidenceId = 0;
+        nextBotNanos = System.nanoTime() + 1_000_000_000L;
+        Map<Integer, Integer> handSizes = new LinkedHashMap<>();
+        for (Player p : activeGame.getPlayers()) handSizes.put(p.getPlayerID(), p.getCards().size());
+        for (Player p : activeGame.getPlayers()) {
+            ServersClientHandler handler = clients.get(p.getPlayerID());
+            if (handler == null || !handler.isBot()) continue;
+            ArtificialDetective bot = DeustoBotAdapter.create(matchId, p, activeGame.getClues(), difficulty,
+                    castingRandom.nextLong(), handSizes);
+            bots.put(p.getPlayerID(), bot); botController.register(bot);
+        }
+    }
+
+    /** Snapshot on the authoritative thread; expensive deduction runs outside its monitor. */
+    private void scheduleBotIfNeeded(long sequence) {
+        if (adminPaused || pendingRefutation != null || activeGame == null || activeGame.isGameOver()
+                || (botWork != null && !botWork.isDone()) || System.nanoTime() < nextBotNanos) return;
+        Player current = activeGame.getCurrentPlayer();
+        if (current == null || current.isEliminated()) return;
+        ArtificialDetective bot = bots.get(current.getPlayerID());
+        ServersClientHandler endpoint = clients.get(current.getPlayerID());
+        if (bot == null || endpoint == null || !endpoint.isBot()) return;
+        UUID matchId = matchManager.getMatchId();
+        BotSnapshot snapshot;
+        try {
+            List<Player> order = activeGame.getRoundManager().getPlayers();
+            List<Integer> opponents = new ArrayList<>();
+            int index = order.indexOf(current);
+            for (int i=1;i<order.size();i++) {
+                Player p=order.get((index+i)%order.size());
+                if (!p.isEliminated() && clients.containsKey(p.getPlayerID())) opponents.add(p.getPlayerID());
+            }
+            snapshot = DeustoBotAdapter.snapshot(matchId, ++botRevision, current, current,
+                    activeGame.getPlayers(), turnRules, movementValidator, remainingMoves).withRefutationOrder(opponents);
+        } catch (RuntimeException ex) {
+            nextBotNanos = System.nanoTime()+1_000_000_000L;
+            System.err.println("[AI] Unable to create legal action snapshot: "+ex.getMessage()); return;
+        }
+        botWork = botExecutor.submit(() -> {
+            Optional<BotDecision> decision;
+            try { decision = bot.decideDeterministic(snapshot); }
+            catch (RuntimeException ex) { System.err.println("[AI] Decision failed: "+ex.getMessage()); decision=Optional.empty(); }
+            if (Thread.currentThread().isInterrupted()) return;
+            synchronized (GameServer.this) {
+                if (activeGame == null || activeGame.isGameOver() || adminPaused || pendingRefutation != null
+                        || turnSequence != sequence || !matchId.equals(matchManager.getMatchId())
+                        || activeGame.getCurrentPlayer() != current || clients.get(current.getPlayerID()) != endpoint) return;
+                nextBotNanos = System.nanoTime() + 750_000_000L;
+                if (decision.isPresent() && decision.get().matches(snapshot, DeustoBotAdapter.catalogue())) {
+                    // The same server handlers authenticate and revalidate every move, roll and accusation.
+                    handleGameAction(DeustoBotAdapter.toPacket(decision.get()), endpoint);
+                } else if (turnRules.canEndTurn()) {
+                    handleGameAction(new GameActionPacket(GameActionType.END_TURN, current.getPlayerID(), 0, 0), endpoint);
+                }
+            }
+        });
+    }
+
+    private void observeBotRoom(Player player, String room) {
+        ArtificialDetective bot=bots.get(player.getPlayerID());
+        if (bot != null && room != null && turnRules.hasEnteredRoom())
+            botExecutor.execute(() -> bot.observeRoomEntry(room));
+    }
+
+    private void observeBotEvidence(Player investigator, Theory theory, List<Integer> passed,
+                                    Player opponent, Card matchingCard) {
+        BotController controller=botController;
+        if (controller == null) return;
+        UUID matchId=matchManager.getMatchId();
+        try {
+            var modelTheory=new game.ai.model.Theory(DeustoBotAdapter.card(theory.actor()),
+                    DeustoBotAdapter.card(theory.weapon()), DeustoBotAdapter.card(theory.room()));
+            var observation=new RefutationObservation(++botEvidenceId, investigator.getPlayerID(), modelTheory,
+                    passed, opponent==null?null:opponent.getPlayerID(), matchingCard==null?null:DeustoBotAdapter.card(matchingCard));
+            // Existing BotController redacts the matching card for every bot except the investigator.
+            botExecutor.execute(() -> {
+                try { controller.publishEvidence(matchId, observation); }
+                catch (RuntimeException ex) { System.err.println("[AI] Evidence update failed: "+ex.getMessage()); }
+            });
+        } catch (RuntimeException ex) { System.err.println("[AI] Unable to record observation: "+ex.getMessage()); }
+    }
+
+
+    /** Requests are served on the watcher's connection thread, never the game timer. */
+    private void handleSpectator(Packet packet, ServersClientHandler handler) {
+        SpectatorSnapshotPacket snapshot;
+        synchronized (this) {
+            snapshot = spectatorSnapshot(packet, handler);
+        }
+        handler.sendPacket(snapshot);
+        if (snapshot.status() != SpectatorSnapshotPacket.LIVE) handler.disconnect();
+    }
+
+    private SpectatorSnapshotPacket spectatorSnapshot(Packet packet, ServersClientHandler handler) {
+        int id = handler.getPlayerID();
+        Watcher watcher = spectators.get(id);
+        int denied = SpectatorSnapshotPacket.DENIED, finished = SpectatorSnapshotPacket.FINISHED;
+        if (!(packet instanceof SpectatorRequestPacket) || handler.hasJoined())
+            return new SpectatorSnapshotPacket(denied, null, -1, 0, List.of());
+        UUID matchId = matchManager.getMatchId();
+        if (!spectatorsAllowed || activeGame == null || !matchManager.isInProgress()
+                || (watcher != null && !watcher.matchId().equals(matchId)))
+            return new SpectatorSnapshotPacket(watcher == null ? denied : finished, null, -1, 0, List.of());
+        long now = System.nanoTime();
+        if (watcher == null) {
+            if (spectators.size() >= MAX_SPECTATORS || !clients.remove(id, handler))
+                return new SpectatorSnapshotPacket(denied, null, -1, 0, List.of());
+        } else if (watcher.handler() != handler || now - watcher.lastRequest() < SPECTATOR_MIN_INTERVAL) {
+            return new SpectatorSnapshotPacket(denied, null, -1, 0, List.of());
+        }
+        spectators.put(id, new Watcher(handler, matchId, now));
+        try {
+            Player current = activeGame.getCurrentPlayer();
+            List<PublicReplay.Piece> publicPieces = activeGame.getPlayers().stream()
+                    .map(p -> new PublicReplay.Piece(p.getPlayerID(), p.getName(), p.getPiece().getX(),
+                            p.getPiece().getY(), p.isEliminated())).toList();
+            long nanos = adminPaused ? adminRemainingNanos : Math.max(0, turnDeadlineNanos - now);
+            int seconds = (int)Math.min(Integer.MAX_VALUE, (nanos + 999_999_999L) / 1_000_000_000L);
+            return new SpectatorSnapshotPacket(SpectatorSnapshotPacket.LIVE, matchId.toString(),
+                    current == null ? -1 : current.getPlayerID(), seconds, publicPieces);
+        } catch (RuntimeException ex) {
+            return new SpectatorSnapshotPacket(denied, null, -1, 0, List.of());
+        }
+    }
+
     /** Completed lobby match ID stored as <code>UUID</code>. */
     private UUID completedLobbyMatchId;
     /** Returned lobby players stored as <code>Set&lt;Integer&gt;</code>. */
@@ -219,6 +387,12 @@ public final class GameServer {
         if (type == null) {
             return;
         }
+        // Watchers are never entered into the detective roster and can never JOIN or act.
+        if (spectators.containsKey(handler.getPlayerID()) || type == PacketType.SPECTATOR_REQUEST) {
+            if (handler.hasJoined()) return;
+            handleSpectator(packet, handler);
+            return;
+        }
         if (type != PacketType.JOIN && !handler.hasJoined()) {
             return;
         }
@@ -236,7 +410,7 @@ public final class GameServer {
             case PING -> {
                 if (packet instanceof Networking.packets.PingPacket) handler.sendPacket(packet);
             }
-            case JOIN_ACCEPTED, PLAYER_JOINED, LOBBY_STATE -> System.err.println("Ignoring server-only packet from player " + handler.getPlayerID());
+            case JOIN_ACCEPTED, PLAYER_JOINED, LOBBY_STATE, SPECTATOR_REQUEST, SPECTATOR_SNAPSHOT -> System.err.println("Ignoring server-only packet from player " + handler.getPlayerID());
         }
     }
     /**
@@ -299,6 +473,7 @@ public final class GameServer {
         }
         handler.assignLobbySlot(slot, drawCharacter(), joinPacket.supportsLobbyState(), joinPacket.portrait());
         handler.setProfileId(profileId);
+        handler.setSupportsPracticeMatches(joinPacket.supportsPracticeMatches());
         handler.setComputerName(computerName);
         handler.setUserName(userName);
         handler.sendPacket(new JoinAcceptedPacket(handler.getPlayerID(), handler.receivesLobbyState()));
@@ -556,6 +731,7 @@ public final class GameServer {
         afkTracker.recordActivity(current.getPlayerID());
         current.getPiece().setPosition(x, y);
         remainingMoves = 0;
+        observeBotRoom(current, destinationRoom);
         trackAchievement(tracker -> tracker.recordMovement(current.getPlayerID(), distance, previousRoom, destinationRoom));
         matchManager.recordMovement(current.getPlayerID(), distance);
         broadcast(new GameActionPacket(GameActionType.MOVE_ACCEPTED, current.getPlayerID(), x, y));
@@ -587,6 +763,7 @@ public final class GameServer {
         afkTracker.recordActivity(current.getPlayerID());
         current.getPiece().setPosition(destination.x, destination.y);
         remainingMoves = 0;
+        observeBotRoom(current, destinationRoom);
         trackAchievement(tracker -> tracker.recordMovement(current.getPlayerID(), 0, previousRoom, destinationRoom));
         broadcast(new GameActionPacket(GameActionType.SECRET_PASSAGE_ACCEPTED, current.getPlayerID(), destination.x, destination.y, null, null, destinationRoom, null, null));
         broadcastSystemMessage(current.getName() + " used the secret passage from " + previousRoom + " to " + destinationRoom + ".");
@@ -689,7 +866,7 @@ public final class GameServer {
      * @param deadlineNanos deadline nanos (<code>long</code>)
      */
     private record PendingRefutation(int requestID, Player investigator, Player refuter,
-                                     Theory theory, List<Card> candidates, long deadlineNanos) {
+                                     Theory theory, List<Card> candidates, List<Integer> passed, long deadlineNanos) {
         /**
          * Creates a new <code>PendingRefutation</code>.
          * Updates <code>candidates</code>.
@@ -703,6 +880,7 @@ public final class GameServer {
          */
         private PendingRefutation {
             candidates = List.copyOf(candidates);
+            passed = List.copyOf(passed);
         }
     }
 
@@ -721,6 +899,7 @@ public final class GameServer {
         }
         List<Player> order = activeGame.getRoundManager().getPlayers();
         int investigatorIndex = order.indexOf(investigator);
+        List<Integer> passed = new ArrayList<>();
         for (int offset = 1; offset < order.size(); offset++) {
             Player opponent = order.get((investigatorIndex + offset) % order.size());
             if (opponent.isEliminated()) continue;
@@ -728,20 +907,25 @@ public final class GameServer {
             if (opponentHandler == null || !opponentHandler.hasJoined()) continue;
             List<Card> matches = opponent.getCards().stream()
                     .filter(card -> matchesTheory(card, theory)).toList();
-            if (matches.isEmpty()) continue;
+            if (matches.isEmpty()) { passed.add(opponent.getPlayerID()); continue; }
+            if (opponentHandler.isBot()) {
+                // Bot refutation uses only its own eligible cards, just like a human choice.
+                publishRefutation(investigator, opponent, matches.getFirst(), investigatorHandler, theory, passed);
+                return;
+            }
 
             long now = System.nanoTime();
             long available = turnDeadlineNanos == 0L ? 0L
                     : Math.min(TimeUnit.SECONDS.toNanos(REFUTATION_TIMEOUT_SECONDS),
                     Math.max(0L, turnDeadlineNanos - now));
             if (available == 0L) {
-                publishRefutation(investigator, opponent, matches.getFirst(), investigatorHandler);
+                publishRefutation(investigator, opponent, matches.getFirst(), investigatorHandler, theory, passed);
                 return;
             }
             int requestID = Math.incrementExact(refutationSequence);
             refutationSequence = requestID;
             pendingRefutation = new PendingRefutation(requestID, investigator, opponent,
-                    theory, matches, now + available);
+                    theory, matches, passed, now + available);
             int seconds = (int) ((available + 999_999_999L) / 1_000_000_000L);
             opponentHandler.sendPacket(new GameActionPacket(GameActionType.REFUTATION_CHOICE_REQUEST,
                     opponent.getPlayerID(), requestID, seconds,
@@ -750,6 +934,7 @@ public final class GameServer {
             sendSystemMessage(investigatorHandler, "Waiting for a detective to choose evidence.");
             return;
         }
+        observeBotEvidence(investigator, theory, passed, null, null);
         broadcast(new GameActionPacket(GameActionType.SUGGESTION_NOT_REFUTED, investigator.getPlayerID(), 0, 0));
         broadcastSystemMessage("No detective was able to refute the suggestion.");
     }
@@ -814,7 +999,7 @@ public final class GameServer {
             resolveSuggestion(pending.investigator(), pending.theory(), investigatorHandler);
             return;
         }
-        publishRefutation(pending.investigator(), pending.refuter(), card, investigatorHandler);
+        publishRefutation(pending.investigator(), pending.refuter(), card, investigatorHandler, pending.theory(), pending.passed());
     }
 
     /**
@@ -840,7 +1025,8 @@ public final class GameServer {
      * @param investigatorHandler investigator handler (<code>ServersClientHandler</code>)
      */
     private void publishRefutation(Player investigator, Player opponent, Card matchingCard,
-                                   ServersClientHandler investigatorHandler) {
+                                   ServersClientHandler investigatorHandler, Theory theory, List<Integer> passed) {
+        observeBotEvidence(investigator, theory, passed, opponent, matchingCard);
         GameStartPacket.CardData data = encodeCard(matchingCard);
         trackAchievement(tracker -> tracker.recordCardRevealed(opponent.getPlayerID(), investigator.getPlayerID(), matchingCard));
         investigatorHandler.sendPacket(new GameActionPacket(GameActionType.SUGGESTION_REFUTED,
@@ -1019,6 +1205,8 @@ public final class GameServer {
         broadcastTurnTimer(remainingSeconds);
         if (remainingNanos == 0L) {
             advanceTurn(true);
+        } else {
+            scheduleBotIfNeeded(sequence);
         }
     }
     /**
@@ -1320,6 +1508,8 @@ public final class GameServer {
      * Execution is synchronized on the method's monitor.
      */
     private synchronized void closeActiveGame() {
+        spectatorsAllowed = false;
+        removeVirtualBots();
         adminPaused = false;
         adminRemainingNanos = 0;
         adminNextDice = null;
@@ -1347,8 +1537,11 @@ public final class GameServer {
         for (ServersClientHandler client : clients.values()) {
             client.disconnect();
         }
+        for (Watcher watcher : spectators.values()) watcher.handler().disconnect();
+        spectators.clear();
         clientExecutor.shutdownNow();
         turnTimerExecutor.shutdownNow();
+        botExecutor.shutdownNow();
     }
     /**
      * Performs the prepare lobby return operation.
@@ -1459,6 +1652,11 @@ public final class GameServer {
      * @param handler handler (<code>ServersClientHandler</code>)
      */
     synchronized void removeClient(ServersClientHandler handler) {
+        Watcher watcher = spectators.get(handler.getPlayerID());
+        if (watcher != null && watcher.handler() == handler) {
+            spectators.remove(handler.getPlayerID(), watcher);
+            return;
+        }
         boolean removed = clients.remove(handler.getPlayerID(), handler);
         if (!removed) {
             return;
@@ -1497,7 +1695,7 @@ public final class GameServer {
         broadcastLobbyReturnStatus();
         broadcastSystemMessage(handler.getUserName() + " has left the investigation.");
         // Once the last guest leaves, there is no local host to own this lobby.
-        if (hostDetachedByAfk && getRegisteredPlayerCount() == 0) {
+        if (hostDetachedByAfk && clients.values().stream().noneMatch(c -> c.hasJoined() && !c.isBot())) {
             stop();
         }
     }
@@ -1570,7 +1768,7 @@ public final class GameServer {
      */
     public Optional<UUID> getProfileId(int playerID) {
         ServersClientHandler handler = clients.get(playerID);
-        if (handler == null || !handler.hasJoined()) {
+        if (handler == null || !handler.hasJoined() || handler.isBot()) {
             return Optional.empty();
         }
         return Optional.of(handler.getProfileId());
@@ -1583,7 +1781,7 @@ public final class GameServer {
     public Map<Integer, UUID> getConnectedProfiles() {
         Map<Integer, UUID> result = new HashMap<>();
         for (ServersClientHandler handler : clients.values()) {
-            if (handler.hasJoined()) {
+            if (handler.hasJoined() && !handler.isBot()) {
                 result.put(handler.getPlayerID(), handler.getProfileId());
             }
         }
@@ -1734,32 +1932,60 @@ public final class GameServer {
             sendSystemMessage(handler, "A match is already in progress.");
             return;
         }
+        int requestedBots = request.requestedBots();
+        int humans = (int) clients.values().stream().filter(c -> c.hasJoined() && !c.isBot()).count();
+        BotDifficulty difficulty;
+        try { difficulty = BotDifficulty.valueOf(request.botDifficulty()); }
+        catch (IllegalArgumentException ex) { sendSystemMessage(handler, "Invalid AI difficulty."); return; }
+        if (requestedBots < 0 || requestedBots > 3 || humans + requestedBots < 2 || humans + requestedBots > START_POSITIONS.length) {
+            sendSystemMessage(handler, "Choose between two and four detectives including AI."); return;
+        }
+        if (requestedBots > 0 && clients.values().stream().anyMatch(c -> c.hasJoined() && (!c.receivesLobbyState() || !c.supportsPracticeMatches()))) {
+            sendSystemMessage(handler, "Every client must update to the AI practice-match protocol before using bots."); return;
+        }
+        try {
+            for (int i=0;i<requestedBots;i++) {
+                int id = nextPlayerID.getAndIncrement();
+                int slot = availableSlot();
+                if (slot < 0) throw new IllegalStateException("No AI slot available");
+                String name = "[AI] " + difficulty.name() + " #" + id;
+                final String candidateName = name;
+                if (clients.values().stream().anyMatch(c -> candidateName.equalsIgnoreCase(c.getUserName())))
+                    name = name + " " + UUID.randomUUID().toString().substring(0,8);
+                ServersClientHandler bot = ServersClientHandler.virtualBot(this, id, slot, drawCharacter(), name);
+                clients.put(id, bot);
+            }
+        } catch (RuntimeException ex) { removeVirtualBots(); sendSystemMessage(handler, "Unable to create AI detectives."); return; }
         List<NetworkMatchManager.Participant> participants = new ArrayList<>();
         List<Actor> actors = GameSetup.createActors();
         List<ServersClientHandler> orderedClients = clients.values().stream().filter(ServersClientHandler::hasJoined).sorted(Comparator.comparingInt(ServersClientHandler::lobbySlot)).toList();
         for (ServersClientHandler client : orderedClients) {
             int character = client.lobbyCharacter();
             if (character < 0 || character >= actors.size()) {
+                removeVirtualBots();
                 sendSystemMessage(handler, "Invalid character assignment.");
                 return;
             }
             participants.add(new NetworkMatchManager.Participant(client.getPlayerID(), client.getProfileId(), client.getUserName(), actors.get(character).getName()));
         }
         if (participants.size() < 2 || participants.size() > START_POSITIONS.length) {
+            removeVirtualBots();
             sendSystemMessage(handler, "Between two and four players are required.");
             return;
         }
         Game newGame;
         try {
             newGame = createServerGame();
-        } catch (IllegalArgumentException | IllegalStateException e) {
+        } catch (RuntimeException e) {
+            removeVirtualBots();
             sendSystemMessage(handler, e.getMessage());
             return;
         }
         UUID matchId;
         try {
             matchId = matchManager.startMatch(hostProfileId, participants);
-        } catch (IllegalArgumentException | IllegalStateException e) {
+        } catch (RuntimeException e) {
+            removeVirtualBots();
             newGame.closeGame();
             sendSystemMessage(handler, e.getMessage());
             return;
@@ -1769,11 +1995,17 @@ public final class GameServer {
             activeGame.closeGame();
         }
         activeGame = newGame;
+        spectatorsAllowed = request.allowsSpectators();
+        completedPracticeMatch = requestedBots > 0 ? matchId : null;
+        try { initializeBots(matchId, difficulty); }
+        catch (RuntimeException ex) {
+            closeActiveGame(); sendSystemMessage(handler, "Unable to initialize AI detectives."); return;
+        }
         afkTracker.reset();
         achievementTracker = null;
         completedAchievementResults = Map.of();
         try {
-            achievementTracker = NetworkAchievementTracker.start(matchManager, activeGame, START_POSITIONS.length);
+            if (requestedBots == 0) achievementTracker = NetworkAchievementTracker.start(matchManager, activeGame, START_POSITIONS.length);
         } catch (RuntimeException e) {
             System.err.println("Achievement tracking could not start: " + e.getMessage());
         }
@@ -1783,6 +2015,8 @@ public final class GameServer {
         turnRules.beginTurn(movementValidator.getRoomName(firstPlayer));
         trackAchievement(tracker -> tracker.recordTurn(firstPlayer.getPlayerID()));
         matchManager.recordTurn(firstPlayer.getPlayerID());
+        // All real clients receive the full virtual roster before their private starting hand.
+        if (requestedBots > 0) broadcastLobbyState();
         sendInitialGameState(matchId);
         startTurnTimer();
         broadcastSystemMessage("The investigation has started.");
@@ -1910,7 +2144,7 @@ public final class GameServer {
      */
     private GameOverPacket completedPacketFor(NetworkMatchResult result, int sessionId) {
         NetworkAchievementResult evidence = result.getPlayer(sessionId).map(player -> completedAchievementResults.get(player.profileId())).filter(award -> award.matchId().equals(result.matchId())).orElse(null);
-        return new GameOverPacket(result, evidence);
+        return new GameOverPacket(result, evidence, result.matchId().equals(completedPracticeMatch));
     }
     /**
      * Returns the result of the sanitize administrative name operation.

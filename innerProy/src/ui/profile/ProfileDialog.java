@@ -1,4 +1,6 @@
 package ui.profile;
+
+import ui.cosmetics.InventoryDialog;
 import ui.noir.NoirDialog;
 import ui.noir.NoirTheme;
 import ui.noir.NoirScrollBarUI;
@@ -828,6 +830,9 @@ public final class ProfileDialog extends NoirDialog {
                 Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
         );
         close.addActionListener(event -> dispose());
+        JButton inventory = new JButton("Inventory");
+        inventory.addActionListener(e -> InventoryDialog.show(this));
+        footer.add(inventory, BorderLayout.CENTER);
         footer.add(points, BorderLayout.WEST);
         footer.add(close, BorderLayout.EAST);
         return footer;

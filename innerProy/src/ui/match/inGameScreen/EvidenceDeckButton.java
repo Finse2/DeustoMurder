@@ -1,6 +1,8 @@
 // En esta clase ha colaborado ChatGPT.
 package ui.match.inGameScreen;
 
+import game.cosmetics.Cosmetics;
+
 import javax.swing.JButton;
 import javax.swing.Timer;
 import java.awt.*;
@@ -36,7 +38,7 @@ public final class EvidenceDeckButton extends JButton {
 
     /** Shared, immutable-by-convention artwork for the evidence archive. */
     static BufferedImage cardBackImage() {
-        return CARD_BACK;
+        return Cosmetics.backOr(CARD_BACK);
     }
 
     private final Timer animationTimer;
@@ -273,7 +275,7 @@ public final class EvidenceDeckButton extends JButton {
 
             g.setColor(SHADOW);
             g.fill(new RoundRectangle2D.Double(-11, -14, 24, 33, 4, 4));
-            g.drawImage(CARD_BACK, -12, -16, 24, 33, null);
+            g.drawImage(cardBackImage(), -12, -16, 24, 33, null);
 
             // A subtle highlight on the active deck follows the same easing.
             if (openness > 0) {

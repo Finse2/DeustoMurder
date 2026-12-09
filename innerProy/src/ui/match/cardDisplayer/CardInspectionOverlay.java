@@ -2,6 +2,8 @@
 
 package ui.match.cardDisplayer;
 
+import game.cosmetics.Cosmetics;
+
 
 import ui.settings.AnimationFrameRate;
 
@@ -1510,6 +1512,8 @@ public final class CardInspectionOverlay extends JComponent {
 
 
     ) {
+        if (Cosmetics.customBack()) { Cosmetics.paintBack(graphics, x, y, w, h); return; }
+
 
 
         if (w <= 0 || h <= 0) {

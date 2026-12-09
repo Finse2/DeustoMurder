@@ -29,5 +29,7 @@ public enum PacketType {
     /** Enumeration value for lobby return. */
     LOBBY_RETURN,
     /** Enumeration value for ping. */
-    PING
+    PING,
+    SPECTATOR_REQUEST,
+    SPECTATOR_SNAPSHOT
 }

@@ -23,7 +23,6 @@ public final class EvidenceStackPanel extends JComponent {
     private static final long serialVersionUID = 1L;
     private static final Color GOLD = new Color(211, 176, 115);
     private static final Color CREAM = new Color(246, 224, 184);
-    private static final BufferedImage BACK = EvidenceDeckButton.cardBackImage();
     private static final double RATIO = 1.4;
     private static final double TRAVEL_MS = 540;
     private static final double STAGGER_MS = 45;
@@ -421,7 +420,7 @@ public final class EvidenceStackPanel extends JComponent {
             double rotation = Math.sin(Math.PI*q)*(i%2==0?-.22:.22);
             double flipProgress = clamp((q-.23)/.65);
             double flip = Math.max(.035,Math.abs(Math.cos(Math.PI*flipProgress)));
-            BufferedImage image = flipProgress < .5 ? BACK : faces.get(i).image();
+            BufferedImage image = flipProgress < .5 ? EvidenceDeckButton.cardBackImage() : faces.get(i).image();
             paintCard(g,image,x,y,w,rotation,flip,
                     !animating && focusedCard==i);
         }
@@ -454,7 +453,7 @@ public final class EvidenceStackPanel extends JComponent {
         double w = r.width*.78;
         for (int i=visible-1;i>=0;i--) {
             double offset = i*4.0;
-            paintCard(g,BACK,r.getCenterX()+offset,r.getCenterY()-offset,
+            paintCard(g,EvidenceDeckButton.cardBackImage(),r.getCenterX()+offset,r.getCenterY()-offset,
                     w, i*.12,1,false);
         }
         if (visible == 0) {

@@ -25,6 +25,7 @@ public final class GameOverPacket extends Packet {
 
     /** Game over stored as <code>boolean</code>. */
     private final boolean gameOver;
+    private boolean practiceMatch;
     /** Winner stored as <code>String</code>. */
     private final String winner;
     /** Winner ID stored as <code>int</code>. */
@@ -230,6 +231,13 @@ public final class GameOverPacket extends Packet {
 
         this.room = result.room();
     }
+
+    public GameOverPacket(NetworkMatchResult result, NetworkAchievementResult evidence, boolean practice) {
+        this(result, evidence);
+        practiceMatch = practice;
+    }
+    /** Virtual AI identities are match-local; mixed games do not enter ranked/profile results. */
+    public boolean isPracticeMatch() { return practiceMatch; }
 
     // VALIDATION
 

@@ -1,5 +1,7 @@
 package activation.Screen.Lobby;
 
+import game.ai.core.BotDifficulty;
+
 import ui.noir.NoirInvestigatorTools;
 import activation.Screen.AnimatedBackGround.AnimatedBackGround;
 import activation.Screen.ServerCode;
@@ -215,7 +217,25 @@ public final class LobbyScreen extends JFrame {
         controls.add(serverInfo);
         controls.add(copy);
         if (host && onStartGame != null) {
-            start.addActionListener(e -> onStartGame.run());
+            start.addActionListener(e -> {
+                int humans = roster.snapshot().size();
+                int maxBots = Math.max(0, 4 - humans);
+                JComboBox<Integer> bots = new JComboBox<>(java.util.stream.IntStream.rangeClosed(0, maxBots).boxed().toArray(Integer[]::new));
+                bots.setSelectedItem(Math.max(humans < 2 ? 1 : 0, Math.min(maxBots, roster.requestedBots())));
+                JComboBox<BotDifficulty> difficulty = new JComboBox<>(BotDifficulty.values());
+                difficulty.setSelectedItem(BotDifficulty.valueOf(roster.botDifficulty()));
+                JCheckBox spectators = new JCheckBox("Allow remote spectators (public board only)", roster.allowsSpectators());
+                JPanel config = new JPanel(new GridLayout(0, 1, 6, 6));
+                config.add(new JLabel("Number of AI detectives")); config.add(bots);
+                config.add(new JLabel("AI difficulty")); config.add(difficulty); config.add(spectators);
+                config.add(new JLabel("Matches with AI are unranked practice games."));
+                if (JOptionPane.showConfirmDialog(this, config, "Configure investigation", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
+                int count = (Integer) bots.getSelectedItem();
+                if (humans + count < 2) { JOptionPane.showMessageDialog(this, "Choose at least two detectives including AI."); return; }
+                roster.setAllowSpectators(spectators.isSelected());
+                roster.configureBots(count, ((BotDifficulty) difficulty.getSelectedItem()).name());
+                onStartGame.run();
+            });
             controls.add(start);
         }
         footer.add(controls, BorderLayout.CENTER);
@@ -281,10 +301,10 @@ public final class LobbyScreen extends JFrame {
                 : started ? "Match in progress"
                 : waitingForReturns ? "Returning detectives: " + roster.getReturnedPlayers()
                         + " / " + roster.getExpectedReturnPlayers()
-                : host && players.size() < 2 ? "Waiting for a second player"
+                : host && players.size() < 2 ? "Ready — add AI or invite another detective"
                 : host ? "Ready to start" : "Waiting for the host");
         start.setEnabled(host && !started && !waitingForReturns
-                && players.size() >= 2 && !roster.isDisconnected());
+                && !players.isEmpty() && !roster.isDisconnected());
     }
 
     /**

@@ -1,5 +1,11 @@
 package activation.Screen;
 
+import ui.replay.LiveSpectatorDialog;
+
+import ui.replay.ReplayDialog;
+
+import ui.cosmetics.InventoryDialog;
+
 import java.awt.*;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
@@ -216,6 +222,9 @@ public class MainScreen extends JFrame {
         profileButton.addActionListener(e -> openProfileStats());
         NoirPopupMenu profileMenu = new NoirPopupMenu("INVESTIGATOR PROFILE");
         profileMenu.addAction("Open profile", NoirPopupMenu.MenuIcon.SUMMARY, this::openProfileStats);
+        profileMenu.addAction("Cosmetic inventory", NoirPopupMenu.MenuIcon.SUMMARY, () -> InventoryDialog.show(this));
+        profileMenu.addAction("Open saved replay", NoirPopupMenu.MenuIcon.IMPORT, () -> ReplayDialog.openArchive(this));
+        profileMenu.addAction("Watch live match", NoirPopupMenu.MenuIcon.SUMMARY, () -> LiveSpectatorDialog.connect(this));
         profileMenu.addAction("Change profile picture", NoirPopupMenu.MenuIcon.IMPORT, this::changeProfilePicture);
         profileButton.setComponentPopupMenu(profileMenu);
         header.add(investigatorTools, BorderLayout.EAST);
@@ -270,6 +279,7 @@ public class MainScreen extends JFrame {
         menuMusic.setMenuIntensity(1f);
         menuMusic.playMenuMusic();
         animatedBackGround.showStill(NORMAL_BACKGROUND);
+        InventoryDialog.initialize();
         initializeEasterEggs();
         setLocationRelativeTo(null);
         setVisible(true);
@@ -1751,6 +1761,10 @@ public class MainScreen extends JFrame {
             }
 
             @Override public void onGameOverPacket(GameOverPacket result) {
+                if (result.isPracticeMatch()) {
+                    SwingUtilities.invokeLater(() -> acceptCompletedMatch(roster, result));
+                    return;
+                }
                 AchievementRecoveryService recovery;
                 UUID profileId;
                 try {
@@ -1836,6 +1850,7 @@ public class MainScreen extends JFrame {
         try {
             WinnerScreen winner = new WinnerScreen(result, client.getPlayerID(),
                     () -> requestLobbyReturn(roster, client, result.getMatchId()));
+            winner.setPublicReplay(oldGame.completedPublicReplay(result.getWinnerID()));
             visibleWinner = winner;
             winner.setBounds(bounds);
             winner.addWindowListener(new WindowAdapter() {
@@ -1901,7 +1916,7 @@ public class MainScreen extends JFrame {
         boolean host = roster == hostRoster;
         Runnable start = host ? () -> CompletableFuture.runAsync(() -> {
             try {
-                client.startGame();
+                client.startGame(roster.allowsSpectators(), roster.requestedBots(), roster.botDifficulty());
             } catch (IllegalStateException lostConnection) {
                 // The disconnect callback owns the session shutdown.
             }
@@ -1951,7 +1966,7 @@ public class MainScreen extends JFrame {
         Client client = hostClient;
         showLobby(new LobbyScreen(hostRoster, true, () -> CompletableFuture.runAsync(() -> {
             try {
-                client.startGame();
+                client.startGame(hostRoster.allowsSpectators(), hostRoster.requestedBots(), hostRoster.botDifficulty());
             } catch (IllegalStateException lostConnection) {
                 // The disconnect callback restores the menu.
             }

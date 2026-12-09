@@ -1,5 +1,7 @@
 package Networking.match;
 
+import game.replay.PublicReplay;
+
 import Networking.Client;
 import Networking.common.GameActionType;
 import Networking.packets.GameActionPacket;
@@ -243,6 +245,7 @@ public final class PlayableMatchController implements AutoCloseable {
         screen.prepareOpeningDeal(this::openingDealFinished);
 
         initialized = true;
+        recordReplay(PublicReplay.Event.START, -1);
 
         beginTurn();
 
@@ -1172,6 +1175,7 @@ public final class PlayableMatchController implements AutoCloseable {
         secondDie = second;
 
         rolledTotal = first + second;
+        recordReplay(PublicReplay.Event.DICE, playerID);
 
         step = Step.ANIMATING_DICE;
 
@@ -1653,6 +1657,7 @@ public final class PlayableMatchController implements AutoCloseable {
                         + ")."
         );
 
+        recordReplay(PublicReplay.Event.MOVE, player.getPlayerID());
         if (player.getPlayerID() == localPlayerID) {
             screen.recordCaffeineRoomEntry(originRoom, destinationRoom);
         }
@@ -1757,6 +1762,7 @@ public final class PlayableMatchController implements AutoCloseable {
 
         screen.getTurnHUD().setRemainingMoves(0);
 
+        recordReplay(PublicReplay.Event.PASSAGE, playerID);
         if (playerID == localPlayerID) {
             screen.recordCaffeineRoomEntry(originRoom, getRoomName(player));
         }
@@ -1797,6 +1803,7 @@ public final class PlayableMatchController implements AutoCloseable {
         }
 
         step = Step.WAIT_SUGGESTION;
+        recordReplay(PublicReplay.Event.SUGGESTION, packet.getPlayerID());
 
         disableActions();
 
@@ -1901,6 +1908,7 @@ public final class PlayableMatchController implements AutoCloseable {
         closeRefutationChoice();
         int investigatorID = packet.getPlayerID();
         int refutingPlayerID = packet.getX();
+        recordReplay(PublicReplay.Event.REFUTATION, refutingPlayerID);
 
         String refutingName = playerName(refutingPlayerID);
         Card animationFace = null;
@@ -2021,6 +2029,7 @@ public final class PlayableMatchController implements AutoCloseable {
      */
     private void applyCorrectAccusation(int playerID) {
         String winner = playerName(playerID);
+        recordReplay(PublicReplay.Event.ACCUSATION, playerID);
 
         finishMatchInterface();
 
@@ -2043,6 +2052,7 @@ public final class PlayableMatchController implements AutoCloseable {
             return;
         }
 
+        recordReplay(PublicReplay.Event.ACCUSATION, playerID);
         screen.notifyAccusationIncorrect(
                 playerName(playerID)
         );
@@ -2070,6 +2080,7 @@ public final class PlayableMatchController implements AutoCloseable {
         }
 
         eliminated.eliminate();
+        recordReplay(PublicReplay.Event.ELIMINATION, playerID);
         if (playerID == localPlayerID || playerID == currentPlayerID) {
             closeRefutationChoice();
         }
@@ -2192,6 +2203,14 @@ public final class PlayableMatchController implements AutoCloseable {
     /**
      * Performs the begin turn operation.
      */
+    private void recordReplay(PublicReplay.Event event, int actorId) {
+        try {
+            screen.recordPublicReplay(event, actorId, currentPlayerID, players.stream()
+                    .map(p -> new PublicReplay.Piece(p.getPlayerID(), p.getName(), p.getPiece().getX(),
+                            p.getPiece().getY(), p.isEliminated())).toList());
+        } catch (RuntimeException ex) { System.err.println("[REPLAY] " + ex.getMessage()); }
+    }
+
     private void beginTurn() {
         if (closed || step == Step.OVER) {
             return;
@@ -2227,6 +2246,7 @@ public final class PlayableMatchController implements AutoCloseable {
         turnRules.beginTurn(
                 getRoomName(current)
         );
+        recordReplay(PublicReplay.Event.TURN, currentPlayerID);
 
         step = turnRules.requiresAccusation()
                 ? Step.FINISHED

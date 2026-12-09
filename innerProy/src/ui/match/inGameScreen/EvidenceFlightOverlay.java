@@ -1,5 +1,7 @@
 package ui.match.inGameScreen;
 
+import game.cosmetics.Cosmetics;
+
 import model.Card;
 import ui.match.RefutationDialog;
 import javax.swing.*;
@@ -244,6 +246,7 @@ final class EvidenceFlightOverlay extends JComponent {
      * @param face face (<code>boolean</code>)
      */
     private void paintCard(Graphics2D g, boolean face) {
+        if (!face && Cosmetics.customBack()) { Cosmetics.paintBack(g, -50, -70, 100, 140); return; }
         Shape border = new RoundRectangle2D.Double(-50,-70,100,140,9,9);
         g.setColor(new Color(0,0,0,100)); g.fill(new RoundRectangle2D.Double(-46,-65,100,140,9,9));
         g.setPaint(new GradientPaint(0,-70,face?new Color(236,221,189):new Color(102,45,61),

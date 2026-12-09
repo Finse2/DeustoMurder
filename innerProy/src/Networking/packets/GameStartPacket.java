@@ -33,6 +33,9 @@ public final class GameStartPacket extends Packet {
 
     /** Start game stored as <code>boolean</code>. */
     private final boolean startGame;
+    private final boolean allowSpectators;
+    private final int requestedBots;
+    private final String botDifficulty;
     /** Match ID stored as <code>UUID</code>. */
     private final UUID matchId;
     /** Host ID stored as <code>UUID</code>. */
@@ -54,9 +57,17 @@ public final class GameStartPacket extends Packet {
      *
      * @param startGame start game (<code>boolean</code>)
      */
-    public GameStartPacket(boolean startGame) {
+    public GameStartPacket(boolean startGame) { this(startGame, false); }
 
+    public GameStartPacket(boolean startGame, boolean allowSpectators) {
+        this(startGame, allowSpectators, 0, "DETECTIVE");
+    }
+
+    public GameStartPacket(boolean startGame, boolean allowSpectators, int requestedBots, String botDifficulty) {
         super(PacketType.GAME_START);
+        this.allowSpectators = allowSpectators;
+        this.requestedBots = requestedBots;
+        this.botDifficulty = botDifficulty;
 
         this.startGame = startGame;
         this.matchId = null;
@@ -143,6 +154,9 @@ public final class GameStartPacket extends Packet {
         super(PacketType.GAME_START);
 
         this.startGame = true;
+        this.allowSpectators = false;
+        this.requestedBots = 0;
+        this.botDifficulty = "DETECTIVE";
 
         this.matchId = Objects.requireNonNull(matchId);
         this.hostId = Objects.requireNonNull(hostId);
@@ -166,6 +180,10 @@ public final class GameStartPacket extends Packet {
      *
      * @return the game start
      */
+    public boolean allowsSpectators() { return allowSpectators; }
+    public int requestedBots() { return requestedBots; }
+    public String botDifficulty() { return botDifficulty == null ? "DETECTIVE" : botDifficulty; }
+
     public boolean getGameStart() {
         return startGame;
     }

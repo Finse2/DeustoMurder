@@ -251,7 +251,11 @@ public final class Client {
      * Starts the game.
      * Delegates to <code>client.sendPacket</code>.
      */
-    public void startGame() { client.sendPacket(new GameStartPacket(true)); }
+    public void startGame() { startGame(false); }
+    public void startGame(boolean allowSpectators) { startGame(allowSpectators, 0, "DETECTIVE"); }
+    public void startGame(boolean allowSpectators, int bots, String difficulty) {
+        client.sendPacket(new GameStartPacket(true, allowSpectators, bots, difficulty));
+    }
     /**
      * Moves the player.
      * Delegates to <code>client.sendPacket</code>.

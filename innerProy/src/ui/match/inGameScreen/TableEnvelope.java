@@ -1,5 +1,7 @@
 package ui.match.inGameScreen;
 
+import game.cosmetics.Cosmetics;
+
 import javax.swing.*;
 import java.awt.*;
 import java.awt.geom.*;
@@ -64,9 +66,10 @@ final class TableEnvelope extends JComponent {
                 Graphics2D seal=(Graphics2D)g.create();
                 try {
                     seal.setComposite(AlphaComposite.SrcOver.derive((float)(Math.min(1,alpha)*(1-opening))));
-                    seal.setColor(new Color(104,34,43)); seal.fillOval(99,73,42,42);
-                    seal.setColor(new Color(158,71,74)); seal.setStroke(new BasicStroke(2)); seal.drawOval(104,78,32,32);
-                    seal.setColor(GOLD); seal.setFont(new Font("Georgia",Font.BOLD,13)); centered(seal,"DM",120,99);
+                    Cosmetics.Skin skin = Cosmetics.envelopeSeal();
+                    seal.setColor(skin == Cosmetics.Skin.CLASSIC ? new Color(104,34,43) : skin.light); seal.fillOval(99,73,42,42);
+                    seal.setColor(skin == Cosmetics.Skin.CLASSIC ? new Color(158,71,74) : skin.accent); seal.setStroke(new BasicStroke(2)); seal.drawOval(104,78,32,32);
+                    seal.setColor(skin.accent); seal.setFont(new Font("Georgia",Font.BOLD,13)); centered(seal,skin.mark,120,99);
                 } finally { seal.dispose(); }
             }
             g.setColor(new Color(72,48,36)); g.setFont(new Font("Georgia",Font.BOLD,14)); centered(g,"CONFIDENTIAL",120,140);
@@ -92,7 +95,8 @@ final class TableEnvelope extends JComponent {
             g.translate(x, y); g.rotate(angle); g.scale(scale, scale);
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
                     RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            g.drawImage(CARD_BACK_SPRITE, -32, -42, 64, 84, null);
+            if (Cosmetics.customBack()) Cosmetics.paintBack(g, -25, -35, 50, 70);
+            else g.drawImage(CARD_BACK_SPRITE, -32, -42, 64, 84, null);
         } finally { g.dispose(); }
     }
     private static void paintCardBack(Graphics2D graphics,double x,double y,double scale,double angle) {

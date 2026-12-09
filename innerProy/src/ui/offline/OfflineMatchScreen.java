@@ -1,6 +1,8 @@
 // En esta clase ha colaborado ChatGPT.
 package ui.offline;
 
+import game.replay.PublicReplay;
+
 import game.ai.core.BotDifficulty;
 import game.ai.integration.DeustoBotAdapter;
 import game.ai.model.*;
@@ -342,7 +344,15 @@ public final class OfflineMatchScreen {
      *
      * @param presentation presentation (<code>SavedPresentation</code>)
      */
+    private void recordReplay(View view, PublicReplay.Event event, int actorId) {
+        try {
+            screen.recordPublicReplay(event, actorId, view.currentPlayerId() == null ? -1 : view.currentPlayerId(),
+                    view.players().stream().map(p -> new PublicReplay.Piece(p.id(), p.name(), p.x(), p.y(), p.eliminated())).toList());
+        } catch (RuntimeException ex) { System.err.println("[REPLAY] " + ex.getMessage()); }
+    }
+
     private void openMatch(SavedPresentation presentation, boolean newMatch) {
+        recordReplay(state, newMatch ? PublicReplay.Event.START : PublicReplay.Event.RESUMED, -1);
         boolean intro = newMatch && state.history().size() == 1
                 && state.lastEvent().type() == EventType.STARTED
                 && screen.prepareOpeningDeal(() -> beginOfflineClock(presentation));
@@ -616,6 +626,17 @@ public final class OfflineMatchScreen {
                 if(proxy!=null) { board.removePiece(proxy.getPiece()); proxy.eliminate(); }
             }
             state=next;
+            PublicReplay.Event publicEvent = switch (e.type().name()) {
+                case "MOVED" -> PublicReplay.Event.MOVE;
+                case "PASSAGE" -> PublicReplay.Event.PASSAGE;
+                case "DICE" -> PublicReplay.Event.DICE;
+                case "SUGGESTED" -> PublicReplay.Event.SUGGESTION;
+                case "ACCUSED" -> PublicReplay.Event.ACCUSATION;
+                case "TURN_ENDED" -> PublicReplay.Event.TURN;
+                case "TIMEOUT" -> PublicReplay.Event.TIMEOUT;
+                default -> PublicReplay.Event.OTHER;
+            };
+            recordReplay(next, publicEvent, e.playerId());
             if(!next.history().isEmpty()) record(next,next.history().getLast());
             if(previous.turn()!=next.turn() || next.status()!=Status.PLAYING) startTurn(next);
             else if(e.type()==EventType.MOVED || e.type()==EventType.PASSAGE) hud.setRemainingMoves(0);
@@ -672,6 +693,8 @@ public final class OfflineMatchScreen {
                 "RETURN TO MAIN MENU",
                 null
         );
+        recordReplay(result, PublicReplay.Event.FINISHED, winnerId);
+        winnerScreen.setPublicReplay(screen.publicReplaySnapshot());
         winnerScreen.setLocationRelativeTo(screen);
         winnerScreen.addWindowListener(new WindowAdapter() {
             @Override

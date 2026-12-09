@@ -1,5 +1,9 @@
 package ui.match.inGameScreen;
 
+import ui.replay.ReplayDialog;
+
+import game.replay.PublicReplay;
+
 import Networking.packets.GameOverPacket;
 import game.core.GameSetup;
 import model.Actor;
@@ -45,6 +49,12 @@ public final class WinnerScreen extends JFrame {
     private long revealStartedAt;
     /** Return button stored as <code>JButton</code>. */
     private final JButton returnButton;
+    private final JButton replayButton = new JButton("WATCH / SAVE REPLAY");
+    private java.util.List<PublicReplay.Frame> publicReplay = java.util.List.of();
+    public void setPublicReplay(java.util.List<PublicReplay.Frame> frames) {
+        publicReplay = java.util.List.copyOf(frames);
+        replayButton.setVisible(!publicReplay.isEmpty());
+    }
     /** Return label stored as <code>String</code>. */
     private final String returnLabel;
 
@@ -208,7 +218,16 @@ public final class WinnerScreen extends JFrame {
         content.add(Box.createVerticalStrut(18));
         content.add(evidence);
         content.add(Box.createVerticalStrut(18));
-        content.add(returnButton);
+        JPanel resultActions = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 0));
+        resultActions.setOpaque(false);
+        replayButton.setFont(AllFonts.GEORGIA_BOLD_15);
+        replayButton.setForeground(AllThemes.CremaDM);
+        replayButton.setBackground(AllThemes.GranateDM);
+        replayButton.setVisible(false);
+        replayButton.addActionListener(e -> ReplayDialog.show(this, publicReplay));
+        resultActions.add(replayButton);
+        resultActions.add(returnButton);
+        content.add(resultActions);
 
         background.add(content);
 
