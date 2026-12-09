@@ -75,6 +75,18 @@ public enum AdminCommand {
             GRANT_ACHIEVEMENTS
     ),
 
+    PAUSE("Pause the locally hosted match", PAUSE_MATCH),
+    RESUME("Resume the locally hosted match", RESUME_MATCH),
+    INSPECT_HAND("Inspect private hand: <PLAYER>", INSPECT_PLAYER_HANDS),
+    REVEAL_SOLUTION("Reveal the authoritative solution", VIEW_SOLUTION),
+    SET_DICE("Set next roll total: <2-12>", OVERRIDE_DICE),
+    SET_TURN_TIME("Set turn duration: <SECONDS>", AdminPermission.SET_TURN_TIME),
+    TELEPORT("Move player: <PLAYER> <ROOM>", TELEPORT_PLAYER),
+    FORCE_WIN("Finish with winner: <PLAYER>", AdminPermission.FORCE_WIN),
+    KICK("Disconnect a guest: <PLAYER>", KICK_PLAYER),
+    RESET_ACHIEVEMENTS("Reset local achievement progress: CONFIRM", AdminPermission.RESET_ACHIEVEMENTS),
+    COLLAPSE("Finish match without winner: CONFIRM", COLLAPSE_MATCH),
+
     EXIT(
             "Terminate the administrative terminal",
             ACCESS_ADMIN_TERMINAL

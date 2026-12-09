@@ -90,7 +90,11 @@ public final class PermissionManager {
 
                     MANAGE_ARCHITECT_TRIAL,
 
-                    GRANT_ACHIEVEMENTS
+                    GRANT_ACHIEVEMENTS,
+                    SET_TURN_TIME,
+                    FORCE_WIN,
+                    KICK_PLAYER,
+                    RESET_ACHIEVEMENTS
             )
     );
 

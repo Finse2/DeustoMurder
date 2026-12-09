@@ -2,6 +2,7 @@
 package administration.commands;
 
 import administration.AdminService;
+import Networking.server.LocalServerRegistry;
 
 import administration.permission.AdminPermission;
 import java.util.function.Supplier;
@@ -97,7 +98,13 @@ public final class AdminCommandManager {
                         || command == AdminCommand.GRANT_ACHIEVEMENT
                         || command == AdminCommand.GRANT_ALL_ACHIEVEMENTS;
 
-        if (!achievementCommand && arguments.length > 0) {
+        boolean overrideCommand = switch (command) {
+            case PAUSE, RESUME, INSPECT_HAND, REVEAL_SOLUTION, SET_DICE,
+                 SET_TURN_TIME, TELEPORT, FORCE_WIN, KICK, COLLAPSE,
+                 RESET_ACHIEVEMENTS -> true;
+            default -> false;
+        };
+        if (!achievementCommand && !overrideCommand && arguments.length > 0) {
             return AdminCommandResult.failure(
                     "UNEXPECTED COMMAND ARGUMENTS."
             );
@@ -222,6 +229,15 @@ public final class AdminCommandManager {
                     );
                 }
 
+                case PAUSE, RESUME, INSPECT_HAND, REVEAL_SOLUTION, SET_DICE,
+                     SET_TURN_TIME, TELEPORT, FORCE_WIN, KICK, COLLAPSE ->
+                    AdminCommandResult.success(LocalServerRegistry.executeAdminCommand(
+                            service, token, contextId, command, arguments));
+                case RESET_ACHIEVEMENTS -> {
+                    service.authorizeTerminalCommand(token, contextId,
+                            command.getRequiredPermission());
+                    yield achievementTarget.get().execute(command, arguments);
+                }
                 case LOGOUT -> logout(context);
 
                 case EXIT -> exit(context);
@@ -253,6 +269,9 @@ public final class AdminCommandManager {
                     ========================================
                     """
             );
+        }
+        catch (IllegalArgumentException | IllegalStateException exception) {
+            return AdminCommandResult.failure(exception.getMessage());
         }
         catch (Exception exception) {
 
@@ -397,7 +416,7 @@ public final class AdminCommandManager {
                 ----------------------------------------
 
                     SERVER INSPECTION: AVAILABLE
-                    GAME OVERRIDES: DISABLED
+                    GAME OVERRIDES: LOCAL HOST / PERMISSION CONTROLLED
 
                 ========================================
                 """

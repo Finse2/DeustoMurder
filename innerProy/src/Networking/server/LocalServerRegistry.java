@@ -56,6 +56,17 @@ public final class LocalServerRegistry {
 
     // SERVER DISCOVERY
 
+    public static String executeAdminCommand(administration.AdminService service,
+            UUID token, UUID contextId, administration.commands.AdminCommand command,
+            String[] arguments) {
+        service.authorizeTerminalCommand(token, contextId, command.getRequiredPermission());
+        List<GameServer> running = SERVERS.stream().filter(GameServer::isRunning).toList();
+        if (running.size() != 1) {
+            throw new IllegalStateException("NO UNIQUE LOCAL SERVER AVAILABLE. Host a game first.");
+        }
+        return running.getFirst().executeAdminCommand(command, arguments);
+    }
+
     public static Optional<ServerSnapshot> snapshot() {
 
         List<GameServer> running = SERVERS.stream()

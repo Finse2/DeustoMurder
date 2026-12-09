@@ -47,6 +47,14 @@ public class Dice {
         return lastRoll;
     }
 
+    public int forceTotal(int total) {
+        if (total < 2 || total > 12) throw new IllegalArgumentException("Dice total must be 2-12.");
+        firstDie = Math.min(6, total - 1);
+        secondDie = total - firstDie;
+        lastRoll = total;
+        return total;
+    }
+
     public int getFirstDie () {
         return firstDie;
     }

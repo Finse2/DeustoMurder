@@ -44,7 +44,10 @@ public final class GameServer {
     private static final int REFUTATION_TIMEOUT_SECONDS = 20;
     private PendingRefutation pendingRefutation;
     private int refutationSequence;
-    private static final int TURN_DURATION_SECONDS = 150;
+    private int turnDurationSeconds = 150;
+    private Integer adminNextDice;
+    private boolean adminPaused;
+    private long adminRemainingNanos;
     private static final int MAX_CONSECUTIVE_AFK_TURNS = 3;
     private final AfkTracker afkTracker = new AfkTracker(MAX_CONSECUTIVE_AFK_TURNS);
     // The local host client was kicked, but the server must finish serving the guests.
@@ -295,6 +298,12 @@ public final class GameServer {
             sendSystemMessage(handler, "Invalid player identity.");
             return;
         }
+        if (adminPaused) {
+            handler.sendPacket(new GameActionPacket(GameActionType.ADMIN_ACTION_REJECTED,
+                    handler.getPlayerID(), 0, 0));
+            sendSystemMessage(handler, "The match is paused by an administrator.");
+            return;
+        }
         if (turnDeadlineNanos != 0L && System.nanoTime() - turnDeadlineNanos >= 0L) {
             advanceTurn(true);
             return;
@@ -360,7 +369,8 @@ public final class GameServer {
             sendSystemMessage(handler, "You cannot roll the dice at this stage of the turn.");
             return;
         }
-        int total = activeGame.rollDice();
+        int total = activeGame.rollDice(adminNextDice);
+        adminNextDice = null;
         int first = activeGame.getDice().getFirstDie();
         int second = activeGame.getDice().getSecondDie();
         if (!turnRules.registerDiceRoll()) {
@@ -724,11 +734,13 @@ public final class GameServer {
         if (activeGame == null || activeGame.isGameOver() || activeGame.getCurrentPlayer() == null) {
             return;
         }
-        long sequence = turnSequence;
-        turnDeadlineNanos = System.nanoTime() + TimeUnit.SECONDS.toNanos(TURN_DURATION_SECONDS);
-        lastBroadcastSeconds = -1;
-        broadcastTurnTimer(TURN_DURATION_SECONDS);
-        turnTimerTask = turnTimerExecutor.scheduleAtFixedRate(() -> tickTurnTimer(sequence), 0, 200, TimeUnit.MILLISECONDS);
+        long duration = TimeUnit.SECONDS.toNanos(turnDurationSeconds);
+        if (adminPaused) {
+            adminRemainingNanos = duration;
+            broadcastTurnTimer(turnDurationSeconds);
+            return;
+        }
+        scheduleAdministrativeTimer(duration);
     }
     private synchronized void tickTurnTimer(long sequence) {
         if (sequence != turnSequence || activeGame == null || activeGame.isGameOver() || !matchManager.isInProgress()) {
@@ -749,7 +761,7 @@ public final class GameServer {
             return;
         }
         lastBroadcastSeconds = remainingSeconds;
-        broadcast(new GameActionPacket(GameActionType.TURN_TIMER_UPDATE, activeGame.getCurrentPlayer().getPlayerID(), remainingSeconds, TURN_DURATION_SECONDS));
+        broadcast(new GameActionPacket(GameActionType.TURN_TIMER_UPDATE, activeGame.getCurrentPlayer().getPlayerID(), remainingSeconds, turnDurationSeconds));
     }
     private synchronized void stopTurnTimer() {
         turnSequence++;
@@ -760,6 +772,165 @@ public final class GameServer {
         turnDeadlineNanos = 0L;
         lastBroadcastSeconds = -1;
     }
+    private void scheduleAdministrativeTimer(long nanos) {
+        stopTurnTimer();
+        long sequence = turnSequence;
+        turnDeadlineNanos = System.nanoTime() + nanos;
+        broadcastTurnTimer((int) Math.ceil(nanos / 1_000_000_000.0));
+        turnTimerTask = turnTimerExecutor.scheduleAtFixedRate(
+                () -> tickTurnTimer(sequence), 0, 200, TimeUnit.MILLISECONDS);
+    }
+
+    private static void adminArguments(String[] args, int count, String usage) {
+        if (args.length != count) throw new IllegalArgumentException("USAGE: " + usage);
+    }
+
+    private static void adminConfirm(String[] args, String command) {
+        adminArguments(args, 1, command + " CONFIRM");
+        if (!args[0].equalsIgnoreCase("CONFIRM")) {
+            throw new IllegalArgumentException("USAGE: " + command + " CONFIRM");
+        }
+    }
+
+    private int adminNumber(String value, int min, int max) {
+        try {
+            int number = Integer.parseInt(value);
+            if (number >= min && number <= max) return number;
+        } catch (NumberFormatException ignored) {}
+        throw new IllegalArgumentException("Expected a number from " + min + " to " + max);
+    }
+
+    private Player adminPlayer(String selector) {
+        List<Player> matches = activeGame.getPlayers().stream()
+                .filter(p -> selector.equals(Integer.toString(p.getPlayerID()))
+                        || selector.equalsIgnoreCase(p.getName())).toList();
+        if (matches.size() != 1) throw new IllegalArgumentException("Unknown or ambiguous player. Use the ID from PLAYERS.");
+        return matches.getFirst();
+    }
+
+    private static String adminCardName(Card card) {
+        if (card instanceof Actor actor) return "SUSPECT: " + actor.getName();
+        if (card instanceof Weapon weapon) return "WEAPON: " + weapon.getName();
+        if (card instanceof Room room) return "ROOM: " + room.getName();
+        return String.valueOf(card);
+    }
+
+    private static String adminCards(List<Card> cards) {
+        return cards.stream().map(GameServer::adminCardName)
+                .collect(java.util.stream.Collectors.joining("\n"));
+    }
+
+    synchronized String executeAdminCommand(administration.commands.AdminCommand command, String[] args) {
+        if (!running || activeGame == null || activeGame.isGameOver() || !matchManager.isInProgress()) {
+            throw new IllegalStateException("NO ACTIVE LOCAL MATCH.");
+        }
+        return switch (command) {
+            case PAUSE -> {
+                adminArguments(args, 0, "PAUSE");
+                if (adminPaused) yield "Match already paused.";
+                if (pendingRefutation != null) throw new IllegalStateException("Wait until the refutation is resolved.");
+                long remaining = turnDeadlineNanos - System.nanoTime();
+                if (remaining <= 0) throw new IllegalStateException("Turn is expiring; retry on the next turn.");
+                adminRemainingNanos = remaining;
+                adminPaused = true;
+                stopTurnTimer();
+                broadcast(new GameActionPacket(GameActionType.ADMIN_PAUSE_STATE, -1, 1, 0));
+                broadcastSystemMessage("Match paused by administrator.");
+                yield "MATCH PAUSED.";
+            }
+            case RESUME -> {
+                adminArguments(args, 0, "RESUME");
+                if (!adminPaused) yield "Match is not paused.";
+                adminPaused = false;
+                scheduleAdministrativeTimer(Math.max(1L, adminRemainingNanos));
+                adminRemainingNanos = 0;
+                broadcast(new GameActionPacket(GameActionType.ADMIN_PAUSE_STATE, -1, 0, 0));
+                broadcastSystemMessage("Match resumed by administrator.");
+                yield "MATCH RESUMED.";
+            }
+            case INSPECT_HAND -> {
+                if (args.length == 0) throw new IllegalArgumentException("USAGE: INSPECT_HAND <PLAYER>");
+                Player p = adminPlayer(String.join(" ", args));
+                yield p.getName() + "\n" + adminCards(p.getCards());
+            }
+            case REVEAL_SOLUTION -> {
+                adminArguments(args, 0, "REVEAL_SOLUTION");
+                yield adminCards(activeGame.getSolutionCards());
+            }
+            case SET_DICE -> {
+                adminArguments(args, 1, "SET_DICE <2-12>");
+                adminNextDice = adminNumber(args[0], 2, 12);
+                yield "Next legal dice roll: " + adminNextDice;
+            }
+            case SET_TURN_TIME -> {
+                adminArguments(args, 1, "SET_TURN_TIME <SECONDS>");
+                if (pendingRefutation != null) throw new IllegalStateException("Wait until the refutation is resolved.");
+                turnDurationSeconds = adminNumber(args[0], 5, 3600);
+                long nanos = TimeUnit.SECONDS.toNanos(turnDurationSeconds);
+                if (adminPaused) {
+                    adminRemainingNanos = nanos;
+                    lastBroadcastSeconds = -1;
+                    broadcastTurnTimer(turnDurationSeconds);
+                } else scheduleAdministrativeTimer(nanos);
+                yield "Turn timer reset to " + turnDurationSeconds + " seconds.";
+            }
+            case TELEPORT -> {
+                if (args.length < 2) throw new IllegalArgumentException("USAGE: TELEPORT <PLAYER_ID> <ROOM>");
+                if (pendingRefutation != null || turnRules.hasRolledDice() || turnRules.hasCompletedMovement()) {
+                    throw new IllegalStateException("Teleport only before the current turn's first roll or movement.");
+                }
+                Player p = adminPlayer(args[0]);
+                if (p.isEliminated()) throw new IllegalArgumentException("Player is eliminated.");
+                String room = String.join(" ", Arrays.copyOfRange(args, 1, args.length));
+                Point destination = null;
+                for (var raw : model.board.BoardFactory.createRawRooms()) {
+                    if (!raw.name().equalsIgnoreCase(room)) continue;
+                    for (Point position : raw.playerPositions()) {
+                        boolean occupied = activeGame.getPlayers().stream().anyMatch(other -> other != p
+                                && !other.isEliminated() && other.getPiece().getX() == position.x
+                                && other.getPiece().getY() == position.y);
+                        if (!occupied) { destination = position; break; }
+                    }
+                }
+                if (destination == null) throw new IllegalArgumentException("Unknown room or no free position.");
+                p.getPiece().setPosition(destination.x, destination.y);
+                if (p == activeGame.getCurrentPlayer()) {
+                    turnRules.registerAdministrativeTeleport(movementValidator.getRoomName(p));
+                    remainingMoves = 0;
+                }
+                broadcast(new GameActionPacket(GameActionType.ADMIN_TELEPORT, p.getPlayerID(), destination.x, destination.y));
+                yield p.getName() + " teleported to " + room;
+            }
+            case FORCE_WIN -> {
+                if (args.length == 0) throw new IllegalArgumentException("USAGE: FORCE_WIN <PLAYER>");
+                Player p = adminPlayer(String.join(" ", args));
+                if (p.isEliminated()) throw new IllegalArgumentException("Player is eliminated.");
+                clearPendingRefutation();
+                activeGame.finishAdministratively(p);
+                completeAuthoritativeMatch();
+                yield "Forced winner: " + p.getName();
+            }
+            case KICK -> {
+                if (args.length == 0) throw new IllegalArgumentException("USAGE: KICK <PLAYER>");
+                Player p = adminPlayer(String.join(" ", args));
+                ServersClientHandler target = clients.get(p.getPlayerID());
+                if (target == null) throw new IllegalArgumentException("Player is not connected.");
+                if (isHost(target)) throw new IllegalArgumentException("Cannot kick the host; use COLLAPSE.");
+                broadcastSystemMessage(p.getName() + " was removed by an administrator.");
+                target.disconnect();
+                yield "Disconnected " + p.getName();
+            }
+            case COLLAPSE -> {
+                adminConfirm(args, "COLLAPSE");
+                clearPendingRefutation();
+                activeGame.finishAdministratively(null);
+                completeAuthoritativeMatch();
+                yield "MATCH ENDED WITHOUT WINNER.";
+            }
+            default -> throw new IllegalArgumentException("Not a server administrative command.");
+        };
+    }
+
     private void rejectMovement(GameActionPacket packet, ServersClientHandler handler) {
         handler.sendPacket(new GameActionPacket(GameActionType.MOVE_REJECTED, handler.getPlayerID(), packet.getX(), packet.getY()));
     }
@@ -788,6 +959,10 @@ public final class GameServer {
         return value.trim();
     }
     private synchronized void closeActiveGame() {
+        adminPaused = false;
+        adminRemainingNanos = 0;
+        adminNextDice = null;
+        turnDurationSeconds = 150;
         clearPendingRefutation();
         stopTurnTimer();
         remainingMoves = 0;

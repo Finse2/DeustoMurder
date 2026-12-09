@@ -456,7 +456,7 @@ public final class AdminService {
                 RETAINED EVENTS ...... %d / %d
 
                 SERVER INSPECTION .... AVAILABLE
-                GAME OVERRIDES ....... DISABLED
+                GAME OVERRIDES ....... LOCAL ADMIN
 
                 ========================================
                 """.formatted(
@@ -646,7 +646,7 @@ public final class AdminService {
             REGISTERED PLAYERS .... %d
             MATCH STATUS .......... %s
 
-            ADMINISTRATIVE ACCESS . READ ONLY
+            ADMINISTRATIVE ACCESS . PERMISSION CONTROLLED
 
             ========================================
             """.formatted(
@@ -755,8 +755,8 @@ public final class AdminService {
             MATCH PARTICIPANTS .... %d
             CONNECTED PLAYERS ..... %d
 
-            ADMINISTRATIVE ACCESS . READ ONLY
-            RULE OVERRIDES ........ DISABLED
+            ADMINISTRATIVE ACCESS . PERMISSION CONTROLLED
+            RULE OVERRIDES ........ LOCAL ADMIN
 
             ========================================
             """.formatted(
@@ -773,6 +773,11 @@ public final class AdminService {
 
                 server.players().size()
         );
+    }
+
+    public synchronized void authorizeTerminalCommand(
+            UUID token, UUID contextId, AdminPermission permission) {
+        requirePermission(token, contextId, permission);
     }
 
     public synchronized void authorizeAchievementCommand(

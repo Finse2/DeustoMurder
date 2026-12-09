@@ -104,6 +104,7 @@ public final class PlayableMatchController implements AutoCloseable {
 
     private boolean closed;
     private boolean initialized;
+    private boolean adminPaused;
 
     private Point lastHoveredTile;
     private MouseAdapter boardMouseListener;
@@ -368,6 +369,7 @@ public final class PlayableMatchController implements AutoCloseable {
 
     private boolean isCurrentTurn() {
         return initialized
+                && !adminPaused
                 && !closed
                 && localPlayer != null
                 && !localPlayer.isEliminated()
@@ -436,6 +438,10 @@ public final class PlayableMatchController implements AutoCloseable {
             return;
         }
 
+        if (adminPaused) {
+            screen.getTurnHUD().setPhase("ADMINISTRATIVE PAUSE");
+            return;
+        }
         if (localPlayer != null && localPlayer.isEliminated()) {
             screen.getTurnHUD().setPhase("SPECTATING");
             return;
@@ -799,6 +805,26 @@ public final class PlayableMatchController implements AutoCloseable {
                         packet.getY()
                 );
 
+                case ADMIN_PAUSE_STATE -> {
+                    adminPaused = packet.getX() == 1;
+                    if (adminPaused) {
+                        clearReachableTiles();
+                        actions.closeInvestigationDialogs();
+                    } else if (step == Step.MOVING) updateReachableTiles();
+                    updateActions();
+                    updatePhase();
+                }
+                case ADMIN_ACTION_REJECTED -> {
+                    if (packet.getPlayerID() == localPlayerID) {
+                        if (step == Step.WAIT_DICE_RESULT) step = Step.WAIT_ROLL;
+                        else if (step == Step.WAIT_MOVE_RESULT || step == Step.WAIT_TURN_RESULT
+                                || step == Step.WAIT_SECRET_PASSAGE || step == Step.WAIT_SUGGESTION
+                                || step == Step.WAIT_ACCUSATION) restorePreviousStep();
+                        updateActions();
+                        updatePhase();
+                    }
+                }
+                case ADMIN_TELEPORT -> applyAdministrativeTeleport(packet);
                 case MOVE_ACCEPTED -> applyMovement(
                         packet.getPlayerID(),
                         packet.getX(),
@@ -1211,6 +1237,28 @@ public final class PlayableMatchController implements AutoCloseable {
                 "MOVEMENT REJECTED",
                 "The server rejected your movement."
         );
+    }
+
+    private void applyAdministrativeTeleport(GameActionPacket packet) {
+        Player p = findPlayer(packet.getPlayerID());
+        if (closed || p == null || p.isEliminated()) return;
+        Piece piece = p.getPiece();
+        try {
+            board.movePiece(piece, piece.getX(), piece.getY(), packet.getX(), packet.getY());
+        } catch (RuntimeException exception) {
+            synchronizationError("Administrative teleport could not be applied.");
+            return;
+        }
+        if (p.getPlayerID() == currentPlayerID) {
+            turnRules.registerAdministrativeTeleport(getRoomName(p));
+            step = Step.FINISHED;
+            previousStep = null;
+            rolledTotal = 0;
+            clearReachableTiles();
+            screen.getTurnHUD().setRemainingMoves(0);
+        }
+        updateActions();
+        updatePhase();
     }
 
     private void applyMovement(int playerID, int x, int y) {

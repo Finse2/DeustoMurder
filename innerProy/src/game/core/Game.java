@@ -212,6 +212,10 @@ public class Game {
     }
 
     public synchronized int rollDice() {
+        return rollDice(null);
+    }
+
+    public synchronized int rollDice(Integer forcedTotal) {
         if (!isRunning()) {
             throw new IllegalStateException(
                     "The game is not running."
@@ -236,7 +240,7 @@ public class Game {
             );
         }
 
-        remainingMoves = dice.roll();
+        remainingMoves = forcedTotal == null ? dice.roll() : dice.forceTotal(forcedTotal);
         diceRolled = true;
 
         return remainingMoves;
@@ -865,6 +869,15 @@ public class Game {
         if (startTimer) {
             beginTurnTimer();
         }
+    }
+
+    public synchronized void finishAdministratively(Player winner) {
+        if (!isRunning()) throw new IllegalStateException("No active match.");
+        if (winner != null && (!players.contains(winner) || winner.isEliminated())) {
+            throw new IllegalArgumentException("Winner is not an active player.");
+        }
+        gameState.setWinner(winner);
+        finishGame("Match ended by administrator.");
     }
 
     public synchronized void closeGame() {

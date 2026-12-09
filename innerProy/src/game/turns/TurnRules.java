@@ -33,6 +33,13 @@ public final class TurnRules {
         secretPassageUsed = false;
     }
 
+    public void registerAdministrativeTeleport(String destinationRoom) {
+        currentRoom = destinationRoom;
+        enteredRoom = destinationRoom != null;
+        movementCompleted = true;
+        diceRolled = true;
+    }
+
     public boolean canRollDice() {
         return !diceRolled
                 && !secretPassageUsed

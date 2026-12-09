@@ -61,6 +61,16 @@ public final class AdminAchievementCommands {
                 }
                 yield grantAll();
             }
+            case RESET_ACHIEVEMENTS -> {
+                if (arguments.length != 1 || !arguments[0].equalsIgnoreCase("CONFIRM")) {
+                    yield AdminCommandResult.failure("USAGE: RESET_ACHIEVEMENTS CONFIRM\n");
+                }
+                int affected = utils.JDBC.DatabaseService.getInstance().execute(db ->
+                        db.executeUpdate("DELETE FROM player_achievements WHERE player_id = ?",
+                                playerId.toString()));
+                yield AdminCommandResult.success("Local achievement progress reset: " + affected
+                        + " rows removed. Match history and award deduplication retained.");
+            }
             default -> throw new IllegalArgumentException("Not an achievement command.");
         };
     }
