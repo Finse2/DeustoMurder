@@ -2162,6 +2162,7 @@ public class MainScreen extends JFrame {
             }
         });
 
+        EasterEgg.Effects.MenuEasterEggs.register(this, easterEggManager);
         easterEggManager.install();
     }
 
