@@ -5,6 +5,7 @@ import model.board.BoardFactory;
 import model.board.RawRoom;
 import ui.SoundEffect;
 import ui.match.inGameScreen.DiceRollPanel;
+import ui.match.inGameScreen.EvidenceStackPanel;
 import ui.settings.SettingsManager;
 import javax.swing.*;
 import java.awt.*;
@@ -45,6 +46,7 @@ public final class TutorialDemoPanel extends JPanel {
     private boolean running;
     /** Dice stored as <code>DiceRollPanel</code>. */
     private DiceRollPanel dice;
+    private EvidenceStackPanel evidenceStack;
 
     /**
      * Creates a new <code>TutorialDemoPanel</code>.
@@ -75,11 +77,43 @@ public final class TutorialDemoPanel extends JPanel {
      *
      * @param value value (<code>int</code>)
      */
-    void showChapter(int value){if(chapter!=value){deactivate();chapter=value;keyboard=0;getAccessibleContext().setAccessibleName(TutorialPage.ALL.get(value).plate());getAccessibleContext().setAccessibleDescription(TutorialPage.ALL.get(value).hint()+" Use Up or Down to select a detail and Enter to animate.");setToolTipText(TutorialPage.ALL.get(value).hint());}setVisible(true);repaint();}
+    void showChapter(int value) {
+        if (chapter != value) {
+            deactivate();
+            chapter = value;
+            keyboard = 0;
+            getAccessibleContext().setAccessibleName(TutorialPage.ALL.get(value).plate());
+            getAccessibleContext().setAccessibleDescription(TutorialPage.ALL.get(value).hint());
+            setToolTipText(TutorialPage.ALL.get(value).hint());
+            if (chapter == 1) openEvidenceDemonstration();
+        }
+        setVisible(true);
+        revalidate();
+        repaint();
+    }
+
+    /** Same stack and same fold/unfold animation as the live game, with sample cards. */
+    private void openEvidenceDemonstration() {
+        evidenceStack = new EvidenceStackPanel(java.util.List.of(
+                EvidenceStackPanel.sample("SUSPECT", CARD_NAMES[0], renderer.artwork(CARD_NAMES[0])),
+                EvidenceStackPanel.sample("WEAPON", CARD_NAMES[1], renderer.artwork(CARD_NAMES[1])),
+                EvidenceStackPanel.sample("LOCATION", CARD_NAMES[2], renderer.artwork(CARD_NAMES[2]))
+        ), motion);
+        add(evidenceStack);
+        doLayout();
+    }
+
+    private void stopEvidenceDemonstration() {
+        if (evidenceStack != null) {
+            evidenceStack.release();
+            remove(evidenceStack);
+            evidenceStack = null;
+        }
+    }
     /**
      * Performs the deactivate operation.
      */
-    void deactivate(){clock.stop();running=false;stopDice();chapter=-1;selected=hover=-1;mask=0;progress=0;setVisible(false);}
+    void deactivate(){clock.stop();running=false;stopDice();stopEvidenceDemonstration();chapter=-1;selected=hover=-1;mask=0;progress=0;setVisible(false);}
     /**
      * Stops the dice.
      */
@@ -100,7 +134,7 @@ public final class TutorialDemoPanel extends JPanel {
      *
      * @return the resulting <code>int</code> value
      */
-    private int hotspotCount(){return switch(chapter){case 1->3;case 2->ROOMS.length;case 6,7,9->2;case 8->6;default->1;};}
+    private int hotspotCount(){return switch(chapter){case 1->1;case 2->ROOMS.length;case 6,7,9->2;case 8->6;default->1;};}
     /**
      * Returns the result of the hit operation.
      *
@@ -108,7 +142,7 @@ public final class TutorialDemoPanel extends JPanel {
      * @return the resulting <code>int</code> value
      */
     private int hit(Point2D p){double x=p.getX(),y=p.getY();if(chapter<0||running||dice!=null)return -1;
-        if(chapter==1){for(int i=0;i<3;i++)if(new Rectangle(35+i*148,62,134,212).contains(p))return i;return -1;}
+        if(chapter==1)return -1; // The shared Swing stack handles this chapter.
         if(chapter==2||chapter==6){for(int i=0;i<ROOMS.length;i++){int[] a=ROOMS[i].area();if(new Rectangle(BX+a[0]*CELL,BY+a[1]*CELL,a[2]*CELL,a[3]*CELL).contains(p)||entranceHit(ROOMS[i],p)){if(chapter==2)return i;return switch(i){case 0,9->0;case 2,7->1;default->-1;};}}return -1;}
         if(chapter==7){
             for(int i=0;i<2;i++) if(new Rectangle(35+i*148,64,134,195).contains(p)) return i;
@@ -131,7 +165,12 @@ public final class TutorialDemoPanel extends JPanel {
      *
      * @param target target (<code>int</code>)
      */
-    void activate(int target){if(chapter<0||target<0||target>=hotspotCount()||running||dice!=null)return;selected=target;if(chapter==1||chapter==8)mask^=1<<target;
+    void activate(int target){if(chapter<0||target<0||target>=hotspotCount()||running||dice!=null)return;if(chapter==1 && evidenceStack!=null){
+        evidenceStack.toggle();
+        evidenceStack.requestFocusInWindow();
+        return;
+    }
+        selected=target;if(chapter==8)mask^=1<<target;
         if(sound&&!SettingsManager.getInstance().isMuted())SoundEffect.playClick();
         if(chapter==4&&motion&&isShowing()){startDice();return;}
         started=System.nanoTime();progress=motion&&isShowing()?0:1;running=progress<1;if(running)clock.start();repaint();
@@ -143,7 +182,10 @@ public final class TutorialDemoPanel extends JPanel {
     /**
      * Performs the do layout operation.
      */
-    @Override public void doLayout(){if(dice!=null)dice.setBounds(getWidth()*28/W,getHeight()*44/H,getWidth()*444/W,getHeight()*292/H);}
+    @Override public void doLayout(){
+        if(dice!=null)dice.setBounds(getWidth()*28/W,getHeight()*44/H,getWidth()*444/W,getHeight()*292/H);
+        if(evidenceStack!=null)evidenceStack.setBounds(0,0,getWidth(),getHeight());
+    }
     /**
      * Performs the tick operation.
      */
@@ -183,7 +225,10 @@ public final class TutorialDemoPanel extends JPanel {
         double t=p*p*(3-2*p);String caption="";
         switch(ch){
             case 0->{if(selected<0||p<.15){envelope(g,88,87,324,213,hover>=0);caption="One sealed solution. Three unknown cards.";}else{double reveal=Math.max(0,(t-.15)/.85);for(int i=0;i<3;i++)card(g,r,CARD_NAMES[i],i,35+i*148,67+(int)(25*(1-reveal)),134,212,reveal, false);caption="Illustration only: suspect · weapon · location.";}}
-            case 1->{for(int i=0;i<3;i++){boolean face=(mask&(1<<i))!=0;double flip=i==selected?(face?t:1-t):face?1:0;card(g,r,CARD_NAMES[i],i,35+i*148,62,134,212,flip,hover==i);center(g,new String[]{"YOUR HAND","PUBLIC CLUE","PRIVATE REPLY"}[i],MONO.deriveFont(11f),CREAM,102+i*148,300);}caption="A known card cannot be in the hidden solution.";}
+            case 1->{
+                EvidenceStackPanel.paintPreview(g,W,H,3);
+                caption="Public clues are known to all detectives.";
+            }
             case 2->{g.drawImage(r.map(),0,0,null);int i=hover>=0?hover:selected;if(i>=0&&i<ROOMS.length){RawRoom room=ROOMS[i];int[] a=room.area();g.setColor(new Color(235,188,100,65));g.fillRect(BX+a[0]*CELL,BY+a[1]*CELL,a[2]*CELL,a[3]*CELL);g.setColor(CREAM);g.setStroke(new BasicStroke(2));g.drawRect(BX+a[0]*CELL,BY+a[1]*CELL,a[2]*CELL,a[3]*CELL);for(Point[] en:room.entrance())for(Point q:en){g.setColor(GOLD);g.drawOval(BX+q.x*CELL+2,BY+q.y*CELL+2,CELL-4,CELL-4);}caption=room.name()+" · marked doorways";}else caption="Copper squares identify the entrances.";}
             case 3->{String[] names={"ROLL OR USE PASSAGE","MOVE IF ROLLED","SUGGEST IF ELIGIBLE","END TURN"};String[] nums={"I","II","III","IV"};for(int i=0;i<4;i++){int y=52+i*79;boolean active=selected>=0&&p*4>=i;g.setColor(active?GOLD:new Color(108,83,58));g.setStroke(new BasicStroke(2));if(i<3)g.drawLine(87,y+42,87,y+78);g.drawOval(65,y,44,44);center(g,nums[i],SERIF.deriveFont(Font.BOLD,17f),active?CREAM:GOLD,87,y+28);text(g,names[i],SERIF.deriveFont(Font.BOLD,18f),active?CREAM:GOLD,130,y+27);}caption="An eligible suggestion is optional.";}
             case 4->{if(!rolling){die(g,132,108,100,selected<0?1:3,-.13);die(g,270,115,100,selected<0?1:4,.13);center(g,selected<0?"Two six-sided dice":"3 + 4 = 7 moves",SERIF.deriveFont(Font.BOLD,27f),CREAM,250,302);}caption=rolling?"Illustrative roll in motion…":"Example result, never a real match roll.";}
