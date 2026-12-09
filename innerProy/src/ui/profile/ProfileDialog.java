@@ -775,66 +775,115 @@ public final class ProfileDialog extends NoirDialog {
      *
      * @return the resulting <code>JPanel</code> value
      */
+    /**
+     * Creates the profile footer with consistent Noir controls.
+     */
     private JPanel createFooter() {
-        JPanel footer = new JPanel(
-                new BorderLayout()
-        );
+        JPanel footer = new JPanel(new BorderLayout(12, 0));
         footer.setOpaque(false);
+
         JLabel points = new JLabel(
                 "TOTAL POINTS: " + data.totalPoints()
         );
+
         points.setFont(METADATA_FONT);
         points.setForeground(NoirTheme.GOLD);
-        JButton close = new JButton("Close File") {
+
+        JButton inventory = createFooterButton(
+                "Inventory",
+                () -> InventoryDialog.show(this)
+        );
+
+        JButton close = createFooterButton(
+                "Close File",
+                this::dispose
+        );
+
+        JPanel buttons = new JPanel(
+                new FlowLayout(FlowLayout.RIGHT, 8, 0)
+        );
+
+        buttons.setOpaque(false);
+        buttons.add(inventory);
+        buttons.add(close);
+
+        footer.add(points, BorderLayout.WEST);
+        footer.add(buttons, BorderLayout.EAST);
+
+        return footer;
+    }
+
+    /**
+     * Creates a reusable Noir-styled profile button.
+     *
+     * @param text visible button label
+     * @param action action executed when clicked
+     * @return configured profile button
+     */
+    private JButton createFooterButton(
+            String text,
+            Runnable action
+    ) {
+        JButton button = new JButton(text) {
+
             @Override
             protected void paintComponent(Graphics graphics) {
                 Graphics2D g2 =
                         (Graphics2D) graphics.create();
-                g2.setRenderingHint(
-                        RenderingHints.KEY_ANTIALIASING,
-                        RenderingHints.VALUE_ANTIALIAS_ON
-                );
-                g2.setColor(
-                        getModel().isPressed()
-                                ? NoirTheme.CRIMSON
-                                : getModel().isRollover()
-                                ? NoirTheme.DARK_CRIMSON
-                                : NoirTheme.SURFACE
-                );
-                g2.fillRoundRect(
-                        1, 1,
-                        getWidth() - 3,
-                        getHeight() - 3,
-                        10, 10
-                );
-                g2.setColor(NoirTheme.GOLD);
-                g2.drawRoundRect(
-                        1, 1,
-                        getWidth() - 3,
-                        getHeight() - 3,
-                        10, 10
-                );
-                g2.dispose();
+
+                try {
+                    g2.setRenderingHint(
+                            RenderingHints.KEY_ANTIALIASING,
+                            RenderingHints.VALUE_ANTIALIAS_ON
+                    );
+
+                    Color background = getModel().isPressed()
+                            ? NoirTheme.CRIMSON
+                            : getModel().isRollover()
+                            ? NoirTheme.DARK_CRIMSON
+                            : NoirTheme.SURFACE;
+
+                    g2.setColor(background);
+
+                    g2.fillRoundRect(
+                            1, 1,
+                            getWidth() - 3,
+                            getHeight() - 3,
+                            10, 10
+                    );
+
+                    g2.setColor(NoirTheme.GOLD);
+
+                    g2.drawRoundRect(
+                            1, 1,
+                            getWidth() - 3,
+                            getHeight() - 3,
+                            10, 10
+                    );
+
+                } finally {
+                    g2.dispose();
+                }
+
                 super.paintComponent(graphics);
             }
         };
-        close.setFont(SECTION_FONT);
-        close.setForeground(NoirTheme.TEXT);
-        close.setOpaque(false);
-        close.setContentAreaFilled(false);
-        close.setBorderPainted(false);
-        close.setPreferredSize(
-                new Dimension(130, 40)
-        );
-        close.setCursor(
+
+        button.setFont(SECTION_FONT);
+        button.setForeground(NoirTheme.TEXT);
+        button.setOpaque(false);
+        button.setContentAreaFilled(false);
+        button.setBorderPainted(false);
+        button.setRolloverEnabled(true);
+
+        button.setPreferredSize(new Dimension(130, 40));
+
+        button.setCursor(
                 Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
         );
-        close.addActionListener(event -> dispose());
-        JButton inventory = new JButton("Inventory");
-        inventory.addActionListener(e -> InventoryDialog.show(this));
-        footer.add(inventory, BorderLayout.CENTER);
-        footer.add(points, BorderLayout.WEST);
-        footer.add(close, BorderLayout.EAST);
-        return footer;
+
+        button.addActionListener(event -> action.run());
+
+        return button;
     }
 }
