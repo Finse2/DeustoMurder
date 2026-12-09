@@ -1,3 +1,4 @@
+// En esta clase ha colaborado ChatGPT.
 package ui.match.inGameScreen;
 
 import ui.audio.MusicManager;
@@ -47,8 +48,6 @@ import utils.AllPaths.DefaultCardModels.ActorsData;
 import utils.AllThemes;
 import ui.curtain.NoirCurtainPanel;
 import model.Card;
-import ui.match.cardDisplayer.PlayersCardsRenderer;
-import ui.match.cardDisplayer.PlayersHandsRendererHeader;
 
 /**
  * Contenedor principal de la partida. El tablero se muestra dentro de un
@@ -220,11 +219,11 @@ public final class InGameScreen extends JFrame {
     /** Public clues stored as <code>List&lt;Card&gt;</code>. */
     private List<Card> publicClues = List.of();
 
-    /** Clues dialog stored as <code>NoirDialog</code>. */
-    private NoirDialog cluesDialog;
+    /** In-window animation of the public evidence stack. */
+    private EvidenceStackOverlay evidenceStackOverlay;
 
-    /** Clues button stored as <code>JButton</code>. */
-    private final JButton cluesButton = InvestigationSkin.action("PISTAS", "Evidencias públicas", "clues", false, false);
+    /** Animated face-down deck containing only the public evidence count. */
+    private final EvidenceDeckButton cluesButton = new EvidenceDeckButton();
 
     /**
      * Creates a new <code>InGameScreen</code>.
@@ -905,12 +904,12 @@ public final class InGameScreen extends JFrame {
         );
 
         cluesButton.setToolTipText(
-                "Consultar las cartas públicas de la investigación"
+                "Desplegar las cartas públicas de la investigación"
         );
 
         cluesButton.setEnabled(false);
 
-        cluesButton.addActionListener(event -> toggleCluesDialog());
+        cluesButton.addActionListener(event -> toggleEvidenceStack());
 
         // HEADER COMPONENTS
 
@@ -942,185 +941,35 @@ public final class InGameScreen extends JFrame {
 
         publicClues = List.copyOf(cards);
 
+        cluesButton.setClueCount(publicClues.size());
+        cluesButton.setSelected(false);
         cluesButton.setEnabled(true);
 
-        cluesButton.setToolTipText("Consultar " + publicClues.size() + " pistas públicas");
+        cluesButton.setToolTipText("Desplegar " + publicClues.size() + " pistas públicas");
 
-        if (cluesDialog != null) {
-            cluesDialog.dispose();
-            cluesDialog = null;
-        }
+        closeEvidenceStack();
     }
 
-    /**
-     * Performs the toggle clues dialog operation.
-     */
-    private void toggleCluesDialog() {
-        if (cluesDialog == null || !cluesDialog.isDisplayable()) {
-            createCluesDialog();}
-        if (cluesDialog.isVisible()) {
-            cluesDialog.setVisible(false);
-            cluesButton.setSelected(false);
-        } else {
-            cluesButton.setSelected(true);
-            cluesDialog.open();
-            cluesDialog.toFront();
+    /** Unfolds the cards from the actual deck, inside the existing game window. */
+    private void toggleEvidenceStack() {
+        if (evidenceStackOverlay != null) {
+            evidenceStackOverlay.toggle();
+            return;
         }
+        if (!cluesButton.isEnabled() || !cluesButton.isShowing()) return;
+        evidenceStackOverlay = new EvidenceStackOverlay(
+                getLayeredPane(), cluesButton, publicClues,
+                settingsManager.isMovementAnimations(),
+                () -> evidenceStackOverlay = null);
+        evidenceStackOverlay.open();
     }
 
-    /**
-     * Creates the clues dialog.
-     */
-    private void createCluesDialog() {
-        cluesDialog = new NoirDialog(this, "PISTAS", "Cartas públicas de la investigación", Dialog.ModalityType.MODELESS);
-
-        cluesDialog.setDefaultCloseOperation(WindowConstants.HIDE_ON_CLOSE);
-
-        cluesDialog.setBody(createCluesPanel());
-
-        cluesDialog.addComponentListener(
-                new ComponentAdapter() {
-                    @Override
-                    public void componentHidden(ComponentEvent event) {
-                        cluesButton.setSelected(false);
-                    }
-                }
-        );
-
-        cluesDialog.pack();
-    }
-
-    /**
-     * Creates the clues panel.
-     *
-     * @return the resulting <code>JPanel</code> value
-     */
-    private JPanel createCluesPanel() {
-
-        JPanel panel = new JPanel(new BorderLayout(0, 15));
-
-        panel.setOpaque(false);
-
-        panel.setBorder(
-                BorderFactory.createEmptyBorder(8, 5, 5, 5));
-
-        // HEADER
-
-        JPanel header = new JPanel(new BorderLayout());
-
-        header.setOpaque(false);
-
-        JLabel title = new JLabel("EVIDENCIAS COMUNES");
-
-        title.setFont(NoirTheme.TITLE_FONT);
-
-        title.setForeground(NoirTheme.GOLD);
-
-        JLabel count = new JLabel(publicClues.size() + (publicClues.size() == 1 ? " pista" : " pistas"));
-
-        count.setFont(NoirTheme.SUBTITLE_FONT);
-
-        count.setForeground(
-                NoirTheme.SECONDARY_TEXT
-        );
-
-        header.add(title, BorderLayout.WEST);
-
-        header.add(count, BorderLayout.EAST);
-
-        panel.add(header, BorderLayout.NORTH);
-
-        // EMPTY CLUES STATE
-
-        if (publicClues.isEmpty()) {
-
-            JLabel emptyLabel = new JLabel("No hay cartas sobrantes en esta partida.", SwingConstants.CENTER);
-
-            emptyLabel.setFont(NoirTheme.BODY_FONT);
-
-            emptyLabel.setForeground(NoirTheme.SECONDARY_TEXT);
-
-            emptyLabel.setPreferredSize(new Dimension(460, 180));
-
-            panel.add(emptyLabel, BorderLayout.CENTER);
-
-        } else {
-
-            // CARD CATEGORIES
-
-            PlayersHandsRendererHeader[] headers = {
-
-                    new PlayersHandsRendererHeader(Actor.class, 0),
-
-                    new PlayersHandsRendererHeader(Weapon.class, 0),
-
-                    new PlayersHandsRendererHeader(Room.class, 0)
-            };
-
-            // REUSE THE EXISTING CARD RENDERER
-
-            PlayersCardsRenderer cluesRenderer = new PlayersCardsRenderer(
-                    headers,
-                    publicClues.toArray()
-            );
-
-            cluesRenderer.setMinStep(NoirTheme.CARD_WIDTH);
-
-            cluesRenderer.setMaxHandWidth(Integer.MAX_VALUE);
-
-            // NOIR SCROLL PANE
-
-            JScrollPane scrollPane = new JScrollPane(cluesRenderer, JScrollPane.VERTICAL_SCROLLBAR_NEVER, JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
-
-            styleResponsiveScroll(scrollPane);
-
-            Dimension rendererSize = cluesRenderer.getPreferredSize();
-
-            int maxWidth = Math.max(320, getWidth() - 120);
-
-            int width = Math.min(Math.min(850, maxWidth), Math.max(460, rendererSize.width + 20));
-
-            scrollPane.setPreferredSize(new Dimension(width, rendererSize.height + 24));
-
-            panel.add(scrollPane, BorderLayout.CENTER);
+    /** Stops any running deck animation and removes its layer. */
+    private void closeEvidenceStack() {
+        if (evidenceStackOverlay != null) {
+            evidenceStackOverlay.close();
+            evidenceStackOverlay = null;
         }
-
-        // FOOTER
-
-        JPanel footer = new JPanel(new BorderLayout(0, 10));
-
-        footer.setOpaque(false);
-
-        footer.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, NoirTheme.BORDER));
-
-        JLabel description = new JLabel("Estas cartas son conocidas por todos los detectives.", SwingConstants.CENTER
-        );
-
-        description.setFont(NoirTheme.SUBTITLE_FONT);
-
-        description.setForeground(NoirTheme.SECONDARY_TEXT);
-
-        description.setBorder(BorderFactory.createEmptyBorder(10, 0, 0, 0));
-
-        JButton closeButton = new NoirActionButton("CERRAR", "Volver a la investigación", NoirActionButton.Style.SECONDARY);
-
-        closeButton.setPreferredSize(new Dimension(240, 44));
-
-        closeButton.addActionListener(event -> cluesDialog.closeDialog());
-
-        JPanel buttonContainer = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
-
-        buttonContainer.setOpaque(false);
-
-        buttonContainer.add(closeButton);
-
-        footer.add(description, BorderLayout.NORTH);
-
-        footer.add(buttonContainer, BorderLayout.SOUTH);
-
-        panel.add(footer, BorderLayout.SOUTH);
-
-        return panel;
     }
 
     /**
@@ -1129,6 +978,7 @@ public final class InGameScreen extends JFrame {
      * @param playerName player name (<code>String</code>)
      */
     public void showTurnTransition(String playerName) {
+        closeEvidenceStack();
 
         String localPlayer = chatRenderer
                 .getChat()
@@ -1474,7 +1324,7 @@ public final class InGameScreen extends JFrame {
 
     /** Public transfers pass null; only the investigator receives an actual card. */
     public boolean animateRefutation(int refuterId, int investigatorId, Card privateCard,
-                                      Runnable completed) {
+                                     Runnable completed) {
         if (!SwingUtilities.isEventDispatchThread()) {
             throw new IllegalStateException("Evidence animation must run on the EDT");
         }
@@ -1483,9 +1333,9 @@ public final class InGameScreen extends JFrame {
         cancelEvidenceFlight();
         evidenceFlight = new EvidenceFlightOverlay(boardLayer,
                 () -> evidencePoint(refuterId), () -> evidencePoint(investigatorId), privateCard, () -> {
-                    evidenceFlight = null;
-                    if (completed != null) completed.run();
-                });
+            evidenceFlight = null;
+            if (completed != null) completed.run();
+        });
         evidenceFlight.start();
         return true;
     }
@@ -2828,6 +2678,7 @@ public final class InGameScreen extends JFrame {
         }
         cancelOpeningDeal();
         cancelEvidenceFlight();
+        closeEvidenceStack();
         responsiveTimer.stop();
         if (networkPingTimer != null) { networkPingTimer.stop(); networkPingTimer = null; }
         stopPlayerFocus();
