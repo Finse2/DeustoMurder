@@ -43,9 +43,9 @@ public final class LoreDAOMock {
 
             verify(
 
-                    "Database migration V5",
+                    "Database migration V5 or later",
 
-                    database.getSchemaVersion() == 5
+                    database.getSchemaVersion() >= 5
             );
 
             PlayerDAO playerDAO =

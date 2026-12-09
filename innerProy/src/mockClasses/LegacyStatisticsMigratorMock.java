@@ -58,11 +58,11 @@ public final class LegacyStatisticsMigratorMock {
             // TEST 1
 
             check(
-                    database.getSchemaVersion() == 4,
-                    "Schema version 4 required"
+                    database.getSchemaVersion() >= 4,
+                    "Schema version 4 or later required"
             );
 
-            pass("Schema version 4");
+            pass("Schema version " + database.getSchemaVersion());
 
             playerDAO.createPlayer(
                     playerId,

@@ -243,13 +243,13 @@ public final class AdminServerMock {
 
             verify(
 
-                    "Game overrides remain disabled",
+                    "Report describes local administrative overrides",
 
                     commands.execute("MATCH", context)
 
                             .output()
 
-                            .contains("RULE OVERRIDES ........ DISABLED")
+                            .contains("RULE OVERRIDES ........ LOCAL ADMIN")
             );
 
             // STOP SERVER

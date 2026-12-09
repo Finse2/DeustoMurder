@@ -2,6 +2,11 @@
 package mockClasses;
 
 import Networking.Client;
+import administration.AdminBootstrap;
+import administration.AdminService;
+import administration.commands.AdminCommandContext;
+import administration.commands.AdminCommandManager;
+import utils.AllPaths.BoardRooms;
 import Networking.server.GameServer;
 
 import Networking.match.NetworkMatchResult;
@@ -85,6 +90,9 @@ public final class NetworkMatchIntegrationMock {
         CompletableFuture<Void> unauthorizedFinish =
                 new CompletableFuture<>();
 
+        CompletableFuture<Void> rejectedHostFinish = new CompletableFuture<>();
+        final String rejectedCompletion = "Only a verified server-side accusation or elimination can end the match.";
+
         // CREATE HOST CLIENT
 
         Client host = new Client(
@@ -161,11 +169,14 @@ public final class NetworkMatchIntegrationMock {
                 unauthorizedStart.complete(null);
             }
 
-            if ("Only the host can finalize the match."
-                    .equals(packet.getMessage())) {
+            if (rejectedCompletion.equals(packet.getMessage())) {
 
                 unauthorizedFinish.complete(null);
             }
+        });
+
+        host.addChatPacketListener(packet -> {
+            if (rejectedCompletion.equals(packet.getMessage())) rejectedHostFinish.complete(null);
         });
 
         serverThread.start();
@@ -343,24 +354,43 @@ public final class NetworkMatchIntegrationMock {
                     "Guest finalized the match."
             );
 
-            pass("Unauthorized completion rejected");
+            pass("Guest cannot forge match completion");
 
-            // TEST 8: HOST COMPLETES MATCH
+            // A host is also a client and must not be trusted to select a winner.
+            host.endGame(guestSessionId, "Guest Detective", "Character A", "Weapon A", "Room A");
+            rejectedHostFinish.get(5, TimeUnit.SECONDS);
+            check(server.getCompletedMatch().isEmpty() && !hostResult.isDone() && !guestResult.isDone(),
+                    "Host forged the result.");
+            pass("Host cannot forge match completion");
 
-            // The host declares the guest as the winner.
-
-            host.endGame(
-
-                    guestSessionId,
-
-                    "Guest Detective",
-
-                    "Character A",
-
-                    "Weapon A",
-
-                    "Room A"
-            );
+            // Use authorized local administration ONLY to arrange a deterministic test position
+            // and retrieve the real solution. Finalization still goes through a real client
+            // accusation packet and the server's own validation, not FORCE_WIN or reflection.
+            int investigator = first.getCurrentPlayerID();
+            check(investigator == hostSessionId || investigator == guestSessionId, "Invalid active player");
+            UUID expectedWinner = investigator == hostSessionId ? hostId : guestId;
+            UUID expectedLoser = investigator == hostSessionId ? guestId : hostId;
+            Client accuser = investigator == hostSessionId ? host : guest;
+            char[] password = "Network-Mock-Only-Local-Administrator".toCharArray();
+            AdminService admin = AdminBootstrap.createLocalService(password);
+            UUID adminContext = admin.openContext();
+            String actor, weapon, room;
+            try {
+                AdminCommandManager commands = new AdminCommandManager(admin);
+                AdminCommandContext context = AdminCommandContext.fromSession(
+                        admin.login("000", password, adminContext).orElseThrow());
+                var solution = commands.execute("REVEAL_SOLUTION", context);
+                check(solution.success(), "Could not read the authoritative solution for the test: " + solution.output());
+                actor = solutionPart(solution.output(), "SUSPECT: ");
+                weapon = solutionPart(solution.output(), "WEAPON: ");
+                room = solutionPart(solution.output(), "ROOM: ");
+                var teleport = commands.execute("TELEPORT " + investigator + " " + BoardRooms.NAME_SALA_ACUSACION, context);
+                check(teleport.success(), "Could not arrange accusation test position: " + teleport.output());
+                accuser.makeAccusation(actor, weapon, room);
+            } finally {
+                java.util.Arrays.fill(password, '\0');
+                admin.closeContext(adminContext);
+            }
 
             NetworkMatchResult result1 =
                     hostResult.get(
@@ -377,12 +407,12 @@ public final class NetworkMatchIntegrationMock {
             check(
 
                     result1.winnerId()
-                            .equals(guestId),
+                            .equals(expectedWinner),
 
                     "Incorrect winner."
             );
 
-            pass("Host successfully completes match");
+            pass("Verified server-side accusation completes match");
 
             // TEST 9: IDENTICAL FINAL RESULTS
 
@@ -405,13 +435,13 @@ public final class NetworkMatchIntegrationMock {
 
             check(
 
-                    result1.getPlayer(hostId)
+                    result1.getPlayer(expectedLoser)
 
                             .orElseThrow()
 
                             .hasLost()
 
-                            && result1.getPlayer(guestId)
+                            && result1.getPlayer(expectedWinner)
 
                             .orElseThrow()
 
@@ -438,11 +468,11 @@ public final class NetworkMatchIntegrationMock {
 
             check(
 
-                    "Character A".equals(result1.murderer())
+                    actor.equals(result1.murderer())
 
-                            && "Weapon A".equals(result1.weapon())
+                            && weapon.equals(result1.weapon())
 
-                            && "Room A".equals(result1.room()),
+                            && room.equals(result1.room()),
 
                     "Murder solution was not preserved."
             );
@@ -532,6 +562,12 @@ public final class NetworkMatchIntegrationMock {
      * @param condition condition (<code>boolean</code>)
      * @param message message (<code>String</code>)
      */
+    private static String solutionPart(String output, String prefix) {
+        return output.lines().filter(line -> line.startsWith(prefix))
+                .map(line -> line.substring(prefix.length()).strip()).filter(value -> !value.isEmpty())
+                .findFirst().orElseThrow(() -> new AssertionError("Missing " + prefix + " in solution"));
+    }
+
     private static void check(
             boolean condition,
             String message

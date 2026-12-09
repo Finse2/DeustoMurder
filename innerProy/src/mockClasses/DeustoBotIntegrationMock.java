@@ -158,6 +158,15 @@ public final class DeustoBotIntegrationMock {
                 while (v.status() == Status.PLAYING && !v.humanTurn() && actions++ < 25) {
                     var step = match.stepBot(v.revision());
                     offlineCheck(step.accepted(), "Legal bot action: " + step.message());
+                    if (step.view().refutationChoice().isPresent()) {
+                        var pending = step.view().refutationChoice().orElseThrow();
+                        offlineCheck(step.view().revision() == v.revision(), "Pending refutation does not commit an event");
+                        offlineCheck(step.view().history().equals(v.history()), "Pending refutation publishes no history");
+                        offlineCheck(!pending.eligibleCards().isEmpty() && v.ownCards().containsAll(pending.eligibleCards()), "Only own cards offered");
+                        offlineCheck(!match.stepBot(v.revision()).accepted(), "Bot waits for human refutation");
+                        step = match.selectRefutationCard(pending.revision(), pending.eligibleCards().getFirst());
+                        offlineCheck(step.accepted() && step.view().refutationChoice().isEmpty(), "Private refutation resolved");
+                    }
                     offlineCheck(step.view().revision() == v.revision()+1, "Monotonic revision");
                     v = step.view();
                     offlineCheck(v.lastEvent().privateReveal() == null, "Bot private reveal hidden");
@@ -340,6 +349,11 @@ public final class DeustoBotIntegrationMock {
                     v = match.submitHuman(v.revision(), BotAction.end()).view();
                     for(int step=0; step<7 && v.status()==Status.PLAYING && !v.humanTurn(); step++) {
                         Result result = match.stepBot(v.revision()); offlineCheck(result.accepted(), "Pre-save bot action"); v=result.view();
+                        if (v.refutationChoice().isPresent()) {
+                            var choice = v.refutationChoice().orElseThrow();
+                            result = match.selectRefutationCard(choice.revision(), choice.eligibleCards().getFirst());
+                            offlineCheck(result.accepted(), "Resolve refutation before saving"); v = result.view();
+                        }
                     }
                     offlineCheck(v.status()==Status.PLAYING, "Ongoing game to save");
                     var presentation = new SavedPresentation(27,"Notas: CRAI; hipótesis nº " + seed);
@@ -351,7 +365,13 @@ public final class DeustoBotIntegrationMock {
                         offlineCheck(restored.restoredPresentation().equals(presentation), "Timer and notes preserved");
                         for(int j=0; j<18 && v.status()==Status.PLAYING; j++) {
                             Result a,b;
-                            if(v.humanTurn()) {
+                            if (v.refutationChoice().isPresent()) {
+                                var choice = v.refutationChoice().orElseThrow();
+                                var restoredChoice = restored.view().refutationChoice().orElseThrow();
+                                offlineCheck(choice.equals(restoredChoice), "Same private refutation choice");
+                                a = match.selectRefutationCard(choice.revision(), choice.eligibleCards().getFirst());
+                                b = restored.selectRefutationCard(restoredChoice.revision(), restoredChoice.eligibleCards().getFirst());
+                            } else if(v.humanTurn()) {
                                 a=match.expireTurn(v.turn()); b=restored.expireTurn(restored.view().turn());
                             } else { a=match.stepBot(v.revision()); b=restored.stepBot(restored.view().revision()); }
                             offlineCheck(a.accepted() && b.accepted(), "Replay continuation accepted");
@@ -392,6 +412,7 @@ public final class DeustoBotIntegrationMock {
         offlineCheck(Objects.equals(a.currentPlayerId(),b.currentPlayerId()) && a.winnerId().equals(b.winnerId()), "Same active player and winner");
         offlineCheck(a.players().equals(b.players()), "Same public roster and positions");
         offlineCheck(a.ownCards().equals(b.ownCards()) && a.publicClues().equals(b.publicClues()), "Same cards and clues");
+        offlineCheck(a.refutationChoice().equals(b.refutationChoice()), "Same pending refutation");
         offlineCheck(a.lastEvent().equals(b.lastEvent()) && a.history().equals(b.history()), "Same private/public event history");
         offlineCheck(a.finalSolution().equals(b.finalSolution()), "Same terminal solution visibility");
         offlineCheck(a.humanActions().map(BotSnapshot::moves).equals(b.humanActions().map(BotSnapshot::moves)), "Same legal destinations");

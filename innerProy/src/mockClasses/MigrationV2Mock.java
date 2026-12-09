@@ -40,7 +40,7 @@ public class MigrationV2Mock {
         try (DBManager db = new DBManager()) {
 
             DatabaseMigrationManager manager =
-                    new DatabaseMigrationManager(db);
+                    new DatabaseMigrationManager(db, java.util.List.of(new MigrationV2()));
 
             // Require a fresh isolated database.
 

@@ -181,9 +181,9 @@ public class AchievementStatisticsMock {
                             achievementDAO,
                             playerId,
                             "LUCK_OF_THE_GODS"
-                    ).equals("CHAMP"),
+                    ).equals("LOCKED"),
 
-                    "Five consecutive victories"
+                    "Ordinary victories must not unlock blind-victory achievement"
             );
 
             check(
@@ -197,7 +197,7 @@ public class AchievementStatisticsMock {
                     "Diamond winning streak"
             );
 
-            pass("Luck of the Gods unlocked");
+            pass("Ordinary winning streak does not unlock Luck of the Gods");
 
             // TEST 5: LOSS
 
@@ -228,12 +228,14 @@ public class AchievementStatisticsMock {
                             achievementDAO,
                             playerId,
                             "LUCK_OF_THE_GODS"
-                    ).equals("CHAMP"),
+                    ).equals("LOCKED"),
 
-                    "Earned achievement removed"
+                    "Loss does not unlock the blind-victory achievement"
             );
 
-            pass("Loss preserves earned achievements");
+            check(getLevel(achievementDAO, playerId, "CONSECUTIVE_WINS").equals("DIAMOND"),
+                    "Loss preserves earned winning-streak achievement");
+            pass("Loss preserves earned achievements and does not unlock blind victories");
 
             // TEST 6: INCORRECT ACCUSATION
 
@@ -401,9 +403,9 @@ public class AchievementStatisticsMock {
                             achievementDAO,
                             playerId,
                             "LUCK_OF_THE_GODS"
-                    ).equals("CHAMP"),
+                    ).equals("LOCKED"),
 
-                    "Hidden achievement persistence"
+                    "Blind-victory achievement remains locked after restart"
             );
 
             pass("Statistics and achievements survive restart");

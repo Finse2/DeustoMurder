@@ -53,12 +53,12 @@ public class SettingsDAOMock {
 
             check(
 
-                    database.getSchemaVersion() == 3,
+                    database.getSchemaVersion() >= 3,
 
-                    "Expected schema version 3"
+                    "Expected schema version 3 or later"
             );
 
-            pass("Schema version 3");
+            pass("Schema version " + database.getSchemaVersion());
 
             // TEST 2: CREATE PLAYERS
 

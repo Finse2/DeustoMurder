@@ -74,12 +74,12 @@ public class MatchDAOMock {
 
             check(
 
-                    database.getSchemaVersion() == 3,
+                    database.getSchemaVersion() >= 3,
 
-                    "Schema version 3 required"
+                    "Schema version 3 or later required"
             );
 
-            pass("Schema version 3");
+            pass("Schema version " + database.getSchemaVersion());
 
             // TEST 2: CREATE PLAYERS
 

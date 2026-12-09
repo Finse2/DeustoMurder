@@ -179,9 +179,9 @@ public class GameStartTest {
         }
 
         assertEquals(
-                11,
+                10, // 9 room cards + 6 actors + 6 weapons - 3 solution - 8 dealt
                 game.getClues().size(),
-                "There should be 11 remaining clue cards"
+                "There should be 10 remaining clue cards"
         );
     }
 
@@ -348,9 +348,9 @@ public class GameStartTest {
         );
 
         assertEquals(
-                3,
+                2, // 18 available cards - 16 dealt
                 game.getClues().size(),
-                "There should be three remaining cards"
+                "There should be two remaining cards"
         );
     }
 

@@ -194,7 +194,7 @@ public class DatabaseMigrationManagerMock {
             // TEST 5: DOWNGRADE PROTECTION
 
             DatabaseMigrationManager oldManager =
-                    new DatabaseMigrationManager(db);
+                    new DatabaseMigrationManager(db, List.of());
 
             boolean rejected = false;
 
