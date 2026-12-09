@@ -176,17 +176,12 @@ public final class WinnerScreen extends JFrame {
                 AllFonts.GEORGIA_BOLD_19, AllThemes.CremaDM));
         evidence.add(Box.createVerticalStrut(18));
 
-        JPanel cards = new JPanel(new GridLayout(1, 3, 17, 0));
-        cards.setOpaque(false);
-        cards.setAlignmentX(Component.CENTER_ALIGNMENT);
-        cards.setPreferredSize(new Dimension(900, 400));
-        cards.setMaximumSize(new Dimension(900, 400));
         CaseCard[] solutionCards = {
                 new CaseCard("MURDERER", murderer),
                 new CaseCard("WEAPON", weapon),
                 new CaseCard("LOCATION", room)
         };
-        for (CaseCard card : solutionCards) cards.add(card);
+        SolutionRevealPanel cards = new SolutionRevealPanel(solutionCards);
         evidence.add(cards);
 
         returnButton = new JButton(returnLabel);
@@ -218,14 +213,16 @@ public final class WinnerScreen extends JFrame {
         background.add(content);
 
         revealTimer = new Timer(16, e -> {
-            elapsedMs = (int) Math.min(3000L,
+            elapsedMs = (int) Math.min(3600L,
                     (System.nanoTime() - revealStartedAt) / 1_000_000L);
             headline.setOpacity(Math.min(1f, elapsedMs / 650f));
             evidence.setOpacity(Math.min(1f, Math.max(0f, (elapsedMs - 450f) / 400f)));
+            int revealElapsed = Math.max(0, elapsedMs - 450);
+            cards.setElapsed(revealElapsed);
             for (int i = 0; i < solutionCards.length; i++) {
-                solutionCards[i].setReveal((elapsedMs - 850 - i * 320) / 620.0);
+                solutionCards[i].setReveal((revealElapsed - 1650 - i * 280) / 620.0);
             }
-            if (elapsedMs >= 2110) {
+            if (elapsedMs >= 3280) {
                 ((Timer) e.getSource()).stop();
             }
         });

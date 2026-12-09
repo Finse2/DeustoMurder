@@ -249,6 +249,13 @@ public final class PlayableMatchController implements AutoCloseable {
         System.out.println("[MATCH] Cards received: " + receivedCards.size());
     }
 
+    /** Animate the initial deal after the lobby loading screen has closed. */
+    public void playOpeningDeal() {
+        if (closed || !initialized || localPlayer == null || step != Step.WAIT_ROLL) return;
+        screen.playOpeningDeal(players.stream().map(Player::getPlayerID).toList(),
+                localPlayerID, localPlayer.getCards().size(), publicClues.size());
+    }
+
     /**
      * Finds the player.
      *

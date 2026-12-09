@@ -139,7 +139,7 @@ public final class OfflineMatchScreen {
         if (choice == 0) configure(owner);
         else if (choice == 1) {
             Path file = chooseFile(owner, false);
-            if (file != null) start(owner, () -> LocalMatchEngine.load(file));
+            if (file != null) start(owner, () -> LocalMatchEngine.load(file), false);
         } else if (choice == 2) laboratory(owner);
     }
     /**
@@ -174,7 +174,7 @@ public final class OfflineMatchScreen {
             List<String> otherActors=actors.stream().filter(a -> !a.equals(selected)).toList();
             List<Participant> players=new ArrayList<>(); players.add(new Participant(alias,selected,null));
             for(int i=0;i<(Integer)count.getSelectedItem();i++) players.add(new Participant("Detective "+(i+1),otherActors.get(i),(BotDifficulty)difficulties.get(i).getSelectedItem()));
-            start(owner,() -> new LocalMatchEngine(players)); return;
+            start(owner,() -> new LocalMatchEngine(players), true); return;
         }
     }
     /**
@@ -190,7 +190,7 @@ public final class OfflineMatchScreen {
      * @param owner owner (<code>JFrame</code>)
      * @param supplier supplier (<code>Callable&lt;LocalMatchEngine&gt;</code>)
      */
-    private static void start(JFrame owner, Callable<LocalMatchEngine> supplier) {
+    private static void start(JFrame owner, Callable<LocalMatchEngine> supplier, boolean newMatch) {
         NoirDialog loading = progressDialog(owner, "PREPARING INVESTIGATION", "Assigning cards and preparing the crime scene", null);
         SwingWorker<Loaded,Void> task = new SwingWorker<>() {
             @Override protected Loaded doInBackground() throws Exception {
@@ -204,7 +204,7 @@ public final class OfflineMatchScreen {
                 try {
                     loaded = get(); OfflineMatchScreen screen = new OfflineMatchScreen(owner, loaded.engine(), loaded.view(), loaded.presentation());
                     if (owner != null) owner.setVisible(false);
-                    screen.openMatch(loaded.presentation());
+                    screen.openMatch(loaded.presentation(), newMatch);
                 } catch (Exception ex) {
                     if (loaded != null) closeAsync(loaded.engine());
                     if (owner != null) owner.setVisible(true);
@@ -342,13 +342,22 @@ public final class OfflineMatchScreen {
      *
      * @param presentation presentation (<code>SavedPresentation</code>)
      */
-    private void openMatch(SavedPresentation presentation) {
+    private void openMatch(SavedPresentation presentation, boolean newMatch) {
         screen.setVisible(true);
         startTurn(state);
         restoreDice(state);
         deadline=System.nanoTime()+presentation.secondsRemaining()*1_000_000_000L;
         clock.start();
         updateActions();
+        // A resumed investigation must not redeal its cards.
+        if (newMatch && state.history().size() == 1 && state.lastEvent().type() == EventType.STARTED) {
+            SwingUtilities.invokeLater(() -> {
+                if (!closed && state.history().size() == 1) {
+                    screen.playOpeningDeal(state.players().stream().map(PublicPlayer::id).toList(),
+                            state.humanId(), state.ownCards().size(), state.publicClues().size());
+                }
+            });
+        }
     }
     /**
      * Performs the install clicks operation.

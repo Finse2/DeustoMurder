@@ -134,6 +134,10 @@ public final class InGameScreen extends JFrame {
     private JLayeredPane boardLayer;
     /** Evidence flight stored as <code>EvidenceFlightOverlay</code>. */
     private EvidenceFlightOverlay evidenceFlight;
+    private final TableEnvelope solutionEnvelope = new TableEnvelope();
+    private OpeningDealOverlay openingDeal;
+    private boolean openingDealPlayed;
+    private Component concealedOpeningHand;
     /** Curtain panel stored as <code>NoirCurtainPanel</code>. */
     private final NoirCurtainPanel curtainPanel = new NoirCurtainPanel();
     /** Toast manager stored as <code>NoirToastManager</code>. */
@@ -610,14 +614,19 @@ public final class InGameScreen extends JFrame {
 
         // CENTER: the board and its own scrollable viewport.
         boardScrollPane = createBoardScrollPane();
+        WoodTablePanel tableSurface = new WoodTablePanel(new BorderLayout(), true);
+        tableSurface.add(boardScrollPane, BorderLayout.CENTER);
+        JPanel envelopeArea = new JPanel(new GridBagLayout());
+        envelopeArea.setOpaque(false);
+        envelopeArea.setPreferredSize(new Dimension(112, 0));
+        envelopeArea.add(solutionEnvelope);
+        tableSurface.add(envelopeArea, BorderLayout.EAST);
         boardLayer = new JLayeredPane() {
 
             @Override
             public void doLayout() {
 
-                boardScrollPane.setBounds(
-                        0, 0, getWidth(), getHeight()
-                );
+                tableSurface.setBounds(0, 0, getWidth(), getHeight());
 
                 curtainPanel.setBounds(
                         0, 0, getWidth(), getHeight()
@@ -638,7 +647,7 @@ public final class InGameScreen extends JFrame {
         boardLayer.setName("area.boardAndDice");
 
         boardLayer.add(
-                boardScrollPane,
+                tableSurface,
                 JLayeredPane.DEFAULT_LAYER
         );
 
@@ -1416,6 +1425,51 @@ public final class InGameScreen extends JFrame {
                     message
             );
         }
+    }
+
+    /** Present the already-dealt cards; only counts and player IDs reach this overlay. */
+    public void playOpeningDeal(List<Integer> playerIds, int localId, int cardsPerPlayer, int publicCount) {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            List<Integer> snapshot = List.copyOf(playerIds);
+            SwingUtilities.invokeLater(() -> playOpeningDeal(snapshot, localId, cardsPerPlayer, publicCount));
+            return;
+        }
+        if (openingDealPlayed || !isShowing() || boardLayer == null) return;
+        openingDealPlayed = true;
+        if (!gameSettings.isMovementAnimations() || cardsPerPlayer <= 0 || playerIds.isEmpty()) return;
+        validate();
+        if (boardLayer.getWidth() < 100 || boardLayer.getHeight() < 100) return;
+        // Hide only the rendered hand, not the underlying cards or actions.
+        Component view = evidenceScrollPane.getViewport().getView();
+        if (view != null && view.isVisible()) {
+            concealedOpeningHand = view;
+            view.setVisible(false);
+        }
+        openingDeal = new OpeningDealOverlay(boardLayer, List.copyOf(playerIds), cardsPerPlayer, publicCount,
+                () -> { Point p = openingPoint(solutionEnvelope); return new Point(p.x, p.y - 78); },
+                () -> openingPoint(solutionEnvelope),
+                () -> openingPoint(cluesButton),
+                id -> id == localId ? openingPoint(handPanel) : evidencePoint(id),
+                solutionEnvelope,
+                () -> {
+                    openingDeal = null;
+                    if (concealedOpeningHand != null) {
+                        concealedOpeningHand.setVisible(true);
+                        concealedOpeningHand = null;
+                    }
+                    evidenceScrollPane.revalidate();
+                    evidenceScrollPane.repaint();
+                });
+        openingDeal.start();
+    }
+
+    private Point openingPoint(Component component) {
+        return SwingUtilities.convertPoint(component,
+                new Point(component.getWidth() / 2, component.getHeight() / 2), boardLayer);
+    }
+
+    private void cancelOpeningDeal() {
+        if (openingDeal != null) openingDeal.cancel();
     }
 
     /** Public transfers pass null; only the investigator receives an actual card. */
@@ -2772,6 +2826,7 @@ public final class InGameScreen extends JFrame {
                 fullscreenManager.setFullscreen(false);
             }
         }
+        cancelOpeningDeal();
         cancelEvidenceFlight();
         responsiveTimer.stop();
         if (networkPingTimer != null) { networkPingTimer.stop(); networkPingTimer = null; }

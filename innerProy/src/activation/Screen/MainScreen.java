@@ -2295,8 +2295,23 @@ public class MainScreen extends JFrame {
                 pendingActions.clear();
                 if (pendingGameOver != null && pendingGameOver.getMatchId().equals(packet.getMatchId())) {
                     showCompletedMatch(roster, client, pendingGameOver);
-                } else if (loading != null) {
-                    loading.finish();
+                } else {
+                    PlayableMatchController openingController = matchController;
+                    Runnable playDeal = () -> {
+                        if (visibleGame == screen && matchController == openingController && openingController != null) {
+                            openingController.playOpeningDeal();
+                        }
+                    };
+                    if (loading != null && loading.isDisplayable()) {
+                        loading.addWindowListener(new WindowAdapter() {
+                            @Override public void windowClosed(WindowEvent e) {
+                                SwingUtilities.invokeLater(playDeal);
+                            }
+                        });
+                        loading.finish();
+                    } else {
+                        SwingUtilities.invokeLater(playDeal);
+                    }
                 }
             } catch (RuntimeException ex) {
                 ex.printStackTrace();
