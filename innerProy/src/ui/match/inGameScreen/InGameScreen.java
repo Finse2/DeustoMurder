@@ -7,7 +7,6 @@ import ui.audio.MusicManager;
 import EasterEgg.Triggers.CaffeineRoomTracker;
 import activation.Screen.Lobby.LobbyRoster;
 import game.history.GameHistory;
-import ui.investigation.InvestigationWorkbench;
 import game.turns.RoundManager;
 import java.awt.*;
 import java.awt.event.ComponentAdapter;
@@ -238,10 +237,6 @@ public final class InGameScreen extends JFrame {
     /** Public clues stored as <code>List&lt;Card&gt;</code>. */
     private List<Card> publicClues = List.of();
 
-    /** Shared match history, exposed only through a local read-only desk. */
-    private final GameHistory investigationHistory;
-    private InvestigationWorkbench investigationWorkbench;
-
     /** In-window animation of the public evidence stack. */
     private EvidenceStackOverlay evidenceStackOverlay;
 
@@ -306,7 +301,6 @@ public final class InGameScreen extends JFrame {
 
         this.chatRenderer = new ChatRenderer(chat, playerColors);
         this.chatRenderer.setLocalCommandHandler(this::handleLocalChatCommand);
-        this.investigationHistory = Objects.requireNonNull(history);
         this.historyPanel = new GameHistoryPanel(history, actors);
         this.historyPanel.bindTurnHUD(turnHUD, 60);
         this.actionsPanel = new GameActionsPanel();
@@ -942,21 +936,6 @@ public final class InGameScreen extends JFrame {
 
         information.add(evidenceCountLabel);
 
-        JButton casebook = InvestigationSkin.action(
-                "CASEBOOK", "Notebook & replay", "clues", false, false);
-        casebook.setPreferredSize(new Dimension(115, 44));
-        casebook.setToolTipText("Open the local investigation desk (F8)");
-        casebook.addActionListener(event -> openInvestigationWorkbench());
-
-        getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
-                .put(KeyStroke.getKeyStroke("F8"), "openInvestigationWorkbench");
-        getRootPane().getActionMap().put("openInvestigationWorkbench", new AbstractAction() {
-            @Override public void actionPerformed(java.awt.event.ActionEvent event) {
-                openInvestigationWorkbench();
-            }
-        });
-
-        information.add(casebook);
         information.add(cluesButton);
 
         header.add(information, BorderLayout.EAST);
@@ -980,17 +959,6 @@ public final class InGameScreen extends JFrame {
         }
 
         publicClues = List.copyOf(cards);
-        if (investigationWorkbench != null) {
-            try {
-                investigationWorkbench.setPublicCards(publicClues);
-            } catch (RuntimeException error) {
-                investigationWorkbench.close();
-                investigationWorkbench = null;
-                showNotification(NoirToastManager.Type.ERROR, "CASEBOOK",
-                        "The investigation desk could not update its public evidence.");
-            }
-        }
-
         cluesButton.setClueCount(publicClues.size());
         cluesButton.setSelected(false);
         publicCluesReady = true;
@@ -999,24 +967,6 @@ public final class InGameScreen extends JFrame {
         cluesButton.setToolTipText("Desplegar " + publicClues.size() + " pistas públicas");
 
         closeEvidenceStack();
-    }
-
-    /** Opens the local notebook without pausing or mutating the match. */
-    private void openInvestigationWorkbench() {
-        if (openingDealPending || !isShowing()) return;
-        try {
-            if (investigationWorkbench == null) {
-                investigationWorkbench = new InvestigationWorkbench(this, investigationHistory);
-            }
-            investigationWorkbench.setPublicCards(publicClues);
-            closeEvidenceStack();
-            investigationWorkbench.open();
-        } catch (RuntimeException error) {
-            if (investigationWorkbench != null) investigationWorkbench.close();
-            investigationWorkbench = null;
-            showNotification(NoirToastManager.Type.ERROR, "CASEBOOK",
-                    "The investigation desk could not be opened.");
-        }
     }
 
     /** Unfolds the cards from the actual deck, inside the existing game window. */
@@ -2811,10 +2761,6 @@ public final class InGameScreen extends JFrame {
         cancelOpeningDeal();
         cancelEvidenceFlight();
         closeEvidenceStack();
-        if (investigationWorkbench != null) {
-            investigationWorkbench.close();
-            investigationWorkbench = null;
-        }
         responsiveTimer.stop();
         if (networkPingTimer != null) { networkPingTimer.stop(); networkPingTimer = null; }
         stopPlayerFocus();
