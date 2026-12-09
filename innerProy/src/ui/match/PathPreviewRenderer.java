@@ -3,14 +3,30 @@ package ui.match;
 import java.awt.*;
 import java.util.List;
 
+/**
+ * Represents the path preview renderer.
+ */
 public final class PathPreviewRenderer {
 
+    /** Gold stored as <code>Color</code>. */
     private static final Color GOLD =
             new Color(230, 199, 141);
 
+    /**
+     * Creates a new <code>PathPreviewRenderer</code>.
+     */
     private PathPreviewRenderer() {
     }
 
+    /**
+     * Paints the value or state handled by this method.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     * @param path path (<code>List&lt;Point&gt;</code>)
+     * @param startX start x (<code>int</code>)
+     * @param startY start y (<code>int</code>)
+     * @param tileSize tile size (<code>int</code>)
+     */
     public static void paint(
             Graphics graphics,
             List<Point> path,

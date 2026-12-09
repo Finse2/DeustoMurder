@@ -14,29 +14,62 @@ import java.awt.Image;
 import java.awt.RenderingHints;
 import java.util.Objects;
 
+/**
+ * Represents the tile aspect.
+ * Extends <code>JPanel</code>.
+ */
 class TileAspect extends JPanel {
-    enum TileDirection {NORTH, SOUTH, EAST, WEST}
+    /**
+     * Enumerates the supported tile direction.
+     */
+    enum TileDirection {/** Enumeration value for north. */ NORTH, /** Enumeration value for south. */ SOUTH, /** Enumeration value for east. */ EAST, /** Enumeration value for west. */ WEST}
 
+    /** Size stored as <code>int</code>. */
     static final int SIZE = 30;
 
+    /** Tile stored as <code>Tile</code>. */
     private final Tile tile;
+    /** Color stored as <code>Color</code>. */
     private Color color = Color.WHITE;
+    /** Reachable stored as <code>boolean</code>. */
     private boolean reachable;
+    /** Highlight enabled stored as <code>boolean</code>. */
     private boolean highlightEnabled = true;
+    /** Token hidden stored as <code>boolean</code>. */
     private boolean tokenHidden;
 
+    /**
+     * Sets the token hidden.
+     *
+     * @param hidden hidden (<code>boolean</code>)
+     */
     void setTokenHidden(boolean hidden) {
         tokenHidden = hidden;
         repaint();
     }
+    /** Active player name stored as <code>String</code>. */
     private String activePlayerName;
+    /** X stored as <code>int</code>. */
     private int x;
+    /** Y stored as <code>int</code>. */
     private int y;
 
+    /**
+     * Creates a new <code>TileAspect</code>.
+     *
+     * @param tile tile (<code>Tile</code>)
+     */
     TileAspect(Tile tile) {
         this(tile, 0, 0);
     }
 
+    /**
+     * Creates a new <code>TileAspect</code>.
+     *
+     * @param tile tile (<code>Tile</code>)
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     */
     TileAspect(Tile tile, int x, int y) {
         this.tile = tile;
         this.x = x;
@@ -46,10 +79,21 @@ class TileAspect extends JPanel {
         setGridLineThickness(1);
     }
 
+    /**
+     * Returns the tile.
+     * Reads <code>tile</code>.
+     *
+     * @return the tile
+     */
     Tile getTile() {
         return tile;
     }
 
+    /**
+     * Sets the tile color.
+     *
+     * @param color color (<code>Color</code>)
+     */
     void setTileColor(Color color) {
         if (color == null) {
             throw new IllegalArgumentException("Tile color cannot be null");
@@ -59,36 +103,74 @@ class TileAspect extends JPanel {
         repaint();
     }
 
+    /**
+     * Sets the highlight enabled.
+     *
+     * @param enabled enabled (<code>boolean</code>)
+     */
     void setHighlightEnabled(boolean enabled) {
         this.highlightEnabled = enabled;
         repaint();
     }
 
+    /**
+     * Sets the grid line thickness.
+     * Delegates to <code>setBorder</code>.
+     *
+     * @param thickness thickness (<code>int</code>)
+     */
     void setGridLineThickness(int thickness) {
         setBorder(BorderFactory.createLineBorder(
                 new Color(145, 145, 145), Math.max(1, thickness)));
     }
 
+    /**
+     * Sets the reachable.
+     *
+     * @param value value (<code>boolean</code>)
+     */
     void setReachable(boolean value) {
         reachable = value;
         repaint();
     }
 
+    /**
+     * Sets the active player.
+     *
+     * @param playerName player name (<code>String</code>)
+     */
     void setActivePlayer(String playerName) {
         activePlayerName = playerName;
         repaint();
     }
 
+    /**
+     * Performs the darker operation.
+     */
     void darker() {
         color = color.darker();
         setBackground(color);
     }
 
     // Recursive tile creation
+    /**
+     * Performs the concatenate operation.
+     * Delegates to <code>concatenate</code>.
+     *
+     * @param root root (<code>JPanel</code>)
+     * @param direction direction (<code>TileDirection</code>)
+     */
     void concatenate(JPanel root, TileDirection direction) {
         concatenate(root, direction, 1);
     }
 
+    /**
+     * Performs the concatenate operation.
+     *
+     * @param root root (<code>JPanel</code>)
+     * @param direction direction (<code>TileDirection</code>)
+     * @param numberOfTiles number of tiles (<code>int</code>)
+     */
     void concatenate(JPanel root, TileDirection direction, int numberOfTiles) {
         if (numberOfTiles <= 0) return;
 
@@ -109,6 +191,12 @@ class TileAspect extends JPanel {
         root.repaint();
     }
 
+    /**
+     * Returns the player portrait.
+     *
+     * @param piece piece (<code>Piece</code>)
+     * @return the player portrait
+     */
     static Image getPlayerPortrait(Piece piece) {
         if (piece == null || piece.getOwner() == null) return null;
 
@@ -129,6 +217,11 @@ class TileAspect extends JPanel {
         return null;
     }
 
+    /**
+     * Paints the tile indicator.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     private void paintTileIndicator(Graphics graphics) {
         if (Color.WHITE.equals(color)) return;
 
@@ -155,6 +248,11 @@ class TileAspect extends JPanel {
         }
     }
 
+    /**
+     * Paints the component.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     @Override
     protected void paintComponent(Graphics graphics) {
         super.paintComponent(graphics);
@@ -190,6 +288,16 @@ class TileAspect extends JPanel {
 
     // PLAYER CAMERA FOCUS
     // Drawn by BoardLayout above all tiles, so rings are not clipped to a tile.
+    /**
+     * Paints the camera focus.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @param tileSize tile size (<code>int</code>)
+     * @param color color (<code>Color</code>)
+     * @param progress progress (<code>double</code>)
+     */
     static void paintCameraFocus(Graphics graphics, int x, int y,
                                  int tileSize, Color color, double progress) {
         if (tileSize <= 0 || progress >= 1.0) return;

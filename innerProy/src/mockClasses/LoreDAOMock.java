@@ -13,10 +13,20 @@ import utils.JDBC.DAO.PlayerDAO;
 import java.util.Set;
 import java.util.UUID;
 
+/**
+ * Represents the lore DAO mock.
+ */
 public final class LoreDAOMock {
 
+    /** Passed stored as <code>int</code>. */
     private static int passed;
 
+    /**
+     * Entry point for <code>LoreDAOMock</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args)
             throws Exception {
 
@@ -263,6 +273,12 @@ public final class LoreDAOMock {
         }
     }
 
+    /**
+     * Performs the verify operation.
+     *
+     * @param test test (<code>String</code>)
+     * @param condition condition (<code>boolean</code>)
+     */
     private static void verify(
             String test,
             boolean condition

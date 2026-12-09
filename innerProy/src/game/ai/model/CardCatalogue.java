@@ -2,10 +2,20 @@ package game.ai.model;
 
 import java.util.*;
 
+/**
+ * Represents the card catalogue.
+ */
 public final class CardCatalogue {
+    /** Groups stored as <code>Map&lt;CardKind, List&lt;CardRef&gt;&gt;</code>. */
     private final Map<CardKind, List<CardRef>> groups;
+    /** Cards stored as <code>Set&lt;CardRef&gt;</code>. */
     private final Set<CardRef> cards;
 
+    /**
+     * Creates a new <code>CardCatalogue</code>.
+     *
+     * @param source source (<code>Collection&lt;CardRef&gt;</code>)
+     */
     public CardCatalogue(Collection<CardRef> source) {
         Objects.requireNonNull(source);
         // El constructor exige una colección de origen no nula.
@@ -54,8 +64,28 @@ public final class CardCatalogue {
         groups = Collections.unmodifiableMap(map);
         cards = Collections.unmodifiableSet(unique);
     }
+    /**
+     * Returns the result of the cards operation.
+     * Delegates to <code>groups.get</code>.
+     *
+     * @param kind kind (<code>CardKind</code>)
+     * @return the resulting <code>List&lt;CardRef&gt;</code> value
+     */
     public List<CardRef> cards(CardKind kind) { return groups.get(Objects.requireNonNull(kind)); }
+    /**
+     * Returns the result of the all operation.
+     * Reads <code>cards</code>.
+     *
+     * @return the resulting <code>Set&lt;CardRef&gt;</code> value
+     */
     public Set<CardRef> all() { return cards; }
+    /**
+     * Returns the result of the contains operation.
+     * Delegates to <code>cards.contains</code>.
+     *
+     * @param card card (<code>CardRef</code>)
+     * @return the result of the check
+     */
     public boolean contains(CardRef card) { return cards.contains(card); }
     // La búsqueda de sala se limita a CardKind.ROOM para no confundir
     // nombres de cartas de otras categorías.
@@ -69,9 +99,21 @@ public final class CardCatalogue {
     // pertenezcan al catálogo, no que la teoría sea la solución del caso.
     // Relaciona el nombre de una sala del tablero con su representación como carta.
     // Devuelve un resultado vacío si esa sala no forma parte del catálogo de investigación.
+    /**
+     * Returns the result of the room operation.
+     *
+     * @param name name (<code>String</code>)
+     * @return the resulting <code>Optional&lt;CardRef&gt;</code> value
+     */
     public Optional<CardRef> room(String name) {
         if (name == null) return Optional.empty();
         return cards(CardKind.ROOM).stream().filter(c -> c.name().equalsIgnoreCase(name)).findFirst();
     }
+    /**
+     * Returns the result of the contains operation.
+     *
+     * @param theory theory (<code>Theory</code>)
+     * @return the result of the check
+     */
     public boolean contains(Theory theory) { return theory.cards().stream().allMatch(cards::contains); }
 }

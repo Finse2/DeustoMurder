@@ -6,21 +6,43 @@ import Networking.common.Packet;
 import Networking.common.PacketType;
 import Networking.common.GameActionType;
 
+/**
+ * Represents the game action packet.
+ * Extends <code>Packet</code>.
+ */
 public final class GameActionPacket extends Packet {
 
+    /** Serial version uid stored as <code>long</code>. */
     private static final long serialVersionUID = Server.serialVersionUID;
 
+    /** Action type stored as <code>GameActionType</code>. */
     private final GameActionType actionType;
+    /** Player ID stored as <code>int</code>. */
     private final int playerID;
+    /** X stored as <code>int</code>. */
     private final int x;
+    /** Y stored as <code>int</code>. */
     private final int y;
 
+    /** Actor name stored as <code>String</code>. */
     private final String actorName;
+    /** Weapon name stored as <code>String</code>. */
     private final String weaponName;
+    /** Room name stored as <code>String</code>. */
     private final String roomName;
+    /** Card type stored as <code>String</code>. */
     private final String cardType;
+    /** Card name stored as <code>String</code>. */
     private final String cardName;
 
+    /**
+     * Creates a new <code>GameActionPacket</code>.
+     *
+     * @param actionType action type (<code>GameActionType</code>)
+     * @param playerID player ID (<code>int</code>)
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     */
     public GameActionPacket(
             GameActionType actionType,
             int playerID,
@@ -31,6 +53,15 @@ public final class GameActionPacket extends Packet {
                 null, null, null, null, null);
     }
 
+    /**
+     * Creates a new <code>GameActionPacket</code>.
+     *
+     * @param actionType action type (<code>GameActionType</code>)
+     * @param playerID player ID (<code>int</code>)
+     * @param actorName actor name (<code>String</code>)
+     * @param weaponName weapon name (<code>String</code>)
+     * @param roomName room name (<code>String</code>)
+     */
     public GameActionPacket(
             GameActionType actionType,
             int playerID,
@@ -42,6 +73,14 @@ public final class GameActionPacket extends Packet {
                 actorName, weaponName, roomName, null, null);
     }
 
+    /**
+     * Creates a new <code>GameActionPacket</code>.
+     *
+     * @param actionType action type (<code>GameActionType</code>)
+     * @param playerID player ID (<code>int</code>)
+     * @param cardType card type (<code>String</code>)
+     * @param cardName card name (<code>String</code>)
+     */
     public GameActionPacket(
             GameActionType actionType,
             int playerID,
@@ -52,6 +91,19 @@ public final class GameActionPacket extends Packet {
                 null, null, null, cardType, cardName);
     }
 
+    /**
+     * Creates a new <code>GameActionPacket</code>.
+     *
+     * @param actionType action type (<code>GameActionType</code>)
+     * @param playerID player ID (<code>int</code>)
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @param actorName actor name (<code>String</code>)
+     * @param weaponName weapon name (<code>String</code>)
+     * @param roomName room name (<code>String</code>)
+     * @param cardType card type (<code>String</code>)
+     * @param cardName card name (<code>String</code>)
+     */
     public GameActionPacket(
             GameActionType actionType,
             int playerID,
@@ -76,38 +128,92 @@ public final class GameActionPacket extends Packet {
         this.cardName = cardName;
     }
 
+    /**
+     * Returns the action type.
+     * Reads <code>actionType</code>.
+     *
+     * @return the action type
+     */
     public GameActionType getActionType() {
         return actionType;
     }
 
+    /**
+     * Returns the player ID.
+     * Reads <code>playerID</code>.
+     *
+     * @return the player ID
+     */
     public int getPlayerID() {
         return playerID;
     }
 
+    /**
+     * Returns the x.
+     * Reads <code>x</code>.
+     *
+     * @return the x
+     */
     public int getX() {
         return x;
     }
 
+    /**
+     * Returns the y.
+     * Reads <code>y</code>.
+     *
+     * @return the y
+     */
     public int getY() {
         return y;
     }
 
+    /**
+     * Returns the actor name.
+     * Reads <code>actorName</code>.
+     *
+     * @return the actor name
+     */
     public String getActorName() {
         return actorName;
     }
 
+    /**
+     * Returns the weapon name.
+     * Reads <code>weaponName</code>.
+     *
+     * @return the weapon name
+     */
     public String getWeaponName() {
         return weaponName;
     }
 
+    /**
+     * Returns the room name.
+     * Reads <code>roomName</code>.
+     *
+     * @return the room name
+     */
     public String getRoomName() {
         return roomName;
     }
 
+    /**
+     * Returns the card type.
+     * Reads <code>cardType</code>.
+     *
+     * @return the card type
+     */
     public String getCardType() {
         return cardType;
     }
 
+    /**
+     * Returns the card name.
+     * Reads <code>cardName</code>.
+     *
+     * @return the card name
+     */
     public String getCardName() {
         return cardName;
     }

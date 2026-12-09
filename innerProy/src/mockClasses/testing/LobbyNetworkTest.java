@@ -24,19 +24,37 @@ import java.util.function.BooleanSupplier;
 
 /** Real loopback, no database, GUI or external server required. */
 public final class LobbyNetworkTest {
+    /**
+     * Represents the peer.
+     * Implements <code>Client.Listener</code>, <code>AutoCloseable</code>.
+     */
     private static final class Peer implements Client.Listener, AutoCloseable {
+        /** Profile stored as <code>UUID</code>. */
         final UUID profile;
+        /** Client stored as <code>Client</code>. */
         final Client client;
+        /** Roster stored as <code>LobbyRoster</code>. */
         final LobbyRoster roster = new LobbyRoster();
+        /** ID stored as <code>int</code>. */
         volatile int id = -1;
+        /** Last stored as <code>LobbyStatePacket</code>. */
         volatile LobbyStatePacket last;
 
+        /**
+         * Creates a new <code>Peer</code>.
+         *
+         * @param port port (<code>int</code>)
+         * @param profile profile (<code>UUID</code>)
+         */
         Peer(int port, UUID profile) {
             this.profile = profile;
             client = new Client("127.0.0.1", port, this);
             roster.setPortraitSender(client::updateLobbyPortrait);
         }
 
+        /**
+         * Performs the join operation.
+         */
         void join() {
             try {
                 client.connect("Guest " + profile, "Loopback", profile);
@@ -45,24 +63,64 @@ public final class LobbyNetworkTest {
             }
         }
 
+        /**
+         * Handles the connected event.
+         *
+         * @param id ID (<code>int</code>)
+         * @param supportsState supports state (<code>boolean</code>)
+         */
         @Override public void onConnected(int id, boolean supportsState) {
             check(supportsState, "snapshot capability");
             this.id = id;
         }
+        /**
+         * Handles the lobby state event.
+         *
+         * @param state state (<code>LobbyStatePacket</code>)
+         */
         @Override public void onLobbyState(LobbyStatePacket state) {
             roster.apply(state, id);
             last = state;
         }
+        /**
+         * Handles the disconnected event.
+         * Delegates to <code>roster.disconnect</code>.
+         */
         @Override public void onDisconnected() { roster.disconnect(); }
+        /**
+         * Handles the game started event.
+         * Delegates to <code>roster.markMatchStarted</code>.
+         */
         @Override public void onGameStarted() { roster.markMatchStarted(); }
+        /**
+         * Handles the error event.
+         *
+         * @param error error (<code>Exception</code>)
+         */
         @Override public void onError(Exception error) { /* EOF on shutdown or capacity rejection */ }
+        /**
+         * Closes the resources managed by this object.
+         * Delegates to <code>client.disconnect</code>.
+         */
         @Override public void close() { client.disconnect(); }
 
+        /**
+         * Returns the result of the member operation.
+         *
+         * @param profile profile (<code>UUID</code>)
+         * @return the resulting <code>LobbyRoster.Entry</code> value
+         */
         LobbyRoster.Entry member(UUID profile) {
             return roster.snapshot().stream().filter(m -> profile.equals(m.profileId())).findFirst().orElseThrow();
         }
     }
 
+    /**
+     * Entry point for <code>LobbyNetworkTest</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args) throws Exception {
         int port;
         try (ServerSocket available = new ServerSocket(0)) { port = available.getLocalPort(); }
@@ -172,6 +230,13 @@ public final class LobbyNetworkTest {
         }
     }
 
+    /**
+     * Checks the legacy join.
+     *
+     * @param port port (<code>int</code>)
+     * @param host host (<code>Peer</code>)
+     * @throws Exception if the operation reports this exception
+     */
     private static void checkLegacyJoin(int port, Peer host) throws Exception {
         try (Socket socket = new Socket("127.0.0.1", port)) {
             socket.setSoTimeout(4000);
@@ -190,6 +255,13 @@ public final class LobbyNetworkTest {
         }
     }
 
+    /**
+     * Performs the await operation.
+     *
+     * @param condition condition (<code>BooleanSupplier</code>)
+     * @param detail detail (<code>String</code>)
+     * @throws InterruptedException if the executing thread is interrupted
+     */
     private static void await(BooleanSupplier condition, String detail) throws InterruptedException {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(6);
         while (!condition.getAsBoolean()) {
@@ -198,6 +270,12 @@ public final class LobbyNetworkTest {
         }
     }
 
+    /**
+     * Checks the value or state handled by this method.
+     *
+     * @param ok ok (<code>boolean</code>)
+     * @param detail detail (<code>String</code>)
+     */
     private static void check(boolean ok, String detail) {
         if (!ok) throw new AssertionError(detail);
     }

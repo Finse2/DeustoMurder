@@ -9,14 +9,27 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
+/**
+ * Represents the noir avatar renderer.
+ */
 public final class NoirAvatarRenderer {
 
+    /** Cache stored as <code>Map&lt;String, BufferedImage&gt;</code>. */
     private static final Map<String, BufferedImage> CACHE =
             new HashMap<>();
 
+    /**
+     * Creates a new <code>NoirAvatarRenderer</code>.
+     */
     private NoirAvatarRenderer() {
     }
 
+    /**
+     * Returns the portrait.
+     *
+     * @param name name (<code>String</code>)
+     * @return the portrait
+     */
     private static BufferedImage getPortrait(String name) {
 
         if (name == null || name.isBlank()) {
@@ -31,6 +44,12 @@ public final class NoirAvatarRenderer {
         );
     }
 
+    /**
+     * Finds the portrait.
+     *
+     * @param name name (<code>String</code>)
+     * @return the resulting <code>BufferedImage</code> value
+     */
     private static BufferedImage findPortrait(String name) {
 
         for (ActorsData actor : ActorsData.values()) {
@@ -49,6 +68,16 @@ public final class NoirAvatarRenderer {
         return null;
     }
 
+    /**
+     * Paints the value or state handled by this method.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     * @param name name (<code>String</code>)
+     * @param accent accent (<code>Color</code>)
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @param size size (<code>int</code>)
+     */
     public static void paint(
             Graphics graphics,
             String name,
@@ -161,6 +190,16 @@ public final class NoirAvatarRenderer {
         }
     }
 
+    /**
+     * Paints the initial.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     * @param name name (<code>String</code>)
+     * @param accent accent (<code>Color</code>)
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @param size size (<code>int</code>)
+     */
     private static void paintInitial(
             Graphics2D g2,
             String name,

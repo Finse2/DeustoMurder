@@ -7,6 +7,10 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
+/**
+ * Represents the migration v7.
+ * Implements <code>DatabaseMigrationManager.Migration</code>.
+ */
 public final class MigrationV7
         implements DatabaseMigrationManager.Migration {
 
@@ -14,11 +18,21 @@ public final class MigrationV7
     // MIGRATION INFORMATION
     // ==============================
 
+    /**
+     * Returns the result of the version operation.
+     *
+     * @return the resulting <code>int</code> value
+     */
     @Override
     public int version() {
         return 7;
     }
 
+    /**
+     * Returns the result of the description operation.
+     *
+     * @return the resulting <code>String</code> value
+     */
     @Override
     public String description() {
 
@@ -30,6 +44,12 @@ public final class MigrationV7
     // APPLY MIGRATION
     // ==============================
 
+    /**
+     * Applies the value or state handled by this method.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @throws SQLException if a database operation fails
+     */
     @Override
     public void apply(DBManager db)
             throws SQLException {
@@ -49,6 +69,13 @@ public final class MigrationV7
     // MATCH ACHIEVEMENT HISTORY
     // ==============================
 
+    /**
+     * Creates the match awards table.
+     * Delegates to <code>db.execute</code>.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @throws SQLException if a database operation fails
+     */
     private void createMatchAwardsTable(DBManager db)
             throws SQLException {
 
@@ -116,6 +143,13 @@ public final class MigrationV7
     // INDEXES
     // ==============================
 
+    /**
+     * Creates the indexes.
+     * Delegates to <code>db.execute</code>.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @throws SQLException if a database operation fails
+     */
     private void createIndexes(DBManager db)
             throws SQLException {
 
@@ -138,6 +172,13 @@ public final class MigrationV7
     // VALIDATE ACHIEVEMENT AWARDS
     // ==============================
 
+    /**
+     * Creates the validation trigger.
+     * Delegates to <code>executeTrigger</code>.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @throws SQLException if a database operation fails
+     */
     private void createValidationTrigger(DBManager db)
             throws SQLException {
 
@@ -301,6 +342,13 @@ public final class MigrationV7
     // APPLY ACHIEVEMENT PROGRESSION
     // ==============================
 
+    /**
+     * Creates the award trigger.
+     * Delegates to <code>executeTrigger</code>.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @throws SQLException if a database operation fails
+     */
     private void createAwardTrigger(DBManager db)
             throws SQLException {
 
@@ -529,6 +577,12 @@ public final class MigrationV7
     // VERIFY JSON SUPPORT
     // ==============================
 
+    /**
+     * Performs the verify JSON support operation.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @throws SQLException if a database operation fails
+     */
     private void verifyJsonSupport(DBManager db)
             throws SQLException {
 
@@ -552,6 +606,12 @@ public final class MigrationV7
     // VERIFY MIGRATION
     // ==============================
 
+    /**
+     * Performs the verify operation.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @throws SQLException if a database operation fails
+     */
     @Override
     public void verify(DBManager db)
             throws SQLException {
@@ -619,6 +679,13 @@ public final class MigrationV7
     // INTERNAL UTILITIES
     // ==============================
 
+    /**
+     * Executes the trigger.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @param sql SQL (<code>String</code>)
+     * @throws SQLException if a database operation fails
+     */
     private void executeTrigger(
             DBManager db,
             String sql
@@ -631,6 +698,14 @@ public final class MigrationV7
         }
     }
 
+    /**
+     * Performs the verify database object operation.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @param type type (<code>String</code>)
+     * @param name name (<code>String</code>)
+     * @throws SQLException if a database operation fails
+     */
     private void verifyDatabaseObject(
 
             DBManager db,

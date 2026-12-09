@@ -5,17 +5,33 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.KeyEvent;
 
+/**
+ * Represents the noir import dialog.
+ * Extends <code>NoirDialog</code>.
+ */
 public final class NoirImportDialog extends NoirDialog {
 
+    /**
+     * Enumerates the supported import result.
+     */
     public enum ImportResult {
 
+        /** Enumeration value for append. */
         APPEND,
+        /** Enumeration value for replace. */
         REPLACE,
+        /** Enumeration value for cancel. */
         CANCEL
     }
 
+    /** Result stored as <code>ImportResult</code>. */
     private ImportResult result = ImportResult.CANCEL;
 
+    /**
+     * Creates a new <code>NoirImportDialog</code>.
+     *
+     * @param owner owner (<code>Window</code>)
+     */
     public NoirImportDialog(Window owner) {
 
         super(
@@ -42,6 +58,11 @@ public final class NoirImportDialog extends NoirDialog {
 
     // MAIN BODY
 
+    /**
+     * Creates the body.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createBody() {
 
         JPanel body = new JPanel(
@@ -102,6 +123,16 @@ public final class NoirImportDialog extends NoirDialog {
 
     // IMPORT OPTIONS
 
+    /**
+     * Creates the option.
+     *
+     * @param title title (<code>String</code>)
+     * @param description description (<code>String</code>)
+     * @param background background (<code>Color</code>)
+     * @param accent accent (<code>Color</code>)
+     * @param option option (<code>ImportResult</code>)
+     * @return the resulting <code>JButton</code> value
+     */
     private JButton createOption(
             String title,
             String description,
@@ -282,6 +313,11 @@ public final class NoirImportDialog extends NoirDialog {
 
     // FOOTER
 
+    /**
+     * Creates the footer.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createFooter() {
 
         JPanel footer = new JPanel(
@@ -334,6 +370,9 @@ public final class NoirImportDialog extends NoirDialog {
 
     // KEYBOARD ACTIONS
 
+    /**
+     * Performs the install keyboard actions operation.
+     */
     private void installKeyboardActions() {
 
         JRootPane rootPane = getRootPane();
@@ -365,6 +404,11 @@ public final class NoirImportDialog extends NoirDialog {
 
     // FINISH DIALOG
 
+    /**
+     * Finishes the value or state handled by this method.
+     *
+     * @param option option (<code>ImportResult</code>)
+     */
     private void finish(ImportResult option) {
 
         result = option;
@@ -374,6 +418,12 @@ public final class NoirImportDialog extends NoirDialog {
 
     // RESULT
 
+    /**
+     * Returns the result.
+     * Reads <code>result</code>.
+     *
+     * @return the result
+     */
     public ImportResult getResult() {
 
         return result;
@@ -381,6 +431,12 @@ public final class NoirImportDialog extends NoirDialog {
 
     // PUBLIC DIALOG METHOD
 
+    /**
+     * Shows the import dialog.
+     *
+     * @param parent parent (<code>Component</code>)
+     * @return the resulting <code>ImportResult</code> value
+     */
     public static ImportResult showImportDialog(
             Component parent
     ) {

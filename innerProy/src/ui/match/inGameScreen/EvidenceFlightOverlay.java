@@ -11,16 +11,34 @@ import java.util.function.Supplier;
 
 /** A presentation-only evidence transfer. Null evidence means a public, face-down card. */
 final class EvidenceFlightOverlay extends JComponent {
+    /** Flight ms stored as <code>long</code>. */
     private static final long FLIGHT_MS = 850, FLIP_MS = 550, HOLD_MS = 1800, FADE_MS = 250;
+    /** Gold stored as <code>Color</code>. */
     private static final Color GOLD = new Color(211, 176, 115);
+    /** Layer stored as <code>JLayeredPane</code>. */
     private final JLayeredPane layer;
+    /** Source stored as <code>Supplier&lt;Point&gt;</code>. */
     private final Supplier<Point> source, target;
+    /** Private card stored as <code>Card</code>. */
     private final Card privateCard;
+    /** Completed stored as <code>Runnable</code>. */
     private final Runnable completed;
+    /** Timer stored as <code>Timer</code>. */
     private final Timer timer;
+    /** Started stored as <code>long</code>. */
     private long started;
+    /** Ended stored as <code>boolean</code>. */
     private boolean ended;
 
+    /**
+     * Creates a new <code>EvidenceFlightOverlay</code>.
+     *
+     * @param layer layer (<code>JLayeredPane</code>)
+     * @param source source (<code>Supplier&lt;Point&gt;</code>)
+     * @param target target (<code>Supplier&lt;Point&gt;</code>)
+     * @param privateCard private card (<code>Card</code>)
+     * @param completed completed (<code>Runnable</code>)
+     */
     EvidenceFlightOverlay(JLayeredPane layer, Supplier<Point> source, Supplier<Point> target,
                           Card privateCard, Runnable completed) {
         this.layer = Objects.requireNonNull(layer);
@@ -34,6 +52,9 @@ final class EvidenceFlightOverlay extends JComponent {
         timer.setCoalesce(true);
     }
 
+    /**
+     * Starts the value or state handled by this method.
+     */
     void start() {
         setBounds(0, 0, layer.getWidth(), layer.getHeight());
         // Above board/curtain, below cinematic and toast layers.
@@ -43,10 +64,23 @@ final class EvidenceFlightOverlay extends JComponent {
         repaint();
     }
 
+    /**
+     * Returns the result of the elapsed operation.
+     *
+     * @return the resulting <code>double</code> value
+     */
     private double elapsed() { return (System.nanoTime() - started) / 1_000_000.0; }
+    /**
+     * Returns the result of the duration operation.
+     *
+     * @return the resulting <code>long</code> value
+     */
     private long duration() { return privateCard == null ? FLIGHT_MS + FADE_MS
             : FLIGHT_MS + FLIP_MS + HOLD_MS + FADE_MS; }
 
+    /**
+     * Performs the tick operation.
+     */
     private void tick() {
         if (ended) return;
         if (elapsed() >= duration()) { finish(true); return; }
@@ -56,8 +90,17 @@ final class EvidenceFlightOverlay extends JComponent {
         repaint();
     }
 
+    /**
+     * Cancels the value or state handled by this method.
+     * Delegates to <code>finish</code>.
+     */
     void cancel() { finish(false); }
 
+    /**
+     * Finishes the value or state handled by this method.
+     *
+     * @param notify notify (<code>boolean</code>)
+     */
     private void finish(boolean notify) {
         if (ended) return;
         ended = true;
@@ -69,12 +112,51 @@ final class EvidenceFlightOverlay extends JComponent {
     }
 
     // Do not steal board clicks, mouse movement, or keyboard focus.
+    /**
+     * Returns the result of the contains operation.
+     *
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @return the result of the check
+     */
     @Override public boolean contains(int x, int y) { return false; }
 
+    /**
+     * Returns the result of the clamp operation.
+     * Delegates to <code>Math.max</code>.
+     *
+     * @param v v (<code>double</code>)
+     * @param lo lo (<code>double</code>)
+     * @param hi hi (<code>double</code>)
+     * @return the resulting <code>double</code> value
+     */
     private static double clamp(double v, double lo, double hi) { return Math.max(lo, Math.min(hi, v)); }
+    /**
+     * Returns the result of the smooth operation.
+     *
+     * @param t t (<code>double</code>)
+     * @return the resulting <code>double</code> value
+     */
     private static double smooth(double t) { return t*t*(3-2*t); }
+    /**
+     * Returns the result of the mix operation.
+     *
+     * @param a a (<code>double</code>)
+     * @param b b (<code>double</code>)
+     * @param t t (<code>double</code>)
+     * @return the resulting <code>double</code> value
+     */
     private static double mix(double a, double b, double t) { return a+(b-a)*t; }
 
+    /**
+     * Returns the result of the anchor operation.
+     *
+     * @param supplier supplier (<code>Supplier&lt;Point&gt;</code>)
+     * @param outgoing outgoing (<code>boolean</code>)
+     * @param w w (<code>int</code>)
+     * @param h h (<code>int</code>)
+     * @return the resulting <code>Point2D</code> value
+     */
     private Point2D anchor(Supplier<Point> supplier, boolean outgoing, int w, int h) {
         Point p = supplier.get();
         double padX = Math.min(40, w/2.0), padY = Math.min(50, h/2.0);
@@ -82,6 +164,11 @@ final class EvidenceFlightOverlay extends JComponent {
                 clamp(p == null ? h*.66 : p.y, padY, h-padY));
     }
 
+    /**
+     * Paints the component.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     @Override protected void paintComponent(Graphics graphics) {
         int w = getWidth(), h = getHeight();
         if (ended || w < 40 || h < 40) return;
@@ -142,6 +229,12 @@ final class EvidenceFlightOverlay extends JComponent {
         } finally { g.dispose(); }
     }
 
+    /**
+     * Paints the card.
+     *
+     * @param g graphics context used for rendering
+     * @param face face (<code>boolean</code>)
+     */
     private void paintCard(Graphics2D g, boolean face) {
         Shape border = new RoundRectangle2D.Double(-50,-70,100,140,9,9);
         g.setColor(new Color(0,0,0,100)); g.fill(new RoundRectangle2D.Double(-46,-65,100,140,9,9));
@@ -170,6 +263,15 @@ final class EvidenceFlightOverlay extends JComponent {
         centered(g,RefutationDialog.nameOf(privateCard),0,49,84);
     }
 
+    /**
+     * Performs the centered operation.
+     *
+     * @param g graphics context used for rendering
+     * @param text text (<code>String</code>)
+     * @param x x (<code>double</code>)
+     * @param baseline baseline (<code>double</code>)
+     * @param maxWidth max width (<code>int</code>)
+     */
     private static void centered(Graphics2D g,String text,double x,double baseline,int maxWidth) {
         Font font = g.getFont();
         while (g.getFontMetrics().stringWidth(text)>maxWidth && font.getSize2D()>5f) {

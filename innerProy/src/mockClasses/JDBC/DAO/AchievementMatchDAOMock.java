@@ -12,14 +12,20 @@ import java.util.*;
 import static achievements.AchievementEvent.*;
 import static achievements.AchievementType.*;
 
+/**
+ * Represents the achievement match DAO mock.
+ */
 public final class AchievementMatchDAOMock {
 
+    /** Player stored as <code>UUID</code>. */
     private static final UUID PLAYER =
             UUID.randomUUID();
 
+    /** Opponent stored as <code>UUID</code>. */
     private static final UUID OPPONENT =
             UUID.randomUUID();
 
+    /** Solution stored as <code>Combination</code>. */
     private static final Combination SOLUTION =
             new Combination(
 
@@ -30,6 +36,12 @@ public final class AchievementMatchDAOMock {
                     "Library"
             );
 
+    /**
+     * Entry point for <code>AchievementMatchDAOMock</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args)
             throws Exception {
 
@@ -497,6 +509,13 @@ public final class AchievementMatchDAOMock {
     // MATCH FIXTURE
     // ==============================
 
+    /**
+     * Creates the match.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     * @param tilesMoved tiles moved (<code>long</code>)
+     * @return the resulting <code>MatchAchievementTracker.MatchSnapshot</code> value
+     */
     private static MatchAchievementTracker.MatchSnapshot
     createMatch(
 
@@ -574,6 +593,14 @@ public final class AchievementMatchDAOMock {
     // HELPERS
     // ==============================
 
+    /**
+     * Returns the result of the progress operation.
+     *
+     * @param dao DAO (<code>AchievementDAO</code>)
+     * @param type type (<code>AchievementType</code>)
+     * @return the resulting <code>long</code> value
+     * @throws Exception if the operation reports this exception
+     */
     private static long progress(
 
             AchievementDAO dao,
@@ -591,6 +618,12 @@ public final class AchievementMatchDAOMock {
         ).orElseThrow().progress();
     }
 
+    /**
+     * Checks the value or state handled by this method.
+     *
+     * @param condition condition (<code>boolean</code>)
+     * @param message message (<code>String</code>)
+     */
     private static void check(
             boolean condition,
             String message
@@ -606,6 +639,12 @@ public final class AchievementMatchDAOMock {
         pass(message);
     }
 
+    /**
+     * Performs the pass operation.
+     * Delegates to <code>System.out.println</code>.
+     *
+     * @param message message (<code>String</code>)
+     */
     private static void pass(String message) {
 
         System.out.println(

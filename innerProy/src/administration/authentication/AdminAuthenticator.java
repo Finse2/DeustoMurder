@@ -22,36 +22,48 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * Represents the admin authenticator.
+ */
 public final class AdminAuthenticator {
 
     // =====================================================
     // SECURITY CONFIGURATION
     // =====================================================
 
+    /** Hash algorithm stored as <code>String</code>. */
     private static final String HASH_ALGORITHM =
             "PBKDF2WithHmacSHA256";
 
+    /** Hash iterations stored as <code>int</code>. */
     private static final int HASH_ITERATIONS =
             600_000;
 
+    /** Hash length stored as <code>int</code>. */
     private static final int HASH_LENGTH =
             256;
 
+    /** Salt length stored as <code>int</code>. */
     private static final int SALT_LENGTH =
             32;
 
+    /** Min password length stored as <code>int</code>. */
     private static final int MIN_PASSWORD_LENGTH =
             16;
 
+    /** Max password length stored as <code>int</code>. */
     private static final int MAX_PASSWORD_LENGTH =
             256;
 
+    /** Max failed attempts stored as <code>int</code>. */
     private static final int MAX_FAILED_ATTEMPTS =
             5;
 
+    /** Lockout duration stored as <code>Duration</code>. */
     private static final Duration LOCKOUT_DURATION =
             Duration.ofSeconds(30);
 
+    /** Session duration stored as <code>Duration</code>. */
     private static final Duration SESSION_DURATION =
             Duration.ofMinutes(15);
 
@@ -59,6 +71,12 @@ public final class AdminAuthenticator {
     // INTERNAL ACCOUNT REPRESENTATION
     // =====================================================
 
+    /**
+     * Represents the data record for credential.
+     * @param identity identity (<code>AdminIdentity</code>)
+     * @param salt salt (<code>byte[]</code>)
+     * @param passwordHash password hash (<code>byte[]</code>)
+     */
     private record Credential(
 
             AdminIdentity identity,
@@ -73,24 +91,32 @@ public final class AdminAuthenticator {
     // AUTHENTICATION STATE
     // =====================================================
 
+    /** Random stored as <code>SecureRandom</code>. */
     private final SecureRandom random =
             new SecureRandom();
 
+    /** Clock stored as <code>Clock</code>. */
     private final Clock clock;
 
+    /** Accounts stored as <code>Map&lt;String, Credential&gt;</code>. */
     private final Map<String, Credential> accounts =
             new HashMap<>();
 
+    /** Sessions stored as <code>Map&lt;UUID, AdminSession&gt;</code>. */
     private final Map<UUID, AdminSession> sessions =
             new HashMap<>();
 
+    /** Dummy salt stored as <code>byte[]</code>. */
     private final byte[] dummySalt;
 
+    /** Dummy hash stored as <code>byte[]</code>. */
     private final byte[] dummyHash =
             new byte[HASH_LENGTH / 8];
 
+    /** Failed attempts stored as <code>int</code>. */
     private int failedAttempts;
 
+    /** Locked until stored as <code>Instant</code>. */
     private Instant lockedUntil =
             Instant.MIN;
 
@@ -98,11 +124,19 @@ public final class AdminAuthenticator {
     // CONSTRUCTORS
     // =====================================================
 
+    /**
+     * Creates a new <code>AdminAuthenticator</code>.
+     */
     public AdminAuthenticator() {
 
         this(Clock.systemUTC());
     }
 
+    /**
+     * Creates a new <code>AdminAuthenticator</code>.
+     *
+     * @param clock clock (<code>Clock</code>)
+     */
     public AdminAuthenticator(Clock clock) {
 
         this.clock = Objects.requireNonNull(clock);
@@ -116,6 +150,13 @@ public final class AdminAuthenticator {
     // TRUSTED ACCOUNT REGISTRATION
     // =====================================================
 
+    /**
+     * Registers the account.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param identity identity (<code>AdminIdentity</code>)
+     * @param password password (<code>char[]</code>)
+     */
     public synchronized void registerAccount(
             AdminIdentity identity,
             char[] password
@@ -165,6 +206,15 @@ public final class AdminAuthenticator {
     // AUTHENTICATION
     // =====================================================
 
+    /**
+     * Returns the result of the authenticate operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param accountId account ID (<code>String</code>)
+     * @param password password (<code>char[]</code>)
+     * @param contextId context ID (<code>UUID</code>)
+     * @return the resulting <code>Optional&lt;AdminSession&gt;</code> value
+     */
     public synchronized Optional<AdminSession> authenticate(
 
             String accountId,
@@ -285,6 +335,14 @@ public final class AdminAuthenticator {
     // SESSION VALIDATION
     // =====================================================
 
+    /**
+     * Validates the session.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param token token (<code>UUID</code>)
+     * @param contextId context ID (<code>UUID</code>)
+     * @return the resulting <code>Optional&lt;AdminIdentity&gt;</code> value
+     */
     public synchronized Optional<AdminIdentity> validateSession(
 
             UUID token,
@@ -338,6 +396,14 @@ public final class AdminAuthenticator {
     // LOGOUT
     // =====================================================
 
+    /**
+     * Returns the result of the logout operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param token token (<code>UUID</code>)
+     * @param contextId context ID (<code>UUID</code>)
+     * @return the result of the check
+     */
     public synchronized boolean logout(
             UUID token,
             UUID contextId
@@ -360,6 +426,12 @@ public final class AdminAuthenticator {
     // SESSION REVOCATION
     // =====================================================
 
+    /**
+     * Performs the revoke context operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param contextId context ID (<code>UUID</code>)
+     */
     public synchronized void revokeContext(
             UUID contextId
     ) {
@@ -373,6 +445,11 @@ public final class AdminAuthenticator {
         );
     }
 
+    /**
+     * Performs the revoke account sessions operation.
+     *
+     * @param accountId account ID (<code>String</code>)
+     */
     private void revokeAccountSessions(
             String accountId
     ) {
@@ -385,6 +462,9 @@ public final class AdminAuthenticator {
         );
     }
 
+    /**
+     * Performs the purge expired sessions operation.
+     */
     private void purgeExpiredSessions() {
 
         Instant now = clock.instant();
@@ -396,6 +476,12 @@ public final class AdminAuthenticator {
         );
     }
 
+    /**
+     * Returns the active session count.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the active session count
+     */
     public synchronized int getActiveSessionCount() {
 
         purgeExpiredSessions();
@@ -407,6 +493,14 @@ public final class AdminAuthenticator {
     // TRUSTED ACCOUNT MANAGEMENT
     // =====================================================
 
+    /**
+     * Sets the account enabled.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param accountId account ID (<code>String</code>)
+     * @param enabled enabled (<code>boolean</code>)
+     * @return the result of the check
+     */
     public synchronized boolean setAccountEnabled(
 
             String accountId,
@@ -455,6 +549,12 @@ public final class AdminAuthenticator {
     // LOGIN RATE LIMITING
     // =====================================================
 
+    /**
+     * Reports whether login locked applies.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return whether login locked applies
+     */
     public synchronized boolean isLoginLocked() {
 
         Instant now = clock.instant();
@@ -474,6 +574,9 @@ public final class AdminAuthenticator {
         return false;
     }
 
+    /**
+     * Registers the failed attempt.
+     */
     private void registerFailedAttempt() {
 
         failedAttempts++;
@@ -487,6 +590,12 @@ public final class AdminAuthenticator {
         }
     }
 
+    /**
+     * Returns the lockout seconds remaining.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the lockout seconds remaining
+     */
     public synchronized long getLockoutSecondsRemaining() {
 
         Instant now = clock.instant();
@@ -511,6 +620,13 @@ public final class AdminAuthenticator {
     // PASSWORD HASHING
     // =====================================================
 
+    /**
+     * Returns the result of the hash password operation.
+     *
+     * @param password password (<code>char[]</code>)
+     * @param salt salt (<code>byte[]</code>)
+     * @return the resulting <code>byte[]</code> value
+     */
     private static byte[] hashPassword(
             char[] password,
             byte[] salt
@@ -557,6 +673,11 @@ public final class AdminAuthenticator {
     // VALIDATION
     // =====================================================
 
+    /**
+     * Validates the new password.
+     *
+     * @param password password (<code>char[]</code>)
+     */
     private static void validateNewPassword(
             char[] password
     ) {
@@ -582,6 +703,12 @@ public final class AdminAuthenticator {
         }
     }
 
+    /**
+     * Returns the result of the normalize account ID operation.
+     *
+     * @param accountId account ID (<code>String</code>)
+     * @return the resulting <code>String</code> value
+     */
     private static String normalizeAccountId(
             String accountId
     ) {

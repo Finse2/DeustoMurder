@@ -13,12 +13,25 @@ import java.util.*;
 // Complementa la deducción exacta cuando varias soluciones siguen siendo posibles.
 // Las probabilidades son estimaciones, no una confirmación de la solución real.
 public final class ProbabilityEngine {
+    /** Default attempts stored as <code>int</code>. */
     public static final int DEFAULT_ATTEMPTS = 2048;
+    /** Default node budget stored as <code>long</code>. */
     public static final long DEFAULT_NODE_BUDGET = 80_000;
+    /** Attempt limit stored as <code>int</code>. */
     private final int attemptLimit;
+    /** Node budget stored as <code>long</code>. */
     private final long nodeBudget;
 
+    /**
+     * Creates a new <code>ProbabilityEngine</code>.
+     */
     public ProbabilityEngine() { this(DEFAULT_ATTEMPTS, DEFAULT_NODE_BUDGET); }
+    /**
+     * Creates a new <code>ProbabilityEngine</code>.
+     *
+     * @param attemptLimit attempt limit (<code>int</code>)
+     * @param nodeBudget node budget (<code>long</code>)
+     */
     public ProbabilityEngine(int attemptLimit, long nodeBudget) {
         if (attemptLimit < 0 || nodeBudget < 0) throw new IllegalArgumentException("Negative sampling budget");
         this.attemptLimit = attemptLimit;
@@ -31,6 +44,15 @@ public final class ProbabilityEngine {
     // podría responder a cada sospecha.
     // El cálculo parte del conocimiento del observador, no de las manos reales ocultas.
     // La semilla permite reproducir la secuencia de propuestas en condiciones equivalentes.
+    /**
+     * Returns the result of the estimate operation.
+     *
+     * @param snapshot snapshot (<code>OwnershipSnapshot</code>)
+     * @param handSizes hand sizes (<code>Map&lt;Integer, Integer&gt;</code>)
+     * @param observerId observer ID (<code>int</code>)
+     * @param seed seed (<code>long</code>)
+     * @return the resulting <code>Report</code> value
+     */
     public Report estimate(OwnershipSnapshot snapshot, Map<Integer,Integer> handSizes, int observerId, long seed) {
         Objects.requireNonNull(snapshot);
         var problem = new DeductionEngine.Problem(snapshot, handSizes);
@@ -110,22 +132,56 @@ public final class ProbabilityEngine {
         return new Report(problem.cardIndex, opponentIds, samples, attempts, nodes, cancelled);
     }
 
+    /**
+     * Represents the data record for sample.
+     * @param theory theory (<code>Theory</code>)
+     * @param opponentCards opponent cards (<code>long</code>)
+     * @param hands hands (<code>long[]</code>)
+     * @param logWeight log weight (<code>double</code>)
+     */
     private record Sample(Theory theory, long opponentCards, long[] hands, double logWeight) {}
+    /**
+     * Represents the data record for weighted sample.
+     * @param theory theory (<code>Theory</code>)
+     * @param opponentCards opponent cards (<code>long</code>)
+     * @param hands hands (<code>long[]</code>)
+     * @param weight weight (<code>double</code>)
+     */
     private record WeightedSample(Theory theory, long opponentCards, long[] hands, double weight) {}
 
     /** Immutable estimate. Zero sampled mass is not proof of impossibility. */
     public static final class Report {
+        /** Card index stored as <code>Map&lt;CardRef, Integer&gt;</code>. */
         private final Map<CardRef,Integer> cardIndex;
+        /** Opponent ids stored as <code>List&lt;Integer&gt;</code>. */
         private final List<Integer> opponentIds;
+        /** Samples stored as <code>List&lt;WeightedSample&gt;</code>. */
         private final List<WeightedSample> samples;
+        /** Probabilities stored as <code>Map&lt;Theory, Double&gt;</code>. */
         private final Map<Theory,Double> probabilities;
+        /** Marginals stored as <code>Map&lt;CardRef, Double&gt;</code>. */
         private final Map<CardRef,Double> marginals;
+        /** Attempts stored as <code>int</code>. */
         private final int attempts;
+        /** Visited nodes stored as <code>long</code>. */
         private final long visitedNodes;
+        /** Cancelled stored as <code>boolean</code>. */
         private final boolean cancelled;
+        /** Effective sample size stored as <code>double</code>. */
         private final double effectiveSampleSize;
+        /** Entropy stored as <code>double</code>. */
         private final double entropy;
 
+        /**
+         * Creates a new <code>Report</code>.
+         *
+         * @param index index (<code>Map&lt;CardRef, Integer&gt;</code>)
+         * @param opponents opponents (<code>List&lt;Integer&gt;</code>)
+         * @param raw raw (<code>List&lt;Sample&gt;</code>)
+         * @param attempts attempts (<code>int</code>)
+         * @param nodes nodes (<code>long</code>)
+         * @param cancelled cancelled (<code>boolean</code>)
+         */
         private Report(Map<CardRef,Integer> index, List<Integer> opponents, List<Sample> raw, int attempts, long nodes, boolean cancelled) {
             this.cardIndex = Map.copyOf(index);
             this.opponentIds = List.copyOf(opponents);
@@ -157,16 +213,81 @@ public final class ProbabilityEngine {
             effectiveSampleSize = squared == 0 ? 0 : Math.min(raw.size(), 1 / squared);
             entropy = theories.values().stream().mapToDouble(ProbabilityEngine::entropyTerm).sum();
         }
+        /**
+         * Returns the result of the attempts operation.
+         * Reads <code>attempts</code>.
+         *
+         * @return the resulting <code>int</code> value
+         */
         public int attempts() { return attempts; }
+        /**
+         * Returns the result of <code>samples.size</code>.
+         *
+         * @return the resulting <code>int</code> value
+         */
         public int acceptedSamples() { return samples.size(); }
+        /**
+         * Returns the result of the visited nodes operation.
+         * Reads <code>visitedNodes</code>.
+         *
+         * @return the resulting <code>long</code> value
+         */
         public long visitedNodes() { return visitedNodes; }
+        /**
+         * Returns the result of the cancelled operation.
+         * Reads <code>cancelled</code>.
+         *
+         * @return the result of the check
+         */
         public boolean cancelled() { return cancelled; }
+        /**
+         * Returns the result of the available operation.
+         *
+         * @return the result of the check
+         */
         public boolean available() { return !samples.isEmpty(); }
+        /**
+         * Returns the result of the effective sample size operation.
+         * Reads <code>effectiveSampleSize</code>.
+         *
+         * @return the resulting <code>double</code> value
+         */
         public double effectiveSampleSize() { return effectiveSampleSize; }
+        /**
+         * Returns the result of the entropy operation.
+         * Reads <code>entropy</code>.
+         *
+         * @return the resulting <code>double</code> value
+         */
         public double entropy() { return entropy; }
+        /**
+         * Returns the result of the probabilities operation.
+         * Reads <code>probabilities</code>.
+         *
+         * @return the resulting <code>Map&lt;Theory, Double&gt;</code> value
+         */
         public Map<Theory,Double> probabilities() { return probabilities; }
+        /**
+         * Returns the result of the probability operation.
+         * Delegates to <code>clamp</code>.
+         *
+         * @param theory theory (<code>Theory</code>)
+         * @return the resulting <code>double</code> value
+         */
         public double probability(Theory theory) { return clamp(probabilities.getOrDefault(theory, 0.0)); }
+        /**
+         * Returns the result of the probability operation.
+         * Delegates to <code>clamp</code>.
+         *
+         * @param card card (<code>CardRef</code>)
+         * @return the resulting <code>double</code> value
+         */
         public double probability(CardRef card) { return clamp(marginals.getOrDefault(card, 0.0)); }
+        /**
+         * Returns the result of the best theory operation.
+         *
+         * @return the resulting <code>Optional&lt;Theory&gt;</code> value
+         */
         public Optional<Theory> bestTheory() {
             return probabilities.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey);
         }
@@ -176,9 +297,21 @@ public final class ProbabilityEngine {
         // en la solución.
         // El riesgo estimado de una acusación es el complemento de su probabilidad de acierto.
         // Sin muestras aceptadas no existe una estimación disponible.
+        /**
+         * Returns the result of the estimated risk operation.
+         *
+         * @param theory theory (<code>Theory</code>)
+         * @return the resulting <code>OptionalDouble</code> value
+         */
         public OptionalDouble estimatedRisk(Theory theory) {
             return available() ? OptionalDouble.of(1 - probability(theory)) : OptionalDouble.empty();
         }
+        /**
+         * Represents the data record for suggestion value.
+         * @param informationGain information gain (<code>double</code>)
+         * @param refutationProbability refutation probability (<code>double</code>)
+         * @param newCardProbability new card probability (<code>double</code>)
+         */
         public record SuggestionValue(double informationGain, double refutationProbability, double newCardProbability) {}
         /** Model the first eligible refuter. The precise card is unknown; assume uniform selection
          * among matching cards when estimating the chance of learning a previously unknown card.
@@ -250,6 +383,13 @@ public final class ProbabilityEngine {
             double conditional = conditionalEntropy(yes, refuted) + conditionalEntropy(no, notRefuted);
             return Math.max(0, Math.min(1, entropy - conditional));
         }
+        /**
+         * Returns the result of the conditional entropy operation.
+         *
+         * @param joint joint (<code>Map&lt;Theory, Double&gt;</code>)
+         * @param mass mass (<code>double</code>)
+         * @return the resulting <code>double</code> value
+         */
         private static double conditionalEntropy(Map<Theory,Double> joint, double mass) {
             if (mass <= 0) return 0;
             return mass * joint.values().stream().mapToDouble(p -> entropyTerm(p / mass)).sum();
@@ -261,6 +401,19 @@ public final class ProbabilityEngine {
     // fuera de cero y uno.
     // La entropía utiliza logaritmos en base dos, por lo que su unidad es el bit.
     // Una probabilidad nula aporta cero y se trata aparte para evitar calcular el logaritmo de cero.
+    /**
+     * Returns the result of the entropy term operation.
+     *
+     * @param p p (<code>double</code>)
+     * @return the resulting <code>double</code> value
+     */
     private static double entropyTerm(double p) { return p <= 0 ? 0 : -p * Math.log(p) / Math.log(2); }
+    /**
+     * Returns the result of the clamp operation.
+     * Delegates to <code>Math.max</code>.
+     *
+     * @param p p (<code>double</code>)
+     * @return the resulting <code>double</code> value
+     */
     private static double clamp(double p) { return Math.max(0, Math.min(1, p)); }
 }

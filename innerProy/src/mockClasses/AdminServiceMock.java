@@ -15,10 +15,19 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Represents the admin service mock.
+ */
 public final class AdminServiceMock {
 
+    /** Passed stored as <code>int</code>. */
     private static int passed;
 
+    /**
+     * Entry point for <code>AdminServiceMock</code>.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
 
         System.out.println(
@@ -568,6 +577,12 @@ public final class AdminServiceMock {
     // ASSERTIONS
     // =====================================================
 
+    /**
+     * Performs the expect denied operation.
+     *
+     * @param test test (<code>String</code>)
+     * @param action action (<code>Runnable</code>)
+     */
     private static void expectDenied(
 
             String test,
@@ -589,6 +604,12 @@ public final class AdminServiceMock {
         verify(test, denied);
     }
 
+    /**
+     * Performs the verify operation.
+     *
+     * @param test test (<code>String</code>)
+     * @param condition condition (<code>boolean</code>)
+     */
     private static void verify(
 
             String test,

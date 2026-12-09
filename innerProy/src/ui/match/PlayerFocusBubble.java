@@ -4,16 +4,38 @@ import java.awt.*;
 import java.awt.geom.*;
 import java.util.Locale;
 
+/**
+ * Represents the player focus bubble.
+ */
 final class PlayerFocusBubble {
+    /** Gold stored as <code>Color</code>. */
     private static final Color GOLD = new Color(183, 154, 116);
+    /** Light stored as <code>Color</code>. */
     private static final Color LIGHT = new Color(255, 221, 161);
+    /** Ink stored as <code>Color</code>. */
     private static final Color INK = new Color(16, 13, 16);
+    /** Text stored as <code>Color</code>. */
     private static final Color TEXT = new Color(241, 229, 207);
+    /** Name font stored as <code>Font</code>. */
     private static final Font NAME_FONT = new Font("Georgia", Font.BOLD, 15);
+    /** Caption font stored as <code>Font</code>. */
     private static final Font CAPTION_FONT = new Font("Monospaced", Font.PLAIN, 9);
 
+    /**
+     * Creates a new <code>PlayerFocusBubble</code>.
+     */
     private PlayerFocusBubble() {}
 
+    /**
+     * Paints the atmosphere.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     * @param viewport viewport (<code>Rectangle</code>)
+     * @param center center (<code>Point</code>)
+     * @param tileSize tile size (<code>int</code>)
+     * @param progress progress (<code>double</code>)
+     * @param elapsedMs elapsed ms (<code>double</code>)
+     */
     static void paintAtmosphere(Graphics graphics, Rectangle viewport, Point center,
                                 int tileSize, double progress, double elapsedMs) {
         if (!valid(viewport, center, tileSize, progress)) return;
@@ -49,6 +71,17 @@ final class PlayerFocusBubble {
         } finally { g.dispose(); }
     }
 
+    /**
+     * Paints the beam.
+     *
+     * @param g graphics context used for rendering
+     * @param sx sx (<code>double</code>)
+     * @param sy sy (<code>double</code>)
+     * @param x x (<code>double</code>)
+     * @param y y (<code>double</code>)
+     * @param tileSize tile size (<code>int</code>)
+     * @param pulse pulse (<code>double</code>)
+     */
     private static void paintBeam(Graphics2D g, double sx, double sy, double x,
                                   double y, int tileSize, double pulse) {
         double width = Math.max(9, tileSize * .55);
@@ -71,6 +104,16 @@ final class PlayerFocusBubble {
         g.fill(core);
     }
 
+    /**
+     * Paints the value or state handled by this method.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     * @param viewport viewport (<code>Rectangle</code>)
+     * @param center center (<code>Point</code>)
+     * @param tileSize tile size (<code>int</code>)
+     * @param nickname nickname (<code>String</code>)
+     * @param progress progress (<code>double</code>)
+     */
     static void paint(Graphics graphics, Rectangle viewport, Point center,
                       int tileSize, String nickname, double progress) {
         if (!valid(viewport, center, tileSize, progress) || nickname == null || nickname.isBlank()
@@ -162,12 +205,51 @@ final class PlayerFocusBubble {
         } finally { g.dispose(); }
     }
 
+    /**
+     * Returns the result of the valid operation.
+     *
+     * @param viewport viewport (<code>Rectangle</code>)
+     * @param center center (<code>Point</code>)
+     * @param tileSize tile size (<code>int</code>)
+     * @param progress progress (<code>double</code>)
+     * @return the result of the check
+     */
     private static boolean valid(Rectangle viewport, Point center, int tileSize, double progress) {
         return viewport != null && !viewport.isEmpty() && center != null && viewport.contains(center)
                 && tileSize > 0 && Double.isFinite(progress) && progress < 1;
     }
+    /**
+     * Returns the result of the fade out operation.
+     * Delegates to <code>clamp</code>.
+     *
+     * @param progress progress (<code>double</code>)
+     * @return the resulting <code>double</code> value
+     */
     private static double fadeOut(double progress) { return clamp((1 - progress) / .20, 0, 1); }
+    /**
+     * Returns the result of the clamp operation.
+     * Delegates to <code>Math.max</code>.
+     *
+     * @param value value (<code>double</code>)
+     * @param min min (<code>double</code>)
+     * @param max max (<code>double</code>)
+     * @return the resulting <code>double</code> value
+     */
     private static double clamp(double value, double min, double max) { return Math.max(min, Math.min(max, value)); }
+    /**
+     * Returns the result of the mix operation.
+     *
+     * @param a a (<code>double</code>)
+     * @param b b (<code>double</code>)
+     * @param p p (<code>double</code>)
+     * @return the resulting <code>double</code> value
+     */
     private static double mix(double a, double b, double p) { return a + (b - a) * p; }
+    /**
+     * Returns the result of the ease operation.
+     *
+     * @param p p (<code>double</code>)
+     * @return the resulting <code>double</code> value
+     */
     private static double ease(double p) { return 1 - Math.pow(1 - p, 3); }
 }

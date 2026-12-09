@@ -8,16 +8,31 @@ import java.awt.event.ActionEvent;
 import java.util.logging.Logger;
 
 
+/**
+ * Represents the startup menu presentation.
+ */
 public final class StartupMenuPresentation {
+    /** Log stored as <code>Logger</code>. */
     private static final Logger LOG = Logger.getLogger(StartupMenuPresentation.class.getName());
+    /** Credits ID stored as <code>String</code>. */
     private static final String CREDITS_ID = "deusto.menu.credits";
+    /** Gold stored as <code>Color</code>. */
     private static final Color GOLD = new Color(202, 166, 112);
+    /** Ivory stored as <code>Color</code>. */
     private static final Color IVORY = new Color(239, 222, 187);
 
 
+    /**
+     * Creates a new <code>StartupMenuPresentation</code>.
+     */
     private StartupMenuPresentation() {}
 
 
+    /**
+     * Performs the install operation.
+     *
+     * @param menu menu (<code>JFrame</code>)
+     */
     public static void install(JFrame menu) {
         if (!SwingUtilities.isEventDispatchThread()) {
             throw new IllegalStateException("Install menu presentation on the EDT");
@@ -40,6 +55,11 @@ public final class StartupMenuPresentation {
     }
 
 
+    /**
+     * Performs the install credits operation.
+     *
+     * @param menu menu (<code>JFrame</code>)
+     */
     private static void installCredits(JFrame menu) {
         Container root = menu.getContentPane();
         if (findNamed(root, CREDITS_ID) != null) return;
@@ -123,6 +143,12 @@ public final class StartupMenuPresentation {
     }
 
 
+    /**
+     * Finds the footer.
+     *
+     * @param root root (<code>Container</code>)
+     * @return the resulting <code>JPanel</code> value
+     */
     private static JPanel findFooter(Container root) {
         // Prefer a stable component name or both known footer labels.
         Component named = findNamed(root, "deusto.menu.footer");
@@ -146,6 +172,12 @@ public final class StartupMenuPresentation {
     }
 
 
+    /**
+     * Finds the background.
+     *
+     * @param component component (<code>Component</code>)
+     * @return the resulting <code>Container</code> value
+     */
     private static Container findBackground(Component component) {
         if (component instanceof Container c) {
             for (Class<?> type = c.getClass(); type != null; type = type.getSuperclass()) {
@@ -160,6 +192,13 @@ public final class StartupMenuPresentation {
     }
 
 
+    /**
+     * Finds the named.
+     *
+     * @param component component (<code>Component</code>)
+     * @param name name (<code>String</code>)
+     * @return the resulting <code>Component</code> value
+     */
     private static Component findNamed(Component component, String name) {
         if (name.equals(component.getName())) return component;
         if (component instanceof Container c) {
@@ -172,6 +211,13 @@ public final class StartupMenuPresentation {
     }
 
 
+    /**
+     * Finds the label.
+     *
+     * @param component component (<code>Component</code>)
+     * @param text text (<code>String</code>)
+     * @return the resulting <code>Component</code> value
+     */
     private static Component findLabel(Component component, String text) {
         if (component instanceof JLabel label && label.getText() != null) {
             String normalized = label.getText().replaceAll("\\s+", " ").trim();
@@ -187,19 +233,39 @@ public final class StartupMenuPresentation {
     }
 
 
+    /**
+     * Returns the result of the region operation.
+     *
+     * @param parent parent (<code>Container</code>)
+     * @param position position (<code>String</code>)
+     * @return the resulting <code>Component</code> value
+     */
     private static Component region(Container parent, String position) {
         return parent.getLayout() instanceof BorderLayout layout
                 ? layout.getLayoutComponent(parent, position) : null;
     }
 
 
+    /**
+     * Represents the credits.
+     * Extends <code>JComponent</code>.
+     */
     static final class Credits extends JComponent {
+        /** Caption stored as <code>Font</code>. */
         private static final Font CAPTION = new Font(Font.MONOSPACED, Font.PLAIN, 10);
+        /** Names stored as <code>Font</code>. */
         private static final Font NAMES = new Font("Georgia", Font.PLAIN, 15);
+        /** Degree stored as <code>Font</code>. */
         private static final Font DEGREE = new Font("Arial", Font.PLAIN, 11);
+        /** Title stored as <code>String</code>. */
         private static final String TITLE = "CREATED BY";
+        /** Team stored as <code>String</code>. */
         private static final String TEAM = "David  ·  Andrada  ·  Luka  ·  Antal";
+        /** Course stored as <code>String</code>. */
         private static final String COURSE = "University of Deusto  ·  Data Science & AI";
+        /**
+         * Creates a new <code>Credits</code>.
+         */
         Credits() {
             setName(CREDITS_ID);
             setOpaque(false);
@@ -207,6 +273,11 @@ public final class StartupMenuPresentation {
             setMinimumSize(new Dimension(180, 66));
             setToolTipText("A project by David, Andrada, Luka and Antal — Data Science and Artificial Intelligence, University of Deusto");
         }
+        /**
+         * Paints the component.
+         *
+         * @param graphics graphics (<code>Graphics</code>)
+         */
         @Override public void paintComponent(Graphics graphics) {
             Graphics2D g = (Graphics2D) graphics.create();
             try {
@@ -227,6 +298,17 @@ public final class StartupMenuPresentation {
                 draw(g, COURSE, DEGREE, GOLD, x, 57, max - 10);
             } finally { g.dispose(); }
         }
+        /**
+         * Draws the value or state handled by this method.
+         *
+         * @param g graphics context used for rendering
+         * @param value value (<code>String</code>)
+         * @param font font (<code>Font</code>)
+         * @param color color (<code>Color</code>)
+         * @param x x (<code>int</code>)
+         * @param y y (<code>int</code>)
+         * @param width width (<code>int</code>)
+         */
         private static void draw(Graphics2D g, String value, Font font, Color color, int x, int y, int width) {
             if (width <= 0) return;
             g.setFont(font);

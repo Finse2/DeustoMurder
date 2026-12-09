@@ -3,10 +3,19 @@ package game.history;
 import java.util.LinkedList;
 import java.util.Queue;
 
+/**
+ * Represents the game event processor thread.
+ * Extends <code>Thread</code>.
+ */
 public class GameEventProcessorThread extends Thread {
+    /** Events stored as <code>Queue&lt;GameEvent&gt;</code>. */
     private final Queue<GameEvent> events;
+    /** Running stored as <code>boolean</code>. */
     private boolean running = true;
 
+    /**
+     * Creates a new <code>GameEventProcessorThread</code>.
+     */
     public GameEventProcessorThread() {
         events = new LinkedList<>();
         setName("GameEventProcessorThread");
@@ -14,6 +23,11 @@ public class GameEventProcessorThread extends Thread {
 
     // AÑADIR EVENTO
 
+    /**
+     * Adds the event.
+     *
+     * @param event event (<code>GameEvent</code>)
+     */
     public void addEvent (GameEvent event) {
         synchronized (events) {
             // El procesador utiliza una cola LinkedList para conservar el orden de
@@ -34,6 +48,12 @@ public class GameEventProcessorThread extends Thread {
         }
     }
 
+    /**
+     * Processes the event.
+     * Delegates to <code>System.out.println</code>.
+     *
+     * @param event event (<code>GameEvent</code>)
+     */
     private void processEvent(GameEvent event) {
 
         System.out.println(
@@ -43,6 +63,9 @@ public class GameEventProcessorThread extends Thread {
 
     // DETENER HILO
 
+    /**
+     * Stops the processor.
+     */
     public void stopProcessor() {
 
         synchronized (events) {
@@ -55,6 +78,9 @@ public class GameEventProcessorThread extends Thread {
 
     // PROCESAR EVENTOS
 
+    /**
+     * Runs the task implemented by this object.
+     */
     @Override
     public void run() {
         while (true) {

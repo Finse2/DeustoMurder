@@ -23,35 +23,57 @@ import java.util.Random;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
+/**
+ * Represents the game actions panel.
+ * Extends <code>JPanel</code>.
+ */
 public final class GameActionsPanel extends JPanel {
 
+    /** Background stored as <code>Color</code>. */
     private static final Color BACKGROUND = InvestigationSkin.PANEL;
+    /** Gold stored as <code>Color</code>. */
     private static final Color GOLD = InvestigationSkin.GOLD;
+    /** Text stored as <code>Color</code>. */
     private static final Color TEXT = InvestigationSkin.IVORY;
+    /** Secondary text stored as <code>Color</code>. */
     private static final Color SECONDARY_TEXT = InvestigationSkin.MUTED;
+    /** Button background stored as <code>Color</code>. */
     private static final Color BUTTON_BACKGROUND = NoirTheme.SURFACE;
+    /** Border color stored as <code>Color</code>. */
     private static final Color BORDER_COLOR = InvestigationSkin.EDGE;
 
+    /** Detective dialog stored as <code>NoirDialog</code>. */
     private NoirDialog detectiveDialog;
+    /** Accusation dialog stored as <code>NoirDialog</code>. */
     private NoirDialog accusationDialog;
+    /** Suggestion dialog stored as <code>NoirDialog</code>. */
     private NoirDialog suggestionDialog;
 
+    /** Dice roll panel stored as <code>DiceRollPanel</code>. */
     private final DiceRollPanel diceRollPanel;
+    /** Dice model stored as <code>Dice</code>. */
     private final Dice diceModel;
 
+    /** On dice requested stored as <code>Runnable</code>. */
     private Runnable onDiceRequested;
+    /** On secret passage requested stored as <code>Runnable</code>. */
     private Runnable onSecretPassageRequested;
 
+    /** On dice rolled stored as <code>BiConsumer&lt;Integer, Integer&gt;</code>. */
     private BiConsumer<Integer, Integer> onDiceRolled;
 
+    /** On accusation confirmed stored as <code>Consumer&lt;AccusationCard.AccusationSelection&gt;</code>. */
     private Consumer<AccusationCard.AccusationSelection>
             onAccusationConfirmed;
 
+    /** On suggestion confirmed stored as <code>Consumer&lt;AccusationCard.AccusationSelection&gt;</code>. */
     private Consumer<AccusationCard.AccusationSelection>
             onSuggestionConfirmed;
 
+    /** Suggestion room stored as <code>String</code>. */
     private String suggestionRoom;
 
+    /** Detective button stored as <code>JButton</code>. */
     private final JButton detectiveButton =
             InvestigationSkin.action(
                     "Detective Notebook",
@@ -61,6 +83,7 @@ public final class GameActionsPanel extends JPanel {
                     false
             );
 
+    /** Accusation button stored as <code>JButton</code>. */
     private final JButton accusationButton =
             InvestigationSkin.action(
                     "Make an Accusation",
@@ -70,6 +93,7 @@ public final class GameActionsPanel extends JPanel {
                     true
             );
 
+    /** Dice button stored as <code>JButton</code>. */
     private final JButton diceButton =
             InvestigationSkin.action(
                     "Roll Dice",
@@ -79,6 +103,7 @@ public final class GameActionsPanel extends JPanel {
                     false
             );
 
+    /** Suggestion button stored as <code>JButton</code>. */
     private final JButton suggestionButton =
             InvestigationSkin.action(
                     "Suggest",
@@ -88,6 +113,7 @@ public final class GameActionsPanel extends JPanel {
                     false
             );
 
+    /** Secret passage button stored as <code>JButton</code>. */
     private final JButton secretPassageButton =
             InvestigationSkin.action(
                     "Passage",
@@ -97,6 +123,7 @@ public final class GameActionsPanel extends JPanel {
                     false
             );
 
+    /** End turn button stored as <code>JButton</code>. */
     private final JButton endTurnButton =
             InvestigationSkin.action(
                     "End Turn",
@@ -106,28 +133,43 @@ public final class GameActionsPanel extends JPanel {
                     false
             );
 
+    /** Buttons panel stored as <code>JPanel</code>. */
     private final JPanel buttonsPanel = new JPanel();
 
+    /** Dice pulse timer stored as <code>Timer</code>. */
     private final Timer dicePulseTimer =
             new Timer(33, event -> repaint());
 
+    /** Dice pulse started at stored as <code>long</code>. */
     private long dicePulseStartedAt;
 
+    /** Dice result panel stored as <code>JPanel</code>. */
     private final JPanel diceResultPanel =
             new JPanel(new BorderLayout());
 
+    /** Dice result label stored as <code>JLabel</code>. */
     private final JLabel diceResultLabel =
             new JLabel("", SwingConstants.CENTER);
 
+    /** Dice result hint stored as <code>JLabel</code>. */
     private final JLabel diceResultHint =
             new JLabel("", SwingConstants.CENTER);
 
+    /** Dice result visible stored as <code>boolean</code>. */
     private boolean diceResultVisible;
 
+    /**
+     * Creates a new <code>GameActionsPanel</code>.
+     */
     public GameActionsPanel() {
         this(new Dice());
     }
 
+    /**
+     * Creates a new <code>GameActionsPanel</code>.
+     *
+     * @param dice dice (<code>Dice</code>)
+     */
     public GameActionsPanel(Dice dice) {
         super(new BorderLayout(0, 6));
 
@@ -211,11 +253,19 @@ public final class GameActionsPanel extends JPanel {
         updateDicePulse();
     }
 
+    /**
+     * Reports whether network investigation applies.
+     *
+     * @return whether network investigation applies
+     */
     private boolean isNetworkInvestigation() {
         return onSuggestionConfirmed != null
                 || onSecretPassageRequested != null;
     }
 
+    /**
+     * Performs the rebuild actions layout operation.
+     */
     private void rebuildActionsLayout() {
         buttonsPanel.removeAll();
 
@@ -272,6 +322,13 @@ public final class GameActionsPanel extends JPanel {
         repaint();
     }
 
+    /**
+     * Creates the action row.
+     *
+     * @param first first (<code>JButton</code>)
+     * @param second second (<code>JButton</code>)
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createActionRow(
             JButton first,
             JButton second
@@ -304,6 +361,9 @@ public final class GameActionsPanel extends JPanel {
         return row;
     }
 
+    /**
+     * Updates the dice pulse.
+     */
     private void updateDicePulse() {
         if (diceButton.isEnabled()
                 && diceButton.isShowing()) {
@@ -320,6 +380,11 @@ public final class GameActionsPanel extends JPanel {
         repaint();
     }
 
+    /**
+     * Paints the children.
+     *
+     * @param g graphics context used for rendering
+     */
     @Override
     protected void paintChildren(Graphics g) {
         super.paintChildren(g);
@@ -383,6 +448,11 @@ public final class GameActionsPanel extends JPanel {
         }
     }
 
+    /**
+     * Creates the actions header.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createActionsHeader() {
         JPanel header = new JPanel(
                 new BorderLayout(0, 5)
@@ -453,6 +523,11 @@ public final class GameActionsPanel extends JPanel {
         return header;
     }
 
+    /**
+     * Creates the actions icon.
+     *
+     * @return the resulting <code>JComponent</code> value
+     */
     private JComponent createActionsIcon() {
         JComponent icon = new JComponent() {
 
@@ -500,6 +575,9 @@ public final class GameActionsPanel extends JPanel {
 
     // DETECTIVE NOTEBOOK
 
+    /**
+     * Performs the toggle detective card operation.
+     */
     public void toggleDetectiveCard() {
         if (detectiveDialog == null
                 || !detectiveDialog.isDisplayable()) {
@@ -521,6 +599,9 @@ public final class GameActionsPanel extends JPanel {
         }
     }
 
+    /**
+     * Shows the detective card.
+     */
     public void showDetectiveCard() {
         if (detectiveDialog == null
                 || !detectiveDialog.isDisplayable()) {
@@ -534,6 +615,9 @@ public final class GameActionsPanel extends JPanel {
         detectiveButton.setSelected(true);
     }
 
+    /**
+     * Creates the detective dialog.
+     */
     private void createDetectiveDialog() {
         Window owner =
                 SwingUtilities.getWindowAncestor(this);
@@ -584,6 +668,11 @@ public final class GameActionsPanel extends JPanel {
 
     // FINAL ACCUSATIONS
 
+    /**
+     * Sets the on accusation confirmed.
+     *
+     * @param listener listener to use for notifications
+     */
     public void setOnAccusationConfirmed(
             Consumer<AccusationCard.AccusationSelection> listener
     ) {
@@ -594,6 +683,9 @@ public final class GameActionsPanel extends JPanel {
         }
     }
 
+    /**
+     * Shows the accusation card.
+     */
     public void showAccusationCard() {
         if (!accusationButton.isEnabled()) {
             return;
@@ -609,6 +701,9 @@ public final class GameActionsPanel extends JPanel {
         accusationDialog.toFront();
     }
 
+    /**
+     * Creates the accusation dialog.
+     */
     private void createAccusationDialog() {
         Window owner =
                 SwingUtilities.getWindowAncestor(this);
@@ -672,6 +767,9 @@ public final class GameActionsPanel extends JPanel {
         );
     }
 
+    /**
+     * Closes the accusation dialog.
+     */
     private void closeAccusationDialog() {
         NoirDialog dialog = accusationDialog;
 
@@ -684,6 +782,11 @@ public final class GameActionsPanel extends JPanel {
 
     // SUGGESTIONS
 
+    /**
+     * Sets the on suggestion confirmed.
+     *
+     * @param listener listener to use for notifications
+     */
     public void setOnSuggestionConfirmed(
             Consumer<AccusationCard.AccusationSelection> listener
     ) {
@@ -699,6 +802,11 @@ public final class GameActionsPanel extends JPanel {
         rebuildActionsLayout();
     }
 
+    /**
+     * Sets the suggestion room.
+     *
+     * @param roomName room name (<code>String</code>)
+     */
     public void setSuggestionRoom(String roomName) {
         String validRoom = null;
 
@@ -738,6 +846,9 @@ public final class GameActionsPanel extends JPanel {
         }
     }
 
+    /**
+     * Shows the suggestion card.
+     */
     public void showSuggestionCard() {
         if (!suggestionButton.isEnabled()
                 || onSuggestionConfirmed == null
@@ -763,6 +874,9 @@ public final class GameActionsPanel extends JPanel {
         }
     }
 
+    /**
+     * Creates the suggestion dialog.
+     */
     private void createSuggestionDialog() {
         String currentRoom = suggestionRoom;
 
@@ -1030,6 +1144,13 @@ public final class GameActionsPanel extends JPanel {
         );
     }
 
+    /**
+     * Creates the suggestion field.
+     *
+     * @param title title (<code>String</code>)
+     * @param input input (<code>JComponent</code>)
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createSuggestionField(
             String title,
             JComponent input
@@ -1080,6 +1201,12 @@ public final class GameActionsPanel extends JPanel {
         return field;
     }
 
+    /**
+     * Creates the locked room field.
+     *
+     * @param roomName room name (<code>String</code>)
+     * @return the resulting <code>JComponent</code> value
+     */
     private JComponent createLockedRoomField(String roomName) {
         JPanel roomPanel = new JPanel(
                 new BorderLayout(8, 0)
@@ -1138,6 +1265,9 @@ public final class GameActionsPanel extends JPanel {
         return roomPanel;
     }
 
+    /**
+     * Closes the suggestion dialog.
+     */
     private void closeSuggestionDialog() {
         NoirDialog dialog = suggestionDialog;
 
@@ -1148,6 +1278,9 @@ public final class GameActionsPanel extends JPanel {
         }
     }
 
+    /**
+     * Closes the investigation dialogs.
+     */
     public void closeInvestigationDialogs() {
         closeSuggestionDialog();
         closeAccusationDialog();
@@ -1155,6 +1288,11 @@ public final class GameActionsPanel extends JPanel {
 
     // SECRET PASSAGES
 
+    /**
+     * Sets the on secret passage requested.
+     *
+     * @param listener listener to use for notifications
+     */
     public void setOnSecretPassageRequested(Runnable listener) {
         onSecretPassageRequested = listener;
 
@@ -1167,10 +1305,19 @@ public final class GameActionsPanel extends JPanel {
 
     // DICE
 
+    /**
+     * Sets the on dice requested.
+     * Updates <code>onDiceRequested</code>.
+     *
+     * @param listener listener to use for notifications
+     */
     public void setOnDiceRequested(Runnable listener) {
         onDiceRequested = listener;
     }
 
+    /**
+     * Shows the dice on table.
+     */
     public void showDiceOnTable() {
         if (onDiceRequested == null
                 || !diceButton.isEnabled()) {
@@ -1188,16 +1335,29 @@ public final class GameActionsPanel extends JPanel {
         onDiceRequested.run();
     }
 
+    /**
+     * Shows the dice dialog.
+     * Delegates to <code>showDiceOnTable</code>.
+     */
     public void showDiceDialog() {
         showDiceOnTable();
     }
 
+    /**
+     * Sets the on dice rolled.
+     * Updates <code>onDiceRolled</code>.
+     *
+     * @param listener listener to use for notifications
+     */
     public void setOnDiceRolled(
             BiConsumer<Integer, Integer> listener
     ) {
         onDiceRolled = listener;
     }
 
+    /**
+     * Performs the configure dice result panel operation.
+     */
     private void configureDiceResultPanel() {
         diceResultPanel.setOpaque(true);
 
@@ -1262,6 +1422,12 @@ public final class GameActionsPanel extends JPanel {
         clearDiceResult();
     }
 
+    /**
+     * Shows the dice result.
+     *
+     * @param first first (<code>int</code>)
+     * @param second second (<code>int</code>)
+     */
     private void showDiceResult(int first, int second) {
         int total = first + second;
 
@@ -1287,6 +1453,9 @@ public final class GameActionsPanel extends JPanel {
         repaint();
     }
 
+    /**
+     * Clears the dice result.
+     */
     public void clearDiceResult() {
         diceResultLabel.setText("");
         diceResultHint.setText("");
@@ -1299,16 +1468,31 @@ public final class GameActionsPanel extends JPanel {
         repaint();
     }
 
+    /**
+     * Reports whether dice result visible applies.
+     * Reads <code>diceResultVisible</code>.
+     *
+     * @return whether dice result visible applies
+     */
     public boolean isDiceResultVisible() {
         return diceResultVisible;
     }
 
+    /**
+     * Returns the dice result text.
+     * Delegates to <code>diceResultLabel.getText</code>.
+     *
+     * @return the dice result text
+     */
     public String getDiceResultText() {
         return diceResultLabel.getText();
     }
 
     // END TURN
 
+    /**
+     * Performs the configure end turn button operation.
+     */
     private void configureEndTurnButton() {
         endTurnButton.setAlignmentX(
                 Component.CENTER_ALIGNMENT
@@ -1318,10 +1502,21 @@ public final class GameActionsPanel extends JPanel {
         endTurnButton.setEnabled(false);
     }
 
+    /**
+     * Shows the mock end turn button.
+     * Delegates to <code>setOnEndTurnRequested</code>.
+     *
+     * @param onEndTurn on end turn (<code>Runnable</code>)
+     */
     public void showMockEndTurnButton(Runnable onEndTurn) {
         setOnEndTurnRequested(onEndTurn);
     }
 
+    /**
+     * Sets the on end turn requested.
+     *
+     * @param listener listener to use for notifications
+     */
     public void setOnEndTurnRequested(Runnable listener) {
         endTurnButton.setVisible(listener != null);
 
@@ -1352,34 +1547,79 @@ public final class GameActionsPanel extends JPanel {
 
     // GETTERS
 
+    /**
+     * Returns the end turn button.
+     * Reads <code>endTurnButton</code>.
+     *
+     * @return the end turn button
+     */
     public JButton getEndTurnButton() {
         return endTurnButton;
     }
 
+    /**
+     * Returns the dice button.
+     * Reads <code>diceButton</code>.
+     *
+     * @return the dice button
+     */
     public JButton getDiceButton() {
         return diceButton;
     }
 
+    /**
+     * Returns the detective button.
+     * Reads <code>detectiveButton</code>.
+     *
+     * @return the detective button
+     */
     public JButton getDetectiveButton() {
         return detectiveButton;
     }
 
+    /**
+     * Returns the accusation button.
+     * Reads <code>accusationButton</code>.
+     *
+     * @return the accusation button
+     */
     public JButton getAccusationButton() {
         return accusationButton;
     }
 
+    /**
+     * Returns the suggestion button.
+     * Reads <code>suggestionButton</code>.
+     *
+     * @return the suggestion button
+     */
     public JButton getSuggestionButton() {
         return suggestionButton;
     }
 
+    /**
+     * Returns the secret passage button.
+     * Reads <code>secretPassageButton</code>.
+     *
+     * @return the secret passage button
+     */
     public JButton getSecretPassageButton() {
         return secretPassageButton;
     }
 
+    /**
+     * Returns the dice roll panel.
+     * Reads <code>diceRollPanel</code>.
+     *
+     * @return the dice roll panel
+     */
     public DiceRollPanel getDiceRollPanel() {
         return diceRollPanel;
     }
 
+    /**
+     * Removes the notify.
+     */
     @Override
     public void removeNotify() {
         dicePulseTimer.stop();

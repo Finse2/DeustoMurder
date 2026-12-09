@@ -12,8 +12,17 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.UUID;
 
+/**
+ * Represents the migration v2 mock.
+ */
 public class MigrationV2Mock {
 
+    /**
+     * Entry point for <code>MigrationV2Mock</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args)
             throws Exception {
 
@@ -440,6 +449,15 @@ public class MigrationV2Mock {
 
     // TEST UTILITIES
 
+    /**
+     * Returns the level.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @param achievementCode achievement code (<code>String</code>)
+     * @return the level
+     * @throws SQLException if a database operation fails
+     */
     private static String getLevel(
             DBManager db,
             UUID playerId,
@@ -470,6 +488,12 @@ public class MigrationV2Mock {
         }
     }
 
+    /**
+     * Checks the value or state handled by this method.
+     *
+     * @param condition condition (<code>boolean</code>)
+     * @param message message (<code>String</code>)
+     */
     private static void check(
             boolean condition,
             String message
@@ -481,6 +505,12 @@ public class MigrationV2Mock {
         }
     }
 
+    /**
+     * Performs the pass operation.
+     * Delegates to <code>System.out.println</code>.
+     *
+     * @param message message (<code>String</code>)
+     */
     private static void pass(String message) {
 
         System.out.println("[PASS] " + message);

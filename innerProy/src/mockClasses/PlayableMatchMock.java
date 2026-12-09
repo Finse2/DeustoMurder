@@ -52,41 +52,81 @@ import utils.AllPaths.DefaultCardModels.WeaponsData;
  */
 public final class PlayableMatchMock {
 
+    /**
+     * Returns the last invalid move notification.
+     * Reads <code>lastInvalidMoveNotification</code>.
+     *
+     * @return the last invalid move notification
+     */
     public long getLastInvalidMoveNotification() {
         return lastInvalidMoveNotification;
     }
 
+    /**
+     * Sets the last invalid move notification.
+     * Updates <code>this.lastInvalidMoveNotification</code>.
+     *
+     * @param lastInvalidMoveNotification last invalid move notification (<code>long</code>)
+     */
     public void setLastInvalidMoveNotification(long lastInvalidMoveNotification) {
         this.lastInvalidMoveNotification = lastInvalidMoveNotification;
     }
 
+    /**
+     * Enumerates the supported step.
+     */
     private enum Step {
+        /** Enumeration value for joining. */
         JOINING,
+        /** Enumeration value for wait roll. */
         WAIT_ROLL,
+        /** Enumeration value for animating. */
         ANIMATING,
+        /** Enumeration value for moving. */
         MOVING,
+        /** Enumeration value for movement animating. */
         MOVEMENT_ANIMATING,
+        /** Enumeration value for finished. */
         FINISHED
     }
 
+    /** Game stored as <code>Game</code>. */
     private final Game game = new Game();
+    /** Players stored as <code>List&lt;Player&gt;</code>. */
     private final List<Player> players = new ArrayList<>();
+    /** Connected stored as <code>List&lt;Player&gt;</code>. */
     private final List<Player> connected = new ArrayList<>();
+    /** Board stored as <code>BoardLayout</code>. */
     private final BoardLayout board;
+    /** Chat stored as <code>Chat</code>. */
     private final Chat chat;
+    /** Hand stored as <code>PlayersCardsRenderer</code>. */
     private final PlayersCardsRenderer hand;
+    /** Screen stored as <code>InGameScreen</code>. */
     private final InGameScreen screen;
+    /** Actions stored as <code>GameActionsPanel</code>. */
     private final GameActionsPanel actions;
+    /** Step stored as <code>Step</code>. */
     private Step step = Step.JOINING;
+    /** Rolled total stored as <code>int</code>. */
     private int rolledTotal;
+    /** Reachable stored as <code>Map&lt;Point, Integer&gt;</code>. */
     private Map<Point, Integer> reachable = Map.of();
+    /** Entered room this move stored as <code>Room</code>. */
     private Room enteredRoomThisMove;
+    /** Last invalid move notification stored as <code>long</code>. */
     private long lastInvalidMoveNotification = 0;
+    /** Last hovered tile stored as <code>Point</code>. */
     private Point lastHoveredTile;
+    /** Displayed player stored as <code>Player</code>. */
     private Player displayedPlayer;
+    /** Turn sync timer stored as <code>Timer</code>. */
     private final Timer turnSyncTimer = new Timer(100, event -> synchronizeTurn());
 
 
+    /**
+     * Creates a new <code>PlayableMatchMock</code>.
+     */
     public PlayableMatchMock() {
         List<Actor> actors = GameSetup.createActors().subList(0, 4);
         int[][] startPositions = {{0, 5}, {22, 5}, {22, 15}, {0, 16}};
@@ -134,6 +174,11 @@ public final class PlayableMatchMock {
         joinPlayersOneByOne();
     }
 
+    /**
+     * Handles the accusation.
+     *
+     * @param selection selection (<code>AccusationCard.AccusationSelection</code>)
+     */
     private void handleAccusation(
             AccusationCard.AccusationSelection selection
     ) {
@@ -322,6 +367,9 @@ public final class PlayableMatchMock {
         joinTimer.start();
     }
 
+    /**
+     * Starts the game.
+     */
     private void startGame() {
         GameStartResult result = game.startGame();
         if (!result.isSuccessful()) {
@@ -354,12 +402,20 @@ public final class PlayableMatchMock {
         }
     }
 
+    /**
+     * Reports whether current turn applies.
+     *
+     * @return whether current turn applies
+     */
     private boolean isCurrentTurn() {
         return displayedPlayer != null && !game.isGameOver()
                 && screen.isDisplayable()
                 && game.getCurrentPlayer() == displayedPlayer;
     }
 
+    /**
+     * Performs the begin turn operation.
+     */
     private void beginTurn() {
         board.cancelMovementAnimation();
         board.clearPreviewPath();
@@ -425,6 +481,9 @@ public final class PlayableMatchMock {
         autoOpen.start();
     }
 
+    /**
+     * Performs the request roll operation.
+     */
     private void requestRoll() {
         if (step != Step.WAIT_ROLL || !isCurrentTurn()
                 || screen.getDiceRollPanel().isHolding()
@@ -435,6 +494,12 @@ public final class PlayableMatchMock {
         screen.getDiceRollPanel().prepareRoll();
     }
 
+    /**
+     * Performs the dice finished operation.
+     *
+     * @param first first (<code>int</code>)
+     * @param second second (<code>int</code>)
+     */
     private void diceFinished(int first, int second) {
 
         if (step != Step.ANIMATING || !isCurrentTurn()) return;
@@ -520,6 +585,9 @@ public final class PlayableMatchMock {
         });
     }
 
+    /**
+     * Performs the install board clicks operation.
+     */
     private void installBoardClicks() {
 
         MouseAdapter click = new MouseAdapter() {
@@ -580,6 +648,12 @@ public final class PlayableMatchMock {
         installClickRecursively(board, click);
     }
 
+    /**
+     * Performs the install click recursively operation.
+     *
+     * @param component component (<code>Component</code>)
+     * @param click click (<code>MouseAdapter</code>)
+     */
     private void installClickRecursively(
             Component component,
             MouseAdapter click
@@ -598,6 +672,11 @@ public final class PlayableMatchMock {
         }
     }
 
+    /**
+     * Performs the preview destination operation.
+     *
+     * @param destination destination (<code>Point</code>)
+     */
     private void previewDestination(Point destination) {
 
         if (!isCurrentTurn()
@@ -640,6 +719,11 @@ public final class PlayableMatchMock {
     }
 
 
+    /**
+     * Selects the destination.
+     *
+     * @param destination destination (<code>Point</code>)
+     */
     private void selectDestination(Point destination) {
 
         if (!isCurrentTurn() || step != Step.MOVING
@@ -757,6 +841,15 @@ public final class PlayableMatchMock {
     }
 
 
+    /**
+     * Finishes the movement.
+     *
+     * @param current current (<code>Player</code>)
+     * @param piece piece (<code>Piece</code>)
+     * @param origin origin (<code>Point</code>)
+     * @param destination destination (<code>Point</code>)
+     * @param pathLength path length (<code>int</code>)
+     */
     private void finishMovement(
             Player current,
             Piece piece,
@@ -846,6 +939,9 @@ public final class PlayableMatchMock {
 
 
 
+    /**
+     * Performs the next turn operation.
+     */
     private void nextTurn() {
         if (step != Step.FINISHED || !isCurrentTurn()) return;
         actions.getEndTurnButton().setEnabled(false);
@@ -855,6 +951,9 @@ public final class PlayableMatchMock {
         synchronizeTurn();
     }
 
+    /**
+     * Performs the decorate dealt cards operation.
+     */
     private void decorateDealtCards() {
         List<Room> rooms = GameSetup.createRooms();
         for (Player player : players) {
@@ -888,6 +987,12 @@ public final class PlayableMatchMock {
         }
     }
 
+    /**
+     * Entry point for <code>PlayableMatchMock</code>.
+     * Delegates to <code>SwingUtilities.invokeLater</code>.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
         SwingUtilities.invokeLater(PlayableMatchMock::new);
     }

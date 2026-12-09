@@ -3,8 +3,17 @@ package mockClasses;
 
 import Networking.NetworkAddressResolver;
 
+/**
+ * Represents the network address resolver mock.
+ */
 public class NetworkAddressResolverMock {
 
+    /**
+     * Entry point for <code>NetworkAddressResolverMock</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args) throws Exception {
 
         System.out.println(

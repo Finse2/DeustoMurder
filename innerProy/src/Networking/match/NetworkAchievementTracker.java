@@ -15,23 +15,43 @@ import java.util.*;
 
 import static achievements.AchievementEvent.*;
 
+/**
+ * Represents the network achievement tracker.
+ */
 public final class NetworkAchievementTracker {
 
+    /** Match ID stored as <code>UUID</code>. */
     private final UUID matchId;
 
+    /** Tracker stored as <code>MatchAchievementTracker</code>. */
     private final MatchAchievementTracker tracker =
             new MatchAchievementTracker();
 
+    /** Profiles stored as <code>Map&lt;Integer, UUID&gt;</code>. */
     private final Map<Integer, UUID> profiles;
+    /** Turn order stored as <code>List&lt;Integer&gt;</code>. */
     private final List<Integer> turnOrder;
+    /** Available rooms stored as <code>Set&lt;String&gt;</code>. */
     private final Set<String> availableRooms;
 
+    /** Authoritative game stored as <code>Game</code>. */
     private final Game authoritativeGame;
 
+    /** Sequence stored as <code>long</code>. */
     private long sequence;
+    /** Current round stored as <code>int</code>. */
     private int currentRound;
+    /** Previous turn index stored as <code>int</code>. */
     private int previousTurnIndex = -1;
 
+    /**
+     * Creates a new <code>NetworkAchievementTracker</code>.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     * @param initial initial (<code>MatchStarted</code>)
+     * @param profiles profiles (<code>Map&lt;Integer, UUID&gt;</code>)
+     * @param turnOrder turn order (<code>List&lt;Integer&gt;</code>)
+     */
     public NetworkAchievementTracker(
             UUID matchId,
             MatchStarted initial,
@@ -47,6 +67,15 @@ public final class NetworkAchievementTracker {
         );
     }
 
+    /**
+     * Creates a new <code>NetworkAchievementTracker</code>.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     * @param initial initial (<code>MatchStarted</code>)
+     * @param profiles profiles (<code>Map&lt;Integer, UUID&gt;</code>)
+     * @param turnOrder turn order (<code>List&lt;Integer&gt;</code>)
+     * @param authoritativeGame authoritative game (<code>Game</code>)
+     */
     private NetworkAchievementTracker(
             UUID matchId,
             MatchStarted initial,
@@ -85,6 +114,14 @@ public final class NetworkAchievementTracker {
         emit(initial);
     }
 
+    /**
+     * Starts the value or state handled by this method.
+     *
+     * @param matchManager match manager (<code>NetworkMatchManager</code>)
+     * @param game game (<code>Game</code>)
+     * @param maximumPlayers maximum players (<code>int</code>)
+     * @return the resulting <code>NetworkAchievementTracker</code> value
+     */
     public static NetworkAchievementTracker start(
             NetworkMatchManager matchManager,
             Game game,
@@ -182,6 +219,12 @@ public final class NetworkAchievementTracker {
         );
     }
 
+    /**
+     * Records the turn.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param sessionId session ID (<code>int</code>)
+     */
     public synchronized void recordTurn(int sessionId) {
         UUID playerId = requireProfile(sessionId);
 
@@ -212,6 +255,15 @@ public final class NetworkAchievementTracker {
         previousTurnIndex = turnIndex;
     }
 
+    /**
+     * Records the dice roll.
+     * Delegates to <code>emit</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param sessionId session ID (<code>int</code>)
+     * @param firstDie first die (<code>int</code>)
+     * @param secondDie second die (<code>int</code>)
+     */
     public synchronized void recordDiceRoll(
             int sessionId,
             int firstDie,
@@ -226,6 +278,15 @@ public final class NetworkAchievementTracker {
         );
     }
 
+    /**
+     * Records the movement.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param sessionId session ID (<code>int</code>)
+     * @param tilesMoved tiles moved (<code>long</code>)
+     * @param previousRoom previous room (<code>String</code>)
+     * @param destinationRoom destination room (<code>String</code>)
+     */
     public synchronized void recordMovement(
             int sessionId,
             long tilesMoved,
@@ -266,6 +327,16 @@ public final class NetworkAchievementTracker {
         }
     }
 
+    /**
+     * Records the suggestion.
+     * Delegates to <code>emit</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param sessionId session ID (<code>int</code>)
+     * @param actor actor (<code>String</code>)
+     * @param weapon weapon (<code>String</code>)
+     * @param room room (<code>String</code>)
+     */
     public synchronized void recordSuggestion(
             int sessionId,
             String actor,
@@ -284,6 +355,14 @@ public final class NetworkAchievementTracker {
         );
     }
 
+    /**
+     * Records the card revealed.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param senderSessionId sender session ID (<code>int</code>)
+     * @param receiverSessionId receiver session ID (<code>int</code>)
+     * @param card card (<code>Card</code>)
+     */
     public synchronized void recordCardRevealed(
             int senderSessionId,
             int receiverSessionId,
@@ -304,6 +383,16 @@ public final class NetworkAchievementTracker {
         );
     }
 
+    /**
+     * Records the accusation.
+     * Delegates to <code>emit</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param sessionId session ID (<code>int</code>)
+     * @param actor actor (<code>String</code>)
+     * @param weapon weapon (<code>String</code>)
+     * @param room room (<code>String</code>)
+     */
     public synchronized void recordAccusation(
             int sessionId,
             String actor,
@@ -322,6 +411,13 @@ public final class NetworkAchievementTracker {
         );
     }
 
+    /**
+     * Completes the match.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param winnerSessionId winner session ID (<code>Integer</code>)
+     * @return the resulting <code>MatchAchievementTracker.MatchSnapshot</code> value
+     */
     public synchronized MatchAchievementTracker.MatchSnapshot completeMatch(
             Integer winnerSessionId
     ) {
@@ -374,6 +470,11 @@ public final class NetworkAchievementTracker {
         return tracker.requireCompletedSnapshot();
     }
 
+    /**
+     * Validates the authoritative result.
+     *
+     * @param winnerSessionId winner session ID (<code>Integer</code>)
+     */
     private void validateAuthoritativeResult(
             Integer winnerSessionId
     ) {
@@ -409,6 +510,9 @@ public final class NetworkAchievementTracker {
         }
     }
 
+    /**
+     * Validates the match without winner.
+     */
     private void validateMatchWithoutWinner() {
         if (authoritativeGame != null) {
 
@@ -436,6 +540,12 @@ public final class NetworkAchievementTracker {
         }
     }
 
+    /**
+     * Cancels the match.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param reason reason (<code>String</code>)
+     */
     public synchronized void cancelMatch(String reason) {
         if (tracker.getState()
                 == MatchAchievementTracker.State.IN_PROGRESS) {
@@ -453,6 +563,11 @@ public final class NetworkAchievementTracker {
         }
     }
 
+    /**
+     * Performs the emit operation.
+     *
+     * @param payload payload (<code>Payload</code>)
+     */
     private void emit(Payload payload) {
         AchievementEvent event = new AchievementEvent(
                 matchId,
@@ -465,6 +580,12 @@ public final class NetworkAchievementTracker {
         sequence++;
     }
 
+    /**
+     * Returns the result of the require profile operation.
+     *
+     * @param sessionId session ID (<code>int</code>)
+     * @return the resulting <code>UUID</code> value
+     */
     private UUID requireProfile(int sessionId) {
         UUID profile = profiles.get(sessionId);
 
@@ -477,6 +598,12 @@ public final class NetworkAchievementTracker {
         return profile;
     }
 
+    /**
+     * Converts this value to card key.
+     *
+     * @param card card (<code>Card</code>)
+     * @return the resulting <code>CardKey</code> value
+     */
     private static CardKey toCardKey(Card card) {
         Objects.requireNonNull(card);
 
@@ -501,6 +628,12 @@ public final class NetworkAchievementTracker {
         };
     }
 
+    /**
+     * Converts this value to combination.
+     *
+     * @param cards cards (<code>List&lt;Card&gt;</code>)
+     * @return the resulting <code>Combination</code> value
+     */
     private static Combination toCombination(List<Card> cards) {
         Objects.requireNonNull(cards);
 
@@ -563,22 +696,57 @@ public final class NetworkAchievementTracker {
         );
     }
 
+    /**
+     * Returns the match ID.
+     * Reads <code>matchId</code>.
+     *
+     * @return the match ID
+     */
     public UUID getMatchId() {
         return matchId;
     }
 
+    /**
+     * Returns the current round.
+     * Reads <code>currentRound</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the current round
+     */
     public synchronized int getCurrentRound() {
         return currentRound;
     }
 
+    /**
+     * Returns the sequence.
+     * Reads <code>sequence</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the sequence
+     */
     public synchronized long getSequence() {
         return sequence;
     }
 
+    /**
+     * Returns the state.
+     * Delegates to <code>tracker.getState</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the state
+     */
     public synchronized MatchAchievementTracker.State getState() {
         return tracker.getState();
     }
 
+    /**
+     * Returns the player snapshot.
+     * Delegates to <code>tracker.getPlayerSnapshot</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param sessionId session ID (<code>int</code>)
+     * @return the player snapshot
+     */
     public synchronized Optional<MatchAchievementTracker.PlayerSnapshot>
     getPlayerSnapshot(int sessionId) {
 
@@ -587,6 +755,13 @@ public final class NetworkAchievementTracker {
         );
     }
 
+    /**
+     * Returns the completed snapshot.
+     * Delegates to <code>tracker.getCompletedSnapshot</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the completed snapshot
+     */
     public synchronized Optional<MatchAchievementTracker.MatchSnapshot>
     getCompletedSnapshot() {
 

@@ -11,8 +11,17 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Represents the database migration manager mock.
+ */
 public class DatabaseMigrationManagerMock {
 
+    /**
+     * Entry point for <code>DatabaseMigrationManagerMock</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args)
             throws Exception {
 

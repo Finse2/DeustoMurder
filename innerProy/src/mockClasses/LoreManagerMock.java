@@ -6,10 +6,19 @@ import EasterEgg.Lore.LoreCommands;
 import EasterEgg.Lore.LoreDiscovery;
 import EasterEgg.Lore.LoreChapter;
 
+/**
+ * Represents the lore manager mock.
+ */
 public final class LoreManagerMock {
 
+    /** Passed stored as <code>int</code>. */
     private static int passed;
 
+    /**
+     * Entry point for <code>LoreManagerMock</code>.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
 
         System.out.println(
@@ -278,6 +287,12 @@ public final class LoreManagerMock {
         );
     }
 
+    /**
+     * Performs the verify operation.
+     *
+     * @param test test (<code>String</code>)
+     * @param condition condition (<code>boolean</code>)
+     */
     private static void verify(
             String test,
             boolean condition

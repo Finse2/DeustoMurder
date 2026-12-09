@@ -4,15 +4,26 @@ package ui.noir;
 import javax.swing.*;
 import java.awt.*;
 
+/**
+ * Represents the noir circular progress.
+ * Extends <code>JComponent</code>.
+ */
 public final class NoirCircularProgress extends JComponent {
 
+    /** Maximum stored as <code>int</code>. */
     private int maximum = 60;
+    /** Value stored as <code>int</code>. */
     private int value = 60;
 
+    /** Subtitle stored as <code>String</code>. */
     private String subtitle = "SECONDS";
 
+    /** Progress color stored as <code>Color</code>. */
     private Color progressColor = NoirTheme.GOLD;
 
+    /**
+     * Creates a new <code>NoirCircularProgress</code>.
+     */
     public NoirCircularProgress() {
 
         setOpaque(false);
@@ -21,6 +32,11 @@ public final class NoirCircularProgress extends JComponent {
         setMinimumSize(new Dimension(65, 65));
     }
 
+    /**
+     * Sets the maximum.
+     *
+     * @param maximum maximum (<code>int</code>)
+     */
     public void setMaximum(int maximum) {
 
         this.maximum = Math.max(1, maximum);
@@ -28,6 +44,11 @@ public final class NoirCircularProgress extends JComponent {
         setValue(value);
     }
 
+    /**
+     * Sets the value.
+     *
+     * @param value value (<code>int</code>)
+     */
     public void setValue(int value) {
 
         this.value = Math.max(
@@ -38,6 +59,11 @@ public final class NoirCircularProgress extends JComponent {
         repaint();
     }
 
+    /**
+     * Sets the subtitle.
+     *
+     * @param subtitle subtitle (<code>String</code>)
+     */
     public void setSubtitle(String subtitle) {
 
         this.subtitle = subtitle == null ? "" : subtitle;
@@ -45,6 +71,11 @@ public final class NoirCircularProgress extends JComponent {
         repaint();
     }
 
+    /**
+     * Sets the progress color.
+     *
+     * @param color color (<code>Color</code>)
+     */
     public void setProgressColor(Color color) {
 
         progressColor = color == null
@@ -54,6 +85,11 @@ public final class NoirCircularProgress extends JComponent {
         repaint();
     }
 
+    /**
+     * Paints the component.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     @Override
     protected void paintComponent(Graphics graphics) {
 
@@ -156,6 +192,11 @@ public final class NoirCircularProgress extends JComponent {
         }
     }
 
+    /**
+     * Formats the value.
+     *
+     * @return the resulting <code>String</code> value
+     */
     private String formatValue() {
 
         if (maximum >= 60) {

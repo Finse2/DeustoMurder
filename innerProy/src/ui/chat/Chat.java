@@ -10,20 +10,34 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 
+/**
+ * Represents the chat.
+ */
 public final class Chat {
 
+    /** Participants stored as <code>Set&lt;String&gt;</code>. */
     private final Set<String> participants =
             new LinkedHashSet<>();
 
+    /** Local player stored as <code>String</code>. */
     private final String localPlayer;
 
+    /** History stored as <code>ChatHistory</code>. */
     private final ChatHistory history =
             new ChatHistory();
 
+    /** Client stored as <code>Client</code>. */
     private Client client;
 
+    /** Network listener stored as <code>Consumer&lt;ChatMessagePacket&gt;</code>. */
     private Consumer<ChatMessagePacket> networkListener;
 
+    /**
+     * Creates a new <code>Chat</code>.
+     *
+     * @param playerNames player names (<code>List&lt;String&gt;</code>)
+     * @param localPlayer local player (<code>String</code>)
+     */
     public Chat(
             List<String> playerNames,
             String localPlayer
@@ -49,6 +63,12 @@ public final class Chat {
 
     // PARTICIPANTS
 
+    /**
+     * Adds the participant.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param player player (<code>String</code>)
+     */
     public synchronized void addParticipant(String player) {
 
         if (player == null || player.isBlank()) {
@@ -61,20 +81,44 @@ public final class Chat {
         participants.add(player.trim());
     }
 
+    /**
+     * Returns the participants.
+     * Delegates to <code>List.copyOf</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the participants
+     */
     public synchronized List<String> getParticipants() {
         return List.copyOf(participants);
     }
 
+    /**
+     * Returns the local player.
+     * Reads <code>localPlayer</code>.
+     *
+     * @return the local player
+     */
     public String getLocalPlayer() {
         return localPlayer;
     }
 
+    /**
+     * Returns the history.
+     * Reads <code>history</code>.
+     *
+     * @return the history
+     */
     public ChatHistory getHistory() {
         return history;
     }
 
     // GENERAL MESSAGE
 
+    /**
+     * Sends the value or state handled by this method.
+     *
+     * @param text text (<code>String</code>)
+     */
     public void send(String text) {
 
         String message = ChatHistory.normalize(text);
@@ -107,6 +151,12 @@ public final class Chat {
 
     // PRIVATE MESSAGE
 
+    /**
+     * Sends the private.
+     *
+     * @param recipient recipient (<code>String</code>)
+     * @param text text (<code>String</code>)
+     */
     public void sendPrivate(
             String recipient,
             String text
@@ -163,6 +213,12 @@ public final class Chat {
 
     // SYSTEM MESSAGE
 
+    /**
+     * Adds the system message.
+     * Delegates to <code>history.add</code>.
+     *
+     * @param message message (<code>String</code>)
+     */
     public void addSystemMessage(String message) {
 
         history.add(
@@ -175,6 +231,12 @@ public final class Chat {
 
     // NETWORK CONNECTION
 
+    /**
+     * Performs the bind operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param newClient new client (<code>Client</code>)
+     */
     public synchronized void bind(Client newClient) {
 
         if (client != null && networkListener != null) {
@@ -200,6 +262,11 @@ public final class Chat {
 
     // RECEIVE NETWORK MESSAGE
 
+    /**
+     * Receives the message.
+     *
+     * @param packet packet (<code>ChatMessagePacket</code>)
+     */
     private void receiveMessage(ChatMessagePacket packet) {
 
         try {

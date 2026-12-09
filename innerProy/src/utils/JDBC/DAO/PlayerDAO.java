@@ -13,17 +13,30 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * Represents the player DAO.
+ */
 public final class PlayerDAO {
 
+    /** Database stored as <code>DatabaseService</code>. */
     private final DatabaseService database;
 
     // CONSTRUCTORS
 
+    /**
+     * Creates a new <code>PlayerDAO</code>.
+     */
     public PlayerDAO() {
 
         this(DatabaseService.getInstance());
     }
 
+    /**
+     * Creates a new <code>PlayerDAO</code>.
+     * Updates <code>this.database</code>.
+     *
+     * @param database database (<code>DatabaseService</code>)
+     */
     public PlayerDAO(DatabaseService database) {
 
         this.database = Objects.requireNonNull(
@@ -33,6 +46,14 @@ public final class PlayerDAO {
 
     // CREATE PLAYER
 
+    /**
+     * Creates the player.
+     * Delegates to <code>createPlayer</code>.
+     *
+     * @param displayName display name (<code>String</code>)
+     * @return the resulting <code>PlayerProfile</code> value
+     * @throws Exception if the operation reports this exception
+     */
     public PlayerProfile createPlayer(
             String displayName
     ) throws Exception {
@@ -43,6 +64,14 @@ public final class PlayerDAO {
         );
     }
 
+    /**
+     * Creates the player.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param displayName display name (<code>String</code>)
+     * @return the resulting <code>PlayerProfile</code> value
+     * @throws Exception if the operation reports this exception
+     */
     public PlayerProfile createPlayer(
             UUID playerId,
             String displayName
@@ -84,6 +113,14 @@ public final class PlayerDAO {
 
     // GET OR CREATE
 
+    /**
+     * Returns the or create player.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param displayName display name (<code>String</code>)
+     * @return the or create player
+     * @throws Exception if the operation reports this exception
+     */
     public PlayerProfile getOrCreatePlayer(
             UUID playerId,
             String displayName
@@ -125,6 +162,13 @@ public final class PlayerDAO {
 
     // GET PLAYER
 
+    /**
+     * Returns the player.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the player
+     * @throws Exception if the operation reports this exception
+     */
     public Optional<PlayerProfile> getPlayer(
             UUID playerId
     ) throws Exception {
@@ -136,6 +180,14 @@ public final class PlayerDAO {
         );
     }
 
+    /**
+     * Finds the player.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the resulting <code>Optional&lt;PlayerProfile&gt;</code> value
+     * @throws SQLException if a database operation fails
+     */
     private Optional<PlayerProfile> findPlayer(
             DBManager db,
             UUID playerId
@@ -168,6 +220,13 @@ public final class PlayerDAO {
 
     // GET ALL PLAYERS
 
+    /**
+     * Returns the all players.
+     * Delegates to <code>database.execute</code>.
+     *
+     * @return the all players
+     * @throws Exception if the operation reports this exception
+     */
     public List<PlayerProfile> getAllPlayers()
             throws Exception {
 
@@ -198,6 +257,13 @@ public final class PlayerDAO {
 
     // PLAYER EXISTS
 
+    /**
+     * Returns the result of the player exists operation.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the result of the check
+     * @throws Exception if the operation reports this exception
+     */
     public boolean playerExists(UUID playerId)
             throws Exception {
 
@@ -221,6 +287,14 @@ public final class PlayerDAO {
 
     // UPDATE DISPLAY NAME
 
+    /**
+     * Updates the name.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param displayName display name (<code>String</code>)
+     * @return the result of the check
+     * @throws Exception if the operation reports this exception
+     */
     public boolean updateName(
             UUID playerId,
             String displayName
@@ -246,6 +320,14 @@ public final class PlayerDAO {
 
     // UPDATE PROFILE IMAGE
 
+    /**
+     * Updates the profile image.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param imagePath image path (<code>String</code>)
+     * @return the result of the check
+     * @throws Exception if the operation reports this exception
+     */
     public boolean updateProfileImage(
             UUID playerId,
             String imagePath
@@ -271,6 +353,13 @@ public final class PlayerDAO {
         );
     }
 
+    /**
+     * Removes the profile image.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the result of the check
+     * @throws Exception if the operation reports this exception
+     */
     public boolean removeProfileImage(
             UUID playerId
     ) throws Exception {
@@ -292,6 +381,13 @@ public final class PlayerDAO {
 
     // UPDATE LAST SEEN
 
+    /**
+     * Updates the last seen.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the result of the check
+     * @throws Exception if the operation reports this exception
+     */
     public boolean updateLastSeen(
             UUID playerId
     ) throws Exception {
@@ -314,6 +410,13 @@ public final class PlayerDAO {
 
     // SEARCH PLAYERS
 
+    /**
+     * Returns the result of the search players operation.
+     *
+     * @param search search (<code>String</code>)
+     * @return the resulting <code>List&lt;PlayerProfile&gt;</code> value
+     * @throws Exception if the operation reports this exception
+     */
     public List<PlayerProfile> searchPlayers(
             String search
     ) throws Exception {
@@ -357,6 +460,13 @@ public final class PlayerDAO {
 
     // PLAYER COUNT
 
+    /**
+     * Returns the player count.
+     * Delegates to <code>database.execute</code>.
+     *
+     * @return the player count
+     * @throws Exception if the operation reports this exception
+     */
     public long getPlayerCount() throws Exception {
 
         return database.execute(db -> {
@@ -380,6 +490,13 @@ public final class PlayerDAO {
 
     // DELETE PLAYER
 
+    /**
+     * Returns the result of the delete player operation.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the result of the check
+     * @throws Exception if the operation reports this exception
+     */
     public boolean deletePlayer(
             UUID playerId
     ) throws Exception {
@@ -448,6 +565,13 @@ public final class PlayerDAO {
 
     // RESULT SET MAPPING
 
+    /**
+     * Returns the result of the map player operation.
+     *
+     * @param rs rs (<code>ResultSet</code>)
+     * @return the resulting <code>PlayerProfile</code> value
+     * @throws SQLException if a database operation fails
+     */
     private PlayerProfile mapPlayer(
             ResultSet rs
     ) throws SQLException {
@@ -470,6 +594,12 @@ public final class PlayerDAO {
 
     // VALIDATION
 
+    /**
+     * Validates the name.
+     *
+     * @param displayName display name (<code>String</code>)
+     * @return the resulting <code>String</code> value
+     */
     private static String validateName(
             String displayName
     ) {

@@ -21,7 +21,16 @@ import utils.JDBC.DAO.StatisticsDAO;
 import java.util.Arrays;
 import java.util.UUID;
 
+/**
+ * Represents the admin achievement command mock.
+ */
 public final class AdminAchievementCommandMock {
+    /**
+     * Entry point for <code>AdminAchievementCommandMock</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args) throws Exception {
         System.out.println("=== ADMIN ACHIEVEMENT COMMAND TEST ===");
         DatabaseService database = DatabaseService.getInstance();
@@ -92,6 +101,16 @@ public final class AdminAchievementCommandMock {
         }
     }
 
+    /**
+     * Returns the result of the login operation.
+     *
+     * @param authenticator authenticator (<code>AdminAuthenticator</code>)
+     * @param service service (<code>AdminService</code>)
+     * @param account account (<code>String</code>)
+     * @param role role (<code>AdminRole</code>)
+     * @param password password (<code>char[]</code>)
+     * @return the resulting <code>AdminCommandContext</code> value
+     */
     private static AdminCommandContext login(AdminAuthenticator authenticator, AdminService service,
                                               String account, AdminRole role, char[] password) {
         authenticator.registerAccount(new AdminIdentity(account, "Test " + account, role, true), password);
@@ -99,10 +118,25 @@ public final class AdminAchievementCommandMock {
         return AdminCommandContext.fromSession(service.login(account, password, context).orElseThrow());
     }
 
+    /**
+     * Returns the result of the model operation.
+     *
+     * @param manager manager (<code>AchievementManager</code>)
+     * @param player player (<code>UUID</code>)
+     * @param code code (<code>String</code>)
+     * @return the resulting <code>Achievement</code> value
+     * @throws Exception if the operation reports this exception
+     */
     private static Achievement model(AchievementManager manager, UUID player, String code) throws Exception {
         return manager.getAchievementModel(player, code).orElseThrow();
     }
 
+    /**
+     * Checks the value or state handled by this method.
+     *
+     * @param condition condition (<code>boolean</code>)
+     * @param message message (<code>String</code>)
+     */
     private static void check(boolean condition, String message) {
         if (!condition) throw new AssertionError("[FAIL] " + message);
         System.out.println("[PASS] " + message);

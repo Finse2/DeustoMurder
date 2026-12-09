@@ -9,9 +9,14 @@ import java.sql.SQLException;
 import java.util.Locale;
 import java.util.logging.Logger;
 
+/**
+ * Represents the migration v2.
+ * Implements <code>DatabaseMigrationManager.Migration</code>.
+ */
 public final class MigrationV2
         implements DatabaseMigrationManager.Migration {
 
+    /** Logger stored as <code>Logger</code>. */
     private static final Logger LOGGER =
             Logger.getLogger(
                     MigrationV2.class.getName()
@@ -19,11 +24,21 @@ public final class MigrationV2
 
     // MIGRATION INFORMATION
 
+    /**
+     * Returns the result of the version operation.
+     *
+     * @return the resulting <code>int</code> value
+     */
     @Override
     public int version() {
         return 2;
     }
 
+    /**
+     * Returns the result of the description operation.
+     *
+     * @return the resulting <code>String</code> value
+     */
     @Override
     public String description() {
 
@@ -33,6 +48,12 @@ public final class MigrationV2
 
     // APPLY MIGRATION
 
+    /**
+     * Applies the value or state handled by this method.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @throws SQLException if a database operation fails
+     */
     @Override
     public void apply(DBManager db)
             throws SQLException {
@@ -59,6 +80,12 @@ public final class MigrationV2
 
     // SAFETY CHECK
 
+    /**
+     * Performs the verify safe migration operation.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @throws SQLException if a database operation fails
+     */
     private void verifySafeMigration(
             DBManager db
     ) throws SQLException {
@@ -97,6 +124,12 @@ public final class MigrationV2
 
     // UPDATE ACHIEVEMENT REQUIREMENTS
 
+    /**
+     * Performs the migrate achievement definitions operation.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @throws SQLException if a database operation fails
+     */
     private void migrateAchievementDefinitions(
             DBManager db
     ) throws SQLException {
@@ -130,6 +163,15 @@ public final class MigrationV2
         );
     }
 
+    /**
+     * Performs the rename column if required operation.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @param table table (<code>String</code>)
+     * @param oldColumn old column (<code>String</code>)
+     * @param newColumn new column (<code>String</code>)
+     * @throws SQLException if a database operation fails
+     */
     private void renameColumnIfRequired(
             DBManager db,
             String table,
@@ -178,6 +220,12 @@ public final class MigrationV2
 
     // UPDATE PLAYER ACHIEVEMENT LEVELS
 
+    /**
+     * Performs the migrate player achievements operation.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @throws SQLException if a database operation fails
+     */
     private void migratePlayerAchievements(
             DBManager db
     ) throws SQLException {
@@ -243,6 +291,12 @@ public final class MigrationV2
 
     // RECREATE INDEXES
 
+    /**
+     * Performs the recreate indexes operation.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @throws SQLException if a database operation fails
+     */
     private void recreateIndexes(
             DBManager db
     ) throws SQLException {
@@ -266,6 +320,12 @@ public final class MigrationV2
 
     // VERIFY MIGRATION
 
+    /**
+     * Performs the verify operation.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @throws SQLException if a database operation fails
+     */
     @Override
     public void verify(DBManager db)
             throws SQLException {
@@ -339,6 +399,13 @@ public final class MigrationV2
 
     // INTERNAL UTILITIES
 
+    /**
+     * Reports whether the correct level constraint is present.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @return whether the correct level constraint is present
+     * @throws SQLException if a database operation fails
+     */
     private boolean hasCorrectLevelConstraint(
             DBManager db
     ) throws SQLException {
@@ -375,6 +442,14 @@ public final class MigrationV2
         }
     }
 
+    /**
+     * Returns the result of the count rows operation.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @param table table (<code>String</code>)
+     * @return the resulting <code>long</code> value
+     * @throws SQLException if a database operation fails
+     */
     private long countRows(
             DBManager db,
             String table

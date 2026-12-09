@@ -6,8 +6,12 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
+/**
+ * Represents the lore progress.
+ */
 public final class LoreProgress {
 
+    /** Council dossiers stored as <code>Set&lt;LoreDiscovery&gt;</code>. */
     private static final Set<LoreDiscovery> COUNCIL_DOSSIERS =
             Set.of(
                     LoreDiscovery.DAVID_DOSSIER,
@@ -16,15 +20,24 @@ public final class LoreProgress {
                     LoreDiscovery.LUKA_DOSSIER
             );
 
+    /** Discoveries stored as <code>EnumSet&lt;LoreDiscovery&gt;</code>. */
     private final EnumSet<LoreDiscovery> discoveries =
             EnumSet.noneOf(LoreDiscovery.class);
 
+    /** Ending stored as <code>LoreEnding</code>. */
     private LoreEnding ending;
 
     // =====================================================
     // DISCOVERY MANAGEMENT
     // =====================================================
 
+    /**
+     * Records the discovery.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param discovery discovery (<code>LoreDiscovery</code>)
+     * @return the result of the check
+     */
     public synchronized boolean recordDiscovery(
             LoreDiscovery discovery
     ) {
@@ -59,6 +72,14 @@ public final class LoreProgress {
         return added;
     }
 
+    /**
+     * Reports whether the discovered is present.
+     * Delegates to <code>discoveries.contains</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param discovery discovery (<code>LoreDiscovery</code>)
+     * @return whether the discovered is present
+     */
     public synchronized boolean hasDiscovered(
             LoreDiscovery discovery
     ) {
@@ -66,16 +87,36 @@ public final class LoreProgress {
         return discoveries.contains(discovery);
     }
 
+    /**
+     * Returns the discoveries.
+     * Delegates to <code>Set.copyOf</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the discoveries
+     */
     public synchronized Set<LoreDiscovery> getDiscoveries() {
 
         return Set.copyOf(discoveries);
     }
 
+    /**
+     * Returns the discovery count.
+     * Delegates to <code>discoveries.size</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the discovery count
+     */
     public synchronized int getDiscoveryCount() {
 
         return discoveries.size();
     }
 
+    /**
+     * Returns the dossier count.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the dossier count
+     */
     public synchronized int getDossierCount() {
 
         return (int) COUNCIL_DOSSIERS.stream()
@@ -89,11 +130,25 @@ public final class LoreProgress {
     // ENDING MANAGEMENT
     // =====================================================
 
+    /**
+     * Returns the ending.
+     * Delegates to <code>Optional.ofNullable</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the ending
+     */
     public synchronized Optional<LoreEnding> getEnding() {
 
         return Optional.ofNullable(ending);
     }
 
+    /**
+     * Returns the result of the choose ending operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param choice choice (<code>LoreEnding</code>)
+     * @return the result of the check
+     */
     public synchronized boolean chooseEnding(
             LoreEnding choice
     ) {
@@ -130,6 +185,13 @@ public final class LoreProgress {
         return true;
     }
 
+    /**
+     * Reports whether completed applies.
+     * Delegates to <code>discoveries.contains</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return whether completed applies
+     */
     public synchronized boolean isCompleted() {
 
         return discoveries.contains(
@@ -141,6 +203,12 @@ public final class LoreProgress {
     // CHAPTER PROGRESSION
     // =====================================================
 
+    /**
+     * Returns the current chapter.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the current chapter
+     */
     public synchronized LoreChapter getCurrentChapter() {
 
         if (isCompleted()) {

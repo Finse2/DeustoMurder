@@ -9,11 +9,16 @@ import Networking.common.PacketType;
  * This packet is used to update the positions of players on the client-side.
  */
 public final class PlayerMovePacket extends Packet {
+    /** Serial version uid stored as <code>long</code>. */
     private static final long serialVersionUID = Server.serialVersionUID;
 
+    /** Player pos x stored as <code>int</code>. */
     private final int playerPosX;
+    /** Player pos y stored as <code>int</code>. */
     private final int playerPosY;
+    /** Move distance stored as <code>int</code>. */
     private final int moveDistance;
+    /** Player ID stored as <code>int</code>. */
     private final int playerID;
 
     /**

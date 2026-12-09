@@ -9,11 +9,18 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+/**
+ * Represents the lore registry.
+ */
 public final class LoreRegistry {
 
+    /** Entries stored as <code>Map&lt;String, LoreEntry&gt;</code>. */
     private final Map<String, LoreEntry> entries =
             new LinkedHashMap<>();
 
+    /**
+     * Creates a new <code>LoreRegistry</code>.
+     */
     public LoreRegistry() {
 
         // GENESIS
@@ -81,6 +88,11 @@ public final class LoreRegistry {
     // DOCUMENT REGISTRATION
     // =====================================================
 
+    /**
+     * Registers the value or state handled by this method.
+     *
+     * @param entry entry (<code>LoreEntry</code>)
+     */
     private void register(LoreEntry entry) {
 
         if (entries.putIfAbsent(
@@ -99,6 +111,13 @@ public final class LoreRegistry {
     // DOCUMENT LOOKUP
     // =====================================================
 
+    /**
+     * Finds the value or state handled by this method.
+     * Delegates to <code>Optional.ofNullable</code>.
+     *
+     * @param command command (<code>String</code>)
+     * @return the resulting <code>Optional&lt;LoreEntry&gt;</code> value
+     */
     public Optional<LoreEntry> find(String command) {
 
         return Optional.ofNullable(
@@ -113,6 +132,13 @@ public final class LoreRegistry {
     // ACCESS VALIDATION
     // =====================================================
 
+    /**
+     * Checks whether this object can access.
+     *
+     * @param command command (<code>String</code>)
+     * @param discoveries discoveries (<code>Set&lt;LoreDiscovery&gt;</code>)
+     * @return whether the requested access operation is possible
+     */
     public boolean canAccess(
             String command,
             Set<LoreDiscovery> discoveries
@@ -131,6 +157,12 @@ public final class LoreRegistry {
     // AVAILABLE COMMANDS
     // =====================================================
 
+    /**
+     * Returns the available commands.
+     *
+     * @param discoveries discoveries (<code>Set&lt;LoreDiscovery&gt;</code>)
+     * @return the available commands
+     */
     public List<String> getAvailableCommands(
             Set<LoreDiscovery> discoveries
     ) {
@@ -155,6 +187,12 @@ public final class LoreRegistry {
                 .toList();
     }
 
+    /**
+     * Returns the entries.
+     * Delegates to <code>List.copyOf</code>.
+     *
+     * @return the entries
+     */
     public Collection<LoreEntry> getEntries() {
 
         return List.copyOf(entries.values());
@@ -164,6 +202,12 @@ public final class LoreRegistry {
     // COMMAND NORMALIZATION
     // =====================================================
 
+    /**
+     * Returns the result of the normalize operation.
+     *
+     * @param command command (<code>String</code>)
+     * @return the resulting <code>String</code> value
+     */
     public static String normalize(String command) {
 
         if (command == null) {

@@ -10,22 +10,44 @@ import game.ai.pathfinding.PathPlanner.RoomGeometry;
 import game.ai.knowledge.BotKnowledge.*;
 import java.util.*;
 
+/**
+ * Represents the artificial detectives mock.
+ */
 public final class ArtificialDetectivesMock {
+    /** Checks stored as <code>int</code>. */
     private static int checks;
+    /** Match stored as <code>UUID</code>. */
     private static final UUID MATCH = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    /** ID stored as <code>int</code>. */
     private static final int ID = 7;
+    /** A stored as <code>CardRef</code>. */
     private static final CardRef A = new CardRef(CardKind.ACTOR, "Garaizar");
+    /** B stored as <code>CardRef</code>. */
     private static final CardRef B = new CardRef(CardKind.ACTOR, "Luka");
+    /** W stored as <code>CardRef</code>. */
     private static final CardRef W = new CardRef(CardKind.WEAPON, "Tiza");
+    /** X stored as <code>CardRef</code>. */
     private static final CardRef X = new CardRef(CardKind.WEAPON, "Cable");
+    /** R stored as <code>CardRef</code>. */
     private static final CardRef R = new CardRef(CardKind.ROOM, "CRAI");
+    /** S stored as <code>CardRef</code>. */
     private static final CardRef S = new CardRef(CardKind.ROOM, "Decanato");
+    /** Catalogue stored as <code>CardCatalogue</code>. */
     private static final CardCatalogue CATALOGUE = new CardCatalogue(List.of(A, B, W, X, R, S));
+    /** Answer stored as <code>Theory</code>. */
     private static final Theory ANSWER = new Theory(B, X, R);
+    /** Corridor stored as <code>MoveOption</code>. */
     private static final MoveOption CORRIDOR = new MoveOption(7, 5, 2, null, false);
+    /** Room stored as <code>MoveOption</code>. */
     private static final MoveOption ROOM = new MoveOption(2, 1, 3, R.name(), false);
+    /** Accusation stored as <code>MoveOption</code>. */
     private static final MoveOption ACCUSATION = new MoveOption(10, 9, 4, "Sala de Acusacion", true);
 
+    /**
+     * Entry point for <code>ArtificialDetectivesMock</code>.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
         System.out.println("=== DEUSTO MURDER / ARTIFICIAL DETECTIVES ===");
         for (BotDifficulty difficulty : BotDifficulty.values()) runScenario(difficulty);
@@ -39,6 +61,9 @@ public final class ArtificialDetectivesMock {
         verifyPathPlanning();
         verifyInvestigation();
     }
+    /**
+     * Performs the verify investigation operation.
+     */
     private static void verifyInvestigation() {
         int before = checks;
         var snapshot = state(1, true, R.name(), 0, false, true, false, true, null);
@@ -98,9 +123,21 @@ public final class ArtificialDetectivesMock {
         }
         System.out.printf("[ OK ] Investigation Strategy: %,d checks passed.%n", checks-before);
     }
+    /**
+     * Returns the result of the geometry operation.
+     *
+     * @param name name (<code>String</code>)
+     * @param position position (<code>Cell</code>)
+     * @param entrance entrance (<code>Cell</code>)
+     * @param accusation accusation (<code>boolean</code>)
+     * @return the resulting <code>RoomGeometry</code> value
+     */
     private static RoomGeometry geometry(String name, Cell position, Cell entrance, boolean accusation) {
         return new RoomGeometry(name, Set.of(position), Set.of(entrance), Set.of(position), accusation);
     }
+    /**
+     * Performs the verify path planning operation.
+     */
     private static void verifyPathPlanning() {
         int before = checks;
         Cell r = new Cell(1, 0), s = new Cell(7, 0), a = new Cell(8, 2);
@@ -158,13 +195,43 @@ public final class ArtificialDetectivesMock {
         }
         System.out.printf("[ OK ] Path Planning: %,d checks passed.%n", checks - before);
     }
+    /**
+     * Creates the value or state handled by this method.
+     *
+     * @param difficulty difficulty (<code>BotDifficulty</code>)
+     * @param seed seed (<code>long</code>)
+     * @return the resulting <code>ArtificialDetective</code> value
+     */
     private static ArtificialDetective create(BotDifficulty difficulty, long seed) {
         return new ArtificialDetective(MATCH, ID, difficulty, CATALOGUE, List.of(A), List.of(W), seed);
     }
+    /**
+     * Returns the result of the state operation.
+     *
+     * @param revision revision (<code>long</code>)
+     * @param active active (<code>boolean</code>)
+     * @param room room (<code>String</code>)
+     * @param remaining remaining (<code>int</code>)
+     * @param roll roll (<code>boolean</code>)
+     * @param suggest suggest (<code>boolean</code>)
+     * @param accuse accuse (<code>boolean</code>)
+     * @param end end (<code>boolean</code>)
+     * @param passage passage (<code>String</code>)
+     * @param moves moves (<code>MoveOption[]</code>)
+     * @return the resulting <code>BotSnapshot</code> value
+     */
     private static BotSnapshot state(long revision, boolean active, String room, int remaining,
                                      boolean roll, boolean suggest, boolean accuse, boolean end, String passage, MoveOption... moves) {
         return new BotSnapshot(MATCH, ID, revision, active, room, remaining, roll, suggest, accuse, end, passage, List.of(moves));
     }
+    /**
+     * Returns the result of the next operation.
+     *
+     * @param controller controller (<code>BotController</code>)
+     * @param snapshot snapshot (<code>BotSnapshot</code>)
+     * @param expected expected (<code>BotAction.Type</code>)
+     * @return the resulting <code>BotDecision</code> value
+     */
     private static BotDecision next(BotController controller, BotSnapshot snapshot, BotAction.Type expected) {
         BotDecision decision = controller.decide(snapshot).orElseThrow();
         check(decision.action().type() == expected, "Expected " + expected + ", got " + decision.action().type());
@@ -172,6 +239,11 @@ public final class ArtificialDetectivesMock {
         check(controller.decide(snapshot).isEmpty(), "No duplicate revision");
         return decision;
     }
+    /**
+     * Performs the run scenario operation.
+     *
+     * @param difficulty difficulty (<code>BotDifficulty</code>)
+     */
     private static void runScenario(BotDifficulty difficulty) {
         var bot = create(difficulty, 42);
         var controller = new BotController(MATCH);
@@ -202,6 +274,9 @@ public final class ArtificialDetectivesMock {
         expectFailure(IllegalStateException.class, () -> controller.decide(inactive));
         System.out.println("[ OK ] " + difficulty + " — decision flow and evidence");
     }
+    /**
+     * Performs the verify snapshots operation.
+     */
     private static void verifySnapshots() {
         var room = state(1, true, R.name(), 0, true, false, false, false, S.name());
         check(!room.allows(BotAction.suggest(ANSWER), CATALOGUE), "No suggestion when turn starts in room");
@@ -220,6 +295,9 @@ public final class ArtificialDetectivesMock {
         check(snapshot.moves().size() == 1, "Immutable movement snapshot");
         System.out.println("[ OK ] Turn rules and immutable snapshots");
     }
+    /**
+     * Performs the verify isolation operation.
+     */
     private static void verifyIsolation() {
         var one = create(BotDifficulty.DETECTIVE, 1);
         var two = create(BotDifficulty.DETECTIVE, 2);
@@ -236,6 +314,9 @@ public final class ArtificialDetectivesMock {
         check(!ctrl.contains(ID), "Remove bot");
         System.out.println("[ OK ] Private knowledge and session isolation");
     }
+    /**
+     * Performs the verify random seeds operation.
+     */
     private static void verifyRandomSeeds() {
         var s = state(1, true, null, 4, false, false, false, true, null, ROOM, CORRIDOR, ACCUSATION);
         for (long seed = 0; seed < 1000; seed++) {
@@ -246,25 +327,57 @@ public final class ArtificialDetectivesMock {
         }
         System.out.println("[ OK ] 1,000 reproducible random seeds");
     }
+    /**
+     * Checks the value or state handled by this method.
+     *
+     * @param condition condition (<code>boolean</code>)
+     * @param message message (<code>String</code>)
+     */
     private static void check(boolean condition, String message) {
         if (!condition) throw new AssertionError(message);
         checks++;
     }
+    /**
+     * Performs the expect failure operation.
+     *
+     * @param type type (<code>Class&lt;? extends RuntimeException&gt;</code>)
+     * @param task task (<code>Runnable</code>)
+     */
     private static void expectFailure(Class<? extends RuntimeException> type, Runnable task) {
         try { task.run(); } catch (RuntimeException e) { check(type.isInstance(e), "Unexpected exception " + e); return; }
         throw new AssertionError("Expected " + type.getSimpleName());
     }
 
+    /**
+     * Represents the knowledge tests.
+     */
     private static final class KnowledgeTests {
+        /** Checks stored as <code>int</code>. */
         private static int checks;
+        /** Match stored as <code>UUID</code>. */
         private static final UUID MATCH = new UUID(0, 2);
+        /** Cards stored as <code>List&lt;CardRef&gt;</code>. */
         private static final List<CardRef> CARDS = new ArrayList<>();
         static {
             for (CardKind k : CardKind.values()) for (int i = 0; i < (k == CardKind.ROOM ? 9 : 6); i++) CARDS.add(new CardRef(k, k.name() + i));
         }
+        /** Catalogue stored as <code>CardCatalogue</code>. */
         private static final CardCatalogue CATALOGUE = new CardCatalogue(CARDS);
+        /** Sizes stored as <code>Map&lt;Integer, Integer&gt;</code>. */
         private static final Map<Integer,Integer> SIZES = Map.of(1,4,2,4,3,4,4,4);
+        /**
+         * Represents the data record for deal.
+         * @param solution solution (<code>Theory</code>)
+         * @param hands hands (<code>Map&lt;Integer, List&lt;CardRef&gt;&gt;</code>)
+         * @param clues clues (<code>List&lt;CardRef&gt;</code>)
+         */
         private record Deal(Theory solution, Map<Integer,List<CardRef>> hands, List<CardRef> clues) {}
+        /**
+         * Returns the result of the deal operation.
+         *
+         * @param seed seed (<code>long</code>)
+         * @return the resulting <code>Deal</code> value
+         */
         private static Deal deal(long seed) {
             Random r = new Random(seed);
             Theory answer = new Theory(pick(CATALOGUE.cards(CardKind.ACTOR),r),pick(CATALOGUE.cards(CardKind.WEAPON),r),pick(CATALOGUE.cards(CardKind.ROOM),r));
@@ -274,15 +387,53 @@ public final class ArtificialDetectivesMock {
             for (int id=1; id<=4; id++) hands.put(id,List.copyOf(deck.subList((id-1)*4,id*4)));
             return new Deal(answer,hands,List.copyOf(deck.subList(16,deck.size())));
         }
+        /**
+         * Returns the result of the pick operation.
+         * Delegates to <code>values.get</code>.
+         *
+         * @param <T> type parameter used by this method
+         * @param values values (<code>List&lt;T&gt;</code>)
+         * @param r r (<code>Random</code>)
+         * @return the resulting <code>T</code> value
+         */
         private static <T> T pick(List<T> values, Random r) { return values.get(r.nextInt(values.size())); }
+        /**
+         * Checks the value or state handled by this method.
+         *
+         * @param test test (<code>boolean</code>)
+         * @param message message (<code>String</code>)
+         */
         private static void check(boolean test,String message) { if (!test) throw new AssertionError(message); checks++; }
+        /**
+         * Performs the expect operation.
+         *
+         * @param type type (<code>Class&lt;? extends RuntimeException&gt;</code>)
+         * @param task task (<code>Runnable</code>)
+         */
         private static void expect(Class<? extends RuntimeException> type,Runnable task) {
             try { task.run(); } catch(RuntimeException e) { check(type.isInstance(e),"Wrong exception: "+e); return; }
             throw new AssertionError("Expected "+type.getSimpleName());
         }
+        /**
+         * Returns the result of the bot operation.
+         *
+         * @param d d (<code>Deal</code>)
+         * @param id ID (<code>int</code>)
+         * @return the resulting <code>ArtificialDetective</code> value
+         */
         private static ArtificialDetective bot(Deal d,int id) {
             return new ArtificialDetective(MATCH,id,BotDifficulty.DETECTIVE,CATALOGUE,d.hands.get(id),d.clues,42,SIZES);
         }
+        /**
+         * Returns the result of the result operation.
+         *
+         * @param d d (<code>Deal</code>)
+         * @param event event (<code>long</code>)
+         * @param investigator investigator (<code>int</code>)
+         * @param theory theory (<code>Theory</code>)
+         * @param eligible eligible (<code>Set&lt;Integer&gt;</code>)
+         * @return the resulting <code>RefutationObservation</code> value
+         */
         private static RefutationObservation result(Deal d,long event,int investigator,Theory theory,Set<Integer> eligible) {
             List<Integer> passed = new ArrayList<>();
             for(int i=1;i<4;i++) {
@@ -293,6 +444,12 @@ public final class ArtificialDetectivesMock {
             }
             return new RefutationObservation(event,investigator,theory,passed,null,null);
         }
+        /**
+         * Performs the soundness operation.
+         *
+         * @param d d (<code>Deal</code>)
+         * @param b b (<code>ArtificialDetective</code>)
+         */
         private static void soundness(Deal d,ArtificialDetective b) {
             OwnershipSnapshot view=b.ownership().orElseThrow();
             for(CardRef c:CARDS) {
@@ -302,6 +459,9 @@ public final class ArtificialDetectivesMock {
             }
             b.knowledge().certainTheory().ifPresent(t->check(t.equals(d.solution),"False certainty"));
         }
+        /**
+         * Performs the randomized operation.
+         */
         private static void randomized() {
             for(int seed=0;seed<100;seed++) {
                 Deal d=deal(seed); Random r=new Random(seed*31L+1); BotController router=new BotController(MATCH);
@@ -323,6 +483,9 @@ public final class ArtificialDetectivesMock {
                 }
             }
         }
+        /**
+         * Performs the rollback and privacy operation.
+         */
         private static void rollbackAndPrivacy() {
             Deal d=deal(6); var b=bot(d,1);var view=b.ownership().orElseThrow();
             expect(KnowledgeConflictException.class,()->{
@@ -344,6 +507,9 @@ public final class ArtificialDetectivesMock {
             for(CardRef card:other) two.observeRevealedCard(card);
             check(two.knowledge().certainTheory().orElseThrow().equals(d.solution),"Unique solution in two-player game");
         }
+        /**
+         * Performs the roster sizes operation.
+         */
         private static void rosterSizes() {
             Deal d=deal(87);
             List<CardRef> allNonSolution=new ArrayList<>(CARDS);
@@ -368,6 +534,9 @@ public final class ArtificialDetectivesMock {
             check(b.ownership().orElseThrow().possibleOwners(skipped).contains(CardOwner.player(4)),"Skipped opponent not eliminated as owner");
             expect(KnowledgeConflictException.class,()->b.observeRefutation(new RefutationObservation(42,1,d.solution,List.of(),null,null)));
         }
+        /**
+         * Performs the controller lifecycle operation.
+         */
         private static void controllerLifecycle() {
             Deal d=deal(6);
             var controller=new BotController(MATCH);
@@ -384,26 +553,76 @@ public final class ArtificialDetectivesMock {
             controller.close();
             expect(IllegalStateException.class,()->controller.publishEvidence(MATCH,event));
         }
+        /**
+         * Runs the task implemented by this object.
+         */
         private static void run() {
             rosterSizes(); rollbackAndPrivacy(); randomized(); controllerLifecycle();
             System.out.printf("[ OK ] Knowledge Engine: %,d checks passed.%n",checks);
         }
     }
 
+    /**
+     * Represents the deduction tests.
+     */
     private static final class DeductionTests {
+        /** Checks stored as <code>int</code>. */
         private static int checks;
+        /** Global eliminations stored as <code>int</code>. */
         private static int globalEliminations;
+        /** Match stored as <code>UUID</code>. */
         private static final UUID MATCH = new UUID(0, 3);
+        /**
+         * Represents the data record for deal.
+         * @param catalogue catalogue (<code>CardCatalogue</code>)
+         * @param answer answer (<code>Theory</code>)
+         * @param hands hands (<code>Map&lt;Integer, List&lt;CardRef&gt;&gt;</code>)
+         * @param clues clues (<code>List&lt;CardRef&gt;</code>)
+         * @param sizes sizes (<code>Map&lt;Integer, Integer&gt;</code>)
+         */
         private record Deal(CardCatalogue catalogue, Theory answer, Map<Integer,List<CardRef>> hands,
                             List<CardRef> clues, Map<Integer,Integer> sizes) {}
+        /**
+         * Checks the value or state handled by this method.
+         *
+         * @param condition condition (<code>boolean</code>)
+         * @param reason reason (<code>String</code>)
+         */
         private static void check(boolean condition, String reason) {
             if (!condition) throw new AssertionError(reason);
             checks++;
         }
+        /**
+         * Returns the result of the pick operation.
+         * Delegates to <code>values.get</code>.
+         *
+         * @param <T> type parameter used by this method
+         * @param values values (<code>List&lt;T&gt;</code>)
+         * @param r r (<code>Random</code>)
+         * @return the resulting <code>T</code> value
+         */
         private static <T> T pick(List<T> values, Random r) { return values.get(r.nextInt(values.size())); }
+        /**
+         * Returns the result of the random theory operation.
+         *
+         * @param catalogue catalogue (<code>CardCatalogue</code>)
+         * @param r r (<code>Random</code>)
+         * @return the resulting <code>Theory</code> value
+         */
         private static Theory randomTheory(CardCatalogue catalogue, Random r) {
             return new Theory(pick(catalogue.cards(CardKind.ACTOR),r),pick(catalogue.cards(CardKind.WEAPON),r),pick(catalogue.cards(CardKind.ROOM),r));
         }
+        /**
+         * Returns the result of the deal operation.
+         *
+         * @param seed seed (<code>int</code>)
+         * @param actors actors (<code>int</code>)
+         * @param weapons weapons (<code>int</code>)
+         * @param rooms rooms (<code>int</code>)
+         * @param count count (<code>int</code>)
+         * @param handSize hand size (<code>int</code>)
+         * @return the resulting <code>Deal</code> value
+         */
         private static Deal deal(int seed, int actors, int weapons, int rooms, int count, int handSize) {
             List<CardRef> cards = new ArrayList<>();
             int[] counts = {actors,weapons,rooms};
@@ -420,6 +639,16 @@ public final class ArtificialDetectivesMock {
             }
             return new Deal(catalogue,answer,hands,List.copyOf(cards.subList(count*handSize,cards.size())),sizes);
         }
+        /**
+         * Returns the result of the observe operation.
+         *
+         * @param deal deal (<code>Deal</code>)
+         * @param event event (<code>long</code>)
+         * @param investigator investigator (<code>int</code>)
+         * @param theory theory (<code>Theory</code>)
+         * @param eligible eligible (<code>Set&lt;Integer&gt;</code>)
+         * @return the resulting <code>RefutationObservation</code> value
+         */
         private static RefutationObservation observe(Deal deal, long event, int investigator, Theory theory, Set<Integer> eligible) {
             List<Integer> passed = new ArrayList<>();
             int count = deal.hands.size();
@@ -433,12 +662,29 @@ public final class ArtificialDetectivesMock {
             return new RefutationObservation(event,investigator,theory,passed,null,null);
         }
         // Independent exhaustive oracle: enumerate ownership assignments, then check every rule at leaves.
+        /**
+         * Returns the result of the oracle operation.
+         *
+         * @param snapshot snapshot (<code>OwnershipSnapshot</code>)
+         * @param sizes sizes (<code>Map&lt;Integer, Integer&gt;</code>)
+         * @return the resulting <code>Set&lt;Theory&gt;</code> value
+         */
         private static Set<Theory> oracle(OwnershipSnapshot snapshot, Map<Integer,Integer> sizes) {
             List<CardRef> cards = new ArrayList<>(snapshot.domains().keySet());
             Set<Theory> solutions = new HashSet<>();
             brute(0,cards,snapshot,sizes,new HashMap<>(),solutions);
             return solutions;
         }
+        /**
+         * Performs the brute operation.
+         *
+         * @param i i (<code>int</code>)
+         * @param cards cards (<code>List&lt;CardRef&gt;</code>)
+         * @param s s (<code>OwnershipSnapshot</code>)
+         * @param sizes sizes (<code>Map&lt;Integer, Integer&gt;</code>)
+         * @param owners owners (<code>Map&lt;CardRef, CardOwner&gt;</code>)
+         * @param solutions solutions (<code>Set&lt;Theory&gt;</code>)
+         */
         private static void brute(int i,List<CardRef> cards,OwnershipSnapshot s,Map<Integer,Integer> sizes,
                                   Map<CardRef,CardOwner> owners,Set<Theory> solutions) {
             if(i<cards.size()) {
@@ -460,6 +706,9 @@ public final class ArtificialDetectivesMock {
             }
             solutions.add(new Theory(answer.get(CardKind.ACTOR),answer.get(CardKind.WEAPON),answer.get(CardKind.ROOM)));
         }
+        /**
+         * Performs the exact search operation.
+         */
         private static void exactSearch() {
             for(int seed=0;seed<80;seed++) {
                 Deal d=deal(seed,3,3,3,3,2);
@@ -481,6 +730,9 @@ public final class ArtificialDetectivesMock {
             }
             check(globalEliminations>0,"Expected globally inconsistent but locally possible theories");
         }
+        /**
+         * Performs the full catalogue operation.
+         */
         private static void fullCatalogue() {
             for(int count=2;count<=4;count++) for(int seed=0;seed<40;seed++) {
                 Deal d=deal(seed,6,6,9,count,4);
@@ -505,6 +757,9 @@ public final class ArtificialDetectivesMock {
                 }
             }
         }
+        /**
+         * Performs the budget and conflict operation.
+         */
         private static void budgetAndConflict() {
             Deal d=deal(42,6,6,9,4,4);
             var matrix=new OwnershipMatrix(d.catalogue,1,d.sizes,d.hands.get(1),d.clues);
@@ -526,18 +781,37 @@ public final class ArtificialDetectivesMock {
             var legacy=new ArtificialDetective(MATCH,1,BotDifficulty.INSPECTOR,d.catalogue,d.hands.get(1),d.clues,0);
             check(legacy.deduce().isEmpty(),"Legacy constructor should not invent roster");
         }
+        /**
+         * Runs the task implemented by this object.
+         */
         private static void run() {
             exactSearch(); fullCatalogue(); budgetAndConflict();
             System.out.printf("[ OK ] Deduction Engine: %,d checks passed.%n",checks);
             System.out.printf("[ OK ] %,d globally impossible theory instances detected beyond local domains.%n",globalEliminations);
         }
     }
+    /**
+     * Represents the probability tests.
+     */
     private static final class ProbabilityTests {
+        /** Checks stored as <code>int</code>. */
         private static int checks;
+        /**
+         * Performs the verify operation.
+         *
+         * @param condition condition (<code>boolean</code>)
+         * @param reason reason (<code>String</code>)
+         */
         private static void verify(boolean condition, String reason) {
             if (!condition) throw new AssertionError(reason);
             checks++;
         }
+        /**
+         * Performs the distribution operation.
+         *
+         * @param report report (<code>ProbabilityEngine.Report</code>)
+         * @param catalogue catalogue (<code>CardCatalogue</code>)
+         */
         private static void distribution(ProbabilityEngine.Report report, CardCatalogue catalogue) {
             verify(report.available(), "Expected nonempty posterior sample");
             verify(Math.abs(report.probabilities().values().stream().mapToDouble(Double::doubleValue).sum()-1)<1e-9, "Theory probabilities must sum to one");
@@ -553,6 +827,16 @@ public final class ArtificialDetectivesMock {
             }
         }
         // Independent exhaustive enumeration counts compatible complete assignments, not just theories.
+        /**
+         * Performs the count operation.
+         *
+         * @param i i (<code>int</code>)
+         * @param cards cards (<code>List&lt;CardRef&gt;</code>)
+         * @param s s (<code>OwnershipSnapshot</code>)
+         * @param sizes sizes (<code>Map&lt;Integer, Integer&gt;</code>)
+         * @param owners owners (<code>Map&lt;CardRef, CardOwner&gt;</code>)
+         * @param counts counts (<code>Map&lt;Theory, Integer&gt;</code>)
+         */
         private static void count(int i,List<CardRef> cards,OwnershipSnapshot s,Map<Integer,Integer> sizes,
                                   Map<CardRef,CardOwner> owners,Map<Theory,Integer> counts) {
             if(i<cards.size()) {
@@ -574,6 +858,9 @@ public final class ArtificialDetectivesMock {
             }
             counts.merge(new Theory(answer.get(CardKind.ACTOR),answer.get(CardKind.WEAPON),answer.get(CardKind.ROOM)),1,Integer::sum);
         }
+        /**
+         * Performs the oracle comparison operation.
+         */
         private static void oracleComparison() {
             int unequal=0;
             for(int seed=0;seed<12;seed++) {
@@ -597,6 +884,9 @@ public final class ArtificialDetectivesMock {
             verify(unequal>0,"Expected asymmetric oracle distributions");
             System.out.printf("[ OK ] 12 posterior comparisons with exhaustive deal counts (%d asymmetric).%n",unequal);
         }
+        /**
+         * Performs the full deals operation.
+         */
         private static void fullDeals() {
             for(int n=2;n<=4;n++) for(int seed=0;seed<12;seed++) {
                 var d=DeductionTests.deal(seed,6,6,9,n,4);
@@ -625,6 +915,9 @@ public final class ArtificialDetectivesMock {
                 verify(exact.possibleTheories().contains(action.theory()),"Mastermind accused an impossible theory");
             }
         }
+        /**
+         * Performs the boundaries operation.
+         */
         private static void boundaries() {
             var d=DeductionTests.deal(42,6,6,9,4,4);
             var matrix=new OwnershipMatrix(d.catalogue(),1,d.sizes(),d.hands().get(1),d.clues());
@@ -641,6 +934,9 @@ public final class ArtificialDetectivesMock {
             var legacy=new ArtificialDetective(MATCH,1,BotDifficulty.MASTERMIND,d.catalogue(),d.hands().get(1),d.clues(),0);
             verify(legacy.estimate().isEmpty(),"Legacy bot must not invent roster");
         }
+        /**
+         * Runs the task implemented by this object.
+         */
         private static void run() {
             oracleComparison(); fullDeals(); boundaries();
             System.out.printf("[ OK ] Probability Engine: %,d checks passed.%n",checks);

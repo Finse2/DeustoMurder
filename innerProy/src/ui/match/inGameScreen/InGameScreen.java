@@ -56,99 +56,186 @@ import ui.match.cardDisplayer.PlayersHandsRendererHeader;
 public final class InGameScreen extends JFrame {
 
 
+    /** Offline exit stored as <code>Runnable</code>. */
     private Runnable offlineExit;
+    /** Loading profile stored as <code>boolean</code>. */
     private boolean loadingProfile;
+    /** Network ping timer stored as <code>Timer</code>. */
     private Timer networkPingTimer;
+    /** Root panel stored as <code>JPanel</code>. */
     private JPanel rootPanel;
+    /** Game row panel stored as <code>JPanel</code>. */
     private JPanel gameRowPanel;
+    /** Players column panel stored as <code>JPanel</code>. */
     private JPanel playersColumnPanel;
+    /** Logo panel stored as <code>JPanel</code>. */
     private JPanel logoPanel;
+    /** Players panel stored as <code>JPanel</code>. */
     private JPanel playersPanel;
+    /** Right column panel stored as <code>JPanel</code>. */
     private JPanel rightColumnPanel;
+    /** Controls panel stored as <code>JPanel</code>. */
     private JPanel controlsPanel;
+    /** History chat panel stored as <code>NoirSplitPane</code>. */
     private NoirSplitPane historyChatPanel;
+    /** Footer panel stored as <code>JPanel</code>. */
     private JPanel footerPanel;
+    /** Hand panel stored as <code>JPanel</code>. */
     private JPanel handPanel;
+    /** Panel jugadores stored as <code>JPanel</code>. */
     private JPanel panelJugadores;
+    /** Evidence scroll pane stored as <code>JScrollPane</code>. */
     private JScrollPane evidenceScrollPane;
+    /** Sidebar scroll pane stored as <code>JScrollPane</code>. */
     private JScrollPane sidebarScrollPane;
+    /** Responsive timer stored as <code>Timer</code>. */
     private final Timer responsiveTimer = new Timer(90, e -> applyResponsiveLayout());
+    /** Music manager stored as <code>MusicManager</code>. */
     private final MusicManager musicManager = MusicManager.getInstance();
+    /** Brightness overlay stored as <code>NoirBrightnessOverlay</code>. */
     private final NoirBrightnessOverlay brightnessOverlay =
             new NoirBrightnessOverlay();
 
     // Visible content of the named regions.
+    /** Board stored as <code>BoardLayout</code>. */
     private final BoardLayout board;
+    /** Actors stored as <code>List&lt;Actor&gt;</code>. */
     private final List<Actor> actors;
+    /** Chat renderer stored as <code>ChatRenderer</code>. */
     private final ChatRenderer chatRenderer;
+    /** History panel stored as <code>GameHistoryPanel</code>. */
     private final GameHistoryPanel historyPanel;
+    /** Actions panel stored as <code>GameActionsPanel</code>. */
     private final GameActionsPanel actionsPanel;
+    /** Board scroll pane stored as <code>JScrollPane</code>. */
     private JScrollPane boardScrollPane;
+    /** Board layer stored as <code>JLayeredPane</code>. */
     private JLayeredPane boardLayer;
+    /** Evidence flight stored as <code>EvidenceFlightOverlay</code>. */
     private EvidenceFlightOverlay evidenceFlight;
+    /** Curtain panel stored as <code>NoirCurtainPanel</code>. */
     private final NoirCurtainPanel curtainPanel = new NoirCurtainPanel();
+    /** Toast manager stored as <code>NoirToastManager</code>. */
     private NoirToastManager toastManager;
+    /** Turn transition overlay stored as <code>TurnTransitionOverlay</code>. */
     private final TurnTransitionOverlay turnTransitionOverlay = new TurnTransitionOverlay();
+    /** Dice roll panel stored as <code>DiceRollPanel</code>. */
     private final DiceRollPanel diceRollPanel;
+    /** Board canvas stored as <code>JPanel</code>. */
     private JPanel boardCanvas;
+    /** Title bar stored as <code>NoirTitleBar</code>. */
     private NoirTitleBar titleBar;
+    /** Window resizer stored as <code>NoirWindowResizer</code>. */
     private NoirWindowResizer windowResizer;
+    /** Fullscreen manager stored as <code>NoirFullscreenManager</code>. */
     private NoirFullscreenManager fullscreenManager;
 
+    /** Gap stored as <code>int</code>. */
     private static final int GAP = 8;
+    /** Left column width stored as <code>int</code>. */
     private static final int LEFT_COLUMN_WIDTH = 240;
+    /** Right column width stored as <code>int</code>. */
     private static final int RIGHT_COLUMN_WIDTH = 360;
+    /** Header height stored as <code>int</code>. */
     private static final int HEADER_HEIGHT = 125;
+    /** Control height stored as <code>int</code>. */
     private static final int CONTROL_HEIGHT = 72;
+    /** Hand height stored as <code>int</code>. */
     private static final int HAND_HEIGHT = 270;
 
+    /** Connection panel stored as <code>NoirConnectionPanel</code>. */
     private final NoirConnectionPanel connectionPanel = new NoirConnectionPanel();
 
+    /** Zoom stored as <code>double</code>. */
     private double zoom = 1.0;
+    /** Zoom label stored as <code>JLabel</code>. */
     private final JLabel zoomLabel = new JLabel("100%");
+    /** Base tile size stored as <code>int</code>. */
     private int baseTileSize = 25;
+    /** Settings manager stored as <code>SettingsManager</code>. */
     private final SettingsManager settingsManager = SettingsManager.getInstance();
+    /** Game settings stored as <code>GameSettings</code>. */
     private final GameSettings gameSettings = settingsManager.getSettings();
+    /** Settings listener stored as <code>Consumer&lt;GameSettings&gt;</code>. */
     private final Consumer<GameSettings> settingsListener = this::applyManagedSettings;
+    /** Settings registered stored as <code>boolean</code>. */
     private boolean settingsRegistered;
 
+    /** Roster stored as <code>LobbyRoster</code>. */
     private LobbyRoster roster;
+    /** Player count label stored as <code>JLabel</code>. */
     private JLabel playerCountLabel;
+    /** Players title label stored as <code>JLabel</code>. */
     private JLabel playersTitleLabel;
+    /** Connected players stored as <code>int</code>. */
     private int connectedPlayers;
+    /** Active player name stored as <code>String</code>. */
     private String activePlayerName;
 
+    /** Player list panel stored as <code>JPanel</code>. */
     private JPanel playerListPanel;
+    /** Turn hud stored as <code>TurnHUD</code>. */
     private final TurnHUD turnHUD = new TurnHUD();
 
+    /** Evidence count label stored as <code>JLabel</code>. */
     private final JLabel evidenceCountLabel =
             new JLabel("0 cards");
 
+    /** Red terminal command stored as <code>String</code>. */
     private static final String RED_TERMINAL_COMMAND = "/RedTerminalStartCodeEris";
 
+    /** Red terminal user stored as <code>String</code>. */
     private static final String RED_TERMINAL_USER = "Eris";
 
+    /** Red terminal open stored as <code>boolean</code>. */
     private boolean redTerminalOpen;
 
 // PUBLIC CLUES
 
+    /** Public clues stored as <code>List&lt;Card&gt;</code>. */
     private List<Card> publicClues = List.of();
 
+    /** Clues dialog stored as <code>NoirDialog</code>. */
     private NoirDialog cluesDialog;
 
+    /** Clues button stored as <code>JButton</code>. */
     private final JButton cluesButton = InvestigationSkin.action("PISTAS", "Evidencias públicas", "clues", false, false);
 
+    /**
+     * Creates a new <code>InGameScreen</code>.
+     *
+     * @param board board (<code>BoardLayout</code>)
+     * @param actors actors (<code>List&lt;Actor&gt;</code>)
+     * @param hand hand (<code>JComponent</code>)
+     * @param roster roster (<code>LobbyRoster</code>)
+     */
     public InGameScreen(BoardLayout board, List<Actor> actors,
                         JComponent hand, LobbyRoster roster) {
         this(board, actors, hand, createDefaultChat(actors),
                 new GameHistory(), roster);
     }
 
+    /**
+     * Creates a new <code>InGameScreen</code>.
+     *
+     * @param board board (<code>BoardLayout</code>)
+     * @param actors actors (<code>List&lt;Actor&gt;</code>)
+     * @param hand hand (<code>JComponent</code>)
+     */
     public InGameScreen(BoardLayout board, List<Actor> actors,
                         JComponent hand) {
         this(board, actors, hand, new LobbyRoster());
     }
 
+    /**
+     * Creates a new <code>InGameScreen</code>.
+     *
+     * @param board board (<code>BoardLayout</code>)
+     * @param actors actors (<code>List&lt;Actor&gt;</code>)
+     * @param hand hand (<code>JComponent</code>)
+     * @param chat chat (<code>Chat</code>)
+     * @param roster roster (<code>LobbyRoster</code>)
+     */
     public InGameScreen(BoardLayout board, List<Actor> actors,
                         JComponent hand, Chat chat, LobbyRoster roster) {
         this(board, actors, hand, chat, new GameHistory(), roster);
@@ -219,6 +306,9 @@ public final class InGameScreen extends JFrame {
         );
     }
 
+    /**
+     * Applies the display settings.
+     */
     private void applyDisplaySettings() {
 
         // BRIGHTNESS
@@ -241,6 +331,9 @@ public final class InGameScreen extends JFrame {
         repaint();
     }
 
+    /**
+     * Applies the gameplay settings.
+     */
     private void applyGameplaySettings() {
 
         // HIGHLIGHT POSSIBLE MOVES
@@ -258,6 +351,12 @@ public final class InGameScreen extends JFrame {
         board.repaint();
     }
 
+    /**
+     * Creates the default chat.
+     *
+     * @param actors actors (<code>List&lt;Actor&gt;</code>)
+     * @return the resulting <code>Chat</code> value
+     */
     private static Chat createDefaultChat(List<Actor> actors) {
         List<String> names = actors.stream()
                 .map(Actor::getName)
@@ -270,6 +369,9 @@ public final class InGameScreen extends JFrame {
         return new Chat(names, currentPlayer);
     }
 
+    /**
+     * Performs the install fullscreen manager operation.
+     */
     private void installFullscreenManager() {
 
         fullscreenManager = new NoirFullscreenManager(
@@ -303,6 +405,9 @@ public final class InGameScreen extends JFrame {
 
     }
 
+    /**
+     * Performs the install brightness overlay operation.
+     */
     private void installBrightnessOverlay() {
 
         JLayeredPane layeredPane =
@@ -400,6 +505,9 @@ public final class InGameScreen extends JFrame {
         setLocationRelativeTo(null);
     }
 
+    /**
+     * Performs the install title bar operation.
+     */
     private void installTitleBar() {
 
         Container originalContent = getContentPane();
@@ -615,20 +723,66 @@ public final class InGameScreen extends JFrame {
         boardScrollPane.setBorder(InvestigationSkin.frame(5));
     }
 
+    /**
+     * Represents the responsive sidebar.
+     * Extends <code>JPanel</code>.
+     * Implements <code>Scrollable</code>.
+     */
     private static final class ResponsiveSidebar extends JPanel implements Scrollable {
+        /**
+         * Creates a new <code>ResponsiveSidebar</code>.
+         */
         ResponsiveSidebar() { super(new BorderLayout(0, GAP)); }
+        /**
+         * Returns the preferred scrollable viewport size.
+         * Delegates to <code>getPreferredSize</code>.
+         *
+         * @return the preferred scrollable viewport size
+         */
         public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }
+        /**
+         * Returns the scrollable unit increment.
+         *
+         * @param r r (<code>Rectangle</code>)
+         * @param orientation orientation (<code>int</code>)
+         * @param direction direction (<code>int</code>)
+         * @return the scrollable unit increment
+         */
         public int getScrollableUnitIncrement(Rectangle r, int orientation, int direction) { return 20; }
+        /**
+         * Returns the scrollable block increment.
+         * Delegates to <code>Math.max</code>.
+         *
+         * @param r r (<code>Rectangle</code>)
+         * @param orientation orientation (<code>int</code>)
+         * @param direction direction (<code>int</code>)
+         * @return the scrollable block increment
+         */
         public int getScrollableBlockIncrement(Rectangle r, int orientation, int direction) {
             return Math.max(20, (orientation == SwingConstants.VERTICAL ? r.height : r.width) - 20);
         }
+        /**
+         * Returns the scrollable tracks viewport width.
+         *
+         * @return the scrollable tracks viewport width
+         */
         public boolean getScrollableTracksViewportWidth() { return true; }
+        /**
+         * Returns the scrollable tracks viewport height.
+         *
+         * @return the scrollable tracks viewport height
+         */
         public boolean getScrollableTracksViewportHeight() {
             return getParent() instanceof JViewport viewport
                     && viewport.getHeight() >= getPreferredSize().height;
         }
     }
 
+    /**
+     * Performs the style responsive scroll operation.
+     *
+     * @param scroll scroll (<code>JScrollPane</code>)
+     */
     private void styleResponsiveScroll(JScrollPane scroll) {
         scroll.setBorder(BorderFactory.createEmptyBorder());
         scroll.setOpaque(false);
@@ -641,6 +795,9 @@ public final class InGameScreen extends JFrame {
         scroll.getHorizontalScrollBar().setUnitIncrement(20);
     }
 
+    /**
+     * Performs the install responsive layout operation.
+     */
     private void installResponsiveLayout() {
         responsiveTimer.setRepeats(false);
         rootPanel.addComponentListener(new ComponentAdapter() {
@@ -652,6 +809,9 @@ public final class InGameScreen extends JFrame {
         SwingUtilities.invokeLater(this::applyResponsiveLayout);
     }
 
+    /**
+     * Applies the responsive layout.
+     */
     private void applyResponsiveLayout() {
         int width = rootPanel.getWidth();
         int height = rootPanel.getHeight();
@@ -676,6 +836,11 @@ public final class InGameScreen extends JFrame {
         SwingUtilities.invokeLater(this::fitBoardToViewport);
     }
 
+    /**
+     * Creates the evidence header.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createEvidenceHeader() {
 
         JPanel header = new JPanel(new BorderLayout(8, 0));
@@ -733,6 +898,11 @@ public final class InGameScreen extends JFrame {
         return header;
     }
 
+    /**
+     * Sets the public clues.
+     *
+     * @param cards cards (<code>List&lt;Card&gt;</code>)
+     */
     public void setPublicClues(List<Card> cards) {
         if (!SwingUtilities.isEventDispatchThread()) {
             List<Card> snapshot = List.copyOf(cards);
@@ -752,6 +922,9 @@ public final class InGameScreen extends JFrame {
         }
     }
 
+    /**
+     * Performs the toggle clues dialog operation.
+     */
     private void toggleCluesDialog() {
         if (cluesDialog == null || !cluesDialog.isDisplayable()) {
             createCluesDialog();}
@@ -765,6 +938,9 @@ public final class InGameScreen extends JFrame {
         }
     }
 
+    /**
+     * Creates the clues dialog.
+     */
     private void createCluesDialog() {
         cluesDialog = new NoirDialog(this, "PISTAS", "Cartas públicas de la investigación", Dialog.ModalityType.MODELESS);
 
@@ -784,6 +960,11 @@ public final class InGameScreen extends JFrame {
         cluesDialog.pack();
     }
 
+    /**
+     * Creates the clues panel.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createCluesPanel() {
 
         JPanel panel = new JPanel(new BorderLayout(0, 15));
@@ -912,6 +1093,11 @@ public final class InGameScreen extends JFrame {
         return panel;
     }
 
+    /**
+     * Shows the turn transition.
+     *
+     * @param playerName player name (<code>String</code>)
+     */
     public void showTurnTransition(String playerName) {
 
         String localPlayer = chatRenderer
@@ -929,10 +1115,20 @@ public final class InGameScreen extends JFrame {
         );
     }
 
+    /**
+     * Stops the turn transition.
+     * Delegates to <code>turnTransitionOverlay.stop</code>.
+     */
     public void stopTurnTransition() {
         turnTransitionOverlay.stop();
     }
 
+    /**
+     * Reports whether turn transition active applies.
+     * Delegates to <code>turnTransitionOverlay.isVisible</code>.
+     *
+     * @return whether turn transition active applies
+     */
     public boolean isTurnTransitionActive() {
 
         return turnTransitionOverlay.isVisible();
@@ -1025,6 +1221,11 @@ public final class InGameScreen extends JFrame {
         return saveButton;
     }
 
+    /**
+     * Updates the evidence count.
+     *
+     * @param count count (<code>int</code>)
+     */
     public void updateEvidenceCount(int count) {
 
         if (!SwingUtilities.isEventDispatchThread()) {
@@ -1039,6 +1240,16 @@ public final class InGameScreen extends JFrame {
         );
     }
 
+    /**
+     * Creates the image button.
+     *
+     * @param path path (<code>String</code>)
+     * @param buttonWidth button width (<code>int</code>)
+     * @param buttonHeight button height (<code>int</code>)
+     * @param imageWidth image width (<code>int</code>)
+     * @param imageHeight image height (<code>int</code>)
+     * @return the resulting <code>JButton</code> value
+     */
     private JButton createImageButton(
             String path,
             int buttonWidth,
@@ -1163,6 +1374,13 @@ public final class InGameScreen extends JFrame {
         return header;
     }
 
+    /**
+     * Shows the notification.
+     *
+     * @param type type (<code>NoirToastManager.Type</code>)
+     * @param title title (<code>String</code>)
+     * @param message message (<code>String</code>)
+     */
     public void showNotification(
             NoirToastManager.Type type,
             String title,
@@ -1197,11 +1415,20 @@ public final class InGameScreen extends JFrame {
         return true;
     }
 
+    /**
+     * Returns the result of the evidence point operation.
+     *
+     * @param playerId player ID (<code>int</code>)
+     * @return the resulting <code>Point</code> value
+     */
     private Point evidencePoint(int playerId) {
         Point point = board.findPlayerFocusPointById(playerId);
         return point == null ? null : SwingUtilities.convertPoint(board, point, boardLayer);
     }
 
+    /**
+     * Cancels the evidence flight.
+     */
     private void cancelEvidenceFlight() {
         if (evidenceFlight != null) {
             evidenceFlight.cancel();
@@ -1209,6 +1436,9 @@ public final class InGameScreen extends JFrame {
         }
     }
 
+    /**
+     * Clears the notifications.
+     */
     public void clearNotifications() {
 
         if (toastManager != null) {
@@ -1293,6 +1523,11 @@ public final class InGameScreen extends JFrame {
         };
     }
 
+    /**
+     * Loads the deusto logo.
+     *
+     * @return the resulting <code>Image</code> value
+     */
     private static Image loadDeustoLogo() {
 
         try {
@@ -1308,9 +1543,18 @@ public final class InGameScreen extends JFrame {
     /** Botones de cabecera: esquinas redondeadas y contorno contrastado. */
     private static final class HeaderButton extends JButton {
 
+        /** Exit stored as <code>boolean</code>. */
         private final boolean exit;
+        /** Hovered stored as <code>boolean</code>. */
         private boolean hovered;
 
+        /**
+         * Creates a new <code>HeaderButton</code>.
+         *
+         * @param label label (<code>String</code>)
+         * @param width width (<code>int</code>)
+         * @param exit exit (<code>boolean</code>)
+         */
         private HeaderButton(String label, int width, boolean exit) {
             super(label);
             this.exit = exit;
@@ -1330,6 +1574,11 @@ public final class InGameScreen extends JFrame {
             });
         }
 
+        /**
+         * Paints the component.
+         *
+         * @param graphics graphics (<code>Graphics</code>)
+         */
         @Override
         protected void paintComponent(Graphics graphics) {
             Graphics2D g = (Graphics2D) graphics.create();
@@ -1357,10 +1606,22 @@ public final class InGameScreen extends JFrame {
         }
     }
 
+    /**
+     * Creates the board control.
+     * Delegates to <code>InvestigationSkin.compact</code>.
+     *
+     * @param text text (<code>String</code>)
+     * @return the resulting <code>JButton</code> value
+     */
     private JButton createBoardControl(String text) {
         return InvestigationSkin.compact(text);
     }
 
+    /**
+     * Creates the board controls.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createBoardControls() {
 
         JPanel controls = new JPanel(new FlowLayout(FlowLayout.CENTER, 7, 3));
@@ -1394,6 +1655,13 @@ public final class InGameScreen extends JFrame {
         return controls;
     }
 
+    /**
+     * Creates the legend item.
+     *
+     * @param text text (<code>String</code>)
+     * @param color color (<code>Color</code>)
+     * @return the resulting <code>JComponent</code> value
+     */
     private JComponent createLegendItem(String text, Color color) {
 
         JPanel item = new JPanel(new FlowLayout(
@@ -1443,6 +1711,11 @@ public final class InGameScreen extends JFrame {
         return item;
     }
 
+    /**
+     * Creates the board legend.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createBoardLegend() {
 
         JPanel legend = new JPanel(
@@ -1469,6 +1742,12 @@ public final class InGameScreen extends JFrame {
         return legend;
     }
 
+    /**
+     * Notifies the accusation made.
+     * Delegates to <code>showNotification</code>.
+     *
+     * @param playerName player name (<code>String</code>)
+     */
     public void notifyAccusationMade(String playerName) {
 
         showNotification(
@@ -1478,6 +1757,11 @@ public final class InGameScreen extends JFrame {
         );
     }
 
+    /**
+     * Notifies the accusation correct.
+     *
+     * @param playerName player name (<code>String</code>)
+     */
     public void notifyAccusationCorrect(String playerName) {
         showVictory(playerName);
 
@@ -1488,6 +1772,11 @@ public final class InGameScreen extends JFrame {
         );
     }
 
+    /**
+     * Shows the victory.
+     *
+     * @param playerName player name (<code>String</code>)
+     */
     private void showVictory(String playerName) {
         if (!SwingUtilities.isEventDispatchThread()) {
             SwingUtilities.invokeLater(() -> showVictory(playerName));
@@ -1520,6 +1809,12 @@ public final class InGameScreen extends JFrame {
         dialog.setVisible(true);
     }
 
+    /**
+     * Notifies the accusation incorrect.
+     * Delegates to <code>showNotification</code>.
+     *
+     * @param playerName player name (<code>String</code>)
+     */
     public void notifyAccusationIncorrect(String playerName) {
 
         showNotification(
@@ -1529,6 +1824,12 @@ public final class InGameScreen extends JFrame {
         );
     }
 
+    /**
+     * Notifies the player joined.
+     * Delegates to <code>showNotification</code>.
+     *
+     * @param playerName player name (<code>String</code>)
+     */
     public void notifyPlayerJoined(String playerName) {
 
         showNotification(
@@ -1538,6 +1839,12 @@ public final class InGameScreen extends JFrame {
         );
     }
 
+    /**
+     * Notifies the player disconnected.
+     * Delegates to <code>showNotification</code>.
+     *
+     * @param playerName player name (<code>String</code>)
+     */
     public void notifyPlayerDisconnected(String playerName) {
 
         showNotification(
@@ -1547,6 +1854,12 @@ public final class InGameScreen extends JFrame {
         );
     }
 
+    /**
+     * Notifies the player reconnected.
+     * Delegates to <code>showNotification</code>.
+     *
+     * @param playerName player name (<code>String</code>)
+     */
     public void notifyPlayerReconnected(String playerName) {
 
         showNotification(
@@ -1556,6 +1869,12 @@ public final class InGameScreen extends JFrame {
         );
     }
 
+    /**
+     * Notifies the investigation ready.
+     * Delegates to <code>showNotification</code>.
+     *
+     * @param playerCount player count (<code>int</code>)
+     */
     public void notifyInvestigationReady(int playerCount) {
 
         showNotification(
@@ -1565,6 +1884,11 @@ public final class InGameScreen extends JFrame {
         );
     }
 
+    /**
+     * Performs the change board zoom operation.
+     *
+     * @param newZoom new zoom (<code>double</code>)
+     */
     private void changeBoardZoom(double newZoom) {
         stopPlayerFocus();
 
@@ -1597,6 +1921,11 @@ public final class InGameScreen extends JFrame {
         });
     }
 
+    /**
+     * Creates the board scroll pane.
+     *
+     * @return the resulting <code>JScrollPane</code> value
+     */
     private JScrollPane createBoardScrollPane() {
         boardCanvas = new WoodTablePanel(new GridBagLayout(), true);
         boardCanvas.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
@@ -1728,6 +2057,13 @@ public final class InGameScreen extends JFrame {
         return boardScrollPane;
     }
 
+    /**
+     * Performs the install board mouse controls operation.
+     *
+     * @param component component (<code>Component</code>)
+     * @param wheel wheel (<code>MouseAdapter</code>)
+     * @param pan pan (<code>MouseAdapter</code>)
+     */
     private void installBoardMouseControls(Component component, MouseAdapter wheel, MouseAdapter pan) {
         component.addMouseWheelListener(wheel);
         component.addMouseListener(pan);
@@ -1739,6 +2075,9 @@ public final class InGameScreen extends JFrame {
         }
     }
 
+    /**
+     * Performs the fit board to viewport operation.
+     */
     private void fitBoardToViewport() {
         if (boardScrollPane.getWidth() <= 0 || boardScrollPane.getHeight() <= 0) return;
 
@@ -1758,6 +2097,12 @@ public final class InGameScreen extends JFrame {
         boardCanvas.revalidate();
     }
 
+    /**
+     * Performs the scroll with wheel operation.
+     *
+     * @param scrollBar scroll bar (<code>JScrollBar</code>)
+     * @param event event (<code>MouseWheelEvent</code>)
+     */
     private void scrollWithWheel(JScrollBar scrollBar, MouseWheelEvent event) {
         stopPlayerFocus();
         event.consume();
@@ -1765,6 +2110,12 @@ public final class InGameScreen extends JFrame {
         scrollBar.setValue(scrollBar.getValue() + offset);
     }
 
+    /**
+     * Moves the viewport.
+     *
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     */
     private void moveViewport(int x, int y) {
         JViewport viewport = boardScrollPane.getViewport();
         Dimension view = viewport.getViewSize();
@@ -1775,6 +2126,11 @@ public final class InGameScreen extends JFrame {
         ));
     }
 
+    /**
+     * Performs the zoom at operation.
+     *
+     * @param event event (<code>MouseWheelEvent</code>)
+     */
     private void zoomAt(MouseWheelEvent event) {
         stopPlayerFocus();
         event.consume();
@@ -1808,6 +2164,11 @@ public final class InGameScreen extends JFrame {
         });
     }
 
+    /**
+     * Creates the players panel.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createPlayersPanel() {
 
         panelJugadores = new JPanel(new BorderLayout(0, 10));
@@ -1942,30 +2303,63 @@ public final class InGameScreen extends JFrame {
         networkPingTimer.start();
     }
 
+    /**
+     * Updates the ping.
+     * Delegates to <code>connectionPanel.setPing</code>.
+     *
+     * @param ping ping (<code>long</code>)
+     */
     public void updatePing(long ping) {
 
         connectionPanel.setPing(ping);
     }
 
+    /**
+     * Shows the connecting.
+     * Delegates to <code>connectionPanel.setConnecting</code>.
+     */
     public void showConnecting() {
 
         connectionPanel.setConnecting();
     }
 
+    /**
+     * Shows the disconnected.
+     * Delegates to <code>connectionPanel.setDisconnected</code>.
+     */
     public void showDisconnected() {
 
         connectionPanel.setDisconnected();
     }
 
+    /**
+     * Returns the connection panel.
+     * Reads <code>connectionPanel</code>.
+     *
+     * @return the connection panel
+     */
     public NoirConnectionPanel getConnectionPanel() {
 
         return connectionPanel;
     }
 
+    /**
+     * Returns the turn hud.
+     * Reads <code>turnHUD</code>.
+     *
+     * @return the turn hud
+     */
     public TurnHUD getTurnHUD() {
         return turnHUD;
     }
 
+    /**
+     * Creates the player avatar.
+     *
+     * @param name name (<code>String</code>)
+     * @param playerColor player color (<code>Color</code>)
+     * @return the resulting <code>JComponent</code> value
+     */
     private JComponent createPlayerAvatar(
             String name,
             Color playerColor
@@ -2041,6 +2435,11 @@ public final class InGameScreen extends JFrame {
         return avatar;
     }
 
+    /**
+     * Creates the active turn icon.
+     *
+     * @return the resulting <code>Icon</code> value
+     */
     private Icon createActiveTurnIcon() {
 
         return new Icon() {
@@ -2084,6 +2483,14 @@ public final class InGameScreen extends JFrame {
         };
     }
 
+    /**
+     * Creates the player card.
+     *
+     * @param name name (<code>String</code>)
+     * @param playerColor player color (<code>Color</code>)
+     * @param active active (<code>boolean</code>)
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createPlayerCard(
             String name,
             Color playerColor,
@@ -2198,45 +2605,103 @@ public final class InGameScreen extends JFrame {
         return card;
     }
 
+    /**
+     * Performs the style section panel operation.
+     *
+     * @param component component (<code>JComponent</code>)
+     */
     private void styleSectionPanel(JComponent component) {
         component.setOpaque(true);
         component.setBackground(InvestigationSkin.PANEL);
         component.setBorder(InvestigationSkin.frame(7));
     }
 
+    /**
+     * Returns the history panel.
+     * Reads <code>historyPanel</code>.
+     *
+     * @return the history panel
+     */
     public GameHistoryPanel getHistoryPanel() {
         return historyPanel;
     }
 
+    /**
+     * Returns the actions panel.
+     * Reads <code>actionsPanel</code>.
+     *
+     * @return the actions panel
+     */
     public GameActionsPanel getActionsPanel() {
         return actionsPanel;
     }
 
+    /**
+     * Returns the chat.
+     * Delegates to <code>chatRenderer.getChat</code>.
+     *
+     * @return the chat
+     */
     public Chat getChat() {
         return chatRenderer.getChat();
     }
 
+    /**
+     * Returns the chat renderer.
+     * Reads <code>chatRenderer</code>.
+     *
+     * @return the chat renderer
+     */
     public ChatRenderer getChatRenderer() {
         return chatRenderer;
     }
 
+    /**
+     * Returns the board.
+     * Reads <code>board</code>.
+     *
+     * @return the board
+     */
     public BoardLayout getBoard() {
         return board;
     }
 
+    /**
+     * Returns the board scroll pane.
+     * Reads <code>boardScrollPane</code>.
+     *
+     * @return the board scroll pane
+     */
     public JScrollPane getBoardScrollPane() {
         return boardScrollPane;
     }
 
+    /**
+     * Returns the dice roll panel.
+     * Reads <code>diceRollPanel</code>.
+     *
+     * @return the dice roll panel
+     */
     public DiceRollPanel getDiceRollPanel() {
         return diceRollPanel;
     }
 
+    /**
+     * Returns the game settings.
+     * Reads <code>gameSettings</code>.
+     *
+     * @return the game settings
+     */
     public GameSettings getGameSettings() {
 
         return gameSettings;
     }
 
+    /**
+     * Applies the managed settings.
+     *
+     * @param current current (<code>GameSettings</code>)
+     */
     private void applyManagedSettings(GameSettings current) {
         if (!SwingUtilities.isEventDispatchThread()) {
             SwingUtilities.invokeLater(() -> applyManagedSettings(current));
@@ -2248,6 +2713,9 @@ public final class InGameScreen extends JFrame {
         applyGameplaySettings();
     }
 
+    /**
+     * Opens the settings.
+     */
     public void openSettings() {
         SettingsDialog dialog = new SettingsDialog(
                 this,
@@ -2261,6 +2729,9 @@ public final class InGameScreen extends JFrame {
         dialog.setVisible(true);
     }
 
+    /**
+     * Performs the dispose operation.
+     */
     @Override
     public void dispose() {
         if (!SwingUtilities.isEventDispatchThread()) {
@@ -2288,6 +2759,9 @@ public final class InGameScreen extends JFrame {
         super.dispose();
     }
 
+    /**
+     * Opens the profile stats.
+     */
     public void openProfileStats() {
 
         if (!SwingUtilities.isEventDispatchThread()) {
@@ -2362,6 +2836,9 @@ public final class InGameScreen extends JFrame {
         }.execute();
     }
 
+    /**
+     * Performs the exit game operation.
+     */
     private void exitGame() {
         if (offlineExit != null) {
             offlineExit.run();
@@ -2390,6 +2867,13 @@ public final class InGameScreen extends JFrame {
 
     }
 
+    /**
+     * Returns the result of the resize if necessary operation.
+     *
+     * @param source source (<code>BufferedImage</code>)
+     * @param maxSide max side (<code>int</code>)
+     * @return the resulting <code>BufferedImage</code> value
+     */
     private BufferedImage resizeIfNecessary(BufferedImage source, int maxSide) {
         int originalWidth = source.getWidth();
         int originalHeight = source.getHeight();
@@ -2408,6 +2892,13 @@ public final class InGameScreen extends JFrame {
         return result;
     }
 
+    /**
+     * Opens the accusation card.
+     * Delegates to <code>AccusationCard.showCard</code>.
+     *
+     * @param weapons weapons (<code>List&lt;Weapon&gt;</code>)
+     * @param rooms rooms (<code>List&lt;Room&gt;</code>)
+     */
     public void openAccusationCard(List<Weapon> weapons, List<Room> rooms) {
 
         AccusationCard.showCard(
@@ -2487,6 +2978,11 @@ public final class InGameScreen extends JFrame {
         playerListPanel.repaint();
     }
 
+    /**
+     * Sets the active player.
+     *
+     * @param playerName player name (<code>String</code>)
+     */
     public void setActivePlayer(String playerName) {
 
         if (!SwingUtilities.isEventDispatchThread()) {
@@ -2514,6 +3010,11 @@ public final class InGameScreen extends JFrame {
         }
     }
 
+    /**
+     * Notifies the turn change.
+     *
+     * @param playerName player name (<code>String</code>)
+     */
     private void notifyTurnChange(String playerName) {
 
         String localPlayer = chatRenderer
@@ -2549,6 +3050,11 @@ public final class InGameScreen extends JFrame {
         }
     }
 
+    /**
+     * Performs the bind round manager operation.
+     *
+     * @param roundManager round manager (<code>RoundManager</code>)
+     */
     public void bindRoundManager(RoundManager roundManager) {
 
         Objects.requireNonNull(roundManager);
@@ -2561,6 +3067,9 @@ public final class InGameScreen extends JFrame {
         });
     }
 
+    /**
+     * Refreshes the players.
+     */
     private void refreshPlayers() {
 
         if (!SwingUtilities.isEventDispatchThread()) {
@@ -2596,18 +3105,34 @@ public final class InGameScreen extends JFrame {
     }
 
     // PLAYER CAMERA FOCUS
+    /** Player focus ms stored as <code>int</code>. */
     private static final int PLAYER_FOCUS_MS = 650;
+    /** Player pulse ms stored as <code>int</code>. */
     private static final int PLAYER_PULSE_MS = 1800;
+    /** Player focus zoom stored as <code>double</code>. */
     private static final double PLAYER_FOCUS_ZOOM = 1.85;
+    /** Player focus timer stored as <code>javax.swing.Timer</code>. */
     private final javax.swing.Timer playerFocusTimer =
             new javax.swing.Timer(16, e -> updatePlayerFocus());
+    /** Focused player stored as <code>String</code>. */
     private String focusedPlayer;
+    /** Player focus started stored as <code>long</code>. */
     private long playerFocusStarted;
+    /** Focus start zoom stored as <code>double</code>. */
     private double focusStartZoom, focusEndZoom;
+    /** Focus start x stored as <code>double</code>. */
     private double focusStartX, focusStartY;
+    /** Focus camera arrived stored as <code>boolean</code>. */
     private boolean focusCameraArrived;
+    /** Focus arrived at stored as <code>long</code>. */
     private long focusArrivedAt;
 
+    /**
+     * Performs the install player focus click operation.
+     *
+     * @param component component (<code>Component</code>)
+     * @param name name (<code>String</code>)
+     */
     private void installPlayerFocusClick(Component component, String name) {
         component.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         if (component instanceof JComponent jc) {
@@ -2628,6 +3153,11 @@ public final class InGameScreen extends JFrame {
         }
     }
 
+    /**
+     * Performs the focus on player operation.
+     *
+     * @param name name (<code>String</code>)
+     */
     public void focusOnPlayer(String name) {
         if (!SwingUtilities.isEventDispatchThread()) {
             SwingUtilities.invokeLater(() -> focusOnPlayer(name));
@@ -2654,6 +3184,9 @@ public final class InGameScreen extends JFrame {
         playerFocusTimer.restart();
     }
 
+    /**
+     * Updates the player focus.
+     */
     private void updatePlayerFocus() {
         if (!isShowing() || focusedPlayer == null || boardScrollPane == null
                 || board.findPlayerFocusPoint(focusedPlayer) == null) {
@@ -2705,6 +3238,9 @@ public final class InGameScreen extends JFrame {
         }
     }
 
+    /**
+     * Stops the player focus.
+     */
     private void stopPlayerFocus() {
         playerFocusTimer.stop();
         focusedPlayer = null;
@@ -2713,6 +3249,12 @@ public final class InGameScreen extends JFrame {
             board.clearPlayerFocusEffect();
         }
     }
+    /**
+     * Handles the local chat command.
+     *
+     * @param message message (<code>String</code>)
+     * @return the result of the check
+     */
     private boolean handleLocalChatCommand(String message) {
 
         if (!RED_TERMINAL_COMMAND.equals(message)) {
@@ -2772,6 +3314,10 @@ public final class InGameScreen extends JFrame {
         return true;
     }
 
+    /**
+     * Notifies the terminal access denied.
+     * Delegates to <code>showNotification</code>.
+     */
     private void notifyTerminalAccessDenied() {
 
         showNotification(

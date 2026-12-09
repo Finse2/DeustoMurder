@@ -19,7 +19,19 @@ import java.util.random.RandomGenerator;
 // elegido.
 // Estrategia de dificultad inicial que combina prioridades de turno con elecciones aleatorias.
 // Su objetivo es producir acciones válidas sin depender siempre de la deducción avanzada.
+/**
+ * Represents the rookie strategy.
+ * Implements <code>BotStrategy</code>.
+ */
 public final class RookieStrategy implements BotStrategy {
+    /**
+     * Returns the result of the decide operation.
+     *
+     * @param s s (<code>BotSnapshot</code>)
+     * @param k k (<code>BotKnowledge.View</code>)
+     * @param r r (<code>RandomGenerator</code>)
+     * @return the resulting <code>Optional&lt;BotDecision&gt;</code> value
+     */
     @Override public Optional<BotDecision> decide(BotSnapshot s, BotKnowledge.View k, RandomGenerator r) {
         if (!s.activeTurn()) return Optional.empty();
         // Cuando no hay adversarios elegibles para responder a una sospecha,
@@ -64,6 +76,15 @@ public final class RookieStrategy implements BotStrategy {
         if (s.canEnd()) return result(s, BotAction.end(), "End turn safely");
         return Optional.empty();
     }
+    /**
+     * Returns the result of the result operation.
+     * Delegates to <code>Optional.of</code>.
+     *
+     * @param s s (<code>BotSnapshot</code>)
+     * @param action action (<code>BotAction</code>)
+     * @param reason reason (<code>String</code>)
+     * @return the resulting <code>Optional&lt;BotDecision&gt;</code> value
+     */
     private Optional<BotDecision> result(BotSnapshot s, BotAction action, String reason) {
         return Optional.of(BotStrategy.decision(s, action, reason));
     }

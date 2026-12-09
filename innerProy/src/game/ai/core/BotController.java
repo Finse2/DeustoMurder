@@ -4,8 +4,13 @@ import game.ai.model.*;
 import game.ai.knowledge.BotKnowledge.RefutationObservation;
 import java.util.*;
 
+/**
+ * Represents the bot controller.
+ */
 public final class BotController {
+    /** Match ID stored as <code>UUID</code>. */
     private final UUID matchId;
+    /** Bots stored as <code>Map&lt;Integer, ArtificialDetective&gt;</code>. */
     private final Map<Integer, ArtificialDetective> bots = new HashMap<>();
     // El controlador agrupa los detectives asociados a una sola partida.
     // El mapa de bots utiliza el identificador de jugador como clave.
@@ -20,17 +25,39 @@ public final class BotController {
     // directamente.
     // Se registran por separado las revisiones ya utilizadas para tomar una decisión
     // y las últimas revisiones observadas, para evitar acciones duplicadas o antiguas.
+    /** Consumed revisions stored as <code>Map&lt;Integer, Long&gt;</code>. */
     private final Map<Integer, Long> consumedRevisions = new HashMap<>();
+    /** Latest observed stored as <code>Map&lt;Integer, Long&gt;</code>. */
     private final Map<Integer, Long> latestObserved = new HashMap<>();
+    /** Closed stored as <code>boolean</code>. */
     private boolean closed;
 
+    /**
+     * Creates a new <code>BotController</code>.
+     * Updates <code>this.matchId</code>.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     */
     public BotController(UUID matchId) { this.matchId = Objects.requireNonNull(matchId); }
+    /**
+     * Registers the value or state handled by this method.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param bot bot (<code>ArtificialDetective</code>)
+     */
     public synchronized void register(ArtificialDetective bot) {
         requireOpen();
         Objects.requireNonNull(bot);
         if (!matchId.equals(bot.matchId()) || bots.putIfAbsent(bot.playerId(), bot) != null)
             throw new IllegalArgumentException("Invalid or duplicate bot");
     }
+    /**
+     * Returns the result of the decide operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param state state (<code>BotSnapshot</code>)
+     * @return the resulting <code>Optional&lt;BotDecision&gt;</code> value
+     */
     public synchronized Optional<BotDecision> decide(BotSnapshot state) {
         requireOpen();
         if (!matchId.equals(state.matchId())) throw new IllegalArgumentException("Wrong match");
@@ -85,8 +112,29 @@ public final class BotController {
         }
         return Set.copyOf(updated);
     }
+    /**
+     * Removes the value or state handled by this method.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param playerId player ID (<code>int</code>)
+     */
     public synchronized void remove(int playerId) { bots.remove(playerId); consumedRevisions.remove(playerId); latestObserved.remove(playerId); }
+    /**
+     * Returns the result of the contains operation.
+     * Delegates to <code>bots.containsKey</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param playerId player ID (<code>int</code>)
+     * @return the result of the check
+     */
     public synchronized boolean contains(int playerId) { return bots.containsKey(playerId); }
+    /**
+     * Closes the resources managed by this object.
+     * Execution is synchronized on the method's monitor.
+     */
     public synchronized void close() { closed = true; bots.clear(); consumedRevisions.clear(); latestObserved.clear(); }
+    /**
+     * Performs the require open operation.
+     */
     private void requireOpen() { if (closed) throw new IllegalStateException("Bot controller closed"); }
 }

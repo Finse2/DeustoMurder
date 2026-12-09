@@ -11,11 +11,21 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+/**
+ * Represents the deck manager.
+ */
 public class DeckManager {
 
+    /** Deck stored as <code>List&lt;Card&gt;</code>. */
     private final List<Card> deck;
+    /** Dealt stored as <code>boolean</code>. */
     private boolean dealt;
 
+    /**
+     * Creates a new <code>DeckManager</code>.
+     *
+     * @param cards cards (<code>List&lt;Card&gt;</code>)
+     */
     public DeckManager(List<Card> cards) {
         if (cards == null || cards.contains(null)) {
             throw new IllegalArgumentException("The deck cannot be null or contain null cards");
@@ -36,6 +46,9 @@ public class DeckManager {
 
     // BARAJAR EL MAZO REAL (NO LA LISTA ORIGINAL)
 
+    /**
+     * Performs the shuffle deck operation.
+     */
     public void shuffleDeck() {
         if (dealt) {
             throw new IllegalStateException("Cannot shuffle after dealing cards");
@@ -45,6 +58,11 @@ public class DeckManager {
 
     // REPARTIR CUATRO CARTAS POR JUGADOR, UNA POR RONDA
 
+    /**
+     * Performs the deal cards operation.
+     *
+     * @param players players (<code>List&lt;Player&gt;</code>)
+     */
     public void dealCards(List<Player> players) {
         if (players == null || players.isEmpty()) {
             throw new IllegalArgumentException("The player list cannot be null or empty");
@@ -106,6 +124,11 @@ public class DeckManager {
 
     // EXTRAER UNA ÚNICA VEZ LAS CARTAS QUE NO FUERON REPARTIDAS
 
+    /**
+     * Returns the remaining cards.
+     *
+     * @return the remaining cards
+     */
     public List<Card> getRemainingCards() {
         // getRemainingCards devuelve una copia del contenido que todavía no se
         // ha repartido y después borra ese contenido interno. getDeck, por el
@@ -121,10 +144,21 @@ public class DeckManager {
 
     // DEVOLVER UNA COPIA DEL MAZO ACTUAL
 
+    /**
+     * Returns the deck.
+     *
+     * @return the deck
+     */
     public List<Card> getDeck() {
         return new ArrayList<>(deck);
     }
 
+    /**
+     * Returns the remaining deck size.
+     * Delegates to <code>deck.size</code>.
+     *
+     * @return the remaining deck size
+     */
     public int getRemainingDeckSize() {
         return deck.size();
     }

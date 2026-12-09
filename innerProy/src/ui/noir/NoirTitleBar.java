@@ -7,27 +7,50 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.Objects;
 
+/**
+ * Represents the noir title bar.
+ * Extends <code>JPanel</code>.
+ */
 public final class NoirTitleBar extends JPanel {
 
+    /** Bar height stored as <code>int</code>. */
     private static final int BAR_HEIGHT = 36;
 
+    /** Window stored as <code>JFrame</code>. */
     private final JFrame window;
 
+    /** On close stored as <code>Runnable</code>. */
     private final Runnable onClose;
 
+    /** Title label stored as <code>JLabel</code>. */
     private final JLabel titleLabel;
 
+    /** Maximize button stored as <code>JButton</code>. */
     private final JButton maximizeButton;
 
+    /** Drag offset stored as <code>Point</code>. */
     private Point dragOffset;
 
+    /**
+     * Enumerates the supported control.
+     */
     private enum Control {
 
+        /** Enumeration value for minimize. */
         MINIMIZE,
+        /** Enumeration value for maximize. */
         MAXIMIZE,
+        /** Enumeration value for close. */
         CLOSE
     }
 
+    /**
+     * Creates a new <code>NoirTitleBar</code>.
+     *
+     * @param window window (<code>JFrame</code>)
+     * @param title title (<code>String</code>)
+     * @param onClose on close (<code>Runnable</code>)
+     */
     public NoirTitleBar(
             JFrame window,
             String title,
@@ -116,6 +139,11 @@ public final class NoirTitleBar extends JPanel {
 
     // BRANDING
 
+    /**
+     * Creates the branding.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createBranding() {
 
         JPanel panel = new JPanel(
@@ -162,6 +190,12 @@ public final class NoirTitleBar extends JPanel {
 
     // WINDOW BUTTONS
 
+    /**
+     * Creates the control button.
+     *
+     * @param control control (<code>Control</code>)
+     * @return the resulting <code>JButton</code> value
+     */
     private JButton createControlButton(
             Control control
     ) {
@@ -330,6 +364,10 @@ public final class NoirTitleBar extends JPanel {
 
     // MINIMIZE
 
+    /**
+     * Performs the minimize operation.
+     * Delegates to <code>window.setExtendedState</code>.
+     */
     private void minimize() {
 
         window.setExtendedState(
@@ -340,6 +378,11 @@ public final class NoirTitleBar extends JPanel {
 
     // MAXIMIZE / RESTORE
 
+    /**
+     * Reports whether maximized applies.
+     *
+     * @return whether maximized applies
+     */
     private boolean isMaximized() {
 
         return (window.getExtendedState()
@@ -347,6 +390,9 @@ public final class NoirTitleBar extends JPanel {
                 == JFrame.MAXIMIZED_BOTH;
     }
 
+    /**
+     * Performs the toggle maximize operation.
+     */
     private void toggleMaximize() {
 
         if (!window.isResizable()) {
@@ -400,6 +446,11 @@ public final class NoirTitleBar extends JPanel {
 
     // WINDOW DRAGGING
 
+    /**
+     * Performs the install dragging operation.
+     *
+     * @param component component (<code>Component</code>)
+     */
     private void installDragging(Component component) {
 
         MouseAdapter adapter = new MouseAdapter() {
@@ -461,6 +512,12 @@ public final class NoirTitleBar extends JPanel {
         component.addMouseMotionListener(adapter);
     }
 
+    /**
+     * Sets the window title.
+     * Delegates to <code>titleLabel.setText</code>.
+     *
+     * @param title title (<code>String</code>)
+     */
     public void setWindowTitle(String title) {
 
         titleLabel.setText(title);
@@ -468,18 +525,40 @@ public final class NoirTitleBar extends JPanel {
 
     // DETECTIVE BRAND ICON
 
+    /**
+     * Represents the detective icon.
+     * Implements <code>Icon</code>.
+     */
     private static final class DetectiveIcon implements Icon {
 
+        /**
+         * Returns the icon width.
+         *
+         * @return the icon width
+         */
         @Override
         public int getIconWidth() {
             return 22;
         }
 
+        /**
+         * Returns the icon height.
+         *
+         * @return the icon height
+         */
         @Override
         public int getIconHeight() {
             return 22;
         }
 
+        /**
+         * Paints the icon.
+         *
+         * @param component component (<code>Component</code>)
+         * @param graphics graphics (<code>Graphics</code>)
+         * @param x x (<code>int</code>)
+         * @param y y (<code>int</code>)
+         */
         @Override
         public void paintIcon(
                 Component component,

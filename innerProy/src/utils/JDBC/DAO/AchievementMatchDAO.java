@@ -15,16 +15,28 @@ import java.sql.SQLException;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * Represents the achievement match DAO.
+ */
 public final class AchievementMatchDAO {
 
+    /** Database stored as <code>DatabaseService</code>. */
     private final DatabaseService database;
 
+    /** Manager stored as <code>AchievementManager</code>. */
     private final AchievementManager manager;
 
     // ==============================
     // INTERNAL DATABASE MODELS
     // ==============================
 
+    /**
+     * Represents the data record for stored award.
+     * @param careerMatch career match (<code>AchievementEvaluator.CareerMatch</code>)
+     * @param finishedAt finished at (<code>long</code>)
+     * @param incrementalJson incremental JSON (<code>String</code>)
+     * @param absoluteJson absolute JSON (<code>String</code>)
+     */
     private record StoredAward(
 
             AchievementEvaluator.CareerMatch careerMatch,
@@ -37,6 +49,11 @@ public final class AchievementMatchDAO {
 
     ) {}
 
+    /**
+     * Represents the data record for progress state.
+     * @param level level (<code>AchievementLevel</code>)
+     * @param progress progress (<code>long</code>)
+     */
     private record ProgressState(
 
             AchievementLevel level,
@@ -49,6 +66,13 @@ public final class AchievementMatchDAO {
     // AWARD PROCESSING RESULT
     // ==============================
 
+    /**
+     * Represents the data record for award result.
+     * @param matchId match ID (<code>UUID</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @param applied applied (<code>boolean</code>)
+     * @param unlocks unlocks (<code>List&lt;AchievementManager.AchievementUnlock&gt;</code>)
+     */
     public record AwardResult(
 
             UUID matchId,
@@ -61,11 +85,25 @@ public final class AchievementMatchDAO {
 
     ) {
 
+        /**
+         * Creates a new <code>AwardResult</code>.
+         * Updates <code>unlocks</code>.
+         *
+         * @param matchId match ID (<code>UUID</code>)
+         * @param playerId player ID (<code>UUID</code>)
+         * @param applied applied (<code>boolean</code>)
+         * @param unlocks unlocks (<code>List&lt;AchievementManager.AchievementUnlock&gt;</code>)
+         */
         public AwardResult {
 
             unlocks = List.copyOf(unlocks);
         }
 
+        /**
+         * Reports whether duplicate applies.
+         *
+         * @return whether duplicate applies
+         */
         public boolean isDuplicate() {
             return !applied;
         }
@@ -75,11 +113,19 @@ public final class AchievementMatchDAO {
     // CONSTRUCTORS
     // ==============================
 
+    /**
+     * Creates a new <code>AchievementMatchDAO</code>.
+     */
     public AchievementMatchDAO() {
 
         this(DatabaseService.getInstance());
     }
 
+    /**
+     * Creates a new <code>AchievementMatchDAO</code>.
+     *
+     * @param database database (<code>DatabaseService</code>)
+     */
     public AchievementMatchDAO(DatabaseService database) {
 
         this.database = Objects.requireNonNull(database);
@@ -91,6 +137,15 @@ public final class AchievementMatchDAO {
     // APPLY COMPLETED MATCH
     // ==============================
 
+    /**
+     * Applies the completed match.
+     *
+     * @param match match (<code>MatchAchievementTracker.MatchSnapshot</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @param finishedAt finished at (<code>long</code>)
+     * @return the resulting <code>AwardResult</code> value
+     * @throws Exception if the operation reports this exception
+     */
     public AwardResult applyCompletedMatch(
 
             MatchAchievementTracker.MatchSnapshot match,
@@ -115,6 +170,14 @@ public final class AchievementMatchDAO {
         );
     }
 
+    /**
+     * Applies the completed match.
+     *
+     * @param evidence evidence (<code>NetworkAchievementResult</code>)
+     * @param finishedAt finished at (<code>long</code>)
+     * @return the resulting <code>AwardResult</code> value
+     * @throws Exception if the operation reports this exception
+     */
     public AwardResult applyCompletedMatch(
 
             NetworkAchievementResult evidence,
@@ -186,6 +249,14 @@ public final class AchievementMatchDAO {
     // PROCESS ALL PARTICIPANTS
     // ==============================
 
+    /**
+     * Applies the completed match.
+     *
+     * @param match match (<code>MatchAchievementTracker.MatchSnapshot</code>)
+     * @param finishedAt finished at (<code>long</code>)
+     * @return the resulting <code>List&lt;AwardResult&gt;</code> value
+     * @throws Exception if the operation reports this exception
+     */
     public List<AwardResult> applyCompletedMatch(
 
             MatchAchievementTracker.MatchSnapshot match,
@@ -227,6 +298,16 @@ public final class AchievementMatchDAO {
     // ==============================
     // INTERNAL MATCH PROCESSING
     // ==============================
+    /**
+     * Processes the match.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @param catalogue catalogue (<code>AchievementCatalogue</code>)
+     * @param evidence evidence (<code>NetworkAchievementResult</code>)
+     * @param finishedAt finished at (<code>long</code>)
+     * @return the resulting <code>AwardResult</code> value
+     * @throws SQLException if a database operation fails
+     */
     private AwardResult processMatch(
 
             DBManager db,
@@ -386,6 +467,12 @@ public final class AchievementMatchDAO {
         );
     }
 
+    /**
+     * Validates the plan.
+     *
+     * @param catalogue catalogue (<code>AchievementCatalogue</code>)
+     * @param plan plan (<code>AchievementManager.MatchProgressPlan</code>)
+     */
     private void validatePlan(
 
             AchievementCatalogue catalogue,
@@ -435,6 +522,17 @@ public final class AchievementMatchDAO {
     // INSERT AWARD
     // ==============================
 
+    /**
+     * Returns the result of the insert award operation.
+     * Delegates to <code>db.executeUpdate</code>.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @param career career (<code>AchievementEvaluator.CareerMatch</code>)
+     * @param plan plan (<code>AchievementManager.MatchProgressPlan</code>)
+     * @param finishedAt finished at (<code>long</code>)
+     * @return the resulting <code>int</code> value
+     * @throws SQLException if a database operation fails
+     */
     private int insertAward(
 
             DBManager db,
@@ -504,6 +602,15 @@ public final class AchievementMatchDAO {
     // VERIFY DUPLICATE SUBMISSION
     // ==============================
 
+    /**
+     * Performs the verify duplicate operation.
+     *
+     * @param stored stored (<code>StoredAward</code>)
+     * @param evidence evidence (<code>NetworkAchievementResult</code>)
+     * @param current current (<code>AchievementEvaluator.CareerMatch</code>)
+     * @param history history (<code>List&lt;AchievementEvaluator.CareerMatch&gt;</code>)
+     * @param finishedAt finished at (<code>long</code>)
+     */
     private void verifyDuplicate(
 
             StoredAward stored,
@@ -561,6 +668,13 @@ public final class AchievementMatchDAO {
     // RETRIEVE CAREER HISTORY
     // ==============================
 
+    /**
+     * Returns the career history.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the career history
+     * @throws Exception if the operation reports this exception
+     */
     public List<AchievementEvaluator.CareerMatch>
     getCareerHistory(UUID playerId)
             throws Exception {
@@ -579,6 +693,14 @@ public final class AchievementMatchDAO {
         );
     }
 
+    /**
+     * Reads the history.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the resulting <code>List&lt;StoredAward&gt;</code> value
+     * @throws SQLException if a database operation fails
+     */
     private List<StoredAward> readHistory(
 
             DBManager db,
@@ -674,6 +796,14 @@ public final class AchievementMatchDAO {
     // READ ACHIEVEMENT PROGRESS
     // ==============================
 
+    /**
+     * Reads the progress.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the resulting <code>Map&lt;String, ProgressState&gt;</code> value
+     * @throws SQLException if a database operation fails
+     */
     private Map<String, ProgressState> readProgress(
 
             DBManager db,
@@ -748,6 +878,15 @@ public final class AchievementMatchDAO {
     // DETECT NEW UNLOCKS
     // ==============================
 
+    /**
+     * Returns the result of the detect unlocks operation.
+     *
+     * @param catalogue catalogue (<code>AchievementCatalogue</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @param previous previous (<code>Map&lt;String, ProgressState&gt;</code>)
+     * @param updated updated (<code>Map&lt;String, ProgressState&gt;</code>)
+     * @return the resulting <code>List&lt;AchievementManager.AchievementUnlock&gt;</code> value
+     */
     private List<AchievementManager.AchievementUnlock>
     detectUnlocks(
 
@@ -817,6 +956,14 @@ public final class AchievementMatchDAO {
     // CHECK PROCESSING STATUS
     // ==============================
 
+    /**
+     * Reports whether the processed match is present.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @return whether the processed match is present
+     * @throws Exception if the operation reports this exception
+     */
     public boolean hasProcessedMatch(
 
             UUID matchId,
@@ -851,6 +998,13 @@ public final class AchievementMatchDAO {
         });
     }
 
+    /**
+     * Returns the processed match count.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the processed match count
+     * @throws Exception if the operation reports this exception
+     */
     public long getProcessedMatchCount(UUID playerId)
             throws Exception {
 
@@ -889,6 +1043,12 @@ public final class AchievementMatchDAO {
     // identifiers and integer values.
     // ==============================
 
+    /**
+     * Returns the result of the encode opponents operation.
+     *
+     * @param opponents opponents (<code>Set&lt;UUID&gt;</code>)
+     * @return the resulting <code>String</code> value
+     */
     private String encodeOpponents(Set<UUID> opponents) {
 
         return opponents.stream()
@@ -904,6 +1064,12 @@ public final class AchievementMatchDAO {
                 );
     }
 
+    /**
+     * Returns the result of the encode progress operation.
+     *
+     * @param progress progress (<code>Map&lt;String, Long&gt;</code>)
+     * @return the resulting <code>String</code> value
+     */
     private String encodeProgress(
             Map<String, Long> progress
     ) {
@@ -942,6 +1108,12 @@ public final class AchievementMatchDAO {
                 );
     }
 
+    /**
+     * Returns the result of the decode opponents operation.
+     *
+     * @param values values (<code>String</code>)
+     * @return the resulting <code>Set&lt;UUID&gt;</code> value
+     */
     private Set<UUID> decodeOpponents(String values) {
 
         if (values == null || values.isBlank()) {

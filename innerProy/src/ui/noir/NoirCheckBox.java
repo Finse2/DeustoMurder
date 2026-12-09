@@ -3,8 +3,17 @@ package ui.noir;
 import javax.swing.*;
 import java.awt.*;
 
+/**
+ * Represents the noir check box.
+ * Extends <code>JCheckBox</code>.
+ */
 public final class NoirCheckBox extends JCheckBox {
 
+    /**
+     * Creates a new <code>NoirCheckBox</code>.
+     *
+     * @param text text (<code>String</code>)
+     */
     public NoirCheckBox(String text) {
 
         super(text);
@@ -29,6 +38,11 @@ public final class NoirCheckBox extends JCheckBox {
         );
     }
 
+    /**
+     * Paints the component.
+     *
+     * @param g graphics context used for rendering
+     */
     @Override
     protected void paintComponent(Graphics g) {
 

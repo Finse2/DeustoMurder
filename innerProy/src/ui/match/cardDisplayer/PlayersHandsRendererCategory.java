@@ -7,13 +7,28 @@ import java.awt.Point;
 import java.util.List;
 import java.awt.Color;
 
+/**
+ * Represents the players hands renderer category.
+ * Extends <code>CardGroupRenderer</code>.
+ */
 public class PlayersHandsRendererCategory
         extends CardGroupRenderer {
 
+    /** Max auto rotation stored as <code>int</code>. */
     private static final int MAX_AUTO_ROTATION = 8;
 
+    /** Header stored as <code>PlayersHandsRendererHeader</code>. */
     private final PlayersHandsRendererHeader header;
 
+    /**
+     * Creates a new <code>PlayersHandsRendererCategory</code>.
+     *
+     * @param header header (<code>PlayersHandsRendererHeader</code>)
+     * @param cards cards (<code>List&lt;Card&gt;</code>)
+     * @param cardHeight card height (<code>int</code>)
+     * @param cardWidth card width (<code>int</code>)
+     * @param minStep min step (<code>int</code>)
+     */
     public PlayersHandsRendererCategory(
             PlayersHandsRendererHeader header,
             List<Card> cards,
@@ -31,6 +46,12 @@ public class PlayersHandsRendererCategory
 
     // ROTATION CALCULATION
 
+    /**
+     * Returns the max rotation.
+     *
+     * @param total total (<code>int</code>)
+     * @return the max rotation
+     */
     private int getMaxRotation(int total) {
 
         if (total <= 1) {
@@ -61,6 +82,13 @@ public class PlayersHandsRendererCategory
         );
     }
 
+    /**
+     * Returns the result of the rotation operation.
+     *
+     * @param index index (<code>int</code>)
+     * @param total total (<code>int</code>)
+     * @return the resulting <code>int</code> value
+     */
     @Override
     protected int rotation(int index, int total) {
 
@@ -79,6 +107,14 @@ public class PlayersHandsRendererCategory
 
     // CARD POSITION
 
+    /**
+     * Returns the result of the card position operation.
+     *
+     * @param index index (<code>int</code>)
+     * @param total total (<code>int</code>)
+     * @param step step (<code>int</code>)
+     * @return the resulting <code>Point</code> value
+     */
     @Override
     protected Point cardPosition(
             int index,
@@ -126,6 +162,12 @@ public class PlayersHandsRendererCategory
 
     // NATURAL WIDTH
 
+    /**
+     * Returns the natural width.
+     * Delegates to <code>super.getNaturalWidth</code>.
+     *
+     * @return the natural width
+     */
     @Override
     public int getNaturalWidth() {
 
@@ -134,6 +176,11 @@ public class PlayersHandsRendererCategory
 
     // CARD SPACING
 
+    /**
+     * Sets the min step.
+     *
+     * @param minStep min step (<code>int</code>)
+     */
     @Override
     public void setMinStep(int minStep) {
 
@@ -145,18 +192,36 @@ public class PlayersHandsRendererCategory
         setCards(currentCards);
     }
 
+    /**
+     * Returns the category title.
+     * Delegates to <code>header.getDisplayName</code>.
+     *
+     * @return the category title
+     */
     @Override
     protected String getCategoryTitle() {
 
         return header.getDisplayName();
     }
 
+    /**
+     * Returns the category accent.
+     * Delegates to <code>header.getAccentColor</code>.
+     *
+     * @return the category accent
+     */
     @Override
     protected Color getCategoryAccent() {
 
         return header.getAccentColor();
     }
 
+    /**
+     * Returns the header.
+     * Reads <code>header</code>.
+     *
+     * @return the header
+     */
     public PlayersHandsRendererHeader getHeader() {
 
         return header;

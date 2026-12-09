@@ -1,5 +1,16 @@
 package game.statistics;
 
+/**
+ * Represents the data record for legacy statistics snapshot.
+ * @param playerName player name (<code>String</code>)
+ * @param gamesPlayed games played (<code>long</code>)
+ * @param wins wins (<code>long</code>)
+ * @param losses losses (<code>long</code>)
+ * @param accusationsMade accusations made (<code>long</code>)
+ * @param correctAccusations correct accusations (<code>long</code>)
+ * @param incorrectAccusations incorrect accusations (<code>long</code>)
+ * @param totalGameDurationMillis total game duration millis (<code>long</code>)
+ */
 public record LegacyStatisticsSnapshot(
 
         String playerName,
@@ -20,6 +31,18 @@ public record LegacyStatisticsSnapshot(
 
 ) {
 
+    /**
+     * Creates a new <code>LegacyStatisticsSnapshot</code>.
+     *
+     * @param playerName player name (<code>String</code>)
+     * @param gamesPlayed games played (<code>long</code>)
+     * @param wins wins (<code>long</code>)
+     * @param losses losses (<code>long</code>)
+     * @param accusationsMade accusations made (<code>long</code>)
+     * @param correctAccusations correct accusations (<code>long</code>)
+     * @param incorrectAccusations incorrect accusations (<code>long</code>)
+     * @param totalGameDurationMillis total game duration millis (<code>long</code>)
+     */
     public LegacyStatisticsSnapshot {
 
         if (gamesPlayed < 0

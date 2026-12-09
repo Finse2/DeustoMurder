@@ -10,31 +10,52 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Represents the card group renderer.
+ * Extends <code>JPanel</code>.
+ */
 abstract class CardGroupRenderer extends JPanel {
 
+    /** Side padding stored as <code>int</code>. */
     private static final int SIDE_PADDING = 12;
 
+    /** Top padding stored as <code>int</code>. */
     private static final int TOP_PADDING = 32;
 
+    /** Bottom padding stored as <code>int</code>. */
     private static final int BOTTOM_PADDING = 8;
 
+    /** Header font stored as <code>Font</code>. */
     private static final Font HEADER_FONT =
             new Font("Georgia", Font.BOLD, 11);
 
+    /** Card height stored as <code>int</code>. */
     private final int cardHeight;
 
+    /** Card width stored as <code>int</code>. */
     private final int cardWidth;
 
+    /** Min step stored as <code>int</code>. */
     private int minStep;
 
+    /** Cards stored as <code>List&lt;Card&gt;</code>. */
     private final List<Card> cards =
             new ArrayList<>();
 
+    /** Renderers stored as <code>List&lt;CardRenderer&gt;</code>. */
     private final List<CardRenderer> renderers =
             new ArrayList<>();
 
+    /** Selected card stored as <code>CardRenderer</code>. */
     private CardRenderer selectedCard = null;
 
+    /**
+     * Creates a new <code>CardGroupRenderer</code>.
+     *
+     * @param cardHeight card height (<code>int</code>)
+     * @param cardWidth card width (<code>int</code>)
+     * @param minStep min step (<code>int</code>)
+     */
     protected CardGroupRenderer(
             int cardHeight,
             int cardWidth,
@@ -57,11 +78,25 @@ abstract class CardGroupRenderer extends JPanel {
 
     // ROTATION
 
+    /**
+     * Returns the result of the rotation operation.
+     *
+     * @param index index (<code>int</code>)
+     * @param total total (<code>int</code>)
+     * @return the resulting <code>int</code> value
+     */
     protected abstract int rotation(
             int index,
             int total
     );
 
+    /**
+     * Returns the result of the vertical offset operation.
+     *
+     * @param index index (<code>int</code>)
+     * @param total total (<code>int</code>)
+     * @return the resulting <code>int</code> value
+     */
     protected int verticalOffset(
             int index,
             int total
@@ -70,6 +105,14 @@ abstract class CardGroupRenderer extends JPanel {
         return 0;
     }
 
+    /**
+     * Returns the result of the card position operation.
+     *
+     * @param index index (<code>int</code>)
+     * @param total total (<code>int</code>)
+     * @param step step (<code>int</code>)
+     * @return the resulting <code>Point</code> value
+     */
     protected Point cardPosition(
             int index,
             int total,
@@ -82,26 +125,54 @@ abstract class CardGroupRenderer extends JPanel {
         );
     }
 
+    /**
+     * Returns the card width.
+     * Reads <code>cardWidth</code>.
+     *
+     * @return the card width
+     */
     protected int getCardWidth() {
         return cardWidth;
     }
 
+    /**
+     * Returns the card height.
+     * Reads <code>cardHeight</code>.
+     *
+     * @return the card height
+     */
     protected int getCardHeight() {
         return cardHeight;
     }
 
     // CATEGORY HEADER
 
+    /**
+     * Returns the category title.
+     *
+     * @return the category title
+     */
     protected String getCategoryTitle() {
         return "EVIDENCE";
     }
 
+    /**
+     * Returns the category accent.
+     * Reads <code>NoirTheme.GOLD</code>.
+     *
+     * @return the category accent
+     */
     protected Color getCategoryAccent() {
         return NoirTheme.GOLD;
     }
 
     // PAINT CATEGORY
 
+    /**
+     * Paints the component.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     @Override
     protected void paintComponent(Graphics graphics) {
 
@@ -218,6 +289,11 @@ abstract class CardGroupRenderer extends JPanel {
 
     // SET CARDS
 
+    /**
+     * Sets the cards.
+     *
+     * @param cards cards (<code>List&lt;Card&gt;</code>)
+     */
     public void setCards(List<Card> cards) {
 
         List<Card> newCards = new ArrayList<>(
@@ -304,6 +380,14 @@ abstract class CardGroupRenderer extends JPanel {
 
     // CREATE CARD RENDERER
 
+    /**
+     * Creates the card renderer.
+     *
+     * @param card card (<code>Card</code>)
+     * @param degrees degrees (<code>int</code>)
+     * @return the resulting <code>CardRenderer</code> value
+     * @throws IOException if an input or output operation fails
+     */
     private CardRenderer createCardRenderer(
             Card card,
             int degrees
@@ -319,6 +403,11 @@ abstract class CardGroupRenderer extends JPanel {
 
     // CARD SPACING
 
+    /**
+     * Sets the min step.
+     *
+     * @param minStep min step (<code>int</code>)
+     */
     public void setMinStep(int minStep) {
 
         this.minStep = Math.max(
@@ -331,10 +420,21 @@ abstract class CardGroupRenderer extends JPanel {
         repaint();
     }
 
+    /**
+     * Returns the min step.
+     * Reads <code>minStep</code>.
+     *
+     * @return the min step
+     */
     public int getMinStep() {
         return minStep;
     }
 
+    /**
+     * Returns the cards.
+     *
+     * @return the cards
+     */
     public List<Card> getCards() {
 
         return new ArrayList<>(cards);
@@ -342,6 +442,11 @@ abstract class CardGroupRenderer extends JPanel {
 
     // CARD SELECTION
 
+    /**
+     * Returns the selected card.
+     *
+     * @return the selected card
+     */
     public Card getSelectedCard() {
 
         return selectedCard == null
@@ -349,6 +454,12 @@ abstract class CardGroupRenderer extends JPanel {
                 : selectedCard.getCard();
     }
 
+    /**
+     * Selects the card.
+     * Delegates to <code>setCardSelected</code>.
+     *
+     * @param clicked clicked (<code>CardRenderer</code>)
+     */
     public void selectCard(CardRenderer clicked) {
 
         setCardSelected(
@@ -357,6 +468,12 @@ abstract class CardGroupRenderer extends JPanel {
         );
     }
 
+    /**
+     * Sets the card selected.
+     *
+     * @param renderer renderer (<code>CardRenderer</code>)
+     * @param selected selected (<code>boolean</code>)
+     */
     void setCardSelected(
             CardRenderer renderer,
             boolean selected
@@ -390,6 +507,11 @@ abstract class CardGroupRenderer extends JPanel {
 
     // NATURAL WIDTH
 
+    /**
+     * Returns the natural width.
+     *
+     * @return the natural width
+     */
     public int getNaturalWidth() {
 
         if (cards.isEmpty()) {
@@ -402,6 +524,11 @@ abstract class CardGroupRenderer extends JPanel {
 
     // MINIMUM WIDTH
 
+    /**
+     * Returns the minimum width.
+     *
+     * @return the minimum width
+     */
     public int getMinimumWidth() {
 
         if (cards.isEmpty()) {
@@ -413,6 +540,11 @@ abstract class CardGroupRenderer extends JPanel {
                 + SIDE_PADDING * 2;
     }
 
+    /**
+     * Returns the preferred size.
+     *
+     * @return the preferred size
+     */
     @Override
     public Dimension getPreferredSize() {
 
@@ -426,6 +558,11 @@ abstract class CardGroupRenderer extends JPanel {
         );
     }
 
+    /**
+     * Reports whether optimized drawing enabled applies.
+     *
+     * @return whether optimized drawing enabled applies
+     */
     @Override
     public boolean isOptimizedDrawingEnabled() {
 
@@ -434,6 +571,9 @@ abstract class CardGroupRenderer extends JPanel {
 
     // CARD LAYOUT
 
+    /**
+     * Performs the do layout operation.
+     */
     @Override
     public void doLayout() {
 

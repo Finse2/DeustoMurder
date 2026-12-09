@@ -5,6 +5,20 @@ import java.time.Duration;
 import java.util.Objects;
 import java.util.UUID;
 
+/**
+ * Represents the data record for statistics snapshot.
+ * @param playerId player ID (<code>UUID</code>)
+ * @param gamesPlayed games played (<code>long</code>)
+ * @param wins wins (<code>long</code>)
+ * @param losses losses (<code>long</code>)
+ * @param accusationsMade accusations made (<code>long</code>)
+ * @param correctAccusations correct accusations (<code>long</code>)
+ * @param incorrectAccusations incorrect accusations (<code>long</code>)
+ * @param currentWinStreak current win streak (<code>long</code>)
+ * @param bestWinStreak best win streak (<code>long</code>)
+ * @param totalGameDurationMillis total game duration millis (<code>long</code>)
+ * @param totalPoints total points (<code>long</code>)
+ */
 public record StatisticsSnapshot(
 
         UUID playerId,
@@ -25,6 +39,22 @@ public record StatisticsSnapshot(
 
 ) {
 
+    /**
+     * Creates a new <code>StatisticsSnapshot</code>.
+     * Delegates to <code>Objects.requireNonNull</code>.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param gamesPlayed games played (<code>long</code>)
+     * @param wins wins (<code>long</code>)
+     * @param losses losses (<code>long</code>)
+     * @param accusationsMade accusations made (<code>long</code>)
+     * @param correctAccusations correct accusations (<code>long</code>)
+     * @param incorrectAccusations incorrect accusations (<code>long</code>)
+     * @param currentWinStreak current win streak (<code>long</code>)
+     * @param bestWinStreak best win streak (<code>long</code>)
+     * @param totalGameDurationMillis total game duration millis (<code>long</code>)
+     * @param totalPoints total points (<code>long</code>)
+     */
     public StatisticsSnapshot {
 
         Objects.requireNonNull(
@@ -34,6 +64,11 @@ public record StatisticsSnapshot(
 
     // WIN RATE
 
+    /**
+     * Returns the win rate.
+     *
+     * @return the win rate
+     */
     public double getWinRate() {
 
         if (gamesPlayed == 0) {
@@ -45,6 +80,11 @@ public record StatisticsSnapshot(
 
     // LOSS RATE
 
+    /**
+     * Returns the loss rate.
+     *
+     * @return the loss rate
+     */
     public double getLossRate() {
 
         if (gamesPlayed == 0) {
@@ -56,6 +96,11 @@ public record StatisticsSnapshot(
 
     // ACCUSATION ACCURACY
 
+    /**
+     * Returns the accusation accuracy.
+     *
+     * @return the accusation accuracy
+     */
     public double getAccusationAccuracy() {
 
         if (accusationsMade == 0) {
@@ -68,6 +113,11 @@ public record StatisticsSnapshot(
 
     // AVERAGE GAME DURATION
 
+    /**
+     * Returns the average game duration millis.
+     *
+     * @return the average game duration millis
+     */
     public long getAverageGameDurationMillis() {
 
         if (gamesPlayed == 0) {
@@ -77,6 +127,12 @@ public record StatisticsSnapshot(
         return totalGameDurationMillis / gamesPlayed;
     }
 
+    /**
+     * Returns the average game duration.
+     * Delegates to <code>Duration.ofMillis</code>.
+     *
+     * @return the average game duration
+     */
     public Duration getAverageGameDuration() {
 
         return Duration.ofMillis(
@@ -84,6 +140,12 @@ public record StatisticsSnapshot(
         );
     }
 
+    /**
+     * Returns the total game duration.
+     * Delegates to <code>Duration.ofMillis</code>.
+     *
+     * @return the total game duration
+     */
     public Duration getTotalGameDuration() {
 
         return Duration.ofMillis(
@@ -93,6 +155,11 @@ public record StatisticsSnapshot(
 
     // AVERAGE POINTS
 
+    /**
+     * Returns the average points.
+     *
+     * @return the average points
+     */
     public double getAveragePoints() {
 
         if (gamesPlayed == 0) {
@@ -104,6 +171,12 @@ public record StatisticsSnapshot(
 
     // FORMATTING
 
+    /**
+     * Returns the formatted total game duration.
+     * Delegates to <code>formatDuration</code>.
+     *
+     * @return the formatted total game duration
+     */
     public String getFormattedTotalGameDuration() {
 
         return formatDuration(
@@ -111,6 +184,12 @@ public record StatisticsSnapshot(
         );
     }
 
+    /**
+     * Returns the formatted average game duration.
+     * Delegates to <code>formatDuration</code>.
+     *
+     * @return the formatted average game duration
+     */
     public String getFormattedAverageGameDuration() {
 
         return formatDuration(
@@ -118,6 +197,13 @@ public record StatisticsSnapshot(
         );
     }
 
+    /**
+     * Formats the duration.
+     * Delegates to <code>String.format</code>.
+     *
+     * @param duration duration (<code>Duration</code>)
+     * @return the resulting <code>String</code> value
+     */
     private static String formatDuration(
             Duration duration
     ) {

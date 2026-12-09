@@ -11,62 +11,91 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Path;
 
+/**
+ * Represents the noir curtain panel.
+ * Extends <code>JPanel</code>.
+ */
 public final class NoirCurtainPanel extends JPanel {
 
     // COLORS
 
+    /** Dark red stored as <code>Color</code>. */
     private static final Color DARK_RED =
             new Color(41, 16, 21);
 
+    /** Gold stored as <code>Color</code>. */
     private static final Color GOLD =
             new Color(197, 160, 89);
 
+    /** Black stored as <code>Color</code>. */
     private static final Color BLACK =
             new Color(16, 13, 11);
 
     // ASSETS
 
+    /** Assets path stored as <code>String</code>. */
     private static final String ASSETS_PATH =
             "innerProy/ressources/curtain/";
 
+    /** Curtain texture stored as <code>BufferedImage</code>. */
     private final BufferedImage curtainTexture =
             loadImage("curtain_texture.png");
 
+    /** Murder banner stored as <code>BufferedImage</code>. */
     private final BufferedImage murderBanner =
             loadOfficialLogo();
 
+    /** Curtain handle stored as <code>BufferedImage</code>. */
     private final BufferedImage curtainHandle =
             loadImage("curtain_handle.png");
 
     // CONFIGURATION
 
+    /** Handle width stored as <code>int</code>. */
     private static final int HANDLE_WIDTH = 180;
+    /** Handle height stored as <code>int</code>. */
     private static final int HANDLE_HEIGHT = 48;
+    /** Handle overlap stored as <code>int</code>. */
     private static final int HANDLE_OVERLAP = 32;
+    /** Handle closed offset stored as <code>int</code>. */
     private static final int HANDLE_CLOSED_OFFSET = 20;
+    /** Handle open offset stored as <code>int</code>. */
     private static final int HANDLE_OPEN_OFFSET = 10;
 
+    /** Rail height stored as <code>int</code>. */
     private static final int RAIL_HEIGHT = 12;
 
+    /** Animation delay stored as <code>int</code>. */
     private static final int ANIMATION_DELAY = 16;
 
+    /** Animation speed stored as <code>double</code>. */
     private static final double ANIMATION_SPEED = 0.085;
 
     // ANIMATION STATE
 
+    /** Progress stored as <code>double</code>. */
     private double progress = 0.0;
+    /** Target stored as <code>double</code>. */
     private double target = 0.0;
 
+    /** Drag start y stored as <code>int</code>. */
     private int dragStartY;
+    /** Drag start progress stored as <code>double</code>. */
     private double dragStartProgress;
 
+    /** Dragging stored as <code>boolean</code>. */
     private boolean dragging = false;
+    /** Hovered stored as <code>boolean</code>. */
     private boolean hovered = false;
 
+    /** Animation timer stored as <code>Timer</code>. */
     private final Timer animationTimer;
 
     // CONSTRUCTOR
 
+    /**
+     * Creates a new <code>NoirCurtainPanel</code>.
+     */
     public NoirCurtainPanel() {
 
         setOpaque(false);
@@ -87,6 +116,9 @@ public final class NoirCurtainPanel extends JPanel {
 
     // MOUSE CONTROLS
 
+    /**
+     * Performs the install mouse controls operation.
+     */
     private void installMouseControls() {
 
         MouseAdapter mouse = new MouseAdapter() {
@@ -202,6 +234,9 @@ public final class NoirCurtainPanel extends JPanel {
 
     // ANIMATION
 
+    /**
+     * Performs the animate curtain operation.
+     */
     private void animateCurtain() {
 
         double difference = target - progress;
@@ -220,6 +255,9 @@ public final class NoirCurtainPanel extends JPanel {
         repaint();
     }
 
+    /**
+     * Opens the curtain.
+     */
     public void openCurtain() {
 
         if (!SwingUtilities.isEventDispatchThread()) {
@@ -236,6 +274,9 @@ public final class NoirCurtainPanel extends JPanel {
         animationTimer.start();
     }
 
+    /**
+     * Closes the curtain.
+     */
     public void closeCurtain() {
 
         if (!SwingUtilities.isEventDispatchThread()) {
@@ -252,6 +293,9 @@ public final class NoirCurtainPanel extends JPanel {
         animationTimer.start();
     }
 
+    /**
+     * Performs the toggle curtain operation.
+     */
     public void toggleCurtain() {
 
         if (!SwingUtilities.isEventDispatchThread()) {
@@ -271,21 +315,44 @@ public final class NoirCurtainPanel extends JPanel {
         }
     }
 
+    /**
+     * Reports whether curtain open applies.
+     *
+     * @return whether curtain open applies
+     */
     public boolean isCurtainOpen() {
 
         return progress >= 0.998;
     }
 
+    /**
+     * Reports whether curtain closed applies.
+     *
+     * @return whether curtain closed applies
+     */
     public boolean isCurtainClosed() {
 
         return progress <= 0.002;
     }
 
+    /**
+     * Reports whether animating applies.
+     * Delegates to <code>animationTimer.isRunning</code>.
+     *
+     * @return whether animating applies
+     */
     public boolean isAnimating() {
 
         return animationTimer.isRunning();
     }
 
+    /**
+     * Returns the result of the clamp operation.
+     * Delegates to <code>Math.max</code>.
+     *
+     * @param value value (<code>double</code>)
+     * @return the resulting <code>double</code> value
+     */
     private double clamp(double value) {
 
         return Math.max(
@@ -296,11 +363,22 @@ public final class NoirCurtainPanel extends JPanel {
 
     // CURTAIN GEOMETRY
 
+    /**
+     * Returns the curtain travel.
+     * Delegates to <code>Math.max</code>.
+     *
+     * @return the curtain travel
+     */
     private int getCurtainTravel() {
 
         return Math.max(0, getHeight());
     }
 
+    /**
+     * Returns the curtain height.
+     *
+     * @return the curtain height
+     */
     private int getCurtainHeight() {
 
         return (int) Math.round(
@@ -308,6 +386,11 @@ public final class NoirCurtainPanel extends JPanel {
         );
     }
 
+    /**
+     * Returns the handle bounds.
+     *
+     * @return the handle bounds
+     */
     private Rectangle getHandleBounds() {
 
         int width = Math.min(
@@ -342,6 +425,13 @@ public final class NoirCurtainPanel extends JPanel {
 
     // MOUSE TRANSPARENCY
 
+    /**
+     * Returns the result of the contains operation.
+     *
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @return the result of the check
+     */
     @Override
     public boolean contains(int x, int y) {
 
@@ -358,6 +448,11 @@ public final class NoirCurtainPanel extends JPanel {
 
     // RENDERING
 
+    /**
+     * Paints the component.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     @Override
     protected void paintComponent(Graphics graphics) {
 
@@ -416,6 +511,12 @@ public final class NoirCurtainPanel extends JPanel {
 
     // VELVET FABRIC
 
+    /**
+     * Paints the fabric.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     * @param height height (<code>int</code>)
+     */
     private void paintFabric(
             Graphics2D g2,
             int height
@@ -469,6 +570,12 @@ public final class NoirCurtainPanel extends JPanel {
         }
     }
 
+    /**
+     * Paints the fallback fabric.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     * @param height height (<code>int</code>)
+     */
     private void paintFallbackFabric(
             Graphics2D g2,
             int height
@@ -499,6 +606,12 @@ public final class NoirCurtainPanel extends JPanel {
 
     // CINEMATIC LIGHTING
 
+    /**
+     * Paints the lighting.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     * @param height height (<code>int</code>)
+     */
     private void paintLighting(
             Graphics2D g2,
             int height
@@ -554,6 +667,12 @@ public final class NoirCurtainPanel extends JPanel {
 
     // OFFICIAL DEUSTOMURDER LOGO
 
+    /**
+     * Paints the banner.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     * @param curtainHeight curtain height (<code>int</code>)
+     */
     private void paintBanner(
             Graphics2D g2,
             int curtainHeight
@@ -664,6 +783,13 @@ public final class NoirCurtainPanel extends JPanel {
         }
     }
 
+    /**
+     * Paints the fallback banner.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     * @param height height (<code>int</code>)
+     * @param opacity opacity (<code>float</code>)
+     */
     private void paintFallbackBanner(
             Graphics2D g2,
             int height,
@@ -721,6 +847,12 @@ public final class NoirCurtainPanel extends JPanel {
 
     // BOTTOM METALLIC RAIL
 
+    /**
+     * Paints the bottom rail.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     * @param height height (<code>int</code>)
+     */
     private void paintBottomRail(
             Graphics2D g2,
             int height
@@ -788,6 +920,11 @@ public final class NoirCurtainPanel extends JPanel {
 
     // CURTAIN HANDLE
 
+    /**
+     * Paints the handle.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     */
     private void paintHandle(Graphics2D g2) {
 
         Rectangle handle =
@@ -841,6 +978,12 @@ public final class NoirCurtainPanel extends JPanel {
         );
     }
 
+    /**
+     * Paints the handle mount.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     * @param handle handle (<code>Rectangle</code>)
+     */
     private void paintHandleMount(
             Graphics2D g2,
             Rectangle handle
@@ -874,6 +1017,12 @@ public final class NoirCurtainPanel extends JPanel {
         }
     }
 
+    /**
+     * Paints the fallback handle.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     * @param handle handle (<code>Rectangle</code>)
+     */
     private void paintFallbackHandle(
             Graphics2D g2,
             Rectangle handle
@@ -942,6 +1091,13 @@ public final class NoirCurtainPanel extends JPanel {
 
     // IMAGE LOADING
 
+    /**
+     * Loads the image.
+     * Delegates to <code>loadResource</code>.
+     *
+     * @param fileName file name (<code>String</code>)
+     * @return the resulting <code>BufferedImage</code> value
+     */
     private BufferedImage loadImage(String fileName) {
 
         return loadResource(
@@ -951,6 +1107,11 @@ public final class NoirCurtainPanel extends JPanel {
         );
     }
 
+    /**
+     * Returns the result of <code>loadResource</code>.
+     *
+     * @return the resulting <code>BufferedImage</code> value
+     */
     private BufferedImage loadOfficialLogo() {
 
         return loadResource(
@@ -969,6 +1130,13 @@ public final class NoirCurtainPanel extends JPanel {
         );
     }
 
+    /**
+     * Loads the resource.
+     *
+     * @param resourcePath resource path (<code>String</code>)
+     * @param paths paths (<code>Path[]</code>)
+     * @return the resulting <code>BufferedImage</code> value
+     */
     private BufferedImage loadResource(
             String resourcePath,
             Path... paths
@@ -1032,6 +1200,9 @@ public final class NoirCurtainPanel extends JPanel {
 
     // CLEANUP
 
+    /**
+     * Removes the notify.
+     */
     @Override
     public void removeNotify() {
 

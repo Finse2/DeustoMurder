@@ -15,18 +15,30 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+/**
+ * Represents the server movement validator.
+ */
 public final class ServerMovementValidator {
 
+    /** Columns stored as <code>int</code>. */
     private static final int COLUMNS = 23;
+    /** Rows stored as <code>int</code>. */
     private static final int ROWS = 22;
+    /** Directions stored as <code>int[][]</code>. */
     private static final int[][] DIRECTIONS = {
             {0, -1}, {1, 0}, {0, 1}, {-1, 0}
     };
 
+    /** Blocked stored as <code>Set&lt;Point&gt;</code>. */
     private final Set<Point> blocked = new HashSet<>();
+    /** Room positions stored as <code>Map&lt;Point, RawRoom&gt;</code>. */
     private final Map<Point, RawRoom> roomPositions = new HashMap<>();
+    /** Room entrances stored as <code>Map&lt;Point, Set&lt;RawRoom&gt;&gt;</code>. */
     private final Map<Point, Set<RawRoom>> roomEntrances = new HashMap<>();
 
+    /**
+     * Creates a new <code>ServerMovementValidator</code>.
+     */
     public ServerMovementValidator() {
         for (RawRoom room : BoardFactory.createRawRooms()) {
             int[] area = room.area();
@@ -58,15 +70,33 @@ public final class ServerMovementValidator {
         }
     }
 
+    /**
+     * Returns the result of the inside operation.
+     *
+     * @param point point (<code>Point</code>)
+     * @return the result of the check
+     */
     private boolean inside(Point point) {
         return point.x >= 0 && point.x < COLUMNS
                 && point.y >= 0 && point.y < ROWS;
     }
 
+    /**
+     * Returns the room at.
+     *
+     * @param point point (<code>Point</code>)
+     * @return the room at
+     */
     public RawRoom getRoomAt(Point point) {
         return point == null ? null : roomPositions.get(point);
     }
 
+    /**
+     * Returns the room at.
+     *
+     * @param player player (<code>Player</code>)
+     * @return the room at
+     */
     public RawRoom getRoomAt(Player player) {
         if (player == null || player.getPiece() == null) {
             return null;
@@ -79,19 +109,45 @@ public final class ServerMovementValidator {
         );
     }
 
+    /**
+     * Returns the room name.
+     *
+     * @param player player (<code>Player</code>)
+     * @return the room name
+     */
     public String getRoomName(Player player) {
         RawRoom room = getRoomAt(player);
         return room == null ? null : room.name();
     }
 
+    /**
+     * Reports whether inside room applies.
+     *
+     * @param player player (<code>Player</code>)
+     * @return whether inside room applies
+     */
     public boolean isInsideRoom(Player player) {
         return getRoomAt(player) != null;
     }
 
+    /**
+     * Reports whether room position applies.
+     * Delegates to <code>roomPositions.containsKey</code>.
+     *
+     * @param point point (<code>Point</code>)
+     * @return whether room position applies
+     */
     public boolean isRoomPosition(Point point) {
         return roomPositions.containsKey(point);
     }
 
+    /**
+     * Returns the secret passage destination.
+     *
+     * @param player player (<code>Player</code>)
+     * @param players players (<code>List&lt;Player&gt;</code>)
+     * @return the secret passage destination
+     */
     public Point getSecretPassageDestination(
             Player player,
             List<Player> players
@@ -130,6 +186,16 @@ public final class ServerMovementValidator {
         return null;
     }
 
+    /**
+     * Returns the result of the shortest distance operation.
+     *
+     * @param player player (<code>Player</code>)
+     * @param players players (<code>List&lt;Player&gt;</code>)
+     * @param destinationX destination x (<code>int</code>)
+     * @param destinationY destination y (<code>int</code>)
+     * @param maxSteps max steps (<code>int</code>)
+     * @return the resulting <code>int</code> value
+     */
     public int shortestDistance(
             Player player,
             List<Player> players,
@@ -226,6 +292,13 @@ public final class ServerMovementValidator {
         return -1;
     }
 
+    /**
+     * Returns the occupied positions.
+     *
+     * @param player player (<code>Player</code>)
+     * @param players players (<code>List&lt;Player&gt;</code>)
+     * @return the occupied positions
+     */
     private Set<Point> getOccupiedPositions(
             Player player,
             List<Player> players
@@ -247,6 +320,15 @@ public final class ServerMovementValidator {
         return occupied;
     }
 
+    /**
+     * Performs the visit operation.
+     *
+     * @param point point (<code>Point</code>)
+     * @param steps steps (<code>int</code>)
+     * @param occupied occupied (<code>Set&lt;Point&gt;</code>)
+     * @param distances distances (<code>Map&lt;Point, Integer&gt;</code>)
+     * @param queue queue (<code>ArrayDeque&lt;Point&gt;</code>)
+     */
     private void visit(
             Point point,
             int steps,

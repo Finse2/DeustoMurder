@@ -10,33 +10,61 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
+/**
+ * Represents the players cards renderer.
+ * Extends <code>JPanel</code>.
+ */
 public class PlayersCardsRenderer extends JPanel {
 
+    /** Cards stored as <code>List&lt;Card&gt;</code>. */
     private List<Card> cards;
+    /** Renderers stored as <code>List&lt;CardRenderer&gt;</code>. */
     private final List<CardRenderer> renderers = new ArrayList<>();
 
+    /** Card height stored as <code>int</code>. */
     private final int cardHeight;
+    /** Card width stored as <code>int</code>. */
     private final int cardWidth;
+    /** Max rotation degrees stored as <code>int</code>. */
     private final int maxRotationDegrees;
 
+    /** Min step stored as <code>int</code>. */
     private int minStep;
+    /** Max hand width stored as <code>int</code>. */
     private int maxHandWidth;
 
     // INITIAL DEAL ANIMATION
 
+    /** Deal duration stored as <code>int</code>. */
     private static final int DEAL_DURATION = 600;
+    /** Deal interval stored as <code>int</code>. */
     private static final int DEAL_INTERVAL = 150;
 
+    /** Dealing cards stored as <code>boolean</code>. */
     private boolean dealingCards = false;
+    /** Deal started at stored as <code>long</code>. */
     private long dealStartedAt;
+    /** Deal elapsed stored as <code>double</code>. */
     private double dealElapsed;
 
+    /** Deal timer stored as <code>Timer</code>. */
     private final Timer dealTimer = new Timer(
             16, e -> updateDealAnimation()
     );
 
+    /** Arc depth stored as <code>int</code>. */
     private static final int ARC_DEPTH = 65;
 
+    /**
+     * Creates a new <code>PlayersCardsRenderer</code>.
+     *
+     * @param cards cards (<code>List&lt;Card&gt;</code>)
+     * @param cardHeight card height (<code>int</code>)
+     * @param cardWidth card width (<code>int</code>)
+     * @param maxRotationDegrees max rotation degrees (<code>int</code>)
+     * @param minStep min step (<code>int</code>)
+     * @param maxHandWidth max hand width (<code>int</code>)
+     */
     public PlayersCardsRenderer(List<Card> cards,
                                 int cardHeight,
                                 int cardWidth,
@@ -58,27 +86,55 @@ public class PlayersCardsRenderer extends JPanel {
         refreshCards();
     }
 
+    /**
+     * Creates a new <code>PlayersCardsRenderer</code>.
+     *
+     * @param cards cards (<code>List&lt;Card&gt;</code>)
+     */
     public PlayersCardsRenderer(List<Card> cards) {
         this(cards, 300, 200, 22, 40, 1100);
     }
 
+    /**
+     * Creates a new <code>PlayersCardsRenderer</code>.
+     */
     public PlayersCardsRenderer() {
         this(new ArrayList<>());
     }
 
+    /**
+     * Returns the result of the renderer width operation.
+     *
+     * @return the resulting <code>int</code> value
+     */
     private int rendererWidth() {
         return cardWidth + 220;
     }
 
+    /**
+     * Returns the result of the renderer height operation.
+     *
+     * @return the resulting <code>int</code> value
+     */
     private int rendererHeight() {
         return cardHeight + 260;
     }
 
+    /**
+     * Reports whether optimized drawing enabled applies.
+     *
+     * @return whether optimized drawing enabled applies
+     */
     @Override
     public boolean isOptimizedDrawingEnabled() {
         return false;
     }
 
+    /**
+     * Returns the preferred size.
+     *
+     * @return the preferred size
+     */
     @Override
     public Dimension getPreferredSize() {
 
@@ -104,24 +160,50 @@ public class PlayersCardsRenderer extends JPanel {
 
 
 
+    /**
+     * Sets the cards.
+     *
+     * @param input input (<code>Object[]</code>)
+     */
     public void setCards(Object[] input) {
         stopInitialDeal();
         cards.clear();
     }
 
+    /**
+     * Adds the card.
+     *
+     * @param card card (<code>Card</code>)
+     */
     public void addCard(Card card) {
         cards.add(card);
         refreshCards();
     }
 
+    /**
+     * Adds the value or state handled by this method.
+     * Delegates to <code>addCard</code>.
+     *
+     * @param card card (<code>Card</code>)
+     */
     public void add(Card card) {
         addCard(card);
     }
 
+    /**
+     * Returns the cards.
+     *
+     * @return the cards
+     */
     public List<Card> getCards() {
         return new ArrayList<>(cards);
     }
 
+    /**
+     * Sets the min step.
+     *
+     * @param minStep min step (<code>int</code>)
+     */
     public void setMinStep(int minStep) {
         this.minStep = Math.max(1, Math.min(minStep, cardWidth));
         revalidate();
@@ -129,6 +211,11 @@ public class PlayersCardsRenderer extends JPanel {
         repaint();
     }
 
+    /**
+     * Sets the max hand width.
+     *
+     * @param maxHandWidth max hand width (<code>int</code>)
+     */
     public void setMaxHandWidth(int maxHandWidth) {
         this.maxHandWidth = Math.max(rendererWidth(), maxHandWidth);
         revalidate();
@@ -136,14 +223,33 @@ public class PlayersCardsRenderer extends JPanel {
         repaint();
     }
 
+    /**
+     * Returns the min step.
+     * Reads <code>minStep</code>.
+     *
+     * @return the min step
+     */
     public int getMinStep() {
         return minStep;
     }
 
+    /**
+     * Returns the max hand width.
+     * Reads <code>maxHandWidth</code>.
+     *
+     * @return the max hand width
+     */
     public int getMaxHandWidth() {
         return maxHandWidth;
     }
 
+    /**
+     * Computes the rotation.
+     *
+     * @param index index (<code>int</code>)
+     * @param totalCards total cards (<code>int</code>)
+     * @return the resulting <code>int</code> value
+     */
     private int computeRotation(int index, int totalCards) {
 
         if (totalCards <= 1) {
@@ -158,6 +264,13 @@ public class PlayersCardsRenderer extends JPanel {
         );
     }
 
+    /**
+     * Computes the vertical offset.
+     *
+     * @param index index (<code>int</code>)
+     * @param totalCards total cards (<code>int</code>)
+     * @return the resulting <code>int</code> value
+     */
     private int computeVerticalOffset(int index, int totalCards) {
 
         if (totalCards <= 1) {
@@ -172,6 +285,9 @@ public class PlayersCardsRenderer extends JPanel {
         );
     }
 
+    /**
+     * Refreshes the cards.
+     */
     private void refreshCards() {
 
         removeAll();
@@ -237,6 +353,9 @@ public class PlayersCardsRenderer extends JPanel {
         repaint();
     }
 
+    /**
+     * Updates the stacking order.
+     */
     private void updateStackingOrder() {
 
         int n = renderers.size();
@@ -261,6 +380,9 @@ public class PlayersCardsRenderer extends JPanel {
         }
     }
 
+    /**
+     * Performs the do layout operation.
+     */
     @Override
     public void doLayout() {
 
@@ -307,6 +429,9 @@ public class PlayersCardsRenderer extends JPanel {
     }
 
 
+    /**
+     * Performs the prepare initial deal operation.
+     */
     public void prepareInitialDeal() {
 
         dealTimer.stop();
@@ -317,6 +442,9 @@ public class PlayersCardsRenderer extends JPanel {
         repaint();
     }
 
+    /**
+     * Performs the play initial deal operation.
+     */
     public void playInitialDeal() {
 
         if (!dealingCards || dealTimer.isRunning()) {
@@ -328,6 +456,9 @@ public class PlayersCardsRenderer extends JPanel {
         dealTimer.start();
     }
 
+    /**
+     * Updates the deal animation.
+     */
     private void updateDealAnimation() {
 
         dealElapsed =
@@ -349,6 +480,12 @@ public class PlayersCardsRenderer extends JPanel {
         }
     }
 
+    /**
+     * Returns the deal progress.
+     *
+     * @param card card (<code>Card</code>)
+     * @return the deal progress
+     */
     public double getDealProgress(Card card) {
 
         if (!dealingCards) {
@@ -370,6 +507,9 @@ public class PlayersCardsRenderer extends JPanel {
                 0.0, 1.0);
     }
 
+    /**
+     * Stops the initial deal.
+     */
     public void stopInitialDeal() {
 
         dealTimer.stop();

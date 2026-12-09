@@ -5,37 +5,78 @@ import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.RoundRectangle2D;
+/**
+ * Represents the noir action button.
+ * Extends <code>JButton</code>.
+ */
 public final class NoirActionButton extends JButton {
+    /**
+     * Enumerates the supported style.
+     */
     public enum Style {
+        /** Enumeration value for primary. */
         PRIMARY,
+        /** Enumeration value for secondary. */
         SECONDARY,
+        /** Enumeration value for danger. */
         DANGER
     }
+    /** Text stored as <code>Color</code>. */
     private static final Color TEXT = NoirTheme.TEXT;
+    /** Subtitle stored as <code>String</code>. */
     private final String subtitle;
+    /** Style stored as <code>Style</code>. */
     private final Style style;
+    /** Hover speed stored as <code>double</code>. */
     private static final double HOVER_SPEED = 0.18;
+    /** Press speed stored as <code>double</code>. */
     private static final double PRESS_SPEED = 0.26;
+    /** Press scale stored as <code>double</code>. */
     private static final double PRESS_SCALE = 0.045;
+    /** Enable speed stored as <code>double</code>. */
     private static final double ENABLE_SPEED = 0.22;
+    /** Focus speed stored as <code>double</code>. */
     private static final double FOCUS_SPEED = 0.28;
+    /** Shine duration stored as <code>int</code>. */
     private static final int SHINE_DURATION = 550;
+    /** Ripple duration stored as <code>int</code>. */
     private static final int RIPPLE_DURATION = 420;
+    /** Loading stored as <code>boolean</code>. */
     private boolean loading;
+    /** Enabled before loading stored as <code>boolean</code>. */
     private boolean enabledBeforeLoading;
+    /** Loading started at stored as <code>long</code>. */
     private long loadingStartedAt;
+    /** Ripple origin stored as <code>Point</code>. */
     private Point rippleOrigin;
+    /** Ripple started at stored as <code>long</code>. */
     private long rippleStartedAt;
+    /** Ripple progress stored as <code>double</code>. */
     private double rippleProgress = 1.0;
+    /** Hover progress stored as <code>double</code>. */
     private double hoverProgress = 0.0;
+    /** Press progress stored as <code>double</code>. */
     private double pressProgress = 0.0;
+    /** Enabled progress stored as <code>double</code>. */
     private double enabledProgress = 1.0;
+    /** Focus progress stored as <code>double</code>. */
     private double focusProgress = 0.0;
+    /** Shine progress stored as <code>double</code>. */
     private double shineProgress = 1.0;
+    /** Shine started at stored as <code>long</code>. */
     private long shineStartedAt;
+    /** Shining stored as <code>boolean</code>. */
     private boolean shining = false;
+    /** Animation timer stored as <code>Timer</code>. */
     private final Timer animationTimer =
             new Timer(16, e -> updateAnimation());
+    /**
+     * Creates a new <code>NoirActionButton</code>.
+     *
+     * @param title title (<code>String</code>)
+     * @param subtitle subtitle (<code>String</code>)
+     * @param style style (<code>Style</code>)
+     */
     public NoirActionButton(
             String title,
             String subtitle,
@@ -105,10 +146,21 @@ public final class NoirActionButton extends JButton {
             }
         });
     }
+    /**
+     * Reports whether loading applies.
+     * Reads <code>loading</code>.
+     *
+     * @return whether loading applies
+     */
     public boolean isLoading() {
         return loading;
     }
 
+    /**
+     * Sets the loading.
+     *
+     * @param value value (<code>boolean</code>)
+     */
     public void setLoading(boolean value) {
         if (!SwingUtilities.isEventDispatchThread()) {
             SwingUtilities.invokeLater(() -> setLoading(value));
@@ -135,6 +187,11 @@ public final class NoirActionButton extends JButton {
         repaint();
     }
 
+    /**
+     * Sets the enabled.
+     *
+     * @param enabled enabled (<code>boolean</code>)
+     */
     @Override
     public void setEnabled(boolean enabled) {
         if (loading) {
@@ -145,6 +202,9 @@ public final class NoirActionButton extends JButton {
         }
     }
 
+    /**
+     * Starts the animation.
+     */
     private void startAnimation() {
         if (!isShowing()) {
             enabledProgress = isEnabled() || loading ? 1.0 : 0.0;
@@ -155,12 +215,18 @@ public final class NoirActionButton extends JButton {
             animationTimer.start();
         }
     }
+    /**
+     * Starts the shine.
+     */
     private void startShine() {
         shineProgress = 0.0;
         shineStartedAt = System.nanoTime();
         shining = true;
         startAnimation();
     }
+    /**
+     * Updates the animation.
+     */
     private void updateAnimation() {
         if (!isShowing()) {
             enabledProgress = isEnabled() || loading ? 1.0 : 0.0;
@@ -220,6 +286,11 @@ public final class NoirActionButton extends JButton {
         }
         repaint();
     }
+    /**
+     * Paints the component.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     @Override
     protected void paintComponent(Graphics graphics) {
         Graphics2D g2 =
@@ -381,6 +452,13 @@ public final class NoirActionButton extends JButton {
             g2.dispose();
         }
     }
+    /**
+     * Paints the loading dots.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     * @param width width (<code>int</code>)
+     * @param height height (<code>int</code>)
+     */
     private void paintLoadingDots(Graphics2D g2, int width, int height) {
         double elapsed = (System.nanoTime() - loadingStartedAt) / 1_000_000_000.0;
         Color gold = NoirTheme.GOLD;
@@ -395,6 +473,12 @@ public final class NoirActionButton extends JButton {
         }
     }
 
+    /**
+     * Paints the ripple.
+     *
+     * @param graphics graphics (<code>Graphics2D</code>)
+     * @param shape shape (<code>Shape</code>)
+     */
     private void paintRipple(Graphics2D graphics, Shape shape) {
         if (rippleOrigin == null || rippleProgress >= 1.0 || !isEnabled()) return;
         double x = rippleOrigin.x, y = rippleOrigin.y;
@@ -409,6 +493,14 @@ public final class NoirActionButton extends JButton {
                 radius * 2, radius * 2));
         g.dispose();
     }
+    /**
+     * Paints the hover glow.
+     *
+     * @param graphics graphics (<code>Graphics2D</code>)
+     * @param shape shape (<code>Shape</code>)
+     * @param width width (<code>int</code>)
+     * @param height height (<code>int</code>)
+     */
     private void paintHoverGlow(
             Graphics2D graphics,
             Shape shape,
@@ -445,6 +537,14 @@ public final class NoirActionButton extends JButton {
             g2.dispose();
         }
     }
+    /**
+     * Paints the metallic shine.
+     *
+     * @param graphics graphics (<code>Graphics2D</code>)
+     * @param shape shape (<code>Shape</code>)
+     * @param width width (<code>int</code>)
+     * @param height height (<code>int</code>)
+     */
     private void paintMetallicShine(
             Graphics2D graphics,
             Shape shape,
@@ -497,6 +597,13 @@ public final class NoirActionButton extends JButton {
             g2.dispose();
         }
     }
+    /**
+     * Draws the icon.
+     *
+     * @param graphics graphics (<code>Graphics2D</code>)
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     */
     private void drawIcon(
             Graphics2D graphics,
             int x,
@@ -547,6 +654,14 @@ public final class NoirActionButton extends JButton {
             g2.dispose();
         }
     }
+    /**
+     * Returns the result of the blend operation.
+     *
+     * @param from from (<code>Color</code>)
+     * @param to to (<code>Color</code>)
+     * @param progress progress (<code>double</code>)
+     * @return the resulting <code>Color</code> value
+     */
     private static Color blend(
             Color from,
             Color to,
@@ -583,6 +698,9 @@ public final class NoirActionButton extends JButton {
                 )
         );
     }
+    /**
+     * Adds the notify.
+     */
     @Override
     public void addNotify() {
         super.addNotify();
@@ -590,6 +708,9 @@ public final class NoirActionButton extends JButton {
         focusProgress = isEnabled() && hasFocus() ? 1.0 : 0.0;
         animationTimer.start();
     }
+    /**
+     * Removes the notify.
+     */
     @Override
     public void removeNotify() {
         animationTimer.stop();

@@ -5,9 +5,24 @@ import java.awt.*;
 import java.awt.geom.Area;
 import java.awt.geom.Rectangle2D;
 
+/**
+ * Represents the room hover effect.
+ */
 public final class RoomHoverEffect {
+    /**
+     * Creates a new <code>RoomHoverEffect</code>.
+     */
     private RoomHoverEffect() {}
 
+    /**
+     * Paints the value or state handled by this method.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     * @param room room (<code>Room</code>)
+     * @param startX start x (<code>int</code>)
+     * @param startY start y (<code>int</code>)
+     * @param tileSize tile size (<code>int</code>)
+     */
     public static void paint(Graphics graphics, Room room, int startX,
                              int startY, int tileSize) {
         if (room == null || tileSize <= 0) return;

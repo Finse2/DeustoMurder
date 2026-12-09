@@ -16,38 +16,68 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Locale;
+/**
+ * Represents the card renderer.
+ * Extends <code>JPanel</code>.
+ */
 public class CardRenderer extends JPanel {
 
+    /** Left stored as <code>double</code>. */
     private static final double LEFT = 100;
 
+    /** Top stored as <code>double</code>. */
     private static final double TOP = 150;
 
+    /** Corner radius stored as <code>double</code>. */
     private static final double CORNER_RADIUS = NoirTheme.CARD_RADIUS;
 
+    /** Light gold stored as <code>Color</code>. */
     private static final Color LIGHT_GOLD = new Color(236, 210, 165);
 
+    /** Shine duration stored as <code>int</code>. */
     private static final int SHINE_DURATION = 650;
 
+    /** Shine started at stored as <code>long</code>. */
     private long shineStartedAt;
 
+    /** Shine timer stored as <code>Timer</code>. */
     private final Timer shineTimer =
             new Timer(16, e -> updateShine());
 
+    /** Card stored as <code>Card</code>. */
     private final Card card;
 
+    /** Image stored as <code>BufferedImage</code>. */
     private final BufferedImage image;
 
+    /** Circle image stored as <code>BufferedImage</code>. */
     private final BufferedImage circleImage;
+    /** Height stored as <code>int</code>. */
     final int height;
+    /** Width stored as <code>int</code>. */
     final int width;
+    /** Rotation degrees stored as <code>int</code>. */
     final int rotationDegrees;
+    /** Hover stored as <code>boolean</code>. */
     boolean hover = false;
+    /** Is selected stored as <code>boolean</code>. */
     boolean isSelected = false;
 
+    /** Group stored as <code>CardGroupRenderer</code>. */
     private CardGroupRenderer group;
 
+    /** Inspection open stored as <code>boolean</code>. */
     private boolean inspectionOpen = false;
 
+    /**
+     * Creates a new <code>CardRenderer</code>.
+     *
+     * @param card card (<code>Card</code>)
+     * @param height height (<code>int</code>)
+     * @param width width (<code>int</code>)
+     * @param rotationDegrees rotation degrees (<code>int</code>)
+     * @throws IOException if an input or output operation fails
+     */
     public CardRenderer(
             Card card,
             int height,
@@ -65,6 +95,9 @@ public class CardRenderer extends JPanel {
         installMouseListeners();
     }
 
+    /**
+     * Performs the install mouse listeners operation.
+     */
     private void installMouseListeners() {
         MouseAdapter adapter = new MouseAdapter() {
             @Override
@@ -116,6 +149,11 @@ public class CardRenderer extends JPanel {
         addMouseMotionListener(adapter);
     }
 
+    /**
+     * Paints the shine.
+     *
+     * @param graphics graphics (<code>Graphics2D</code>)
+     */
     private void paintShine(Graphics2D graphics) {
         if (!shineTimer.isRunning()) return;
         Graphics2D g2 = (Graphics2D) graphics.create();
@@ -137,6 +175,9 @@ public class CardRenderer extends JPanel {
         g2.dispose();
     }
 
+    /**
+     * Starts the shine.
+     */
     private void startShine() {
         if (!isShowing() || inspectionOpen) return;
         shineStartedAt = System.nanoTime();
@@ -144,6 +185,9 @@ public class CardRenderer extends JPanel {
         repaint();
     }
 
+    /**
+     * Updates the shine.
+     */
     private void updateShine() {
         if (!isShowing() || inspectionOpen
                 || getShineProgress() >= 1.0) {
@@ -152,12 +196,23 @@ public class CardRenderer extends JPanel {
         repaint();
     }
 
+    /**
+     * Returns the shine progress.
+     * Delegates to <code>Math.min</code>.
+     *
+     * @return the shine progress
+     */
     private double getShineProgress() {
         return Math.min(1.0,
                 (System.nanoTime() - shineStartedAt)
                         / 1_000_000.0 / SHINE_DURATION);
     }
 
+    /**
+     * Paints the component.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     @Override
 
     protected void paintComponent(Graphics graphics) {
@@ -208,6 +263,11 @@ public class CardRenderer extends JPanel {
         }
     }
 
+    /**
+     * Creates the card shape.
+     *
+     * @return the resulting <code>Shape</code> value
+     */
     private Shape createCardShape() {
         return new RoundRectangle2D.Double(
                 LEFT,
@@ -219,6 +279,11 @@ public class CardRenderer extends JPanel {
         );
     }
 
+    /**
+     * Paints the shadow.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     */
     private void paintShadow(Graphics2D g2) {
         g2.setColor(new Color(0, 0, 0, 100));
         g2.fill(new RoundRectangle2D.Double(
@@ -231,6 +296,12 @@ public class CardRenderer extends JPanel {
         ));
     }
 
+    /**
+     * Paints the background.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     * @param cardShape card shape (<code>Shape</code>)
+     */
     private void paintBackground(
             Graphics2D g2,
             Shape cardShape
@@ -246,6 +317,11 @@ public class CardRenderer extends JPanel {
         g2.fill(cardShape);
     }
 
+    /**
+     * Paints the category.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     */
     private void paintCategory(Graphics2D g2) {
         String category = getCategoryName();
         g2.setColor(getCategoryAccent());
@@ -266,6 +342,11 @@ public class CardRenderer extends JPanel {
         );
     }
 
+    /**
+     * Paints the main image.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     */
     private void paintMainImage(Graphics2D g2) {
         double x = LEFT + 7;
         double y = TOP + height * 0.16;
@@ -307,6 +388,11 @@ public class CardRenderer extends JPanel {
         g2.draw(picture);
     }
 
+    /**
+     * Paints the circular image.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     */
     private void paintCircularImage(Graphics2D g2) {
         if (circleImage == null) {
             return;
@@ -355,6 +441,11 @@ public class CardRenderer extends JPanel {
         g2.draw(badge);
     }
 
+    /**
+     * Paints the name.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     */
     private void paintName(Graphics2D g2) {
         String name = card.getNameToRender();
         if (name == null || name.isBlank()) {
@@ -373,6 +464,12 @@ public class CardRenderer extends JPanel {
         );
     }
 
+    /**
+     * Paints the hover effect.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     * @param cardShape card shape (<code>Shape</code>)
+     */
     private void paintHoverEffect(
             Graphics2D g2,
             Shape cardShape
@@ -388,6 +485,12 @@ public class CardRenderer extends JPanel {
         g2.fill(cardShape);
     }
 
+    /**
+     * Paints the frame.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     * @param cardShape card shape (<code>Shape</code>)
+     */
     private void paintFrame(
             Graphics2D g2,
             Shape cardShape
@@ -420,6 +523,11 @@ public class CardRenderer extends JPanel {
         g2.draw(cardShape);
     }
 
+    /**
+     * Paints the selection indicator.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     */
     private void paintSelectionIndicator(Graphics2D g2) {
         int size = 14;
         int x = (int) (LEFT + width - size - 3);
@@ -442,6 +550,16 @@ public class CardRenderer extends JPanel {
         );
     }
 
+    /**
+     * Draws the centered text.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     * @param text text (<code>String</code>)
+     * @param font font (<code>Font</code>)
+     * @param centerX center x (<code>double</code>)
+     * @param baseline baseline (<code>double</code>)
+     * @param maxWidth max width (<code>double</code>)
+     */
     private void drawCenteredText(
             Graphics2D g2,
             String text,
@@ -475,6 +593,11 @@ public class CardRenderer extends JPanel {
         );
     }
 
+    /**
+     * Returns the category name.
+     *
+     * @return the category name
+     */
     private String getCategoryName() {
         if (card instanceof Actor) {
             return "SUSPECT";
@@ -489,6 +612,11 @@ public class CardRenderer extends JPanel {
         return type == null ? "EVIDENCE" : type.toUpperCase(Locale.ROOT);
     }
 
+    /**
+     * Returns the category background.
+     *
+     * @return the category background
+     */
     private Color getCategoryBackground() {
         if (card instanceof Actor) {
             return NoirTheme.SUSPECT_CARD;
@@ -502,6 +630,11 @@ public class CardRenderer extends JPanel {
         return NoirTheme.SURFACE;
     }
 
+    /**
+     * Returns the category accent.
+     *
+     * @return the category accent
+     */
     private Color getCategoryAccent() {
         if (card instanceof Actor) {
             return NoirTheme.SUSPECT_ACCENT;
@@ -515,6 +648,13 @@ public class CardRenderer extends JPanel {
         return NoirTheme.GOLD;
     }
 
+    /**
+     * Reads the image.
+     *
+     * @param path path (<code>Path</code>)
+     * @return the resulting <code>BufferedImage</code> value
+     * @throws IOException if an input or output operation fails
+     */
     private static BufferedImage readImage(
             Path path
     ) throws IOException {
@@ -531,6 +671,16 @@ public class CardRenderer extends JPanel {
         return result;
     }
 
+    /**
+     * Draws the cover.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     * @param source source (<code>BufferedImage</code>)
+     * @param x x (<code>double</code>)
+     * @param y y (<code>double</code>)
+     * @param w w (<code>double</code>)
+     * @param h h (<code>double</code>)
+     */
     private static void drawCover(
             Graphics2D g2,
             BufferedImage source,
@@ -557,6 +707,16 @@ public class CardRenderer extends JPanel {
         );
     }
 
+    /**
+     * Draws the contain.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     * @param source source (<code>BufferedImage</code>)
+     * @param x x (<code>double</code>)
+     * @param y y (<code>double</code>)
+     * @param w w (<code>double</code>)
+     * @param h h (<code>double</code>)
+     */
     private static void drawContain(
             Graphics2D g2,
             BufferedImage source,
@@ -582,6 +742,13 @@ public class CardRenderer extends JPanel {
         );
     }
 
+    /**
+     * Returns the result of the contains operation.
+     *
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @return the result of the check
+     */
     @Override
 
     public boolean contains(int x, int y) {
@@ -603,6 +770,12 @@ public class CardRenderer extends JPanel {
         return createCardShape().contains(rx, ry);
     }
 
+    /**
+     * Returns the tool tip text.
+     *
+     * @param event event (<code>MouseEvent</code>)
+     * @return the tool tip text
+     */
     @Override
 
     public String getToolTipText(MouseEvent event) {
@@ -615,6 +788,11 @@ public class CardRenderer extends JPanel {
         return super.getToolTipText(event);
     }
 
+    /**
+     * Updates the hover.
+     *
+     * @param event event (<code>MouseEvent</code>)
+     */
     private void updateHover(MouseEvent event) {
         boolean inside = contains(
                 event.getX(),
@@ -632,18 +810,41 @@ public class CardRenderer extends JPanel {
         repaint();
     }
 
+    /**
+     * Returns the card.
+     * Reads <code>card</code>.
+     *
+     * @return the card
+     */
     public Card getCard() {
         return card;
     }
 
+    /**
+     * Reports whether selected applies.
+     * Reads <code>isSelected</code>.
+     *
+     * @return whether selected applies
+     */
     public boolean isSelected() {
         return isSelected;
     }
 
+    /**
+     * Sets the group.
+     * Updates <code>this.group</code>.
+     *
+     * @param group group (<code>CardGroupRenderer</code>)
+     */
     void setGroup(CardGroupRenderer group) {
         this.group = group;
     }
 
+    /**
+     * Sets the selected.
+     *
+     * @param selected selected (<code>boolean</code>)
+     */
     public void setSelected(boolean selected) {
         if (group != null) {
             group.setCardSelected(this, selected);
@@ -652,6 +853,11 @@ public class CardRenderer extends JPanel {
         }
     }
 
+    /**
+     * Applies the selected.
+     *
+     * @param selected selected (<code>boolean</code>)
+     */
     void applySelected(boolean selected) {
         if (isSelected == selected) {
             return;
@@ -660,6 +866,11 @@ public class CardRenderer extends JPanel {
         repaint();
     }
 
+    /**
+     * Reports whether in game hand applies.
+     *
+     * @return whether in game hand applies
+     */
     private boolean isInGameHand() {
         return SwingUtilities.getWindowAncestor(this)
                 instanceof InGameScreen && SwingUtilities.getAncestorOfClass(
@@ -667,6 +878,11 @@ public class CardRenderer extends JPanel {
                 this) != null;
     }
 
+    /**
+     * Returns the result of the inspection center operation.
+     *
+     * @return the resulting <code>Point</code> value
+     */
     Point inspectionCenter() {
         return new Point(
                 (int) Math.round(LEFT + width / 2.0),
@@ -674,6 +890,11 @@ public class CardRenderer extends JPanel {
         );
     }
 
+    /**
+     * Sets the inspection open.
+     *
+     * @param open open (<code>boolean</code>)
+     */
     void setInspectionOpen(boolean open) {
         inspectionOpen = open;
         shineTimer.stop();
@@ -685,6 +906,9 @@ public class CardRenderer extends JPanel {
         }
     }
 
+    /**
+     * Removes the notify.
+     */
     @Override
 
     public void removeNotify() {
@@ -693,6 +917,12 @@ public class CardRenderer extends JPanel {
         super.removeNotify();
     }
 
+    /**
+     * Paints the deal back.
+     * Delegates to <code>CardInspectionOverlay.paintBack</code>.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     */
     private void paintDealBack(Graphics2D g2) {
         CardInspectionOverlay.paintBack(
                 g2,
@@ -724,6 +954,12 @@ public class CardRenderer extends JPanel {
         return snapshot;
     }
 
+    /**
+     * Paints the inspection face.
+     *
+     * @param graphics graphics (<code>Graphics2D</code>)
+     * @param back back (<code>boolean</code>)
+     */
     void paintInspectionFace(
             Graphics2D graphics,
             boolean back

@@ -8,13 +8,25 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
+/**
+ * Represents the round manager.
+ */
 public class RoundManager {
 
+    /** Players stored as <code>List&lt;Player&gt;</code>. */
     private final List<Player> players;
+    /** Current player index stored as <code>int</code>. */
     private int currentPlayerIndex;
+    /** Turns active stored as <code>boolean</code>. */
     private boolean turnsActive;
+    /** On turn changed stored as <code>Consumer&lt;Player&gt;</code>. */
     private Consumer<Player> onTurnChanged;
 
+    /**
+     * Creates a new <code>RoundManager</code>.
+     *
+     * @param players players (<code>List&lt;Player&gt;</code>)
+     */
     public RoundManager(List<Player> players) {
         if (players == null) {
             throw new IllegalArgumentException("The player list cannot be null");
@@ -33,6 +45,9 @@ public class RoundManager {
         this.turnsActive = false;
     }
 
+    /**
+     * Starts the turns.
+     */
     public void startTurns() {
         currentPlayerIndex = 0;
         turnsActive = false;
@@ -55,6 +70,11 @@ public class RoundManager {
         notifyTurnChanged();
     }
 
+    /**
+     * Sets the on turn changed.
+     *
+     * @param listener listener to use for notifications
+     */
     public void setOnTurnChanged(Consumer<Player> listener) {
         // El Consumer registrado recibe al jugador actual mediante
         // notifyTurnChanged.
@@ -68,12 +88,20 @@ public class RoundManager {
         notifyTurnChanged();
     }
 
+    /**
+     * Notifies the turn changed.
+     */
     private void notifyTurnChanged() {
         if (onTurnChanged != null) {
             onTurnChanged.accept(getCurrentPlayer());
         }
     }
 
+    /**
+     * Returns the current player.
+     *
+     * @return the current player
+     */
     public Player getCurrentPlayer() {
         if (!turnsActive || players.isEmpty()) {
             return null;
@@ -82,6 +110,12 @@ public class RoundManager {
         return players.get(currentPlayerIndex);
     }
 
+    /**
+     * Reports whether player turn applies.
+     *
+     * @param player player (<code>Player</code>)
+     * @return whether player turn applies
+     */
     public boolean isPlayerTurn(Player player) {
         return turnsActive
                 && player != null
@@ -89,6 +123,9 @@ public class RoundManager {
                 && getCurrentPlayer() == player;
     }
 
+    /**
+     * Performs the next turn operation.
+     */
     public void nextTurn() {
         if (!turnsActive || players.isEmpty()) {
             return;
@@ -125,23 +162,49 @@ public class RoundManager {
         stopTurns();
     }
 
+    /**
+     * Stops the turns.
+     */
     public void stopTurns() {
         turnsActive = false;
         notifyTurnChanged();
     }
 
+    /**
+     * Returns the result of the are turns active operation.
+     * Reads <code>turnsActive</code>.
+     *
+     * @return the result of the check
+     */
     public boolean areTurnsActive() {
         return turnsActive;
     }
 
+    /**
+     * Returns the current player index.
+     * Reads <code>currentPlayerIndex</code>.
+     *
+     * @return the current player index
+     */
     public int getCurrentPlayerIndex() {
         return currentPlayerIndex;
     }
 
+    /**
+     * Returns the players.
+     * Delegates to <code>Collections.unmodifiableList</code>.
+     *
+     * @return the players
+     */
     public List<Player> getPlayers() {
         return Collections.unmodifiableList(players);
     }
 
+    /**
+     * Returns the active player count.
+     *
+     * @return the active player count
+     */
     public int getActivePlayerCount() {
         int count = 0;
 
@@ -154,6 +217,11 @@ public class RoundManager {
         return count;
     }
 
+    /**
+     * Returns the active players.
+     *
+     * @return the active players
+     */
     public List<Player> getActivePlayers() {
         List<Player> activePlayers = new ArrayList<>();
 

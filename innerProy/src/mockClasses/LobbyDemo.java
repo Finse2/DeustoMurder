@@ -19,38 +19,79 @@ import java.util.UUID;
 
 /** Offline roster simulator. Uses the same scene and roster snapshots as the real lobby. */
 public final class LobbyDemo {
+    /** Names stored as <code>List&lt;String&gt;</code>. */
     private static final List<String> NAMES = List.of("Iñaki", "Leonor", "Mateo", "Elena");
+    /** Reference cast stored as <code>int[]</code>. */
     private static final int[] REFERENCE_CAST = {0, 4, 1, 5};
+    /** Ink stored as <code>Color</code>. */
     private static final Color INK = new Color(22, 25, 26);
+    /** Button stored as <code>Color</code>. */
     private static final Color BUTTON = new Color(33, 36, 37);
+    /** Gold stored as <code>Color</code>. */
     private static final Color GOLD = new Color(208, 176, 120);
+    /** Cream stored as <code>Color</code>. */
     private static final Color CREAM = new Color(244, 233, 209);
 
+    /**
+     * Returns the result of the entry operation.
+     * Delegates to <code>entry</code>.
+     *
+     * @param slot slot (<code>int</code>)
+     * @param sessionId session ID (<code>int</code>)
+     * @return the resulting <code>LobbyRoster.Entry</code> value
+     */
     public static LobbyRoster.Entry entry(int slot, int sessionId) {
         return entry(slot, sessionId, REFERENCE_CAST[slot]);
     }
 
+    /**
+     * Returns the result of the entry operation.
+     *
+     * @param slot slot (<code>int</code>)
+     * @param sessionId session ID (<code>int</code>)
+     * @param character character (<code>int</code>)
+     * @return the resulting <code>LobbyRoster.Entry</code> value
+     */
     private static LobbyRoster.Entry entry(int slot, int sessionId, int character) {
         return new LobbyRoster.Entry(sessionId, NAMES.get(slot), "Demo", new UUID(0, slot + 1L),
                 slot, character, slot == 0, false, null);
     }
 
+    /**
+     * Returns the result of the full roster operation.
+     *
+     * @return the resulting <code>List&lt;LobbyRoster.Entry&gt;</code> value
+     */
     public static List<LobbyRoster.Entry> fullRoster() {
         List<LobbyRoster.Entry> roster = new ArrayList<>();
         for (int slot = 0; slot < NAMES.size(); slot++) roster.add(entry(slot, slot + 1));
         return List.copyOf(roster);
     }
 
+    /** Scene stored as <code>LobbyScene</code>. */
     private final LobbyScene scene = new LobbyScene();
+    /** Roster stored as <code>List&lt;LobbyRoster.Entry&gt;</code>. */
     private final List<LobbyRoster.Entry> roster = new ArrayList<>();
+    /** Player stored as <code>JComboBox&lt;String&gt;</code>. */
     private final JComboBox<String> player = new JComboBox<>(NAMES.toArray(String[]::new));
+    /** Count stored as <code>JLabel</code>. */
     private final JLabel count = new JLabel();
+    /** Next session ID stored as <code>int</code>. */
     private int nextSessionId = 100;
 
+    /**
+     * Entry point for <code>LobbyDemo</code>.
+     * Delegates to <code>SwingUtilities.invokeLater</code>.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> new LobbyDemo().open());
     }
 
+    /**
+     * Opens the value or state handled by this method.
+     */
     private void open() {
         JFrame frame = new JFrame("Deusto Murder · Courtyard rehearsal");
         frame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
@@ -125,6 +166,11 @@ public final class LobbyDemo {
         arrivals.start();
     }
 
+    /**
+     * Adds the value or state handled by this method.
+     *
+     * @param slot slot (<code>int</code>)
+     */
     private void add(int slot) {
         if (roster.stream().anyMatch(member -> member.slot() == slot)) return;
         List<Integer> available = new ArrayList<>();
@@ -134,6 +180,9 @@ public final class LobbyDemo {
         roster.add(entry(slot, nextSessionId++, character));
     }
 
+    /**
+     * Performs the publish operation.
+     */
     private void publish() {
         roster.sort(Comparator.comparingInt(LobbyRoster.Entry::slot));
         scene.setRoster(List.copyOf(roster), null);

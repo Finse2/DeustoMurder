@@ -7,11 +7,21 @@ import java.util.Locale;
 
 /** Resolves packaged assets without relying on the native launcher's working directory. */
 public final class AppPaths {
+    /** Packaged stored as <code>boolean</code>. */
     private static final boolean PACKAGED = Boolean.getBoolean("deustomurder.packaged");
+    /** Root stored as <code>Path</code>. */
     private static final Path ROOT = findRoot();
 
+    /**
+     * Creates a new <code>AppPaths</code>.
+     */
     private AppPaths() {}
 
+    /**
+     * Finds the root.
+     *
+     * @return the resulting <code>Path</code> value
+     */
     private static Path findRoot() {
         if (!PACKAGED) return Path.of("").toAbsolutePath().normalize();
         try {
@@ -22,12 +32,32 @@ public final class AppPaths {
         }
     }
 
+    /**
+     * Returns the result of the root operation.
+     * Reads <code>ROOT</code>.
+     *
+     * @return the resulting <code>Path</code> value
+     */
     public static Path root() { return ROOT; }
 
+    /**
+     * Resolves the value or state handled by this method.
+     * Delegates to <code>resolve</code>.
+     *
+     * @param first first (<code>String</code>)
+     * @param more more (<code>String[]</code>)
+     * @return the resulting <code>Path</code> value
+     */
     public static Path resolve(String first, String... more) {
         return resolve(Path.of(first, more));
     }
 
+    /**
+     * Resolves the value or state handled by this method.
+     *
+     * @param path path (<code>Path</code>)
+     * @return the resulting <code>Path</code> value
+     */
     public static Path resolve(Path path) {
         if (!PACKAGED || path.isAbsolute()) return path;
         Path direct = ROOT.resolve(path).normalize();
