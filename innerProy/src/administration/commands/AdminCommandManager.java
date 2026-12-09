@@ -17,20 +17,36 @@ import java.util.UUID;
 import static administration.commands.AdminCommandResult
         .TerminalAction.*;
 
+/**
+ * Represents the admin command manager.
+ */
 public final class AdminCommandManager {
 
+    /** Service stored as <code>AdminService</code>. */
     private final AdminService service;
 
+    /** Achievement target stored as <code>Supplier&lt;AdminAchievementCommands&gt;</code>. */
     private final Supplier<AdminAchievementCommands> achievementTarget;
 
     // =====================================================
     // CONSTRUCTOR
     // =====================================================
 
+    /**
+     * Creates a new <code>AdminCommandManager</code>.
+     *
+     * @param service service (<code>AdminService</code>)
+     */
     public AdminCommandManager(AdminService service) {
         this(service, AdminAchievementCommands::forLocalProfile);
     }
 
+    /**
+     * Creates a new <code>AdminCommandManager</code>.
+     *
+     * @param service service (<code>AdminService</code>)
+     * @param achievementTarget achievement target (<code>Supplier&lt;AdminAchievementCommands&gt;</code>)
+     */
     public AdminCommandManager(
             AdminService service,
             Supplier<AdminAchievementCommands> achievementTarget
@@ -43,6 +59,13 @@ public final class AdminCommandManager {
     // COMMAND EXECUTION
     // =====================================================
 
+    /**
+     * Executes the value or state handled by this method.
+     *
+     * @param input input (<code>String</code>)
+     * @param context context (<code>AdminCommandContext</code>)
+     * @return the resulting <code>AdminCommandResult</code> value
+     */
     public AdminCommandResult execute(
 
             String input,
@@ -289,6 +312,12 @@ public final class AdminCommandManager {
     // AVAILABLE COMMANDS
     // =====================================================
 
+    /**
+     * Returns the available commands.
+     *
+     * @param context context (<code>AdminCommandContext</code>)
+     * @return the available commands
+     */
     public List<AdminCommand> getAvailableCommands(
             AdminCommandContext context
     ) {
@@ -340,6 +369,13 @@ public final class AdminCommandManager {
     // AUTOCOMPLETION
     // =====================================================
 
+    /**
+     * Returns the matching commands.
+     *
+     * @param prefix prefix (<code>String</code>)
+     * @param context context (<code>AdminCommandContext</code>)
+     * @return the matching commands
+     */
     public List<String> getMatchingCommands(
 
             String prefix,
@@ -371,6 +407,12 @@ public final class AdminCommandManager {
     // HELP DIRECTORY
     // =====================================================
 
+    /**
+     * Creates the help.
+     *
+     * @param context context (<code>AdminCommandContext</code>)
+     * @return the resulting <code>String</code> value
+     */
     private String createHelp(
             AdminCommandContext context
     ) {
@@ -429,6 +471,12 @@ public final class AdminCommandManager {
     // LOGOUT
     // =====================================================
 
+    /**
+     * Returns the result of the logout operation.
+     *
+     * @param context context (<code>AdminCommandContext</code>)
+     * @return the resulting <code>AdminCommandResult</code> value
+     */
     private AdminCommandResult logout(
             AdminCommandContext context
     ) {
@@ -463,6 +511,12 @@ public final class AdminCommandManager {
     // EXIT
     // =====================================================
 
+    /**
+     * Returns the result of the exit operation.
+     *
+     * @param context context (<code>AdminCommandContext</code>)
+     * @return the resulting <code>AdminCommandResult</code> value
+     */
     private AdminCommandResult exit(
             AdminCommandContext context
     ) {

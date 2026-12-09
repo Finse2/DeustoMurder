@@ -9,19 +9,39 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 
+/**
+ * Represents the noir fullscreen manager.
+ */
 public final class NoirFullscreenManager {
+    /** Borderless property stored as <code>String</code>. */
     public static final String BORDERLESS_PROPERTY = "deusto.fullscreen.borderless";
+    /** Window stored as <code>JFrame</code>. */
     private final JFrame window;
+    /** Title bar stored as <code>NoirTitleBar</code>. */
     private final NoirTitleBar titleBar;
+    /** Window resizer stored as <code>NoirWindowResizer</code>. */
     private final NoirWindowResizer windowResizer;
+    /** Previous bounds stored as <code>Rectangle</code>. */
     private Rectangle previousBounds;
+    /** Previous window state stored as <code>int</code>. */
     private int previousWindowState;
+    /** Previous resizable stored as <code>boolean</code>. */
     private boolean previousResizable;
+    /** Fullscreen stored as <code>boolean</code>. */
     private boolean fullscreen;
+    /** Fullscreen device stored as <code>GraphicsDevice</code>. */
     private GraphicsDevice fullscreenDevice;
+    /** On fullscreen changed stored as <code>Consumer&lt;Boolean&gt;</code>. */
     private Consumer<Boolean> onFullscreenChanged = value -> {};
 
 
+    /**
+     * Creates a new <code>NoirFullscreenManager</code>.
+     *
+     * @param window window (<code>JFrame</code>)
+     * @param titleBar title bar (<code>NoirTitleBar</code>)
+     * @param windowResizer window resizer (<code>NoirWindowResizer</code>)
+     */
     public NoirFullscreenManager(JFrame window, NoirTitleBar titleBar, NoirWindowResizer windowResizer) {
         this.window = Objects.requireNonNull(window);
         this.titleBar = Objects.requireNonNull(titleBar);
@@ -30,6 +50,9 @@ public final class NoirFullscreenManager {
     }
 
 
+    /**
+     * Performs the install keyboard actions operation.
+     */
     private void installKeyboardActions() {
         JRootPane root = window.getRootPane();
         InputMap inputMap = root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
@@ -46,9 +69,18 @@ public final class NoirFullscreenManager {
     }
 
 
+    /**
+     * Performs the toggle fullscreen operation.
+     * Delegates to <code>setFullscreen</code>.
+     */
     public void toggleFullscreen() { setFullscreen(!fullscreen); }
 
 
+    /**
+     * Sets the fullscreen.
+     *
+     * @param enabled enabled (<code>boolean</code>)
+     */
     public void setFullscreen(boolean enabled) {
         if (!SwingUtilities.isEventDispatchThread()) {
             SwingUtilities.invokeLater(() -> setFullscreen(enabled));
@@ -59,6 +91,9 @@ public final class NoirFullscreenManager {
     }
 
 
+    /**
+     * Performs the enter fullscreen operation.
+     */
     private void enterFullscreen() {
         GraphicsConfiguration configuration = window.getGraphicsConfiguration();
         if (configuration == null) return;
@@ -83,6 +118,9 @@ public final class NoirFullscreenManager {
     }
 
 
+    /**
+     * Performs the exit fullscreen operation.
+     */
     private void exitFullscreen() {
         if (!fullscreen) return;
         if (fullscreenDevice != null && fullscreenDevice.getFullScreenWindow() == window) {
@@ -101,6 +139,9 @@ public final class NoirFullscreenManager {
     }
 
 
+    /**
+     * Refreshes the window.
+     */
     private void refreshWindow() {
         window.revalidate();
         window.validate();
@@ -108,9 +149,21 @@ public final class NoirFullscreenManager {
     }
 
 
+    /**
+     * Reports whether fullscreen applies.
+     * Reads <code>fullscreen</code>.
+     *
+     * @return whether fullscreen applies
+     */
     public boolean isFullscreen() { return fullscreen; }
 
 
+    /**
+     * Sets the on fullscreen changed.
+     * Updates <code>onFullscreenChanged</code>.
+     *
+     * @param listener listener to use for notifications
+     */
     public void setOnFullscreenChanged(Consumer<Boolean> listener) {
         onFullscreenChanged = Objects.requireNonNull(listener);
     }

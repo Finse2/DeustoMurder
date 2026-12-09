@@ -8,8 +8,17 @@ import utils.JDBC.JDBCDependencyHandler;
 import java.sql.ResultSet;
 import java.util.UUID;
 
+/**
+ * Represents the database service mock.
+ */
 public class DatabaseServiceMock {
 
+    /**
+     * Entry point for <code>DatabaseServiceMock</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args)
             throws Exception {
 

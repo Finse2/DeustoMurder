@@ -8,14 +8,31 @@ import java.util.Random;
 
 /** A cached, subdued cinematic background; the board retains a warm table surface. */
 public final class WoodTablePanel extends JPanel {
+    /** Texture size stored as <code>int</code>. */
     private static final int TEXTURE_SIZE = 256;
+    /** Room stored as <code>TexturePaint</code>. */
     private static final TexturePaint ROOM = texture(false);
+    /** Table stored as <code>TexturePaint</code>. */
     private static final TexturePaint TABLE = texture(true);
+    /** Table stored as <code>boolean</code>. */
     private final boolean table;
+    /** Light stored as <code>Paint</code>. */
     private Paint light;
+    /** Cached width stored as <code>int</code>. */
     private int cachedWidth = -1, cachedHeight = -1;
 
+    /**
+     * Creates a new <code>WoodTablePanel</code>.
+     *
+     * @param layout layout (<code>LayoutManager</code>)
+     */
     public WoodTablePanel(LayoutManager layout) { this(layout, true); }
+    /**
+     * Creates a new <code>WoodTablePanel</code>.
+     *
+     * @param layout layout (<code>LayoutManager</code>)
+     * @param table table (<code>boolean</code>)
+     */
     public WoodTablePanel(LayoutManager layout, boolean table) {
         super(layout);
         this.table = table;
@@ -23,6 +40,11 @@ public final class WoodTablePanel extends JPanel {
         setBackground(InvestigationSkin.INK);
     }
 
+    /**
+     * Paints the component.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     @Override protected void paintComponent(Graphics graphics) {
         super.paintComponent(graphics);
         int w = getWidth(), h = getHeight();
@@ -45,6 +67,12 @@ public final class WoodTablePanel extends JPanel {
         } finally { g.dispose(); }
     }
 
+    /**
+     * Returns the result of the texture operation.
+     *
+     * @param table table (<code>boolean</code>)
+     * @return the resulting <code>TexturePaint</code> value
+     */
     private static TexturePaint texture(boolean table) {
         BufferedImage image = new BufferedImage(TEXTURE_SIZE, TEXTURE_SIZE, BufferedImage.TYPE_INT_RGB);
         Random random = new Random(table ? 1039 : 20261202);

@@ -8,14 +8,23 @@ import java.awt.event.MouseEvent;
 /** Botón amarillo de un único borde para abrir la tarjeta de marcaje. */
 public class DetectiveButton extends JButton {
 
+    /** Yellow stored as <code>Color</code>. */
     private static final Color YELLOW = new Color(235, 205, 105);
+    /** Yellow hover stored as <code>Color</code>. */
     private static final Color YELLOW_HOVER = new Color(245, 216, 119);
+    /** Yellow pressed stored as <code>Color</code>. */
     private static final Color YELLOW_PRESSED = new Color(219, 185, 85);
+    /** Ink stored as <code>Color</code>. */
     private static final Color INK = new Color(40, 34, 25);
 
+    /** Mouse over stored as <code>boolean</code>. */
     private boolean mouseOver;
+    /** Pressed stored as <code>boolean</code>. */
     private boolean pressed;
 
+    /**
+     * Creates a new <code>DetectiveButton</code>.
+     */
     public DetectiveButton() {
         super("Tarjeta del detective");
         setFont(new Font("Serif", Font.BOLD, 17));
@@ -59,6 +68,11 @@ public class DetectiveButton extends JButton {
         });
     }
 
+    /**
+     * Paints the component.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     @Override
     protected void paintComponent(Graphics graphics) {
         Graphics2D g = (Graphics2D) graphics.create();

@@ -10,7 +10,9 @@ import java.io.Serializable;
  */
 public abstract class Packet implements Serializable {
 
+    /** Serial version uid stored as <code>long</code>. */
     private static final long serialVersionUID = Server.serialVersionUID;
+    /** Type stored as <code>PacketType</code>. */
     private final PacketType type;
     /**
      * Constructor for the Packet class.

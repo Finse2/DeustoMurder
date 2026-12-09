@@ -5,6 +5,9 @@ import game.statistics.StatisticsManager;
 
 import java.nio.file.Paths;
 
+/**
+ * Represents the history mock.
+ */
 public class HistoryMock {
 
     // IMPLEMENTACIONES:
@@ -18,6 +21,12 @@ public class HistoryMock {
     Ejecutar escenarios de prueba repetibles
      */
 
+    /**
+     * Entry point for <code>HistoryMock</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main (String [] args) throws Exception {
         GameHistory history = new GameHistory();
 

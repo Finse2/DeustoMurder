@@ -3,6 +3,18 @@ package utils.JDBC.DAO;
 
 import java.util.Objects;
 
+/**
+ * Represents the data record for achievement definition.
+ * @param code code (<code>String</code>)
+ * @param name name (<code>String</code>)
+ * @param description description (<code>String</code>)
+ * @param hidden hidden (<code>boolean</code>)
+ * @param bronzeRequirement bronze requirement (<code>Long</code>)
+ * @param goldRequirement gold requirement (<code>Long</code>)
+ * @param diamondRequirement diamond requirement (<code>Long</code>)
+ * @param champRequirement champ requirement (<code>Long</code>)
+ * @param iconPath icon path (<code>String</code>)
+ */
 public record AchievementDefinition(
 
         String code,
@@ -20,6 +32,19 @@ public record AchievementDefinition(
 
 ) {
 
+    /**
+     * Creates a new <code>AchievementDefinition</code>.
+     *
+     * @param code code (<code>String</code>)
+     * @param name name (<code>String</code>)
+     * @param description description (<code>String</code>)
+     * @param hidden hidden (<code>boolean</code>)
+     * @param bronzeRequirement bronze requirement (<code>Long</code>)
+     * @param goldRequirement gold requirement (<code>Long</code>)
+     * @param diamondRequirement diamond requirement (<code>Long</code>)
+     * @param champRequirement champ requirement (<code>Long</code>)
+     * @param iconPath icon path (<code>String</code>)
+     */
     public AchievementDefinition {
 
         Objects.requireNonNull(code, "code");
@@ -73,6 +98,11 @@ public record AchievementDefinition(
 
     // HIGHEST AVAILABLE LEVEL
 
+    /**
+     * Returns the highest level.
+     *
+     * @return the highest level
+     */
     public String getHighestLevel() {
 
         if (champRequirement != null) {
@@ -92,6 +122,12 @@ public record AchievementDefinition(
 
     // LEVEL REQUIREMENTS
 
+    /**
+     * Returns the requirement.
+     *
+     * @param level level (<code>String</code>)
+     * @return the requirement
+     */
     public Long getRequirement(String level) {
 
         return switch (level) {
@@ -114,6 +150,12 @@ public record AchievementDefinition(
 
     // EVALUATE LEVEL
 
+    /**
+     * Returns the result of the evaluate level operation.
+     *
+     * @param progress progress (<code>long</code>)
+     * @return the resulting <code>String</code> value
+     */
     public String evaluateLevel(long progress) {
 
         if (progress < 0) {
@@ -152,6 +194,11 @@ public record AchievementDefinition(
 
     // SINGLE LEVEL ACHIEVEMENTS
 
+    /**
+     * Reports whether single level applies.
+     *
+     * @return whether single level applies
+     */
     public boolean isSingleLevel() {
 
         int levels = 0;

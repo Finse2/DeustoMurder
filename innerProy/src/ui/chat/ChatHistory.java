@@ -9,10 +9,22 @@ import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
+/**
+ * Represents the chat history.
+ */
 public final class ChatHistory {
 
+    /** Max message length stored as <code>int</code>. */
     public static final int MAX_MESSAGE_LENGTH = 500;
 
+    /**
+     * Represents the data record for message.
+     * @param sender sender (<code>String</code>)
+     * @param text text (<code>String</code>)
+     * @param time time (<code>LocalTime</code>)
+     * @param channel channel (<code>ChatChannel</code>)
+     * @param recipient recipient (<code>String</code>)
+     */
     public record Message(
             String sender,
             String text,
@@ -21,6 +33,13 @@ public final class ChatHistory {
             String recipient
     ) {
 
+        /**
+         * Creates a new <code>Message</code>.
+         *
+         * @param sender sender (<code>String</code>)
+         * @param text text (<code>String</code>)
+         * @param time time (<code>LocalTime</code>)
+         */
         public Message(
                 String sender,
                 String text,
@@ -30,17 +49,33 @@ public final class ChatHistory {
         }
     }
 
+    /** Messages stored as <code>List&lt;Message&gt;</code>. */
     private final List<Message> messages = new ArrayList<>();
 
+    /** Listeners stored as <code>List&lt;Consumer&lt;Message&gt;&gt;</code>. */
     private final List<Consumer<Message>> listeners =
             new CopyOnWriteArrayList<>();
 
+    /**
+     * Returns the messages.
+     * Delegates to <code>List.copyOf</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the messages
+     */
     public synchronized List<Message> getMessages() {
         return List.copyOf(messages);
     }
 
     // GET MESSAGES BY CHANNEL
 
+    /**
+     * Returns the messages.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param channel channel (<code>ChatChannel</code>)
+     * @return the messages
+     */
     public synchronized List<Message> getMessages(
             ChatChannel channel
     ) {
@@ -59,6 +94,14 @@ public final class ChatHistory {
 
     // GET PRIVATE CONVERSATION
 
+    /**
+     * Returns the private messages.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param localPlayer local player (<code>String</code>)
+     * @param otherPlayer other player (<code>String</code>)
+     * @return the private messages
+     */
     public synchronized List<Message> getPrivateMessages(
             String localPlayer,
             String otherPlayer
@@ -90,6 +133,14 @@ public final class ChatHistory {
 
     // GENERAL MESSAGE
 
+    /**
+     * Adds the value or state handled by this method.
+     * Delegates to <code>add</code>.
+     *
+     * @param sender sender (<code>String</code>)
+     * @param text text (<code>String</code>)
+     * @return the resulting <code>Message</code> value
+     */
     public Message add(String sender, String text) {
 
         return add(
@@ -102,6 +153,15 @@ public final class ChatHistory {
 
     // CHANNEL MESSAGE
 
+    /**
+     * Adds the value or state handled by this method.
+     *
+     * @param sender sender (<code>String</code>)
+     * @param text text (<code>String</code>)
+     * @param channel channel (<code>ChatChannel</code>)
+     * @param recipient recipient (<code>String</code>)
+     * @return the resulting <code>Message</code> value
+     */
     public Message add(
             String sender,
             String text,
@@ -156,16 +216,34 @@ public final class ChatHistory {
 
     // LISTENERS
 
+    /**
+     * Adds the listener.
+     * Delegates to <code>listeners.add</code>.
+     *
+     * @param listener listener to use for notifications
+     */
     public void addListener(Consumer<Message> listener) {
         listeners.add(Objects.requireNonNull(listener));
     }
 
+    /**
+     * Removes the listener.
+     * Delegates to <code>listeners.remove</code>.
+     *
+     * @param listener listener to use for notifications
+     */
     public void removeListener(Consumer<Message> listener) {
         listeners.remove(listener);
     }
 
     // MESSAGE VALIDATION
 
+    /**
+     * Returns the result of the normalize operation.
+     *
+     * @param text text (<code>String</code>)
+     * @return the resulting <code>String</code> value
+     */
     public static String normalize(String text) {
 
         if (text == null || text.isBlank()) {

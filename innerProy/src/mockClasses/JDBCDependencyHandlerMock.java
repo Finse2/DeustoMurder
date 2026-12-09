@@ -6,8 +6,17 @@ import utils.JDBC.JDBCDependencyHandler;
 
 import java.sql.ResultSet;
 
+/**
+ * Represents the JDBC dependency handler mock.
+ */
 public class JDBCDependencyHandlerMock {
 
+    /**
+     * Entry point for <code>JDBCDependencyHandlerMock</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args)
             throws Exception {
 

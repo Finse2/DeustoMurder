@@ -3,8 +3,17 @@ package ui.noir;
 import javax.swing.*;
 import java.awt.*;
 
+/**
+ * Represents the noir radio button.
+ * Extends <code>JRadioButton</code>.
+ */
 public final class NoirRadioButton extends JRadioButton {
 
+    /**
+     * Creates a new <code>NoirRadioButton</code>.
+     *
+     * @param text text (<code>String</code>)
+     */
     public NoirRadioButton(String text) {
 
         super(text);
@@ -29,6 +38,11 @@ public final class NoirRadioButton extends JRadioButton {
         );
     }
 
+    /**
+     * Paints the component.
+     *
+     * @param g graphics context used for rendering
+     */
     @Override
     protected void paintComponent(Graphics g) {
 

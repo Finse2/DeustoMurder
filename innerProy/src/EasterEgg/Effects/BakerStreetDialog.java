@@ -8,9 +8,18 @@ import ui.noir.NoirActionButton;
 import javax.swing.*;
 import java.awt.*;
 
+/**
+ * Represents the baker street dialog.
+ * Extends <code>NoirDialog</code>.
+ */
 public final class BakerStreetDialog
         extends NoirDialog {
 
+    /**
+     * Creates a new <code>BakerStreetDialog</code>.
+     *
+     * @param owner owner (<code>Window</code>)
+     */
     public BakerStreetDialog(Window owner) {
 
         super(
@@ -246,6 +255,14 @@ public final class BakerStreetDialog
         );
     }
 
+    /**
+     * Draws the centered.
+     *
+     * @param g graphics context used for rendering
+     * @param text text (<code>String</code>)
+     * @param centerX center x (<code>int</code>)
+     * @param baselineY baseline y (<code>int</code>)
+     */
     private static void drawCentered(
             Graphics2D g,
             String text,

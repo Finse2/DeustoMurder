@@ -32,46 +32,83 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
+/**
+ * Represents the board layout.
+ * Extends <code>JPanel</code>.
+ */
 public final class BoardLayout extends JPanel {
 
+    /** Grid columns stored as <code>int</code>. */
     public static final int GRID_COLUMNS = 23;
+    /** Grid rows stored as <code>int</code>. */
     public static final int GRID_ROWS = 22;
+    /** Frame margin stored as <code>int</code>. */
     public static final int FRAME_MARGIN = 30;
 
+    /** Rows stored as <code>int</code>. */
     private final int rows;
+    /** Columns stored as <code>int</code>. */
     private final int columns;
 
+    /** Fixed tile size stored as <code>int</code>. */
     private int fixedTileSize;
 
+    /** Tiles stored as <code>Tile[][]</code>. */
     private final Tile[][] tiles;
 
+    /** Rooms stored as <code>List&lt;Room&gt;</code>. */
     private final List<Room> rooms = new ArrayList<>();
+    /** Entrance listeners stored as <code>List&lt;ActionListener&gt;</code>. */
     private final List<ActionListener> entranceListeners = new ArrayList<>();
+    /** Pieces stored as <code>List&lt;Piece&gt;</code>. */
     private final List<Piece> pieces = new ArrayList<>();
+    /** Visible tiles stored as <code>List&lt;PlacedTile&gt;</code>. */
     private final List<PlacedTile> visibleTiles = new ArrayList<>();
+    /** Room position tiles stored as <code>List&lt;PlacedTile&gt;</code>. */
     private final List<PlacedTile> roomPositionTiles = new ArrayList<>();
+    /** Room looks stored as <code>List&lt;RoomsLook&gt;</code>. */
     private final List<RoomsLook> roomLooks = new ArrayList<>();
 
+    /** Hovered room stored as <code>Room</code>. */
     private Room hoveredRoom;
+    /** Preview path stored as <code>List&lt;Point&gt;</code>. */
     private List<Point> previewPath = List.of();
 
+    /** Movement animator stored as <code>PlayerMovementAnimator</code>. */
     private final PlayerMovementAnimator movementAnimator =
             new PlayerMovementAnimator();
 
+    /** Animated piece stored as <code>Piece</code>. */
     private Piece animatedPiece;
+    /** Animated position stored as <code>Point2D.Double</code>. */
     private Point2D.Double animatedPosition;
+    /** Animated portrait stored as <code>Image</code>. */
     private Image animatedPortrait;
+    /** Hidden tile stored as <code>TileAspect</code>. */
     private TileAspect hiddenTile;
 
+    /** Active player name stored as <code>String</code>. */
     private String activePlayerName;
 
+    /** Highlight moves enabled stored as <code>boolean</code>. */
     private boolean highlightMovesEnabled = true;
+    /** Movement animations enabled stored as <code>boolean</code>. */
     private boolean movementAnimationsEnabled = true;
 
+    /** Player focus name stored as <code>String</code>. */
     private String playerFocusName;
+    /** Player focus pulse stored as <code>double</code>. */
     private double playerFocusPulse;
+    /** Player focus visual started at stored as <code>long</code>. */
     private long playerFocusVisualStartedAt;
 
+    /**
+     * Represents the data record for placed tile.
+     * @param look look (<code>TileAspect</code>)
+     * @param container container (<code>JPanel</code>)
+     * @param column column (<code>int</code>)
+     * @param row row (<code>int</code>)
+     */
     private record PlacedTile(
             TileAspect look,
             JPanel container,
@@ -79,6 +116,14 @@ public final class BoardLayout extends JPanel {
             int row
     ) {}
 
+    /**
+     * Creates a new <code>BoardLayout</code>.
+     *
+     * @param rows rows (<code>int</code>)
+     * @param columns columns (<code>int</code>)
+     * @param rawRooms raw rooms (<code>RawRoom[]</code>)
+     * @param rawPieces raw pieces (<code>RawPiece[]</code>)
+     */
     public BoardLayout(
             int rows,
             int columns,
@@ -102,6 +147,11 @@ public final class BoardLayout extends JPanel {
         );
     }
 
+    /**
+     * Creates a new <code>BoardLayout</code>.
+     *
+     * @param rooms rooms (<code>List&lt;Room&gt;</code>)
+     */
     public BoardLayout(List<Room> rooms) {
         this(GRID_ROWS, GRID_COLUMNS);
 
@@ -110,6 +160,12 @@ public final class BoardLayout extends JPanel {
         createBoard();
     }
 
+    /**
+     * Creates a new <code>BoardLayout</code>.
+     *
+     * @param rows rows (<code>int</code>)
+     * @param columns columns (<code>int</code>)
+     */
     private BoardLayout(int rows, int columns) {
         if (rows <= 0 || columns <= 0) {
             throw new IllegalArgumentException(
@@ -127,6 +183,11 @@ public final class BoardLayout extends JPanel {
         setPreferredSize(new Dimension(900, 900));
     }
 
+    /**
+     * Sets the active player.
+     *
+     * @param playerName player name (<code>String</code>)
+     */
     public void setActivePlayer(String playerName) {
         activePlayerName = playerName;
 
@@ -137,6 +198,11 @@ public final class BoardLayout extends JPanel {
         repaint();
     }
 
+    /**
+     * Sets the hovered tile.
+     *
+     * @param point point (<code>Point</code>)
+     */
     public void setHoveredTile(Point point) {
         Room room = null;
 
@@ -161,6 +227,11 @@ public final class BoardLayout extends JPanel {
         }
     }
 
+    /**
+     * Paints the room hover.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     private void paintRoomHover(Graphics graphics) {
         if (hoveredRoom == null
                 || movementAnimator.isRunning()) {
@@ -182,6 +253,11 @@ public final class BoardLayout extends JPanel {
         );
     }
 
+    /**
+     * Sets the preview path.
+     *
+     * @param path path (<code>List&lt;Point&gt;</code>)
+     */
     public void setPreviewPath(List<Point> path) {
         if (!highlightMovesEnabled
                 || movementAnimator.isRunning()) {
@@ -203,6 +279,9 @@ public final class BoardLayout extends JPanel {
         }
     }
 
+    /**
+     * Clears the preview path.
+     */
     public void clearPreviewPath() {
         if (previewPath.isEmpty()) {
             return;
@@ -213,6 +292,11 @@ public final class BoardLayout extends JPanel {
         repaint();
     }
 
+    /**
+     * Paints the path preview.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     private void paintPathPreview(Graphics graphics) {
         if (!highlightMovesEnabled
                 || previewPath.size() < 2
@@ -241,6 +325,11 @@ public final class BoardLayout extends JPanel {
         );
     }
 
+    /**
+     * Sets the highlight moves enabled.
+     *
+     * @param enabled enabled (<code>boolean</code>)
+     */
     public void setHighlightMovesEnabled(boolean enabled) {
         if (!SwingUtilities.isEventDispatchThread()) {
             SwingUtilities.invokeLater(
@@ -262,10 +351,21 @@ public final class BoardLayout extends JPanel {
         repaint();
     }
 
+    /**
+     * Reports whether highlight moves enabled applies.
+     * Reads <code>highlightMovesEnabled</code>.
+     *
+     * @return whether highlight moves enabled applies
+     */
     public boolean isHighlightMovesEnabled() {
         return highlightMovesEnabled;
     }
 
+    /**
+     * Sets the movement animations enabled.
+     *
+     * @param enabled enabled (<code>boolean</code>)
+     */
     public void setMovementAnimationsEnabled(boolean enabled) {
         if (!SwingUtilities.isEventDispatchThread()) {
             SwingUtilities.invokeLater(
@@ -277,10 +377,23 @@ public final class BoardLayout extends JPanel {
         movementAnimationsEnabled = enabled;
     }
 
+    /**
+     * Reports whether movement animations enabled applies.
+     * Reads <code>movementAnimationsEnabled</code>.
+     *
+     * @return whether movement animations enabled applies
+     */
     public boolean isMovementAnimationsEnabled() {
         return movementAnimationsEnabled;
     }
 
+    /**
+     * Performs the animate piece movement operation.
+     *
+     * @param piece piece (<code>Piece</code>)
+     * @param path path (<code>List&lt;Point&gt;</code>)
+     * @param onFinished on finished (<code>Runnable</code>)
+     */
     public void animatePieceMovement(
             Piece piece,
             List<Point> path,
@@ -361,6 +474,9 @@ public final class BoardLayout extends JPanel {
         );
     }
 
+    /**
+     * Clears the movement animation.
+     */
     private void clearMovementAnimation() {
         if (hiddenTile != null) {
             hiddenTile.setTokenHidden(false);
@@ -374,15 +490,29 @@ public final class BoardLayout extends JPanel {
         repaint();
     }
 
+    /**
+     * Reports whether movement animating applies.
+     * Delegates to <code>movementAnimator.isRunning</code>.
+     *
+     * @return whether movement animating applies
+     */
     public boolean isMovementAnimating() {
         return movementAnimator.isRunning();
     }
 
+    /**
+     * Reports whether optimized drawing enabled applies.
+     *
+     * @return whether optimized drawing enabled applies
+     */
     @Override
     public boolean isOptimizedDrawingEnabled() {
         return false;
     }
 
+    /**
+     * Cancels the movement animation.
+     */
     public void cancelMovementAnimation() {
         movementAnimator.stop();
 
@@ -390,6 +520,11 @@ public final class BoardLayout extends JPanel {
         clearPreviewPath();
     }
 
+    /**
+     * Paints the children.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     @Override
     protected void paintChildren(Graphics graphics) {
         super.paintChildren(graphics);
@@ -400,6 +535,11 @@ public final class BoardLayout extends JPanel {
         paintPlayerFocus(graphics);
     }
 
+    /**
+     * Paints the animated piece.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     private void paintAnimatedPiece(Graphics graphics) {
         if (animatedPiece == null
                 || animatedPosition == null
@@ -455,19 +595,45 @@ public final class BoardLayout extends JPanel {
         );
     }
 
+    /**
+     * Reports whether painting origin applies.
+     *
+     * @return whether painting origin applies
+     */
     @Override
     protected boolean isPaintingOrigin() {
         return true;
     }
 
+    /**
+     * Checks the tile entrance.
+     *
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @return the resulting <code>Room</code> value
+     */
     public Room checkTileEntrance(int x, int y) {
         return getTileAt(x, y).getAccessibleRoom();
     }
 
+    /**
+     * Checks the is tile disabled.
+     *
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @return the result of the check
+     */
     public boolean checkIsTileDisabled(int x, int y) {
         return getTileAt(x, y).isDisabled();
     }
 
+    /**
+     * Reports whether inside board applies.
+     *
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @return whether inside board applies
+     */
     private boolean isInsideBoard(int x, int y) {
         return x >= 0
                 && x < columns
@@ -475,12 +641,26 @@ public final class BoardLayout extends JPanel {
                 && y < rows;
     }
 
+    /**
+     * Reports whether valid destination applies.
+     *
+     * @param tile tile (<code>Tile</code>)
+     * @return whether valid destination applies
+     */
     private boolean isValidDestination(Tile tile) {
         return tile != null
                 && (!tile.isDisabled()
                 || tile.isRoomPosition());
     }
 
+    /**
+     * Checks whether this object can move piece.
+     *
+     * @param piece piece (<code>Piece</code>)
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @return whether the requested move piece operation is possible
+     */
     public boolean canMovePiece(
             Piece piece,
             int x,
@@ -520,16 +700,33 @@ public final class BoardLayout extends JPanel {
                 || occupyingPiece == piece;
     }
 
+    /**
+     * Adds the entrance listener.
+     * Delegates to <code>entranceListeners.add</code>.
+     *
+     * @param listener listener to use for notifications
+     */
     public void addEntranceListener(ActionListener listener) {
         entranceListeners.add(
                 Objects.requireNonNull(listener)
         );
     }
 
+    /**
+     * Removes the entrance listener.
+     * Delegates to <code>entranceListeners.remove</code>.
+     *
+     * @param listener listener to use for notifications
+     */
     public void removeEntranceListener(ActionListener listener) {
         entranceListeners.remove(listener);
     }
 
+    /**
+     * Notifies the entrance.
+     *
+     * @param destination destination (<code>Tile</code>)
+     */
     private void notifyEntrance(Tile destination) {
         if (!destination.givesAccessToRoom()
                 || destination.getPieceOnThisTile() == null) {
@@ -549,6 +746,15 @@ public final class BoardLayout extends JPanel {
         }
     }
 
+    /**
+     * Moves the piece.
+     *
+     * @param piece piece (<code>Piece</code>)
+     * @param xorigin xorigin (<code>int</code>)
+     * @param yorigin yorigin (<code>int</code>)
+     * @param xdestination xdestination (<code>int</code>)
+     * @param ydestination ydestination (<code>int</code>)
+     */
     public void movePiece(
             Piece piece,
             int xorigin,
@@ -630,6 +836,12 @@ public final class BoardLayout extends JPanel {
         }
     }
 
+    /**
+     * Performs the enter room operation.
+     *
+     * @param piece piece (<code>Piece</code>)
+     * @param room room (<code>Room</code>)
+     */
     public void enterRoom(
             Piece piece,
             Room room
@@ -687,6 +899,11 @@ public final class BoardLayout extends JPanel {
         repaint();
     }
 
+    /**
+     * Removes the piece.
+     *
+     * @param piece piece (<code>Piece</code>)
+     */
     public void removePiece(Piece piece) {
         if (piece == null) {
             return;
@@ -736,12 +953,25 @@ public final class BoardLayout extends JPanel {
         repaint();
     }
 
+    /**
+     * Returns the tile at.
+     *
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @return the tile at
+     */
     public Tile getTileAt(int x, int y) {
         validateCoordinates(x, y);
 
         return tiles[y][x];
     }
 
+    /**
+     * Returns the result of the pixel to tile operation.
+     *
+     * @param pixel pixel (<code>Point</code>)
+     * @return the resulting <code>Point</code> value
+     */
     public Point pixelToTile(Point pixel) {
         if (pixel == null) {
             return null;
@@ -775,6 +1005,11 @@ public final class BoardLayout extends JPanel {
         );
     }
 
+    /**
+     * Sets the reachable tiles.
+     *
+     * @param points points (<code>Set&lt;Point&gt;</code>)
+     */
     public void setReachableTiles(Set<Point> points) {
         Set<Point> safe =
                 points == null
@@ -794,10 +1029,21 @@ public final class BoardLayout extends JPanel {
         }
     }
 
+    /**
+     * Returns the rooms.
+     * Delegates to <code>List.copyOf</code>.
+     *
+     * @return the rooms
+     */
     public List<Room> getRooms() {
         return List.copyOf(rooms);
     }
 
+    /**
+     * Returns the pieces array.
+     *
+     * @return the pieces array
+     */
     public Piece[][] getPiecesArray() {
         Piece[][] boardPieces =
                 new Piece[rows][columns];
@@ -814,10 +1060,21 @@ public final class BoardLayout extends JPanel {
         return boardPieces;
     }
 
+    /**
+     * Returns the piece list.
+     * Delegates to <code>List.copyOf</code>.
+     *
+     * @return the piece list
+     */
     public List<Piece> getPieceList() {
         return List.copyOf(pieces);
     }
 
+    /**
+     * Creates the rooms.
+     *
+     * @param rawRooms raw rooms (<code>RawRoom[]</code>)
+     */
     private void createRooms(RawRoom[] rawRooms) {
         for (RawRoom rawRoom : rawRooms) {
 
@@ -883,6 +1140,9 @@ public final class BoardLayout extends JPanel {
         }
     }
 
+    /**
+     * Creates the board.
+     */
     private void createBoard() {
         Map<Room.Cell, Room> roomByCell =
                 new HashMap<>();
@@ -1018,6 +1278,11 @@ public final class BoardLayout extends JPanel {
         }
     }
 
+    /**
+     * Performs the place pieces operation.
+     *
+     * @param rawPieces raw pieces (<code>RawPiece[]</code>)
+     */
     private void placePieces(RawPiece[] rawPieces) {
         for (RawPiece rawPiece : rawPieces) {
 
@@ -1072,6 +1337,12 @@ public final class BoardLayout extends JPanel {
         }
     }
 
+    /**
+     * Performs the map room cells operation.
+     *
+     * @param room room (<code>Room</code>)
+     * @param roomByCell room by cell (<code>Map&lt;Room.Cell, Room&gt;</code>)
+     */
     private void mapRoomCells(
             Room room,
             Map<Room.Cell, Room> roomByCell
@@ -1101,6 +1372,12 @@ public final class BoardLayout extends JPanel {
         }
     }
 
+    /**
+     * Performs the map entrance cells operation.
+     *
+     * @param room room (<code>Room</code>)
+     * @param roomByEntranceCell room by entrance cell (<code>Map&lt;Room.Cell, Room&gt;</code>)
+     */
     private void mapEntranceCells(
             Room room,
             Map<Room.Cell, Room> roomByEntranceCell
@@ -1137,6 +1414,12 @@ public final class BoardLayout extends JPanel {
         }
     }
 
+    /**
+     * Performs the map player positions operation.
+     *
+     * @param room room (<code>Room</code>)
+     * @param roomByPlayerPosition room by player position (<code>Map&lt;Room.Cell, Room&gt;</code>)
+     */
     private void mapPlayerPositions(
             Room room,
             Map<Room.Cell, Room> roomByPlayerPosition
@@ -1186,6 +1469,12 @@ public final class BoardLayout extends JPanel {
         }
     }
 
+    /**
+     * Finds the empty room position.
+     *
+     * @param room room (<code>Room</code>)
+     * @return the resulting <code>Room.Cell</code> value
+     */
     private Room.Cell findEmptyRoomPosition(Room room) {
         if (!rooms.contains(room)) {
             throw new IllegalArgumentException(
@@ -1209,6 +1498,12 @@ public final class BoardLayout extends JPanel {
         return null;
     }
 
+    /**
+     * Validates the room cell.
+     *
+     * @param room room (<code>Room</code>)
+     * @param cell cell (<code>Room.Cell</code>)
+     */
     private void validateRoomCell(
             Room room,
             Room.Cell cell
@@ -1234,6 +1529,12 @@ public final class BoardLayout extends JPanel {
         }
     }
 
+    /**
+     * Validates the coordinates.
+     *
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     */
     private void validateCoordinates(int x, int y) {
         if (!isInsideBoard(x, y)) {
 
@@ -1251,6 +1552,11 @@ public final class BoardLayout extends JPanel {
         }
     }
 
+    /**
+     * Sets the tile size.
+     *
+     * @param tileSize tile size (<code>int</code>)
+     */
     public void setTileSize(int tileSize) {
         if (tileSize <= 0) {
             throw new IllegalArgumentException(
@@ -1275,6 +1581,11 @@ public final class BoardLayout extends JPanel {
         repaint();
     }
 
+    /**
+     * Calculates the tile size.
+     *
+     * @return the resulting <code>int</code> value
+     */
     private int calculateTileSize() {
         if (fixedTileSize > 0) {
             return fixedTileSize;
@@ -1296,6 +1607,9 @@ public final class BoardLayout extends JPanel {
         );
     }
 
+    /**
+     * Performs the do layout operation.
+     */
     @Override
     public void doLayout() {
         super.doLayout();
@@ -1356,6 +1670,11 @@ public final class BoardLayout extends JPanel {
         repaint();
     }
 
+    /**
+     * Paints the component.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     @Override
     protected void paintComponent(Graphics graphics) {
         super.paintComponent(graphics);
@@ -1428,6 +1747,16 @@ public final class BoardLayout extends JPanel {
         }
     }
 
+    /**
+     * Paints the antique wood table.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     * @param boardX board x (<code>int</code>)
+     * @param boardY board y (<code>int</code>)
+     * @param boardWidth board width (<code>int</code>)
+     * @param boardHeight board height (<code>int</code>)
+     * @param tileSize tile size (<code>int</code>)
+     */
     private void paintAntiqueWoodTable(
             Graphics2D g2,
             int boardX,
@@ -1624,6 +1953,12 @@ public final class BoardLayout extends JPanel {
         g2.setPaint(oldPaint);
     }
 
+    /**
+     * Finds the focus piece.
+     *
+     * @param name name (<code>String</code>)
+     * @return the resulting <code>Piece</code> value
+     */
     private Piece findFocusPiece(String name) {
         if (name == null) {
             return null;
@@ -1664,6 +1999,12 @@ public final class BoardLayout extends JPanel {
         return null;
     }
 
+    /**
+     * Returns the result of the focus point operation.
+     *
+     * @param piece piece (<code>Piece</code>)
+     * @return the resulting <code>Point</code> value
+     */
     private Point focusPoint(Piece piece) {
         if (piece == null) {
             return null;
@@ -1716,12 +2057,25 @@ public final class BoardLayout extends JPanel {
         return null;
     }
 
+    /**
+     * Finds the player focus point.
+     * Delegates to <code>focusPoint</code>.
+     *
+     * @param name name (<code>String</code>)
+     * @return the resulting <code>Point</code> value
+     */
     public Point findPlayerFocusPoint(String name) {
         return focusPoint(
                 findFocusPiece(name)
         );
     }
 
+    /**
+     * Sets the player focus effect.
+     *
+     * @param name name (<code>String</code>)
+     * @param progress progress (<code>double</code>)
+     */
     public void setPlayerFocusEffect(
             String name,
             double progress
@@ -1749,6 +2103,9 @@ public final class BoardLayout extends JPanel {
         repaint(getVisibleRect());
     }
 
+    /**
+     * Clears the player focus effect.
+     */
     public void clearPlayerFocusEffect() {
         if (playerFocusName == null) {
             return;
@@ -1761,6 +2118,11 @@ public final class BoardLayout extends JPanel {
         repaint(getVisibleRect());
     }
 
+    /**
+     * Paints the player focus.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     private void paintPlayerFocus(Graphics graphics) {
         Piece piece =
                 findFocusPiece(playerFocusName);
@@ -1809,6 +2171,16 @@ public final class BoardLayout extends JPanel {
         );
     }
 
+    /**
+     * Paints the camera focus.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @param tileSize tile size (<code>int</code>)
+     * @param color color (<code>Color</code>)
+     * @param progress progress (<code>double</code>)
+     */
     private static void paintCameraFocus(
             Graphics graphics,
             int x,

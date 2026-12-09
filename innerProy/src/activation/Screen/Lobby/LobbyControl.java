@@ -10,7 +10,9 @@ import java.util.concurrent.TimeUnit;
  */
 public final class LobbyControl implements AutoCloseable {
 
+        /** Server stored as <code>Server</code>. */
         private final Server server;
+        /** Server thread stored as <code>Thread</code>. */
         private final Thread serverThread;
 /**
          * Private constructor for the LobbyControl class.
@@ -60,16 +62,38 @@ public final class LobbyControl implements AutoCloseable {
             }
             return new LobbyControl(server, thread);
         }
+        /**
+         * Reports whether running applies.
+         * Delegates to <code>server.isRunning</code>.
+         *
+         * @return whether running applies
+         */
         public boolean isRunning() {
             return server.isRunning();
         }
+        /**
+         * Returns the client count.
+         * Delegates to <code>server.getClientCount</code>.
+         *
+         * @return the client count
+         */
         public int getClientCount(){
             return server.getClientCount();
         }
+    /**
+     * Returns the port.
+     * Delegates to <code>server.getPort</code>.
+     *
+     * @return the port
+     */
     public int getPort() {
         return server.getPort();
     }
 
+    /**
+     * Closes the resources managed by this object.
+     * Delegates to <code>server.stop</code>.
+     */
     @Override
     public void close() {
             server.stop();

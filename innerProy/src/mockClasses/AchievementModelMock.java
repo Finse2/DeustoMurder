@@ -7,8 +7,17 @@ import achievements.AchievementType;
 
 import java.util.UUID;
 
+/**
+ * Represents the achievement model mock.
+ */
 public final class AchievementModelMock {
 
+    /**
+     * Entry point for <code>AchievementModelMock</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args) throws Exception {
 
         System.out.println(
@@ -146,6 +155,12 @@ public final class AchievementModelMock {
         );
     }
 
+    /**
+     * Checks the value or state handled by this method.
+     *
+     * @param condition condition (<code>boolean</code>)
+     * @param message message (<code>String</code>)
+     */
     private static void check(
             boolean condition,
             String message

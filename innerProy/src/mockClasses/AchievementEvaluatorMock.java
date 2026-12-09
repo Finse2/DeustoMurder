@@ -8,17 +8,24 @@ import static achievements.AchievementEvent.*;
 import static achievements.AchievementType.*;
 import static achievements.AchievementCatalogue.*;
 
+/**
+ * Represents the achievement evaluator mock.
+ */
 public final class AchievementEvaluatorMock {
 
+    /** Player stored as <code>UUID</code>. */
     private static final UUID PLAYER =
             UUID.randomUUID();
 
+    /** Opponent stored as <code>UUID</code>. */
     private static final UUID OPPONENT =
             UUID.randomUUID();
 
+    /** Other opponent stored as <code>UUID</code>. */
     private static final UUID OTHER_OPPONENT =
             UUID.randomUUID();
 
+    /** Solution stored as <code>Combination</code>. */
     private static final Combination SOLUTION =
             new Combination(
                     "Luka",
@@ -26,9 +33,16 @@ public final class AchievementEvaluatorMock {
                     "Library"
             );
 
+    /** Evaluator stored as <code>AchievementEvaluator</code>. */
     private static final AchievementEvaluator evaluator =
             new AchievementEvaluator();
 
+    /**
+     * Entry point for <code>AchievementEvaluatorMock</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args)
             throws Exception {
 
@@ -55,6 +69,9 @@ public final class AchievementEvaluatorMock {
     // MATCH EVALUATION
     // ==============================
 
+    /**
+     * Tests the match evaluation.
+     */
     private static void testMatchEvaluation() {
 
         UUID matchId = UUID.randomUUID();
@@ -255,6 +272,9 @@ public final class AchievementEvaluatorMock {
     // CAREER EVALUATION
     // ==============================
 
+    /**
+     * Tests the career evaluation.
+     */
     private static void testCareerEvaluation() {
 
         List<AchievementEvaluator.CareerMatch> history =
@@ -323,6 +343,9 @@ public final class AchievementEvaluatorMock {
     // BROKEN BLIND VICTORY STREAK
     // ==============================
 
+    /**
+     * Tests the broken streak.
+     */
     private static void testBrokenStreak() {
 
         List<AchievementEvaluator.CareerMatch> history =
@@ -379,6 +402,11 @@ public final class AchievementEvaluatorMock {
     // ACHIEVEMENT COLLECTOR
     // ==============================
 
+    /**
+     * Tests the achievement collector.
+     *
+     * @throws Exception if the operation reports this exception
+     */
     private static void testAchievementCollector()
             throws Exception {
 
@@ -443,6 +471,11 @@ public final class AchievementEvaluatorMock {
     // CATALOGUE COVERAGE
     // ==============================
 
+    /**
+     * Tests the catalogue coverage.
+     *
+     * @throws Exception if the operation reports this exception
+     */
     private static void testCatalogueCoverage()
             throws Exception {
 
@@ -481,6 +514,14 @@ public final class AchievementEvaluatorMock {
     // HELPERS
     // ==============================
 
+    /**
+     * Returns the result of the career match operation.
+     * Delegates to <code>careerMatch</code>.
+     *
+     * @param winner winner (<code>UUID</code>)
+     * @param blind blind (<code>boolean</code>)
+     * @return the resulting <code>AchievementEvaluator.CareerMatch</code> value
+     */
     private static AchievementEvaluator.CareerMatch
     careerMatch(UUID winner, boolean blind) {
 
@@ -491,6 +532,14 @@ public final class AchievementEvaluatorMock {
         );
     }
 
+    /**
+     * Returns the result of the career match operation.
+     *
+     * @param winner winner (<code>UUID</code>)
+     * @param blind blind (<code>boolean</code>)
+     * @param opponents opponents (<code>Set&lt;UUID&gt;</code>)
+     * @return the resulting <code>AchievementEvaluator.CareerMatch</code> value
+     */
     private static AchievementEvaluator.CareerMatch
     careerMatch(
 
@@ -514,6 +563,15 @@ public final class AchievementEvaluatorMock {
         );
     }
 
+    /**
+     * Checks the progress.
+     * Delegates to <code>check</code>.
+     *
+     * @param progress progress (<code>Map&lt;String, Long&gt;</code>)
+     * @param type type (<code>AchievementType</code>)
+     * @param expected expected (<code>long</code>)
+     * @param message message (<code>String</code>)
+     */
     private static void checkProgress(
 
             Map<String, Long> progress,
@@ -536,6 +594,12 @@ public final class AchievementEvaluatorMock {
         );
     }
 
+    /**
+     * Checks the value or state handled by this method.
+     *
+     * @param condition condition (<code>boolean</code>)
+     * @param message message (<code>String</code>)
+     */
     private static void check(
             boolean condition,
             String message

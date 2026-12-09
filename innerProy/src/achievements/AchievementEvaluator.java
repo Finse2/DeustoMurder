@@ -6,10 +6,21 @@ import static achievements.AchievementType.*;
 import static achievements.AchievementCatalogue.*;
 import static achievements.MatchAchievementTracker.*;
 
+/**
+ * Represents the achievement evaluator.
+ */
 public final class AchievementEvaluator {
 
     // PERSISTENT CAREER MATCH MODEL
 
+    /**
+     * Represents the data record for career match.
+     * @param matchId match ID (<code>UUID</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @param winnerId winner ID (<code>UUID</code>)
+     * @param opponents opponents (<code>Set&lt;UUID&gt;</code>)
+     * @param firstTurnBlindVictory first turn blind victory (<code>boolean</code>)
+     */
     public record CareerMatch(
 
             UUID matchId,
@@ -20,6 +31,15 @@ public final class AchievementEvaluator {
 
     ) {
 
+        /**
+         * Creates a new <code>CareerMatch</code>.
+         *
+         * @param matchId match ID (<code>UUID</code>)
+         * @param playerId player ID (<code>UUID</code>)
+         * @param winnerId winner ID (<code>UUID</code>)
+         * @param opponents opponents (<code>Set&lt;UUID&gt;</code>)
+         * @param firstTurnBlindVictory first turn blind victory (<code>boolean</code>)
+         */
         public CareerMatch {
 
             Objects.requireNonNull(matchId);
@@ -44,10 +64,22 @@ public final class AchievementEvaluator {
             }
         }
 
+        /**
+         * Returns the result of <code>Objects.equals</code>.
+         *
+         * @return the result of the check
+         */
         public boolean won() {
             return Objects.equals(playerId, winnerId);
         }
 
+        /**
+         * Returns the result of the from operation.
+         *
+         * @param match match (<code>MatchSnapshot</code>)
+         * @param playerId player ID (<code>UUID</code>)
+         * @return the resulting <code>CareerMatch</code> value
+         */
         public static CareerMatch from(
                 MatchSnapshot match,
                 UUID playerId
@@ -66,6 +98,13 @@ public final class AchievementEvaluator {
     // Returns INCREMENTAL progress.
 
 
+    /**
+     * Returns the result of the evaluate match operation.
+     *
+     * @param match match (<code>MatchSnapshot</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the resulting <code>Map&lt;String, Long&gt;</code> value
+     */
     public Map<String, Long> evaluateMatch(
             MatchSnapshot match,
             UUID playerId
@@ -331,6 +370,12 @@ public final class AchievementEvaluator {
     // EVALUATE ALL MATCH PARTICIPANTS
 
 
+    /**
+     * Returns the result of the evaluate match operation.
+     *
+     * @param match match (<code>MatchSnapshot</code>)
+     * @return the resulting <code>Map&lt;UUID, Map&lt;String, Long&gt;&gt;</code> value
+     */
     public Map<UUID, Map<String, Long>> evaluateMatch(
             MatchSnapshot match
     ) {
@@ -357,6 +402,13 @@ public final class AchievementEvaluator {
     // ordered from oldest to newest.
 
 
+    /**
+     * Returns the result of the evaluate career operation.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param history history (<code>List&lt;CareerMatch&gt;</code>)
+     * @return the resulting <code>Map&lt;String, Long&gt;</code> value
+     */
     public Map<String, Long> evaluateCareer(
             UUID playerId,
             List<CareerMatch> history
@@ -508,6 +560,13 @@ public final class AchievementEvaluator {
     // ACHIEVEMENT COLLECTOR
     // Returns ABSOLUTE milestone progress.
 
+    /**
+     * Returns the result of the evaluate collector operation.
+     *
+     * @param catalogue catalogue (<code>AchievementCatalogue</code>)
+     * @param unlockedLevels unlocked levels (<code>Map&lt;String, AchievementLevel&gt;</code>)
+     * @return the resulting <code>long</code> value
+     */
     public long evaluateCollector(
             AchievementCatalogue catalogue,
 
@@ -556,6 +615,14 @@ public final class AchievementEvaluator {
     // PROGRESS HELPERS
 
 
+    /**
+     * Performs the award operation.
+     * Delegates to <code>award</code>.
+     *
+     * @param progress progress (<code>Map&lt;String, Long&gt;</code>)
+     * @param type type (<code>AchievementType</code>)
+     * @param condition condition (<code>boolean</code>)
+     */
     private void award(
 
             Map<String, Long> progress,
@@ -571,6 +638,14 @@ public final class AchievementEvaluator {
         );
     }
 
+    /**
+     * Performs the award operation.
+     * Delegates to <code>award</code>.
+     *
+     * @param progress progress (<code>Map&lt;String, Long&gt;</code>)
+     * @param type type (<code>AchievementType</code>)
+     * @param amount amount (<code>long</code>)
+     */
     private void award(
 
             Map<String, Long> progress,
@@ -585,6 +660,14 @@ public final class AchievementEvaluator {
         );
     }
 
+    /**
+     * Performs the award operation.
+     * Delegates to <code>award</code>.
+     *
+     * @param progress progress (<code>Map&lt;String, Long&gt;</code>)
+     * @param code code (<code>String</code>)
+     * @param condition condition (<code>boolean</code>)
+     */
     private void award(
 
             Map<String, Long> progress,
@@ -598,6 +681,13 @@ public final class AchievementEvaluator {
         );
     }
 
+    /**
+     * Performs the award operation.
+     *
+     * @param progress progress (<code>Map&lt;String, Long&gt;</code>)
+     * @param code code (<code>String</code>)
+     * @param amount amount (<code>long</code>)
+     */
     private void award(
 
             Map<String, Long> progress,

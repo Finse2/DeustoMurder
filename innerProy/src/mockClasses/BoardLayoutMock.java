@@ -12,8 +12,17 @@ import javax.swing.SwingUtilities;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Represents the board layout mock.
+ */
 public final class BoardLayoutMock {
 
+    /**
+     * Entry point for <code>BoardLayoutMock</code>.
+     * Delegates to <code>SwingUtilities.invokeLater</code>.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             List<Actor> actors = GameSetup.createActors();

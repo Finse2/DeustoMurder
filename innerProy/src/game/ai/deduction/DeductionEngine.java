@@ -13,14 +13,31 @@ import java.util.*;
 // Clasifica teorías según exista o no una distribución compatible con las evidencias.
 // Si la búsqueda no puede terminar, conserva explícitamente la incertidumbre.
 public final class DeductionEngine {
+    /** Default node budget stored as <code>long</code>. */
     public static final long DEFAULT_NODE_BUDGET = 80_000;
+    /** Node budget stored as <code>long</code>. */
     private final long nodeBudget;
 
+    /**
+     * Creates a new <code>DeductionEngine</code>.
+     */
     public DeductionEngine() { this(DEFAULT_NODE_BUDGET); }
+    /**
+     * Creates a new <code>DeductionEngine</code>.
+     *
+     * @param nodeBudget node budget (<code>long</code>)
+     */
     public DeductionEngine(long nodeBudget) {
         if (nodeBudget < 0) throw new IllegalArgumentException("Negative search budget");
         this.nodeBudget = nodeBudget;
     }
+    /**
+     * Returns the result of the analyze operation.
+     *
+     * @param snapshot snapshot (<code>OwnershipSnapshot</code>)
+     * @param handSizes hand sizes (<code>Map&lt;Integer, Integer&gt;</code>)
+     * @return the resulting <code>DeductionResult</code> value
+     */
     public DeductionResult analyze(OwnershipSnapshot snapshot, Map<Integer,Integer> handSizes) {
         Objects.requireNonNull(snapshot);
         Problem problem = new Problem(snapshot, handSizes);
@@ -46,11 +63,30 @@ public final class DeductionEngine {
         }
         return new DeductionResult(yes, no, unknown, budget.used);
     }
-    private enum Status { SAT, UNSAT, UNKNOWN }
+    /**
+     * Enumerates the supported status.
+     */
+    private enum Status { /** Enumeration value for sat. */ SAT, /** Enumeration value for unsat. */ UNSAT, /** Enumeration value for unknown. */ UNKNOWN }
+    /**
+     * Represents the budget.
+     */
     private static final class Budget {
+        /** Limit stored as <code>long</code>. */
         final long limit;
+        /** Used stored as <code>long</code>. */
         long used;
+        /**
+         * Creates a new <code>Budget</code>.
+         * Updates <code>this.limit</code>.
+         *
+         * @param limit limit (<code>long</code>)
+         */
         Budget(long limit) { this.limit = limit; }
+        /**
+         * Returns the result of the take operation.
+         *
+         * @return the result of the check
+         */
         boolean take() {
             // El contador de nodos se comparte durante el análisis.
             // Una interrupción del hilo impide continuar consumiendo el
@@ -62,19 +98,47 @@ public final class DeductionEngine {
             return true;
         }
     }
+    /**
+     * Represents the data record for quota.
+     * @param cards cards (<code>int[]</code>)
+     * @param bit bit (<code>int</code>)
+     * @param count count (<code>int</code>)
+     */
     private record Quota(int[] cards, int bit, int count) {}
+    /**
+     * Represents the data record for clause.
+     * @param cards cards (<code>int[]</code>)
+     * @param bit bit (<code>int</code>)
+     */
     private record Clause(int[] cards, int bit) {}
 
+    /**
+     * Represents the problem.
+     */
     static final class Problem {
+        /** Cards stored as <code>List&lt;CardRef&gt;</code>. */
         final List<CardRef> cards;
+        /** Card index stored as <code>Map&lt;CardRef, Integer&gt;</code>. */
         final Map<CardRef,Integer> cardIndex = new HashMap<>();
+        /** Owner bits stored as <code>Map&lt;CardOwner, Integer&gt;</code>. */
         final Map<CardOwner,Integer> ownerBits = new HashMap<>();
+        /** Initial stored as <code>int[]</code>. */
         final int[] initial;
+        /** Solution bit stored as <code>int</code>. */
         final int solutionBit;
+        /** Quotas stored as <code>List&lt;Quota&gt;</code>. */
         final List<Quota> quotas = new ArrayList<>();
+        /** Clauses stored as <code>List&lt;Clause&gt;</code>. */
         final List<Clause> clauses = new ArrayList<>();
+        /** Pressure stored as <code>int[]</code>. */
         final int[] pressure;
 
+        /**
+         * Creates a new <code>Problem</code>.
+         *
+         * @param snapshot snapshot (<code>OwnershipSnapshot</code>)
+         * @param handSizes hand sizes (<code>Map&lt;Integer, Integer&gt;</code>)
+         */
         Problem(OwnershipSnapshot snapshot, Map<Integer,Integer> handSizes) {
             Map<Integer,Integer> sizes = Map.copyOf(handSizes);
             if (sizes.size() < 2 || sizes.size() > 4 || sizes.values().stream().anyMatch(n -> n < 0))
@@ -127,16 +191,33 @@ public final class DeductionEngine {
                 }
             }
         }
+        /**
+         * Returns the result of the bit operation.
+         *
+         * @param owner owner (<code>CardOwner</code>)
+         * @return the resulting <code>int</code> value
+         */
         int bit(CardOwner owner) {
             Integer bit = ownerBits.get(owner);
             if (bit == null) throw new IllegalArgumentException("Unknown owner: " + owner);
             return bit;
         }
+        /**
+         * Returns the result of the index operation.
+         *
+         * @param card card (<code>CardRef</code>)
+         * @return the resulting <code>int</code> value
+         */
         int index(CardRef card) {
             Integer index = cardIndex.get(card);
             if (index == null) throw new IllegalArgumentException("Unknown card: " + card);
             return index;
         }
+        /**
+         * Returns the result of the theories operation.
+         *
+         * @return the resulting <code>List&lt;Theory&gt;</code> value
+         */
         List<Theory> theories() {
             // Include even locally eliminated theories in the impossible list (without spending nodes).
             List<CardRef> actors = cards.stream().filter(c -> c.kind() == CardKind.ACTOR).toList();
@@ -146,6 +227,13 @@ public final class DeductionEngine {
             for (CardRef a : actors) for (CardRef w : weapons) for (CardRef r : rooms) result.add(new Theory(a,w,r));
             return result;
         }
+        /**
+         * Returns the result of the search operation.
+         *
+         * @param domains domains (<code>int[]</code>)
+         * @param budget budget (<code>Budget</code>)
+         * @return the resulting <code>Status</code> value
+         */
         Status search(int[] domains, Budget budget) {
             for (int domain : domains) if (domain == 0) return Status.UNSAT;
             if (!budget.take()) return Status.UNKNOWN;
@@ -180,6 +268,12 @@ public final class DeductionEngine {
             // Solo se devuelve UNSAT cuando las alternativas examinadas permiten descartar la asignación.
             return unresolved ? Status.UNKNOWN : Status.UNSAT;
         }
+        /**
+         * Returns the result of the propagate operation.
+         *
+         * @param domains domains (<code>int[]</code>)
+         * @return the result of the check
+         */
         boolean propagate(int[] domains) {
             boolean changed;
             do {
@@ -239,14 +333,37 @@ public final class DeductionEngine {
     /** A feasible theory has a complete witness; an unresolved theory was not disproved. */
     public record DeductionResult(List<Theory> feasible, List<Theory> impossible,
                                   List<Theory> unresolved, long visitedNodes) {
+        /**
+         * Creates a new <code>DeductionResult</code>.
+         *
+         * @param feasible feasible (<code>List&lt;Theory&gt;</code>)
+         * @param impossible impossible (<code>List&lt;Theory&gt;</code>)
+         * @param unresolved unresolved (<code>List&lt;Theory&gt;</code>)
+         * @param visitedNodes visited nodes (<code>long</code>)
+         */
         public DeductionResult {
             feasible = List.copyOf(feasible);
             impossible = List.copyOf(impossible);
             unresolved = List.copyOf(unresolved);
             if (visitedNodes < 0) throw new IllegalArgumentException("Negative node count");
         }
+        /**
+         * Returns the result of <code>unresolved.isEmpty</code>.
+         *
+         * @return the result of the check
+         */
         public boolean complete() { return unresolved.isEmpty(); }
+        /**
+         * Returns the result of the inconsistent operation.
+         *
+         * @return the result of the check
+         */
         public boolean inconsistent() { return complete() && feasible.isEmpty(); }
+        /**
+         * Returns the result of the certain theory operation.
+         *
+         * @return the resulting <code>Optional&lt;Theory&gt;</code> value
+         */
         public Optional<Theory> certainTheory() {
             // El resultado conserva listas separadas de teorías viables,
             // imposibles y pendientes. possibleTheories reúne las hipótesis no
@@ -255,11 +372,21 @@ public final class DeductionEngine {
             // La existencia de hipótesis sin resolver impide afirmar certeza.
             return complete() && feasible.size() == 1 ? Optional.of(feasible.getFirst()) : Optional.empty();
         }
+        /**
+         * Returns the result of the possible theories operation.
+         *
+         * @return the resulting <code>List&lt;Theory&gt;</code> value
+         */
         public List<Theory> possibleTheories() {
             List<Theory> all = new ArrayList<>(feasible);
             all.addAll(unresolved);
             return List.copyOf(all);
         }
+        /**
+         * Returns the result of the possible solution cards operation.
+         *
+         * @return the resulting <code>Set&lt;CardRef&gt;</code> value
+         */
         public Set<CardRef> possibleSolutionCards() {
             Set<CardRef> cards = new LinkedHashSet<>();
             for (Theory theory : possibleTheories()) cards.addAll(theory.cards());

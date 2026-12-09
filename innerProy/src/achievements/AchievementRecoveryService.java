@@ -10,22 +10,63 @@ import java.util.logging.Logger;
 
 /** Durable, ordered delivery to the existing duplicate-safe AchievementService. */
 public final class AchievementRecoveryService implements AutoCloseable {
+    /** Log stored as <code>Logger</code>. */
     private static final Logger LOG = Logger.getLogger(AchievementRecoveryService.class.getName());
+    /** Store stored as <code>PendingAchievementStore</code>. */
     private final PendingAchievementStore store;
+    /** Writer stored as <code>AwardWriter</code>. */
     private final AwardWriter writer;
+    /** Scheduler stored as <code>ScheduledExecutorService</code>. */
     private ScheduledExecutorService scheduler;
 
+    /**
+     * Defines the contract for award writer.
+     */
     @FunctionalInterface
     public interface AwardWriter {
+        /**
+         * Applies the value or state handled by this method.
+         *
+         * @param packet packet (<code>GameOverPacket</code>)
+         * @param playerId player ID (<code>UUID</code>)
+         * @param sessionId session ID (<code>int</code>)
+         * @return the resulting <code>List&lt;AchievementManager.AchievementUnlock&gt;</code> value
+         * @throws Exception if the operation reports this exception
+         */
         List<AchievementManager.AchievementUnlock> apply(
                 GameOverPacket packet, UUID playerId, int sessionId) throws Exception;
     }
+    /**
+     * Represents the data record for recovery report.
+     * @param unlocks unlocks (<code>List&lt;AchievementManager.AchievementUnlock&gt;</code>)
+     * @param remaining remaining (<code>int</code>)
+     * @param failure failure (<code>Exception</code>)
+     */
     public record RecoveryReport(List<AchievementManager.AchievementUnlock> unlocks,
                                  int remaining, Exception failure) {
+        /**
+         * Creates a new <code>RecoveryReport</code>.
+         * Updates <code>unlocks</code>.
+         *
+         * @param unlocks unlocks (<code>List&lt;AchievementManager.AchievementUnlock&gt;</code>)
+         * @param remaining remaining (<code>int</code>)
+         * @param failure failure (<code>Exception</code>)
+         */
         public RecoveryReport { unlocks = List.copyOf(unlocks); }
+        /**
+         * Completes the value or state handled by this method.
+         *
+         * @return the result of the check
+         */
         public boolean complete() { return failure == null && remaining == 0; }
     }
 
+    /**
+     * Creates a new <code>AchievementRecoveryService</code>.
+     *
+     * @param store store (<code>PendingAchievementStore</code>)
+     * @param service service (<code>AchievementService</code>)
+     */
     public AchievementRecoveryService(PendingAchievementStore store, AchievementService service) {
         this(store, Objects.requireNonNull(service)::completeMatch);
     }
@@ -36,12 +77,31 @@ public final class AchievementRecoveryService implements AutoCloseable {
         this.writer = Objects.requireNonNull(writer);
     }
 
+    /**
+     * Returns the result of the submit operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param packet packet (<code>GameOverPacket</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @param sessionId session ID (<code>int</code>)
+     * @return the resulting <code>RecoveryReport</code> value
+     * @throws IOException if an input or output operation fails
+     */
     public synchronized RecoveryReport submit(GameOverPacket packet, UUID playerId, int sessionId)
             throws IOException {
         enqueue(packet, playerId, sessionId);
         return recover(playerId);
     }
 
+    /**
+     * Performs the enqueue operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param packet packet (<code>GameOverPacket</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @param sessionId session ID (<code>int</code>)
+     * @throws IOException if an input or output operation fails
+     */
     public synchronized void enqueue(GameOverPacket packet, UUID playerId, int sessionId)
             throws IOException {
         var pending = PendingAchievementResult.from(packet, playerId, sessionId);
@@ -49,6 +109,13 @@ public final class AchievementRecoveryService implements AutoCloseable {
         store.enqueue(pending);
     }
 
+    /**
+     * Returns the result of the recover operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the resulting <code>RecoveryReport</code> value
+     */
     public synchronized RecoveryReport recover(UUID playerId) {
         List<AchievementManager.AchievementUnlock> unlocks = new ArrayList<>();
         List<PendingAchievementResult> pending;
@@ -91,11 +158,23 @@ public final class AchievementRecoveryService implements AutoCloseable {
         executor.scheduleWithFixedDelay(() -> retry(executor, playerId), delay, delay, TimeUnit.MILLISECONDS);
     }
 
+    /**
+     * Performs the retry operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param executor executor (<code>ScheduledExecutorService</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     */
     private synchronized void retry(ScheduledExecutorService executor, UUID playerId) {
         if (scheduler != executor) return;
         logReport(recover(playerId));
     }
 
+    /**
+     * Performs the log report operation.
+     *
+     * @param report report (<code>RecoveryReport</code>)
+     */
     public static void logReport(RecoveryReport report) {
         for (var unlock : report.unlocks()) {
             LOG.info(() -> "[ACHIEVEMENT UNLOCKED] " + unlock.achievementName()
@@ -106,6 +185,10 @@ public final class AchievementRecoveryService implements AutoCloseable {
                     report.failure());
         }
     }
+    /**
+     * Closes the resources managed by this object.
+     * Execution is synchronized on the method's monitor.
+     */
     @Override public synchronized void close() {
         if (scheduler != null) {
             scheduler.shutdownNow();

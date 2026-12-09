@@ -8,8 +8,16 @@ import static EasterEgg.Architect.VirtualProcessor.Register.*;
 import static EasterEgg.Architect.VirtualProcessor.Opcode.*;
 import static EasterEgg.Architect.VirtualProcessor.Instruction.*;
 
+/**
+ * Represents the virtual processor mock.
+ */
 public class VirtualProcessorMock {
 
+    /**
+     * Entry point for <code>VirtualProcessorMock</code>.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
 
         System.out.println(

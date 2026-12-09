@@ -15,6 +15,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 
+/**
+ * Represents the card inspection overlay.
+ * Extends <code>JComponent</code>.
+ */
 public final class CardInspectionOverlay extends JComponent {
 
 
@@ -23,10 +27,12 @@ public final class CardInspectionOverlay extends JComponent {
 
 
 
+    /** Gold stored as <code>Color</code>. */
     private static final Color GOLD =
             new Color(205, 169, 105);
 
 
+    /** Cream stored as <code>Color</code>. */
     private static final Color CREAM =
             new Color(238, 222, 192);
 
@@ -36,15 +42,19 @@ public final class CardInspectionOverlay extends JComponent {
 
 
 
+    /** Open ms stored as <code>int</code>. */
     private static final int OPEN_MS = 850;
 
 
+    /** Close ms stored as <code>int</code>. */
     private static final int CLOSE_MS = 450;
 
 
+    /** Flip ms stored as <code>int</code>. */
     private static final int FLIP_MS = 800;
 
 
+    /** Layer stored as <code>Integer</code>. */
     private static final Integer LAYER = 570;
 
 
@@ -53,19 +63,24 @@ public final class CardInspectionOverlay extends JComponent {
 
 
 
+    /** Source stored as <code>CardRenderer</code>. */
     private final CardRenderer source;
 
 
+    /** Layers stored as <code>JLayeredPane</code>. */
     private final JLayeredPane layers;
 
 
+    /** Previous focus stored as <code>Component</code>. */
     private final Component previousFocus;
 
 
+    /** Timer stored as <code>Timer</code>. */
     private final Timer timer =
             new Timer(16, e -> tick());
 
 
+    /** Resize listener stored as <code>ComponentAdapter</code>. */
     private final ComponentAdapter resizeListener =
             new ComponentAdapter() {
 
@@ -81,6 +96,7 @@ public final class CardInspectionOverlay extends JComponent {
             };
 
 
+    /** Source listener stored as <code>HierarchyListener</code>. */
     private final HierarchyListener sourceListener =
             e -> {
 
@@ -101,48 +117,63 @@ public final class CardInspectionOverlay extends JComponent {
     // ANIMATION STATE
 
 
+    /** Motion start stored as <code>long</code>. */
     private long motionStart;
 
 
+    /** Flip start stored as <code>long</code>. */
     private long flipStart;
 
 
+    /** Openness stored as <code>double</code>. */
     private double openness;
 
 
+    /** Motion from stored as <code>double</code>. */
     private double motionFrom;
 
 
+    /** Angle stored as <code>double</code>. */
     private double angle;
 
 
+    /** Flip from stored as <code>double</code>. */
     private double flipFrom;
 
 
+    /** Flip to stored as <code>double</code>. */
     private double flipTo;
 
 
+    /** Tilt x stored as <code>double</code>. */
     private double tiltX;
 
 
+    /** Tilt y stored as <code>double</code>. */
     private double tiltY;
 
 
+    /** Target x stored as <code>double</code>. */
     private double targetX;
 
 
+    /** Target y stored as <code>double</code>. */
     private double targetY;
 
 
+    /** Closing stored as <code>boolean</code>. */
     private boolean closing;
 
 
+    /** Flipping stored as <code>boolean</code>. */
     private boolean flipping;
 
 
+    /** Disposed stored as <code>boolean</code>. */
     private boolean disposed;
 
 
+    /** Hit shape stored as <code>Shape</code>. */
     private Shape hitShape;
 
 
@@ -151,6 +182,12 @@ public final class CardInspectionOverlay extends JComponent {
 
 
 
+    /**
+     * Creates a new <code>CardInspectionOverlay</code>.
+     *
+     * @param source source (<code>CardRenderer</code>)
+     * @param layers layers (<code>JLayeredPane</code>)
+     */
     private CardInspectionOverlay(
 
 
@@ -369,6 +406,11 @@ public final class CardInspectionOverlay extends JComponent {
 
 
 
+    /**
+     * Opens the value or state handled by this method.
+     *
+     * @param source source (<code>CardRenderer</code>)
+     */
     static void open(CardRenderer source) {
 
 
@@ -463,6 +505,13 @@ public final class CardInspectionOverlay extends JComponent {
 
 
 
+    /**
+     * Performs the bind key operation.
+     *
+     * @param key key (<code>int</code>)
+     * @param name name (<code>String</code>)
+     * @param callback callback (<code>Runnable</code>)
+     */
     private void bindKey(
 
 
@@ -515,6 +564,11 @@ public final class CardInspectionOverlay extends JComponent {
 
 
 
+    /**
+     * Returns the result of <code>source.isShowing</code>.
+     *
+     * @return the result of the check
+     */
     private boolean sourceIsShowing() {
 
 
@@ -522,6 +576,9 @@ public final class CardInspectionOverlay extends JComponent {
     }
 
 
+    /**
+     * Performs the resize overlay operation.
+     */
     private void resizeOverlay() {
 
 
@@ -550,6 +607,9 @@ public final class CardInspectionOverlay extends JComponent {
 
 
 
+    /**
+     * Performs the flip operation.
+     */
     private void flip() {
 
 
@@ -590,6 +650,9 @@ public final class CardInspectionOverlay extends JComponent {
 
 
 
+    /**
+     * Closes the animated.
+     */
     private void closeAnimated() {
 
 
@@ -628,6 +691,9 @@ public final class CardInspectionOverlay extends JComponent {
     // ANIMATION LOOP
 
 
+    /**
+     * Performs the tick operation.
+     */
     private void tick() {
 
 
@@ -783,6 +849,11 @@ public final class CardInspectionOverlay extends JComponent {
     // TARGET CARD SIZE
 
 
+    /**
+     * Returns the result of the target card operation.
+     *
+     * @return the resulting <code>Rectangle2D</code> value
+     */
     private Rectangle2D targetCard() {
 
 
@@ -851,6 +922,11 @@ public final class CardInspectionOverlay extends JComponent {
     // CINEMATIC RENDERING
 
 
+    /**
+     * Paints the component.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     @Override
     protected void paintComponent(Graphics graphics) {
 
@@ -1216,6 +1292,9 @@ public final class CardInspectionOverlay extends JComponent {
     // CLEANUP
 
 
+    /**
+     * Performs the dispose overlay operation.
+     */
     private void disposeOverlay() {
 
         if (disposed) {
@@ -1250,6 +1329,9 @@ public final class CardInspectionOverlay extends JComponent {
     }
 
 
+    /**
+     * Removes the notify.
+     */
     @Override
     public void removeNotify() {
 
@@ -1278,6 +1360,11 @@ public final class CardInspectionOverlay extends JComponent {
     // RENDERING QUALITY
 
 
+    /**
+     * Performs the quality operation.
+     *
+     * @param g graphics context used for rendering
+     */
     private static void quality(Graphics2D g) {
 
 
@@ -1315,6 +1402,13 @@ public final class CardInspectionOverlay extends JComponent {
     // MATHEMATICAL UTILITIES
 
 
+    /**
+     * Returns the result of the clamp operation.
+     * Delegates to <code>Math.max</code>.
+     *
+     * @param t t (<code>double</code>)
+     * @return the resulting <code>double</code> value
+     */
     private static double clamp(double t) {
 
 
@@ -1322,6 +1416,13 @@ public final class CardInspectionOverlay extends JComponent {
     }
 
 
+    /**
+     * Returns the result of the clamp signed operation.
+     * Delegates to <code>Math.max</code>.
+     *
+     * @param t t (<code>double</code>)
+     * @return the resulting <code>double</code> value
+     */
     private static double clampSigned(double t) {
 
 
@@ -1329,6 +1430,14 @@ public final class CardInspectionOverlay extends JComponent {
     }
 
 
+    /**
+     * Returns the result of the lerp operation.
+     *
+     * @param a a (<code>double</code>)
+     * @param b b (<code>double</code>)
+     * @param t t (<code>double</code>)
+     * @return the resulting <code>double</code> value
+     */
     private static double lerp(
             double a,
             double b,
@@ -1338,12 +1447,27 @@ public final class CardInspectionOverlay extends JComponent {
     }
 
 
+    /**
+     * Returns the result of the smooth operation.
+     *
+     * @param t t (<code>double</code>)
+     * @return the resulting <code>double</code> value
+     */
     private static double smooth(double t) {
 
         return t * t * (3 - 2 * t);
     }
 
 
+    /**
+     * Performs the center operation.
+     * Delegates to <code>g.drawString</code>.
+     *
+     * @param g graphics context used for rendering
+     * @param text text (<code>String</code>)
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     */
     private static void center(
             Graphics2D g,
             String text,
@@ -1365,6 +1489,16 @@ public final class CardInspectionOverlay extends JComponent {
     // CARD REVERSE
 
 
+    /**
+     * Paints the back.
+     *
+     * @param graphics graphics (<code>Graphics2D</code>)
+     * @param x x (<code>double</code>)
+     * @param y y (<code>double</code>)
+     * @param w w (<code>int</code>)
+     * @param h h (<code>int</code>)
+     * @param radius radius (<code>double</code>)
+     */
     static void paintBack(
             Graphics2D graphics,
             double x,
@@ -1593,6 +1727,17 @@ public final class CardInspectionOverlay extends JComponent {
     // IMAGE RENDERING
 
 
+    /**
+     * Draws the image.
+     *
+     * @param g graphics context used for rendering
+     * @param image image (<code>BufferedImage</code>)
+     * @param x x (<code>double</code>)
+     * @param y y (<code>double</code>)
+     * @param w w (<code>double</code>)
+     * @param h h (<code>double</code>)
+     * @param cover cover (<code>boolean</code>)
+     */
     private static void drawImage(
             Graphics2D g,
             BufferedImage image,
@@ -1629,12 +1774,20 @@ public final class CardInspectionOverlay extends JComponent {
     // RESOURCE CACHE
 
 
+    /**
+     * Represents the back assets.
+     */
     private static final class BackAssets {
 
+        /** Logo stored as <code>BufferedImage</code>. */
         static final BufferedImage LOGO = load("deustomurder_logo.png");
 
+        /** Texture stored as <code>BufferedImage</code>. */
         static final BufferedImage TEXTURE = load("curtain/curtain_texture.png");
 
+        /**
+         * Performs the preload operation.
+         */
         static void preload() {
 
             // Class initialization loads and caches
@@ -1642,6 +1795,12 @@ public final class CardInspectionOverlay extends JComponent {
         }
 
 
+        /**
+         * Loads the value or state handled by this method.
+         *
+         * @param name name (<code>String</code>)
+         * @return the resulting <code>BufferedImage</code> value
+         */
         private static BufferedImage load(String name) {
 
             // First try the application classpath.

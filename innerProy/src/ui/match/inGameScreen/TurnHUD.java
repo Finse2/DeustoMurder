@@ -6,26 +6,49 @@ import javax.swing.*;
 import java.awt.*;
 import java.util.Objects;
 
+/**
+ * Represents the turn hud.
+ * Extends <code>JPanel</code>.
+ */
 public final class TurnHUD extends JPanel {
+    /** Move ms stored as <code>int</code>. */
     private static final int MOVE_MS = 220;
+    /** Text ms stored as <code>int</code>. */
     private static final int TEXT_MS = 180;
 
+    /** Player label stored as <code>FadeLabel</code>. */
     private final FadeLabel playerLabel = new FadeLabel("Waiting for turn");
+    /** Dice label stored as <code>JLabel</code>. */
     private final JLabel diceLabel = new JLabel("DICE RESULT");
+    /** Moves label stored as <code>JLabel</code>. */
     private final JLabel movesLabel = new JLabel("Moves: —");
+    /** Phase label stored as <code>FadeLabel</code>. */
     private final FadeLabel phaseLabel = new FadeLabel("WAITING FOR TURN");
+    /** Timer stored as <code>NoirCircularProgress</code>. */
     private final NoirCircularProgress timer = new NoirCircularProgress();
 
+    /** First dice stored as <code>int</code>. */
     private int firstDice, secondDice, totalMoves, remainingMoves;
+    /** Displayed moves stored as <code>double</code>. */
     private double displayedMoves, startMoves;
+    /** Move started at stored as <code>long</code>. */
     private long moveStartedAt;
+    /** Dice display stored as <code>JComponent</code>. */
     private final JComponent diceDisplay = createDiceDisplay();
+    /** Moves display stored as <code>JComponent</code>. */
     private final JComponent movesDisplay = createMovesDisplay();
+    /** Move timer stored as <code>Timer</code>. */
     private final Timer moveTimer = new Timer(16, e -> tickMoves());
+    /** Warning timer stored as <code>Timer</code>. */
     private final Timer warningTimer = new Timer(33, e -> animateTimerWarning());
+    /** Warning started at stored as <code>long</code>. */
     private long warningStartedAt;
+    /** Warning active stored as <code>boolean</code>. */
     private boolean warningActive;
 
+    /**
+     * Creates a new <code>TurnHUD</code>.
+     */
     public TurnHUD() {
         super(new BorderLayout(0, 8));
         setBackground(InvestigationSkin.INK);
@@ -39,6 +62,11 @@ public final class TurnHUD extends JPanel {
         });
     }
 
+    /**
+     * Creates the header.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createHeader() {
         JPanel header = new JPanel();
         header.setOpaque(false);
@@ -56,6 +84,11 @@ public final class TurnHUD extends JPanel {
         return header;
     }
 
+    /**
+     * Creates the main content.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createMainContent() {
         JPanel content = new JPanel(new BorderLayout(8, 0));
         content.setOpaque(false);
@@ -88,6 +121,11 @@ public final class TurnHUD extends JPanel {
         return content;
     }
 
+    /**
+     * Creates the phase panel.
+     *
+     * @return the resulting <code>JPanel</code> value
+     */
     private JPanel createPhasePanel() {
         JPanel panel = new JPanel(new BorderLayout());
         panel.setBackground(InvestigationSkin.SURFACE);
@@ -99,6 +137,11 @@ public final class TurnHUD extends JPanel {
         return panel;
     }
 
+    /**
+     * Creates the dice display.
+     *
+     * @return the resulting <code>JComponent</code> value
+     */
     private JComponent createDiceDisplay() {
         JComponent display = new JComponent() {
             @Override
@@ -126,6 +169,15 @@ public final class TurnHUD extends JPanel {
         return display;
     }
 
+    /**
+     * Paints the dice.
+     *
+     * @param g graphics context used for rendering
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @param size size (<code>int</code>)
+     * @param value value (<code>int</code>)
+     */
     private void paintDice(Graphics2D g, int x, int y, int size, int value) {
         InvestigationSkin.paintPlate(g, x, y, size - 1, size - 1, false, false, false);
         g.setColor(InvestigationSkin.GOLD);
@@ -146,10 +198,24 @@ public final class TurnHUD extends JPanel {
         if (value == 6) { paintDot(g, l, m, dot); paintDot(g, r, m, dot); }
     }
 
+    /**
+     * Paints the dot.
+     * Delegates to <code>g.fillOval</code>.
+     *
+     * @param g graphics context used for rendering
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @param size size (<code>int</code>)
+     */
     private void paintDot(Graphics2D g, int x, int y, int size) {
         g.fillOval(x - size / 2, y - size / 2, size, size);
     }
 
+    /**
+     * Creates the moves display.
+     *
+     * @return the resulting <code>JComponent</code> value
+     */
     private JComponent createMovesDisplay() {
         JComponent display = new JComponent() {
             @Override
@@ -176,6 +242,9 @@ public final class TurnHUD extends JPanel {
         return display;
     }
 
+    /**
+     * Performs the animate moves operation.
+     */
     private void animateMoves() {
         if (!isShowing()) { settleMoves(); return; }
         startMoves = displayedMoves;
@@ -184,6 +253,9 @@ public final class TurnHUD extends JPanel {
         movesDisplay.repaint();
     }
 
+    /**
+     * Performs the tick moves operation.
+     */
     private void tickMoves() {
         if (!isShowing()) { settleMoves(); return; }
         double t = Math.min(1.0,
@@ -193,12 +265,23 @@ public final class TurnHUD extends JPanel {
         else movesDisplay.repaint();
     }
 
+    /**
+     * Performs the settle moves operation.
+     */
     private void settleMoves() {
         moveTimer.stop();
         displayedMoves = remainingMoves;
         movesDisplay.repaint();
     }
 
+    /**
+     * Returns the result of the blend operation.
+     *
+     * @param a a (<code>Color</code>)
+     * @param b b (<code>Color</code>)
+     * @param t t (<code>double</code>)
+     * @return the resulting <code>Color</code> value
+     */
     private static Color blend(Color a, Color b, double t) {
         return new Color(
                 (int) Math.round(a.getRed() + (b.getRed() - a.getRed()) * t),
@@ -206,6 +289,11 @@ public final class TurnHUD extends JPanel {
                 (int) Math.round(a.getBlue() + (b.getBlue() - a.getBlue()) * t));
     }
 
+    /**
+     * Starts the turn.
+     *
+     * @param playerName player name (<code>String</code>)
+     */
     public void startTurn(String playerName) {
         if (!SwingUtilities.isEventDispatchThread()) {
             SwingUtilities.invokeLater(() -> startTurn(playerName)); return;
@@ -221,6 +309,12 @@ public final class TurnHUD extends JPanel {
         diceDisplay.repaint();
     }
 
+    /**
+     * Sets the dice result.
+     *
+     * @param first first (<code>int</code>)
+     * @param second second (<code>int</code>)
+     */
     public void setDiceResult(int first, int second) {
         if (!SwingUtilities.isEventDispatchThread()) {
             SwingUtilities.invokeLater(() -> setDiceResult(first, second)); return;
@@ -237,6 +331,11 @@ public final class TurnHUD extends JPanel {
         diceDisplay.repaint();
     }
 
+    /**
+     * Sets the remaining moves.
+     *
+     * @param remaining remaining (<code>int</code>)
+     */
     public void setRemainingMoves(int remaining) {
         if (!SwingUtilities.isEventDispatchThread()) {
             SwingUtilities.invokeLater(() -> setRemainingMoves(remaining)); return;
@@ -252,6 +351,12 @@ public final class TurnHUD extends JPanel {
         else movesDisplay.repaint();
     }
 
+    /**
+     * Updates the timer.
+     *
+     * @param remainingSeconds remaining seconds (<code>int</code>)
+     * @param totalSeconds total seconds (<code>int</code>)
+     */
     public void updateTimer(int remainingSeconds, int totalSeconds) {
         if (!SwingUtilities.isEventDispatchThread()) {
             SwingUtilities.invokeLater(() -> updateTimer(remainingSeconds, totalSeconds)); return;
@@ -273,6 +378,9 @@ public final class TurnHUD extends JPanel {
         updateWarningAnimation();
     }
 
+    /**
+     * Updates the warning animation.
+     */
     private void updateWarningAnimation() {
         if (warningActive && isShowing()) {
             if (!warningTimer.isRunning()) {
@@ -285,6 +393,9 @@ public final class TurnHUD extends JPanel {
         }
     }
 
+    /**
+     * Performs the animate timer warning operation.
+     */
     private void animateTimerWarning() {
         if (!warningActive || !isShowing()) {
             updateWarningAnimation();
@@ -295,6 +406,11 @@ public final class TurnHUD extends JPanel {
         timer.setProgressColor(blend(NoirTheme.DANGER, new Color(255, 135, 135), pulse));
     }
 
+    /**
+     * Sets the phase.
+     *
+     * @param phase phase (<code>String</code>)
+     */
     public void setPhase(String phase) {
         if (!SwingUtilities.isEventDispatchThread()) {
             SwingUtilities.invokeLater(() -> setPhase(phase)); return;
@@ -302,6 +418,9 @@ public final class TurnHUD extends JPanel {
         phaseLabel.transitionTo(phase);
     }
 
+    /**
+     * Removes the notify.
+     */
     @Override
     public void removeNotify() {
         warningTimer.stop();
@@ -309,13 +428,30 @@ public final class TurnHUD extends JPanel {
         super.removeNotify();
     }
 
+    /**
+     * Represents the fade label.
+     * Extends <code>JLabel</code>.
+     */
     private static final class FadeLabel extends JLabel {
+        /** Progress stored as <code>double</code>. */
         private double progress = 1;
+        /** Started at stored as <code>long</code>. */
         private long startedAt;
+        /** Fade stored as <code>Timer</code>. */
         private final Timer fade = new Timer(16, e -> tick());
 
+        /**
+         * Creates a new <code>FadeLabel</code>.
+         *
+         * @param text text (<code>String</code>)
+         */
         FadeLabel(String text) { super(text); }
 
+        /**
+         * Performs the transition to operation.
+         *
+         * @param text text (<code>String</code>)
+         */
         void transitionTo(String text) {
             if (Objects.equals(getText(), text)) return;
             setText(text);
@@ -326,6 +462,9 @@ public final class TurnHUD extends JPanel {
             repaint();
         }
 
+        /**
+         * Performs the tick operation.
+         */
         private void tick() {
             if (!isShowing()) { settle(); return; }
             double t = Math.min(1.0,
@@ -335,12 +474,20 @@ public final class TurnHUD extends JPanel {
             else repaint();
         }
 
+        /**
+         * Performs the settle operation.
+         */
         private void settle() {
             fade.stop();
             progress = 1;
             repaint();
         }
 
+        /**
+         * Paints the component.
+         *
+         * @param graphics graphics (<code>Graphics</code>)
+         */
         @Override
         protected void paintComponent(Graphics graphics) {
             Graphics2D g = (Graphics2D) graphics.create();
@@ -351,6 +498,9 @@ public final class TurnHUD extends JPanel {
             } finally { g.dispose(); }
         }
 
+        /**
+         * Removes the notify.
+         */
         @Override
         public void removeNotify() { settle(); super.removeNotify(); }
     }

@@ -5,16 +5,30 @@ import java.util.Map;
 
 /** Server-side AFK counter. All calls are made under GameServer's match lock. */
 public final class AfkTracker {
+    /** Limit stored as <code>int</code>. */
     private final int limit;
+    /** Consecutive missed turns stored as <code>Map&lt;Integer, Integer&gt;</code>. */
     private final Map<Integer, Integer> consecutiveMissedTurns = new HashMap<>();
+    /** Current player stored as <code>int</code>. */
     private int currentPlayer = -1;
+    /** Active stored as <code>boolean</code>. */
     private boolean active;
 
+    /**
+     * Creates a new <code>AfkTracker</code>.
+     *
+     * @param limit limit (<code>int</code>)
+     */
     public AfkTracker(int limit) {
         if (limit < 1) throw new IllegalArgumentException("AFK limit must be positive");
         this.limit = limit;
     }
 
+    /**
+     * Performs the begin turn operation.
+     *
+     * @param playerId player ID (<code>int</code>)
+     */
     public void beginTurn(int playerId) {
         // La instancia conserva el máximo de turnos consecutivos sin actividad
         // por jugador.
@@ -33,6 +47,11 @@ public final class AfkTracker {
         active = false;
     }
 
+    /**
+     * Records the activity.
+     *
+     * @param playerId player ID (<code>int</code>)
+     */
     public void recordActivity(int playerId) {
         // La actividad recibida para un jugador diferente del actual se
         // ignora.
@@ -51,6 +70,12 @@ public final class AfkTracker {
         consecutiveMissedTurns.remove(playerId);
     }
 
+    /**
+     * Finishes the timed out turn.
+     *
+     * @param playerId player ID (<code>int</code>)
+     * @return the resulting <code>int</code> value
+     */
     public int finishTimedOutTurn(int playerId) {
         if (playerId != currentPlayer) return 0;
         currentPlayer = -1; // count at most once per turn
@@ -77,11 +102,19 @@ public final class AfkTracker {
         return missed;
     }
 
+    /**
+     * Removes the player.
+     *
+     * @param playerId player ID (<code>int</code>)
+     */
     void removePlayer(int playerId) {
         consecutiveMissedTurns.remove(playerId);
         if (currentPlayer == playerId) currentPlayer = -1;
     }
 
+    /**
+     * Resets the value or state handled by this method.
+     */
     public void reset() {
         consecutiveMissedTurns.clear();
         currentPlayer = -1;

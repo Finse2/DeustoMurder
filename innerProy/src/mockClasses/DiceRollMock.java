@@ -15,6 +15,12 @@ import java.awt.Font;
 /** Mock visual para probar la mecánica hold-to-shake / release-to-drop. */
 public final class DiceRollMock {
 
+    /**
+     * Entry point for <code>DiceRollMock</code>.
+     * Delegates to <code>SwingUtilities.invokeLater</code>.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             JFrame window = new JFrame("DeustoMurder - Mock de dados animados");

@@ -8,29 +8,82 @@ import java.util.concurrent.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+/**
+ * Represents the music manager.
+ * Implements <code>AutoCloseable</code>.
+ */
 public final class MusicManager implements AutoCloseable {
+    /** Logger stored as <code>Logger</code>. */
     private static final Logger LOGGER = Logger.getLogger(MusicManager.class.getName());
+    /** Instance stored as <code>MusicManager</code>. */
     private static final MusicManager INSTANCE = new MusicManager(MusicManager::loadClip);
+    /** Music directory stored as <code>Path</code>. */
     private static final Path MUSIC_DIRECTORY = utils.AppPaths.resolve("innerProy", "ressources", "audio", "music");
+    /** Fade nanos stored as <code>long</code>. */
     private static final long FADE_NANOS = 1_200_000_000L;
+    /** Intensity nanos stored as <code>long</code>. */
     private static final long INTENSITY_NANOS = 900_000_000L;
 
+    /**
+     * Enumerates the supported track.
+     */
     public enum Track {
-        MENU("menu.wav"), INVESTIGATION("investigation.wav"), TENSION("tension.wav"),
-        VICTORY("victory.wav"), DEFEAT("defeat.wav");
+        /** Enumeration value for menu. */
+        MENU("menu.wav"), /** Enumeration value for investigation. */ INVESTIGATION("investigation.wav"), /** Enumeration value for tension. */ TENSION("tension.wav"),
+        /** Enumeration value for victory. */
+        VICTORY("victory.wav"), /** Enumeration value for defeat. */ DEFEAT("defeat.wav");
+        /** File name stored as <code>String</code>. */
         private final String fileName;
+        /**
+         * Creates a new <code>Track</code>.
+         * Updates <code>this.fileName</code>.
+         *
+         * @param fileName file name (<code>String</code>)
+         */
         Track(String fileName) { this.fileName = fileName; }
+        /**
+         * Returns the file name.
+         * Reads <code>fileName</code>.
+         *
+         * @return the file name
+         */
         public String getFileName() { return fileName; }
     }
 
-    @FunctionalInterface interface ClipLoader { Clip load(Track track) throws Exception; }
+    /**
+     * Defines the contract for clip loader.
+     */
+    @FunctionalInterface interface ClipLoader { /**
+     * Loads the value or state handled by this method.
+     *
+     * @param track track (<code>Track</code>)
+     * @return the resulting <code>Clip</code> value
+     * @throws Exception if the operation reports this exception
+     */
+    Clip load(Track track) throws Exception; }
+    /**
+     * Represents the voice.
+     */
     private static final class Voice {
+        /** Clip stored as <code>Clip</code>. */
         final Clip clip;
+        /** Track stored as <code>Track</code>. */
         final Track track;
+        /** Looping stored as <code>boolean</code>. */
         final boolean looping;
+        /** Gain stored as <code>FloatControl</code>. */
         final FloatControl gain;
+        /** Level stored as <code>float</code>. */
         float level, from, to;
+        /** Fade at stored as <code>long</code>. */
         long fadeAt;
+        /**
+         * Creates a new <code>Voice</code>.
+         *
+         * @param clip clip (<code>Clip</code>)
+         * @param track track (<code>Track</code>)
+         * @param looping looping (<code>boolean</code>)
+         */
         Voice(Clip clip, Track track, boolean looping) {
             this.clip = clip;
             this.track = track;
@@ -38,38 +91,95 @@ public final class MusicManager implements AutoCloseable {
             gain = clip.isControlSupported(FloatControl.Type.MASTER_GAIN)
                     ? (FloatControl) clip.getControl(FloatControl.Type.MASTER_GAIN) : null;
         }
+        /**
+         * Performs the fade operation.
+         *
+         * @param target target (<code>float</code>)
+         * @param now now (<code>long</code>)
+         */
         void fade(float target, long now) { from = level; to = target; fadeAt = now; }
+        /**
+         * Updates the value or state handled by this method.
+         *
+         * @param now now (<code>long</code>)
+         */
         void update(long now) {
             double p = Math.max(0, Math.min(1, (now - fadeAt) / (double) FADE_NANOS));
             level = (float) (from + (to - from) * (p * p * (3 - 2 * p)));
         }
+        /**
+         * Returns the result of the ended operation.
+         *
+         * @return the result of the check
+         */
         boolean ended() { return !looping && clip.getFramePosition() >= clip.getFrameLength(); }
     }
 
+    /** Lock stored as <code>Object</code>. */
     private final Object lock = new Object();
+    /** Clip loader stored as <code>ClipLoader</code>. */
     private final ClipLoader clipLoader;
+    /** Loader stored as <code>ExecutorService</code>. */
     private final ExecutorService loader = Executors.newSingleThreadExecutor(r -> daemon(r, "DeustoMurder-Music-Loader"));
+    /** Fades stored as <code>ScheduledExecutorService</code>. */
     private final ScheduledExecutorService fades = Executors.newSingleThreadScheduledExecutor(r -> daemon(r, "DeustoMurder-Music-Fade"));
+    /** Current stored as <code>Voice</code>. */
     private Voice current, retiring;
+    /** Requested track stored as <code>Track</code>. */
     private Track requestedTrack;
+    /** Requested loop stored as <code>boolean</code>. */
     private boolean requestedLoop, muted, paused, closed;
+    /** Music volume stored as <code>int</code>. */
     private int musicVolume = 65;
+    /** Playback version stored as <code>long</code>. */
     private long playbackVersion;
+    /** Menu intensity stored as <code>float</code>. */
     private float menuIntensity = 1f, menuFrom = 1f, menuTarget = 1f;
+    /** Menu fade at stored as <code>long</code>. */
     private long menuFadeAt;
 
+    /**
+     * Creates a new <code>MusicManager</code>.
+     *
+     * @param clipLoader clip loader (<code>ClipLoader</code>)
+     */
     MusicManager(ClipLoader clipLoader) {
         this.clipLoader = Objects.requireNonNull(clipLoader);
         fades.scheduleWithFixedDelay(this::tick, 0, 25, TimeUnit.MILLISECONDS);
     }
+    /**
+     * Returns the result of the daemon operation.
+     *
+     * @param r r (<code>Runnable</code>)
+     * @param name name (<code>String</code>)
+     * @return the resulting <code>Thread</code> value
+     */
     private static Thread daemon(Runnable r, String name) {
         Thread t = new Thread(r, name);
         t.setDaemon(true);
         return t;
     }
+    /**
+     * Returns the instance.
+     * Reads <code>INSTANCE</code>.
+     *
+     * @return the instance
+     */
     public static MusicManager getInstance() { return INSTANCE; }
 
+    /**
+     * Performs the play operation.
+     * Delegates to <code>play</code>.
+     *
+     * @param track track (<code>Track</code>)
+     */
     public void play(Track track) { play(track, true); }
+    /**
+     * Performs the play operation.
+     *
+     * @param track track (<code>Track</code>)
+     * @param loop loop (<code>boolean</code>)
+     */
     public void play(Track track, boolean loop) {
         Objects.requireNonNull(track, "Music track");
         synchronized (lock) {
@@ -88,6 +198,13 @@ public final class MusicManager implements AutoCloseable {
         }
     }
 
+    /**
+     * Loads the and play.
+     *
+     * @param track track (<code>Track</code>)
+     * @param loop loop (<code>boolean</code>)
+     * @param version version (<code>long</code>)
+     */
     private void loadAndPlay(Track track, boolean loop, long version) {
         synchronized (lock) { if (closed || version != playbackVersion) return; }
         Clip clip = null;
@@ -129,6 +246,9 @@ public final class MusicManager implements AutoCloseable {
         } finally { closeClip(clip); }
     }
 
+    /**
+     * Performs the tick operation.
+     */
     private void tick() {
         synchronized (lock) {
             if (closed) return;
@@ -145,11 +265,21 @@ public final class MusicManager implements AutoCloseable {
             } catch (RuntimeException ex) { LOGGER.log(Level.FINE, "Music fade update failed", ex); }
         }
     }
+    /**
+     * Updates the intensity.
+     *
+     * @param now now (<code>long</code>)
+     */
     private void updateIntensity(long now) {
         double p = Math.max(0, Math.min(1, (now - menuFadeAt) / (double) INTENSITY_NANOS));
         menuIntensity = (float) (menuFrom + (menuTarget - menuFrom) * (p * p * (3 - 2 * p)));
     }
     // Multiplier applies only to MENU, never to the existing match/result tracks.
+    /**
+     * Sets the menu intensity.
+     *
+     * @param intensity intensity (<code>float</code>)
+     */
     public void setMenuIntensity(float intensity) {
         synchronized (lock) {
             if (closed) return;
@@ -160,7 +290,17 @@ public final class MusicManager implements AutoCloseable {
             menuFrom = menuIntensity; menuTarget = target; menuFadeAt = now;
         }
     }
+    /**
+     * Returns the result of the audible operation.
+     *
+     * @return the result of the check
+     */
     private boolean audible() { return !muted && !paused && musicVolume > 0; }
+    /**
+     * Applies the gain.
+     *
+     * @param v v (<code>Voice</code>)
+     */
     private void applyGain(Voice v) {
         if (v == null || v.gain == null || !v.clip.isOpen()) return;
         double scale = v.track == Track.MENU ? menuIntensity : 1;
@@ -169,25 +309,72 @@ public final class MusicManager implements AutoCloseable {
         db = Math.max(v.gain.getMinimum(), Math.min(v.gain.getMaximum(), db));
         if (Math.abs(v.gain.getValue() - db) > .05f) v.gain.setValue(db);
     }
+    /**
+     * Starts the value or state handled by this method.
+     *
+     * @param v v (<code>Voice</code>)
+     */
     private void start(Voice v) {
         if (v == null || !audible() || !v.clip.isOpen() || v.clip.isRunning() || v.ended()) return;
         applyGain(v);
         if (v.looping) v.clip.loop(Clip.LOOP_CONTINUOUSLY); else v.clip.start();
     }
+    /**
+     * Stops the voices.
+     */
     private void stopVoices() {
         if (current != null) current.clip.stop();
         if (retiring != null) { closeVoice(retiring); retiring = null; }
     }
+    /**
+     * Resumes the voice.
+     */
     private void resumeVoice() { if (audible()) start(current); }
 
+    /**
+     * Performs the play menu music operation.
+     * Delegates to <code>play</code>.
+     */
     public void playMenuMusic() { play(Track.MENU); }
+    /**
+     * Performs the play investigation music operation.
+     * Delegates to <code>play</code>.
+     */
     public void playInvestigationMusic() { play(Track.INVESTIGATION); }
+    /**
+     * Performs the play tension music operation.
+     * Delegates to <code>play</code>.
+     */
     public void playTensionMusic() { play(Track.TENSION); }
+    /**
+     * Performs the play victory music operation.
+     * Delegates to <code>play</code>.
+     */
     public void playVictoryMusic() { play(Track.VICTORY, false); }
+    /**
+     * Performs the play defeat music operation.
+     * Delegates to <code>play</code>.
+     */
     public void playDefeatMusic() { play(Track.DEFEAT, false); }
+    /**
+     * Pauses the value or state handled by this method.
+     */
     public void pause() { synchronized (lock) { paused = true; stopVoices(); } }
+    /**
+     * Resumes the value or state handled by this method.
+     */
     public void resume() { synchronized (lock) { if (!closed) { paused = false; resumeVoice(); } } }
+    /**
+     * Reports whether paused applies.
+     *
+     * @return whether paused applies
+     */
     public boolean isPaused() { synchronized (lock) { return paused; } }
+    /**
+     * Sets the volume.
+     *
+     * @param volume volume (<code>int</code>)
+     */
     public void setVolume(int volume) {
         synchronized (lock) {
             musicVolume = Math.max(0, Math.min(100, volume));
@@ -195,7 +382,17 @@ public final class MusicManager implements AutoCloseable {
             else { applyGain(current); applyGain(retiring); resumeVoice(); }
         }
     }
+    /**
+     * Returns the volume.
+     *
+     * @return the volume
+     */
     public int getVolume() { synchronized (lock) { return musicVolume; } }
+    /**
+     * Sets the muted.
+     *
+     * @param muted muted (<code>boolean</code>)
+     */
     public void setMuted(boolean muted) {
         synchronized (lock) {
             if (this.muted == muted) return;
@@ -203,21 +400,56 @@ public final class MusicManager implements AutoCloseable {
             if (muted) stopVoices(); else resumeVoice();
         }
     }
+    /**
+     * Reports whether muted applies.
+     *
+     * @return whether muted applies
+     */
     public boolean isMuted() { synchronized (lock) { return muted; } }
+    /**
+     * Returns the current track.
+     *
+     * @return the current track
+     */
     public Track getCurrentTrack() { synchronized (lock) { return current == null ? null : current.track; } }
+    /**
+     * Reports whether playing applies.
+     *
+     * @return whether playing applies
+     */
     public boolean isPlaying() { synchronized (lock) { return current != null && current.clip.isRunning(); } }
+    /**
+     * Stops the value or state handled by this method.
+     */
     public void stop() {
         synchronized (lock) {
             ++playbackVersion; requestedTrack = null;
             closeVoice(current); closeVoice(retiring); current = retiring = null; paused = false;
         }
     }
+    /**
+     * Closes the voice.
+     *
+     * @param voice voice (<code>Voice</code>)
+     */
     private static void closeVoice(Voice voice) { if (voice != null) closeClip(voice.clip); }
+    /**
+     * Closes the clip.
+     *
+     * @param clip clip (<code>Clip</code>)
+     */
     private static void closeClip(Clip clip) {
         if (clip == null) return;
         try { clip.stop(); } catch (RuntimeException ignored) { }
         try { clip.close(); } catch (RuntimeException ignored) { }
     }
+    /**
+     * Loads the clip.
+     *
+     * @param track track (<code>Track</code>)
+     * @return the resulting <code>Clip</code> value
+     * @throws Exception if the operation reports this exception
+     */
     private static Clip loadClip(Track track) throws Exception {
         Clip clip = null;
         try (InputStream source = openMusicResource(track.getFileName());
@@ -233,6 +465,13 @@ public final class MusicManager implements AutoCloseable {
             }
         } catch (Exception ex) { closeClip(clip); throw ex; }
     }
+    /**
+     * Opens the music resource.
+     *
+     * @param fileName file name (<code>String</code>)
+     * @return the resulting <code>InputStream</code> value
+     * @throws IOException if an input or output operation fails
+     */
     private static InputStream openMusicResource(String fileName) throws IOException {
         InputStream resource = MusicManager.class.getResourceAsStream("/audio/music/" + fileName);
         if (resource != null) return resource;
@@ -242,6 +481,9 @@ public final class MusicManager implements AutoCloseable {
         }
         throw new FileNotFoundException("Music file not found: " + fileName);
     }
+    /**
+     * Closes the resources managed by this object.
+     */
     @Override public void close() {
         synchronized (lock) {
             if (closed) return;

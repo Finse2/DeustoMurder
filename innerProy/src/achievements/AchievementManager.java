@@ -11,23 +11,31 @@ import java.io.IOException;
 import java.util.*;
 import java.util.function.ToLongFunction;
 
+/**
+ * Represents the achievement manager.
+ */
 public final class AchievementManager {
 
     // DEPENDENCIES
 
 
+    /** Achievement DAO stored as <code>AchievementDAO</code>. */
     private final AchievementDAO achievementDAO;
+    /** Statistics DAO stored as <code>StatisticsDAO</code>. */
     private final StatisticsDAO statisticsDAO;
 
+    /** Evaluator stored as <code>AchievementEvaluator</code>. */
     private final AchievementEvaluator evaluator =
             new AchievementEvaluator();
 
+    /** Catalogue stored as <code>AchievementCatalogue</code>. */
     private AchievementCatalogue catalogue;
 
 
     // STATISTICS-BASED ACHIEVEMENTS
 
 
+    /** Statistics mappings stored as <code>Map&lt;AchievementType, ToLongFunction&lt;StatisticsSnapshot&gt;&gt;</code>. */
     private static final Map<
             AchievementType,
             ToLongFunction<StatisticsSnapshot>
@@ -53,6 +61,15 @@ public final class AchievementManager {
     // ACHIEVEMENT UNLOCK EVENT
 
 
+    /**
+     * Represents the data record for achievement unlock.
+     * @param playerId player ID (<code>UUID</code>)
+     * @param achievementCode achievement code (<code>String</code>)
+     * @param achievementName achievement name (<code>String</code>)
+     * @param previousLevel previous level (<code>String</code>)
+     * @param newLevel new level (<code>String</code>)
+     * @param progress progress (<code>long</code>)
+     */
     public record AchievementUnlock(
 
             UUID playerId,
@@ -64,11 +81,23 @@ public final class AchievementManager {
 
     ) {
 
+        /**
+         * Returns the previous level.
+         * Delegates to <code>AchievementLevel.valueOf</code>.
+         *
+         * @return the previous level
+         */
         public AchievementLevel getPreviousLevel() {
             return AchievementLevel.valueOf(
                     previousLevel);
         }
 
+        /**
+         * Returns the new level.
+         * Delegates to <code>AchievementLevel.valueOf</code>.
+         *
+         * @return the new level
+         */
         public AchievementLevel getNewLevel() {
 
             return AchievementLevel.valueOf(
@@ -79,6 +108,13 @@ public final class AchievementManager {
     // MATCH PROGRESS PLAN
 
 
+    /**
+     * Represents the data record for match progress plan.
+     * @param matchId match ID (<code>UUID</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @param incrementalProgress incremental progress (<code>Map&lt;String, Long&gt;</code>)
+     * @param absoluteProgress absolute progress (<code>Map&lt;String, Long&gt;</code>)
+     */
     public record MatchProgressPlan(
 
             UUID matchId,
@@ -89,6 +125,14 @@ public final class AchievementManager {
             Map<String, Long> absoluteProgress
 
     ) {
+        /**
+         * Creates a new <code>MatchProgressPlan</code>.
+         *
+         * @param matchId match ID (<code>UUID</code>)
+         * @param playerId player ID (<code>UUID</code>)
+         * @param incrementalProgress incremental progress (<code>Map&lt;String, Long&gt;</code>)
+         * @param absoluteProgress absolute progress (<code>Map&lt;String, Long&gt;</code>)
+         */
         public MatchProgressPlan {
 
             Objects.requireNonNull(matchId);
@@ -116,10 +160,18 @@ public final class AchievementManager {
     // CONSTRUCTORS
 
 
+    /**
+     * Creates a new <code>AchievementManager</code>.
+     */
     public AchievementManager() {
         this(DatabaseService.getInstance());
     }
 
+    /**
+     * Creates a new <code>AchievementManager</code>.
+     *
+     * @param database database (<code>DatabaseService</code>)
+     */
     public AchievementManager(DatabaseService database) {
         Objects.requireNonNull(database);
 
@@ -132,6 +184,13 @@ public final class AchievementManager {
     // ACHIEVEMENT CATALOGUE
 
 
+    /**
+     * Returns the catalogue.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the catalogue
+     * @throws IOException if an input or output operation fails
+     */
     public synchronized AchievementCatalogue
     getCatalogue() throws IOException {
         if (catalogue == null) {
@@ -144,6 +203,12 @@ public final class AchievementManager {
     // INITIALIZE ACHIEVEMENTS
 
 
+    /**
+     * Initializes the achievements.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @throws Exception if the operation reports this exception
+     */
     public synchronized void initializeAchievements()
             throws Exception {
 
@@ -172,6 +237,12 @@ public final class AchievementManager {
 
     // DATABASE DEFINITION VALIDATION
 
+    /**
+     * Performs the verify requirements operation.
+     *
+     * @param stored stored (<code>AchievementDefinition</code>)
+     * @param expected expected (<code>AchievementDefinition</code>)
+     */
     private void verifyRequirements(
 
             AchievementDefinition stored,
@@ -213,6 +284,14 @@ public final class AchievementManager {
     // SYNCHRONIZE STATISTICS
 
 
+    /**
+     * Returns the result of the synchronize statistics operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the resulting <code>List&lt;AchievementUnlock&gt;</code> value
+     * @throws Exception if the operation reports this exception
+     */
     public synchronized List<AchievementUnlock>
     synchronizeStatistics(UUID playerId)
             throws Exception {
@@ -256,6 +335,14 @@ public final class AchievementManager {
     // This method does NOT write to the database.
 
 
+    /**
+     * Returns the result of the plan completed match operation.
+     *
+     * @param match match (<code>MatchAchievementTracker.MatchSnapshot</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @param history history (<code>List&lt;AchievementEvaluator.CareerMatch&gt;</code>)
+     * @return the resulting <code>MatchProgressPlan</code> value
+     */
     public MatchProgressPlan planCompletedMatch(
             MatchAchievementTracker.MatchSnapshot match,
             UUID playerId,
@@ -277,6 +364,14 @@ public final class AchievementManager {
         );
     }
 
+    /**
+     * Returns the result of the plan completed match operation.
+     *
+     * @param current current (<code>AchievementEvaluator.CareerMatch</code>)
+     * @param matchProgress match progress (<code>Map&lt;String, Long&gt;</code>)
+     * @param history history (<code>List&lt;AchievementEvaluator.CareerMatch&gt;</code>)
+     * @return the resulting <code>MatchProgressPlan</code> value
+     */
     public MatchProgressPlan planCompletedMatch(
             AchievementEvaluator.CareerMatch current,
             Map<String, Long> matchProgress,
@@ -323,6 +418,13 @@ public final class AchievementManager {
     // PREPARE ALL MATCH PARTICIPANTS
 
 
+    /**
+     * Returns the result of the plan completed match operation.
+     *
+     * @param match match (<code>MatchAchievementTracker.MatchSnapshot</code>)
+     * @param histories histories (<code>Map&lt;UUID, List&lt;AchievementEvaluator.CareerMatch&gt;&gt;</code>)
+     * @return the resulting <code>List&lt;MatchProgressPlan&gt;</code> value
+     */
     public List<MatchProgressPlan> planCompletedMatch(
             MatchAchievementTracker.MatchSnapshot match,
             Map<
@@ -356,6 +458,16 @@ public final class AchievementManager {
     // UPDATE ABSOLUTE PROGRESS
 
 
+    /**
+     * Updates the achievement.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param achievementCode achievement code (<code>String</code>)
+     * @param progress progress (<code>long</code>)
+     * @return the resulting <code>Optional&lt;AchievementUnlock&gt;</code> value
+     * @throws Exception if the operation reports this exception
+     */
     public synchronized Optional<AchievementUnlock>
     updateAchievement(
 
@@ -394,6 +506,17 @@ public final class AchievementManager {
     // ENUM OVERLOAD
 
 
+    /**
+     * Updates the achievement.
+     * Delegates to <code>updateAchievement</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param type type (<code>AchievementType</code>)
+     * @param progress progress (<code>long</code>)
+     * @return the resulting <code>Optional&lt;AchievementUnlock&gt;</code> value
+     * @throws Exception if the operation reports this exception
+     */
     public synchronized Optional<AchievementUnlock>
     updateAchievement(
 
@@ -411,6 +534,16 @@ public final class AchievementManager {
 
     // INCREMENT EVENT PROGRESS
 
+    /**
+     * Returns the result of the increment achievement operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param type type (<code>AchievementType</code>)
+     * @param amount amount (<code>long</code>)
+     * @return the resulting <code>Optional&lt;AchievementUnlock&gt;</code> value
+     * @throws Exception if the operation reports this exception
+     */
     public synchronized Optional<AchievementUnlock>
     incrementAchievement(
 
@@ -428,6 +561,16 @@ public final class AchievementManager {
         );
     }
 
+    /**
+     * Returns the result of the increment achievement operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param achievementCode achievement code (<code>String</code>)
+     * @param amount amount (<code>long</code>)
+     * @return the resulting <code>Optional&lt;AchievementUnlock&gt;</code> value
+     * @throws Exception if the operation reports this exception
+     */
     public synchronized Optional<AchievementUnlock>
     incrementAchievement(
 
@@ -466,6 +609,12 @@ public final class AchievementManager {
 
     // PROGRESSION MODE
 
+    /**
+     * Returns the result of the requires absolute progress operation.
+     *
+     * @param code code (<code>String</code>)
+     * @return the result of the check
+     */
     public boolean requiresAbsoluteProgress(String code) {
 
         Objects.requireNonNull(code);
@@ -489,6 +638,14 @@ public final class AchievementManager {
     }
     // DETECT ACHIEVEMENT UNLOCK
 
+    /**
+     * Returns the result of the detect unlock operation.
+     *
+     * @param previous previous (<code>AchievementDAO.AchievementProgress</code>)
+     * @param updated updated (<code>AchievementDAO.AchievementProgress</code>)
+     * @return the resulting <code>Optional&lt;AchievementUnlock&gt;</code> value
+     * @throws IOException if an input or output operation fails
+     */
     private Optional<AchievementUnlock> detectUnlock(
 
             AchievementDAO.AchievementProgress previous,
@@ -525,6 +682,13 @@ public final class AchievementManager {
     // GET ACHIEVEMENT MODELS
 
 
+    /**
+     * Returns the achievement models.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the achievement models
+     * @throws Exception if the operation reports this exception
+     */
     public List<Achievement> getAchievementModels(
             UUID playerId
     ) throws Exception {
@@ -548,6 +712,13 @@ public final class AchievementManager {
                 )
                 .toList();
     }
+    /**
+     * Returns the visible achievement models.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the visible achievement models
+     * @throws Exception if the operation reports this exception
+     */
     public List<Achievement> getVisibleAchievementModels(
             UUID playerId
     ) throws Exception {
@@ -556,6 +727,13 @@ public final class AchievementManager {
                 .filter(Achievement::isVisible)
                 .toList();
     }
+    /**
+     * Returns the unlocked achievement models.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the unlocked achievement models
+     * @throws Exception if the operation reports this exception
+     */
     public List<Achievement> getUnlockedAchievementModels(
             UUID playerId
     ) throws Exception {
@@ -564,6 +742,13 @@ public final class AchievementManager {
                 .filter(Achievement::isUnlocked)
                 .toList();
     }
+    /**
+     * Returns the completed achievement models.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the completed achievement models
+     * @throws Exception if the operation reports this exception
+     */
     public List<Achievement> getCompletedAchievementModels(
             UUID playerId
     ) throws Exception {
@@ -573,6 +758,14 @@ public final class AchievementManager {
                 .toList();
     }
 
+    /**
+     * Returns the achievement model.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param achievementCode achievement code (<code>String</code>)
+     * @return the achievement model
+     * @throws Exception if the operation reports this exception
+     */
     public Optional<Achievement> getAchievementModel(
 
             UUID playerId,
@@ -606,6 +799,13 @@ public final class AchievementManager {
     // Calculates progress without writing it.
 
 
+    /**
+     * Calculates the collector progress.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the resulting <code>long</code> value
+     * @throws Exception if the operation reports this exception
+     */
     public long calculateCollectorProgress(
             UUID playerId
     ) throws Exception {
@@ -632,24 +832,55 @@ public final class AchievementManager {
     // Preserved for existing services and tests.
 
 
+    /**
+     * Returns the player achievements.
+     * Delegates to <code>achievementDAO.getPlayerAchievements</code>.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the player achievements
+     * @throws Exception if the operation reports this exception
+     */
     public List<AchievementDAO.AchievementProgress>
     getPlayerAchievements(UUID playerId) throws Exception {
         return achievementDAO
                 .getPlayerAchievements(playerId);
     }
 
+    /**
+     * Returns the visible achievements.
+     * Delegates to <code>achievementDAO.getVisibleAchievements</code>.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the visible achievements
+     * @throws Exception if the operation reports this exception
+     */
     public List<AchievementDAO.AchievementProgress>
     getVisibleAchievements(UUID playerId)
             throws Exception {
         return achievementDAO.getVisibleAchievements(playerId);
     }
 
+    /**
+     * Returns the unlocked achievements.
+     * Delegates to <code>achievementDAO.getUnlockedAchievements</code>.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the unlocked achievements
+     * @throws Exception if the operation reports this exception
+     */
     public List<AchievementDAO.AchievementProgress>
     getUnlockedAchievements(UUID playerId) throws Exception {
         return achievementDAO
                 .getUnlockedAchievements(playerId);
     }
 
+    /**
+     * Returns the completed achievements.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the completed achievements
+     * @throws Exception if the operation reports this exception
+     */
     public List<AchievementDAO.AchievementProgress>
     getCompletedAchievements(UUID playerId)
             throws Exception {
@@ -662,17 +893,40 @@ public final class AchievementManager {
     // ACHIEVEMENT STATISTICS
 
 
+    /**
+     * Returns the completion percentage.
+     * Delegates to <code>achievementDAO.getCompletionPercentage</code>.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the completion percentage
+     * @throws Exception if the operation reports this exception
+     */
     public double getCompletionPercentage(
             UUID playerId
     ) throws Exception {
         return achievementDAO.getCompletionPercentage(playerId);
     }
+    /**
+     * Returns the mastery percentage.
+     * Delegates to <code>achievementDAO.getMasteryPercentage</code>.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the mastery percentage
+     * @throws Exception if the operation reports this exception
+     */
     public double getMasteryPercentage(
             UUID playerId
     ) throws Exception {
         return achievementDAO.getMasteryPercentage(playerId);
     }
 
+    /**
+     * Returns the milestone completion percentage.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the milestone completion percentage
+     * @throws Exception if the operation reports this exception
+     */
     public double getMilestoneCompletionPercentage(
             UUID playerId
     ) throws Exception {
@@ -690,6 +944,15 @@ public final class AchievementManager {
     // UNLOCK STATUS
 
 
+    /**
+     * Reports whether unlocked applies.
+     * Delegates to <code>isUnlocked</code>.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param type type (<code>AchievementType</code>)
+     * @return whether unlocked applies
+     * @throws Exception if the operation reports this exception
+     */
     public boolean isUnlocked(
             UUID playerId,
             AchievementType type
@@ -701,6 +964,15 @@ public final class AchievementManager {
         );
     }
 
+    /**
+     * Reports whether unlocked applies.
+     * Delegates to <code>achievementDAO.isUnlocked</code>.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param achievementCode achievement code (<code>String</code>)
+     * @return whether unlocked applies
+     * @throws Exception if the operation reports this exception
+     */
     public boolean isUnlocked(
             UUID playerId,
             String achievementCode

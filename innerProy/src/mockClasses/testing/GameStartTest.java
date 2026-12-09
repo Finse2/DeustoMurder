@@ -10,13 +10,23 @@ import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Represents the game start test.
+ */
 public class GameStartTest {
 
+    /** Passed stored as <code>int</code>. */
     private int passed = 0;
+    /** Failed stored as <code>int</code>. */
     private int failed = 0;
 
     // EJECUTAR TODOS LOS TESTS
 
+    /**
+     * Entry point for <code>GameStartTest</code>.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
 
         GameStartTest test = new GameStartTest();
@@ -24,6 +34,9 @@ public class GameStartTest {
         test.runAllTests();
     }
 
+    /**
+     * Performs the run all tests operation.
+     */
     private void runAllTests() {
 
         System.out.println("\n===== GAME START TESTS =====\n");
@@ -60,6 +73,9 @@ public class GameStartTest {
 
     // 1. NO INICIAR SIN JUGADORES
 
+    /**
+     * Tests the no players.
+     */
     private void testNoPlayers() {
 
         Game game = new Game();
@@ -80,6 +96,9 @@ public class GameStartTest {
 
     // 2. NO INICIAR CON UN SOLO JUGADOR
 
+    /**
+     * Tests the one player.
+     */
     private void testOnePlayer() {
 
         Game game = new Game();
@@ -97,6 +116,9 @@ public class GameStartTest {
 
     // 3. INICIAR CON DOS JUGADORES
 
+    /**
+     * Tests the two players.
+     */
     private void testTwoPlayers() {
 
         Game game = createGameWithPlayers(2);
@@ -117,6 +139,9 @@ public class GameStartTest {
 
     // 4. COMPROBAR REPARTO DE CARTAS
 
+    /**
+     * Tests the card distribution.
+     */
     private void testCardDistribution() {
 
         Game game = new Game();
@@ -163,6 +188,9 @@ public class GameStartTest {
 
     // 5. COMPROBAR PRIMER JUGADOR
 
+    /**
+     * Tests the first player.
+     */
     private void testFirstPlayer() {
 
         Game game = createGameWithPlayers(2);
@@ -185,6 +213,9 @@ public class GameStartTest {
 
     // 6. COMPROBAR GAME STATE
 
+    /**
+     * Tests the game state.
+     */
     private void testGameState() {
 
         Game game = createGameWithPlayers(2);
@@ -210,6 +241,9 @@ public class GameStartTest {
 
     // 7. COMPROBAR ROUND MANAGER
 
+    /**
+     * Tests the round manager.
+     */
     private void testRoundManager() {
 
         Game game = createGameWithPlayers(2);
@@ -236,6 +270,9 @@ public class GameStartTest {
 
     // 8. COMPROBAR EVENTO GAME_STARTED
 
+    /**
+     * Tests the game started event.
+     */
     private void testGameStartedEvent() {
 
         Game game = createGameWithPlayers(2);
@@ -257,6 +294,9 @@ public class GameStartTest {
 
     // 9. NO PERMITIR INICIAR DOS VECES
 
+    /**
+     * Tests the start twice.
+     */
     private void testStartTwice() {
 
         Game game = createGameWithPlayers(2);
@@ -287,6 +327,9 @@ public class GameStartTest {
 
     // 10. COMPROBAR CUATRO JUGADORES
 
+    /**
+     * Tests the four players.
+     */
     private void testFourPlayers() {
 
         Game game = createGameWithPlayers(4);
@@ -314,6 +357,9 @@ public class GameStartTest {
 
     // 11. COMPROBAR CINCO JUGADORES
 
+    /**
+     * Tests the five players.
+     */
     private void testFivePlayers() {
 
         Game game = createGameWithPlayers(5);
@@ -329,6 +375,9 @@ public class GameStartTest {
 
     // 12. COMPROBAR SIETE JUGADORES
 
+    /**
+     * Tests the seven players.
+     */
     private void testSevenPlayers() {
 
         Game game = createGameWithPlayers(7);
@@ -344,6 +393,9 @@ public class GameStartTest {
 
     // 13. COMPROBAR INDEPENDENCIA ENTRE PARTIDAS
 
+    /**
+     * Tests the independent games.
+     */
     private void testIndependentGames() {
 
         Game game1 = createGameWithPlayers(2);
@@ -395,6 +447,12 @@ public class GameStartTest {
 
     // CREAR PARTIDA CON UN NÚMERO DE JUGADORES
 
+    /**
+     * Creates the game with players.
+     *
+     * @param amount amount (<code>int</code>)
+     * @return the resulting <code>Game</code> value
+     */
     private Game createGameWithPlayers(int amount) {
 
         Game game = new Game();
@@ -410,6 +468,12 @@ public class GameStartTest {
 
     // AÑADIR JUGADOR
 
+    /**
+     * Adds the player.
+     *
+     * @param game game (<code>Game</code>)
+     * @param name name (<code>String</code>)
+     */
     private void addPlayer(Game game, String name) {
 
         List<Card> cards = new ArrayList<>();
@@ -422,6 +486,13 @@ public class GameStartTest {
 
     // CREAR JUGADOR
 
+    /**
+     * Creates the player.
+     *
+     * @param name name (<code>String</code>)
+     * @param cards cards (<code>List&lt;Card&gt;</code>)
+     * @return the resulting <code>Player</code> value
+     */
     private Player createPlayer(
             String name,
             List<Card> cards
@@ -440,6 +511,12 @@ public class GameStartTest {
 
     // EJECUTAR TEST
 
+    /**
+     * Performs the run test operation.
+     *
+     * @param name name (<code>String</code>)
+     * @param test test (<code>Runnable</code>)
+     */
     private void runTest(String name, Runnable test) {
 
         try {
@@ -463,6 +540,12 @@ public class GameStartTest {
 
     // ASSERT TRUE
 
+    /**
+     * Performs the assert true operation.
+     *
+     * @param condition condition (<code>boolean</code>)
+     * @param message message (<code>String</code>)
+     */
     private void assertTrue(boolean condition, String message) {
 
         if (!condition) {
@@ -474,6 +557,12 @@ public class GameStartTest {
 
     // ASSERT FALSE
 
+    /**
+     * Performs the assert false operation.
+     *
+     * @param condition condition (<code>boolean</code>)
+     * @param message message (<code>String</code>)
+     */
     private void assertFalse(boolean condition, String message) {
 
         if (condition) {
@@ -485,6 +574,13 @@ public class GameStartTest {
 
     // ASSERT EQUALS
 
+    /**
+     * Performs the assert equals operation.
+     *
+     * @param expected expected (<code>int</code>)
+     * @param actual actual (<code>int</code>)
+     * @param message message (<code>String</code>)
+     */
     private void assertEquals(
             int expected,
             int actual,
@@ -504,6 +600,9 @@ public class GameStartTest {
 
     // RESULTADOS
 
+    /**
+     * Performs the print results operation.
+     */
     private void printResults() {
 
         System.out.println("\n===== RESULTS =====");

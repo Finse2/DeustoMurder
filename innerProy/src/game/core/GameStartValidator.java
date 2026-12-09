@@ -14,6 +14,9 @@ import static game.core.GameConfig.CARDS_PER_PLAYER;
 import static game.core.GameConfig.MAX_PLAYERS;
 import static game.core.GameConfig.MIN_PLAYERS;
 
+/**
+ * Represents the game start validator.
+ */
 public class GameStartValidator {
 
     // Este método devuelve null cuando las condiciones de inicio se
@@ -29,6 +32,16 @@ public class GameStartValidator {
     // GameConfig y no se duplican como números dentro de esta clase.
     // Devuelve el primer motivo que impide inicializar la partida, o null si la configuración es válida.
     // El llamador puede mostrar el diagnóstico sin tener que interpretar una excepción.
+    /**
+     * Validates the value or state handled by this method.
+     *
+     * @param players players (<code>List&lt;Player&gt;</code>)
+     * @param rooms rooms (<code>List&lt;Room&gt;</code>)
+     * @param actors actors (<code>List&lt;Actor&gt;</code>)
+     * @param weapons weapons (<code>List&lt;Weapon&gt;</code>)
+     * @param alreadyInitialized already initialized (<code>boolean</code>)
+     * @return the resulting <code>String</code> value
+     */
     public String validate(
             List<Player> players,
             List<Room> rooms,
@@ -105,6 +118,16 @@ public class GameStartValidator {
         return null;
     }
 
+    /**
+     * Reports whether valid applies.
+     *
+     * @param players players (<code>List&lt;Player&gt;</code>)
+     * @param rooms rooms (<code>List&lt;Room&gt;</code>)
+     * @param actors actors (<code>List&lt;Actor&gt;</code>)
+     * @param weapons weapons (<code>List&lt;Weapon&gt;</code>)
+     * @param alreadyInitialized already initialized (<code>boolean</code>)
+     * @return whether valid applies
+     */
     public boolean isValid(
             List<Player> players,
             List<Room> rooms,

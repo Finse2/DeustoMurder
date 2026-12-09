@@ -16,30 +16,51 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * Represents the match DAO.
+ */
 public final class MatchDAO {
 
+    /** Database stored as <code>DatabaseService</code>. */
     private final DatabaseService database;
 
     // GAMEPLAY COUNTERS
 
+    /**
+     * Enumerates the supported counter.
+     */
     private enum Counter {
 
+        /** Enumeration value for turns. */
         TURNS("turns_played"),
 
+        /** Enumeration value for dice rolls. */
         DICE_ROLLS("dice_rolls"),
 
+        /** Enumeration value for moves. */
         MOVES("moves_made"),
 
+        /** Enumeration value for suggestions. */
         SUGGESTIONS("suggestions_made"),
 
+        /** Enumeration value for correct accusations. */
         CORRECT_ACCUSATIONS("correct_accusations"),
 
+        /** Enumeration value for incorrect accusations. */
         INCORRECT_ACCUSATIONS("incorrect_accusations"),
 
+        /** Enumeration value for points. */
         POINTS("points_earned");
 
+        /** Column stored as <code>String</code>. */
         private final String column;
 
+        /**
+         * Creates a new <code>Counter</code>.
+         * Updates <code>this.column</code>.
+         *
+         * @param column column (<code>String</code>)
+         */
         Counter(String column) {
 
             this.column = column;
@@ -48,11 +69,20 @@ public final class MatchDAO {
 
     // CONSTRUCTORS
 
+    /**
+     * Creates a new <code>MatchDAO</code>.
+     */
     public MatchDAO() {
 
         this(DatabaseService.getInstance());
     }
 
+    /**
+     * Creates a new <code>MatchDAO</code>.
+     * Updates <code>this.database</code>.
+     *
+     * @param database database (<code>DatabaseService</code>)
+     */
     public MatchDAO(DatabaseService database) {
 
         this.database = Objects.requireNonNull(
@@ -63,6 +93,13 @@ public final class MatchDAO {
 
     // CREATE MATCH
 
+    /**
+     * Creates the match.
+     *
+     * @param hostId host ID (<code>UUID</code>)
+     * @return the resulting <code>UUID</code> value
+     * @throws Exception if the operation reports this exception
+     */
     public UUID createMatch(
             UUID hostId
     ) throws Exception {
@@ -74,6 +111,13 @@ public final class MatchDAO {
         return matchId;
     }
 
+    /**
+     * Creates the match.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     * @param hostId host ID (<code>UUID</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public void createMatch(
 
             UUID matchId,
@@ -147,6 +191,15 @@ public final class MatchDAO {
 
     // ADD MATCH PARTICIPANT
 
+    /**
+     * Adds the player.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @param characterName character name (<code>String</code>)
+     * @return the result of the check
+     * @throws Exception if the operation reports this exception
+     */
     public boolean addPlayer(
 
             UUID matchId,
@@ -252,6 +305,15 @@ public final class MatchDAO {
 
     // SAVE SECRET SOLUTION
 
+    /**
+     * Sets the solution.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     * @param actor actor (<code>String</code>)
+     * @param weapon weapon (<code>String</code>)
+     * @param room room (<code>String</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public void setSolution(
 
             UUID matchId,
@@ -312,6 +374,14 @@ public final class MatchDAO {
 
     // RECORD TURN
 
+    /**
+     * Records the turn.
+     * Delegates to <code>incrementCounter</code>.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public void recordTurn(
 
             UUID matchId,
@@ -334,6 +404,14 @@ public final class MatchDAO {
 
     // RECORD DICE ROLL
 
+    /**
+     * Records the dice roll.
+     * Delegates to <code>incrementCounter</code>.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public void recordDiceRoll(
 
             UUID matchId,
@@ -356,6 +434,15 @@ public final class MatchDAO {
 
     // RECORD MOVEMENT
 
+    /**
+     * Records the movement.
+     * Delegates to <code>incrementCounter</code>.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @param tilesMoved tiles moved (<code>long</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public void recordMovement(
 
             UUID matchId,
@@ -380,6 +467,14 @@ public final class MatchDAO {
 
     // RECORD SUGGESTION
 
+    /**
+     * Records the suggestion.
+     * Delegates to <code>incrementCounter</code>.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public void recordSuggestion(
 
             UUID matchId,
@@ -402,6 +497,15 @@ public final class MatchDAO {
 
     // RECORD ACCUSATION
 
+    /**
+     * Records the accusation.
+     * Delegates to <code>incrementCounter</code>.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @param correct correct (<code>boolean</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public void recordAccusation(
 
             UUID matchId,
@@ -430,6 +534,15 @@ public final class MatchDAO {
 
     // ADD POINTS
 
+    /**
+     * Adds the points.
+     * Delegates to <code>incrementCounter</code>.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @param points points (<code>long</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public void addPoints(
 
             UUID matchId,
@@ -454,6 +567,15 @@ public final class MatchDAO {
 
     // SHARED COUNTER UPDATE
 
+    /**
+     * Performs the increment counter operation.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @param counter counter (<code>Counter</code>)
+     * @param amount amount (<code>long</code>)
+     * @throws Exception if the operation reports this exception
+     */
     private void incrementCounter(
 
             UUID matchId,
@@ -536,6 +658,14 @@ public final class MatchDAO {
 
     // COMPLETE MATCH
 
+    /**
+     * Completes the match.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     * @param winnerId winner ID (<code>UUID</code>)
+     * @return the result of the check
+     * @throws Exception if the operation reports this exception
+     */
     public boolean completeMatch(
 
             UUID matchId,
@@ -629,6 +759,13 @@ public final class MatchDAO {
 
     // CANCEL MATCH
 
+    /**
+     * Cancels the match.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     * @return the result of the check
+     * @throws Exception if the operation reports this exception
+     */
     public boolean cancelMatch(
             UUID matchId
     ) throws Exception {
@@ -689,6 +826,13 @@ public final class MatchDAO {
 
     // GET MATCH
 
+    /**
+     * Returns the match.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     * @return the match
+     * @throws Exception if the operation reports this exception
+     */
     public Optional<MatchSnapshot> getMatch(
             UUID matchId
     ) throws Exception {
@@ -700,6 +844,14 @@ public final class MatchDAO {
         );
     }
 
+    /**
+     * Finds the match.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @param matchId match ID (<code>UUID</code>)
+     * @return the resulting <code>Optional&lt;MatchSnapshot&gt;</code> value
+     * @throws SQLException if a database operation fails
+     */
     private Optional<MatchSnapshot> findMatch(
 
             DBManager db,
@@ -730,6 +882,14 @@ public final class MatchDAO {
         }
     }
 
+    /**
+     * Returns the result of the require match operation.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @param matchId match ID (<code>UUID</code>)
+     * @return the resulting <code>MatchSnapshot</code> value
+     * @throws SQLException if a database operation fails
+     */
     private MatchSnapshot requireMatch(
 
             DBManager db,
@@ -755,6 +915,14 @@ public final class MatchDAO {
 
     // GET MATCH PARTICIPANT
 
+    /**
+     * Returns the match player.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the match player
+     * @throws Exception if the operation reports this exception
+     */
     public Optional<MatchPlayerSnapshot> getMatchPlayer(
 
             UUID matchId,
@@ -780,6 +948,15 @@ public final class MatchDAO {
         );
     }
 
+    /**
+     * Finds the match player.
+     *
+     * @param db db (<code>DBManager</code>)
+     * @param matchId match ID (<code>UUID</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the resulting <code>Optional&lt;MatchPlayerSnapshot&gt;</code> value
+     * @throws SQLException if a database operation fails
+     */
     private Optional<MatchPlayerSnapshot> findMatchPlayer(
 
             DBManager db,
@@ -818,6 +995,13 @@ public final class MatchDAO {
 
     // GET ALL MATCH PARTICIPANTS
 
+    /**
+     * Returns the match players.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     * @return the match players
+     * @throws Exception if the operation reports this exception
+     */
     public List<MatchPlayerSnapshot> getMatchPlayers(
             UUID matchId
     ) throws Exception {
@@ -866,6 +1050,14 @@ public final class MatchDAO {
 
     // GET MATCH HISTORY
 
+    /**
+     * Returns the match history.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param limit limit (<code>int</code>)
+     * @return the match history
+     * @throws Exception if the operation reports this exception
+     */
     public List<MatchSnapshot> getMatchHistory(
 
             UUID playerId,
@@ -924,6 +1116,13 @@ public final class MatchDAO {
 
     // GET ACTIVE MATCHES
 
+    /**
+     * Returns the active matches.
+     * Delegates to <code>database.execute</code>.
+     *
+     * @return the active matches
+     * @throws Exception if the operation reports this exception
+     */
     public List<MatchSnapshot> getActiveMatches()
             throws Exception {
 
@@ -956,6 +1155,13 @@ public final class MatchDAO {
 
     // COMPLETED MATCH COUNT
 
+    /**
+     * Returns the completed match count.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the completed match count
+     * @throws Exception if the operation reports this exception
+     */
     public long getCompletedMatchCount(
             UUID playerId
     ) throws Exception {
@@ -992,6 +1198,13 @@ public final class MatchDAO {
 
     // MATCH MAPPING
 
+    /**
+     * Returns the result of the map match operation.
+     *
+     * @param rs rs (<code>ResultSet</code>)
+     * @return the resulting <code>MatchSnapshot</code> value
+     * @throws SQLException if a database operation fails
+     */
     private MatchSnapshot mapMatch(
             ResultSet rs
     ) throws SQLException {
@@ -1026,6 +1239,13 @@ public final class MatchDAO {
 
     // PARTICIPANT MAPPING
 
+    /**
+     * Returns the result of the map match player operation.
+     *
+     * @param rs rs (<code>ResultSet</code>)
+     * @return the resulting <code>MatchPlayerSnapshot</code> value
+     * @throws SQLException if a database operation fails
+     */
     private MatchPlayerSnapshot mapMatchPlayer(
             ResultSet rs
     ) throws SQLException {
@@ -1064,6 +1284,14 @@ public final class MatchDAO {
 
     // UTILITIES
 
+    /**
+     * Returns the result of the nullable UUID operation.
+     *
+     * @param rs rs (<code>ResultSet</code>)
+     * @param column column (<code>String</code>)
+     * @return the resulting <code>UUID</code> value
+     * @throws SQLException if a database operation fails
+     */
     private static UUID nullableUUID(
 
             ResultSet rs,
@@ -1081,6 +1309,14 @@ public final class MatchDAO {
                 : UUID.fromString(value);
     }
 
+    /**
+     * Returns the result of the nullable long operation.
+     *
+     * @param rs rs (<code>ResultSet</code>)
+     * @param column column (<code>String</code>)
+     * @return the resulting <code>Long</code> value
+     * @throws SQLException if a database operation fails
+     */
     private static Long nullableLong(
 
             ResultSet rs,
@@ -1098,6 +1334,11 @@ public final class MatchDAO {
                 : value;
     }
 
+    /**
+     * Validates the limit.
+     *
+     * @param limit limit (<code>int</code>)
+     */
     private static void validateLimit(
             int limit
     ) {

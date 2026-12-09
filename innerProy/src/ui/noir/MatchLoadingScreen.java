@@ -7,20 +7,38 @@ import java.util.Random;
 
 /** Cinematic, indeterminate loading screen for the lobby-to-match transition. */
 public final class MatchLoadingScreen extends JWindow {
+    /** Fade in ms stored as <code>int</code>. */
     private static final int FADE_IN_MS = 380;
+    /** Min display ms stored as <code>int</code>. */
     private static final int MIN_DISPLAY_MS = 3500;
+    /** Ready hold ms stored as <code>int</code>. */
     private static final int READY_HOLD_MS = 850;
+    /** Fade out ms stored as <code>int</code>. */
     private static final int FADE_OUT_MS = 550;
+    /** Opened at stored as <code>long</code>. */
     private long openedAt;
+    /** Last tick stored as <code>long</code>. */
     private long lastTick;
+    /** Animation nanos stored as <code>long</code>. */
     private long animationNanos;
+    /** Panel stored as <code>LoadingPanel</code>. */
     private final LoadingPanel panel = new LoadingPanel();
+    /** Animation stored as <code>Timer</code>. */
     private final Timer animation = new Timer(16, e -> animate());
+    /** Ready at stored as <code>long</code>. */
     private long readyAt = -1;
+    /** Finished at stored as <code>long</code>. */
     private long finishedAt = -1;
+    /** Fade started at stored as <code>long</code>. */
     private long fadeStartedAt = -1;
+    /** Translucent stored as <code>boolean</code>. */
     private boolean translucent;
 
+    /**
+     * Creates a new <code>MatchLoadingScreen</code>.
+     *
+     * @param reference reference (<code>Window</code>)
+     */
     public MatchLoadingScreen(Window reference) {
         super(reference.getGraphicsConfiguration());
         setFocusableWindowState(false);
@@ -33,6 +51,9 @@ public final class MatchLoadingScreen extends JWindow {
         setAlwaysOnTop(true);
     }
 
+    /**
+     * Opens the value or state handled by this method.
+     */
     public void open() {
         openedAt = System.nanoTime();
         lastTick = openedAt;
@@ -41,12 +62,18 @@ public final class MatchLoadingScreen extends JWindow {
         animation.start();
     }
 
+    /**
+     * Finishes the value or state handled by this method.
+     */
     public void finish() {
         if (readyAt >= 0) return;
         readyAt = animationNanos;
         panel.repaint();
     }
 
+    /**
+     * Performs the animate operation.
+     */
     private void animate() {
         long now = System.nanoTime();
         animationNanos += Math.min(40_000_000L, Math.max(0L, now - lastTick));
@@ -74,22 +101,45 @@ public final class MatchLoadingScreen extends JWindow {
         panel.repaint();
     }
 
+    /**
+     * Returns the result of the ease operation.
+     *
+     * @param t t (<code>float</code>)
+     * @return the resulting <code>float</code> value
+     */
     private static float ease(float t) {
         return t * t * (3f - 2f * t);
     }
 
+    /**
+     * Returns the result of the elapsed operation.
+     *
+     * @param since since (<code>long</code>)
+     * @return the resulting <code>float</code> value
+     */
     private float elapsed(long since) {
         return (animationNanos - since) / 1_000_000f;
     }
 
+    /**
+     * Performs the dispose operation.
+     */
     @Override public void dispose() {
         animation.stop();
         super.dispose();
     }
 
+    /**
+     * Represents the loading panel.
+     * Extends <code>JPanel</code>.
+     */
     private final class LoadingPanel extends JPanel {
+        /** Particles stored as <code>float[][]</code>. */
         private final float[][] particles = new float[64][4];
 
+        /**
+         * Creates a new <code>LoadingPanel</code>.
+         */
         LoadingPanel() {
             setOpaque(true);
             setBackground(NoirTheme.BACKGROUND);
@@ -103,6 +153,11 @@ public final class MatchLoadingScreen extends JWindow {
             }
         }
 
+        /**
+         * Paints the component.
+         *
+         * @param graphics graphics (<code>Graphics</code>)
+         */
         @Override protected void paintComponent(Graphics graphics) {
             super.paintComponent(graphics);
             Graphics2D g = (Graphics2D) graphics.create();
@@ -175,6 +230,12 @@ public final class MatchLoadingScreen extends JWindow {
             fade.dispose();
         }
 
+        /**
+         * Draws the magnifier.
+         *
+         * @param g graphics context used for rendering
+         * @param time time (<code>float</code>)
+         */
         private void drawMagnifier(Graphics2D g, float time) {
             Graphics2D icon = (Graphics2D) g.create();
             icon.translate(0, -89);
@@ -220,6 +281,12 @@ public final class MatchLoadingScreen extends JWindow {
             icon.dispose();
         }
 
+        /**
+         * Draws the evidence seal.
+         *
+         * @param g graphics context used for rendering
+         * @param time time (<code>float</code>)
+         */
         private void drawEvidenceSeal(Graphics2D g, float time) {
             Graphics2D seal = (Graphics2D) g.create();
             seal.translate(0, 176);
@@ -250,6 +317,15 @@ public final class MatchLoadingScreen extends JWindow {
             seal.dispose();
         }
 
+        /**
+         * Performs the label operation.
+         *
+         * @param g graphics context used for rendering
+         * @param text text (<code>String</code>)
+         * @param color color (<code>Color</code>)
+         * @param font font (<code>Font</code>)
+         * @param y y (<code>int</code>)
+         */
         private void label(Graphics2D g, String text, Color color, Font font, int y) {
             g.setColor(color);
             g.setFont(font);

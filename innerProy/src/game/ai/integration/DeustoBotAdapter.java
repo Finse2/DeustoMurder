@@ -17,7 +17,16 @@ import java.util.*;
 
 /** Server-side adapter. Call under the same synchronization as authoritative match state. */
 public final class DeustoBotAdapter {
+    /**
+     * Creates a new <code>DeustoBotAdapter</code>.
+     */
     private DeustoBotAdapter() {}
+    /**
+     * Returns the result of the card operation.
+     *
+     * @param card card (<code>Card</code>)
+     * @return the resulting <code>CardRef</code> value
+     */
     public static CardRef card(Card card) {
         return switch (card) {
             case Actor actor -> new CardRef(CardKind.ACTOR, actor.getName());
@@ -25,6 +34,11 @@ public final class DeustoBotAdapter {
             case Room room -> new CardRef(CardKind.ROOM, room.getName());
         };
     }
+    /**
+     * Returns the result of the catalogue operation.
+     *
+     * @return the resulting <code>CardCatalogue</code> value
+     */
     public static CardCatalogue catalogue() {
         List<CardRef> cards = new ArrayList<>();
         GameSetup.createActors().forEach(c -> cards.add(card(c)));
@@ -32,21 +46,57 @@ public final class DeustoBotAdapter {
         GameSetup.createRoomCards().forEach(c -> cards.add(card(c)));
         return new CardCatalogue(cards);
     }
+    /**
+     * Creates the value or state handled by this method.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     * @param own own (<code>Player</code>)
+     * @param publicClues public clues (<code>Collection&lt;Card&gt;</code>)
+     * @param difficulty difficulty (<code>BotDifficulty</code>)
+     * @param seed seed (<code>long</code>)
+     * @return the resulting <code>ArtificialDetective</code> value
+     */
     public static ArtificialDetective create(UUID matchId, Player own, Collection<Card> publicClues,
                                              BotDifficulty difficulty, long seed) {
         return new ArtificialDetective(matchId, own.getPlayerID(), difficulty, catalogue(),
                 own.getCards().stream().map(DeustoBotAdapter::card).toList(),
                 publicClues.stream().map(DeustoBotAdapter::card).toList(), seed);
     }
+    /**
+     * Creates the value or state handled by this method.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     * @param own own (<code>Player</code>)
+     * @param publicClues public clues (<code>Collection&lt;Card&gt;</code>)
+     * @param difficulty difficulty (<code>BotDifficulty</code>)
+     * @param seed seed (<code>long</code>)
+     * @param handSizes hand sizes (<code>Map&lt;Integer, Integer&gt;</code>)
+     * @return the resulting <code>ArtificialDetective</code> value
+     */
     public static ArtificialDetective create(UUID matchId, Player own, Collection<Card> publicClues,
                                              BotDifficulty difficulty, long seed, Map<Integer, Integer> handSizes) {
         return new ArtificialDetective(matchId, own.getPlayerID(), difficulty, catalogue(),
                 own.getCards().stream().map(DeustoBotAdapter::card).toList(),
                 publicClues.stream().map(DeustoBotAdapter::card).toList(), seed, handSizes);
     }
+    /**
+     * Returns the result of the cell operation.
+     *
+     * @param point point (<code>Point</code>)
+     * @return the resulting <code>Cell</code> value
+     */
     private static Cell cell(Point point) { return new Cell(point.x, point.y); }
+    /**
+     * Represents the geometry.
+     */
     private static final class Geometry {
+        /** Planner stored as <code>PathPlanner</code>. */
         private static final PathPlanner PLANNER = build();
+        /**
+         * Builds the value or state handled by this method.
+         *
+         * @return the resulting <code>PathPlanner</code> value
+         */
         private static PathPlanner build() {
             List<RoomGeometry> rooms = new ArrayList<>();
             for (var room : BoardFactory.createRawRooms()) {
@@ -62,6 +112,19 @@ public final class DeustoBotAdapter {
             return new PathPlanner(23, 22, rooms);
         }
     }
+    /**
+     * Returns the result of the snapshot operation.
+     *
+     * @param matchId match ID (<code>UUID</code>)
+     * @param revision revision (<code>long</code>)
+     * @param own own (<code>Player</code>)
+     * @param current current (<code>Player</code>)
+     * @param players players (<code>List&lt;Player&gt;</code>)
+     * @param rules rules (<code>TurnRules</code>)
+     * @param validator validator (<code>ServerMovementValidator</code>)
+     * @param remainingMoves remaining moves (<code>int</code>)
+     * @return the resulting <code>BotSnapshot</code> value
+     */
     public static BotSnapshot snapshot(UUID matchId, long revision, Player own, Player current,
                                        List<Player> players, TurnRules rules, ServerMovementValidator validator,
                                        int remainingMoves) {

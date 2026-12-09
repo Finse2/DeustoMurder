@@ -9,10 +9,15 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
+/**
+ * Represents the lore commands.
+ */
 public final class LoreCommands {
 
+    /** Lore manager stored as <code>LoreManager</code>. */
     private final LoreManager loreManager;
 
+    /** Base commands stored as <code>List&lt;String&gt;</code>. */
     private static final List<String> BASE_COMMANDS =
             List.of(
 
@@ -54,6 +59,12 @@ public final class LoreCommands {
     // CONSTRUCTOR
     // =====================================================
 
+    /**
+     * Creates a new <code>LoreCommands</code>.
+     * Updates <code>this.loreManager</code>.
+     *
+     * @param loreManager lore manager (<code>LoreManager</code>)
+     */
     public LoreCommands(LoreManager loreManager) {
 
         this.loreManager =
@@ -64,6 +75,12 @@ public final class LoreCommands {
     // COMMAND INTERPRETER
     // =====================================================
 
+    /**
+     * Executes the value or state handled by this method.
+     *
+     * @param input input (<code>String</code>)
+     * @return the resulting <code>String</code> value
+     */
     public String execute(String input) {
 
         String command =
@@ -171,6 +188,11 @@ public final class LoreCommands {
     // AUTOCOMPLETION
     // =====================================================
 
+    /**
+     * Returns the available commands.
+     *
+     * @return the available commands
+     */
     public List<String> getAvailableCommands() {
 
         if (!loreManager.hasArchiveAccess()) {
@@ -197,6 +219,12 @@ public final class LoreCommands {
         return List.copyOf(commands);
     }
 
+    /**
+     * Returns the matching commands.
+     *
+     * @param prefix prefix (<code>String</code>)
+     * @return the matching commands
+     */
     public List<String> getMatchingCommands(
             String prefix
     ) {
@@ -219,6 +247,11 @@ public final class LoreCommands {
     // DYNAMIC HELP
     // =====================================================
 
+    /**
+     * Creates the help.
+     *
+     * @return the resulting <code>String</code> value
+     */
     private String createHelp() {
 
         StringBuilder output = new StringBuilder(

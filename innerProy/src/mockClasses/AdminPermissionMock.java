@@ -7,10 +7,19 @@ import administration.permission.AdminRole;
 import administration.permission.AdminPermission;
 import administration.permission.PermissionManager;
 
+/**
+ * Represents the admin permission mock.
+ */
 public final class AdminPermissionMock {
 
+    /** Passed stored as <code>int</code>. */
     private static int passed;
 
+    /**
+     * Entry point for <code>AdminPermissionMock</code>.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
 
         System.out.println(
@@ -272,6 +281,12 @@ public final class AdminPermissionMock {
         );
     }
 
+    /**
+     * Performs the verify operation.
+     *
+     * @param test test (<code>String</code>)
+     * @param condition condition (<code>boolean</code>)
+     */
     private static void verify(
             String test,
             boolean condition

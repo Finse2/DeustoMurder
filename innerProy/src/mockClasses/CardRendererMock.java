@@ -16,8 +16,16 @@ import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Represents the card renderer mock.
+ */
 public final class CardRendererMock {
 
+    /**
+     * Creates the hand.
+     *
+     * @return the resulting <code>Object[]</code> value
+     */
     static Object[] createHand() {
         List<Card> cards = new ArrayList<>();
 
@@ -52,6 +60,12 @@ public final class CardRendererMock {
         return cards.toArray();
     }
 
+    /**
+     * Entry point for <code>CardRendererMock</code>.
+     * Delegates to <code>SwingUtilities.invokeLater</code>.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
 

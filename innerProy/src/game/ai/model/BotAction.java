@@ -21,8 +21,24 @@ import java.util.Objects;
 // de esos dos datos.
 // Encapsula la intención de un detective artificial y los datos necesarios para ejecutarla.
 // No ejecuta el movimiento ni cambia por sí misma el estado de la partida.
+/**
+ * Represents the data record for bot action.
+ * @param type type (<code>Type</code>)
+ * @param move move (<code>MoveOption</code>)
+ * @param theory theory (<code>Theory</code>)
+ */
 public record BotAction(Type type, MoveOption move, Theory theory) {
-    public enum Type { ROLL_DICE, MOVE, USE_SECRET_PASSAGE, SUGGEST, ACCUSE, END_TURN }
+    /**
+     * Enumerates the supported type.
+     */
+    public enum Type { /** Enumeration value for roll dice. */ ROLL_DICE, /** Enumeration value for move. */ MOVE, /** Enumeration value for use secret passage. */ USE_SECRET_PASSAGE, /** Enumeration value for suggest. */ SUGGEST, /** Enumeration value for accuse. */ ACCUSE, /** Enumeration value for end turn. */ END_TURN }
+    /**
+     * Creates a new <code>BotAction</code>.
+     *
+     * @param type type (<code>Type</code>)
+     * @param move move (<code>MoveOption</code>)
+     * @param theory theory (<code>Theory</code>)
+     */
     public BotAction {
         // El constructor compacto se ejecuta también al utilizar los métodos
         // de fábrica.
@@ -51,10 +67,43 @@ public record BotAction(Type type, MoveOption move, Theory theory) {
         if ((type == Type.SUGGEST || type == Type.ACCUSE) != (theory != null))
             throw new IllegalArgumentException("Theory payload mismatch");
     }
+    /**
+     * Rolls the value or state handled by this method.
+     *
+     * @return the resulting <code>BotAction</code> value
+     */
     public static BotAction roll() { return new BotAction(Type.ROLL_DICE, null, null); }
+    /**
+     * Moves the value or state handled by this method.
+     *
+     * @param option option (<code>MoveOption</code>)
+     * @return the resulting <code>BotAction</code> value
+     */
     public static BotAction move(MoveOption option) { return new BotAction(Type.MOVE, Objects.requireNonNull(option), null); }
+    /**
+     * Returns the result of the passage operation.
+     *
+     * @return the resulting <code>BotAction</code> value
+     */
     public static BotAction passage() { return new BotAction(Type.USE_SECRET_PASSAGE, null, null); }
+    /**
+     * Returns the result of the suggest operation.
+     *
+     * @param theory theory (<code>Theory</code>)
+     * @return the resulting <code>BotAction</code> value
+     */
     public static BotAction suggest(Theory theory) { return new BotAction(Type.SUGGEST, null, Objects.requireNonNull(theory)); }
+    /**
+     * Returns the result of the accuse operation.
+     *
+     * @param theory theory (<code>Theory</code>)
+     * @return the resulting <code>BotAction</code> value
+     */
     public static BotAction accuse(Theory theory) { return new BotAction(Type.ACCUSE, null, Objects.requireNonNull(theory)); }
+    /**
+     * Returns the result of the end operation.
+     *
+     * @return the resulting <code>BotAction</code> value
+     */
     public static BotAction end() { return new BotAction(Type.END_TURN, null, null); }
 }

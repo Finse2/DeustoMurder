@@ -11,22 +11,39 @@ import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+/**
+ * Represents the lore manager.
+ */
 public final class LoreManager {
 
 
+    /** Logger stored as <code>Logger</code>. */
     private static final Logger LOGGER =
             Logger.getLogger(LoreManager.class.getName());
 
+    /** Progress stored as <code>LoreProgress</code>. */
     private final LoreProgress progress;
+    /** Registry stored as <code>LoreRegistry</code>. */
     private final LoreRegistry registry;
+    /** Content loader stored as <code>LoreContentLoader</code>. */
     private final LoreContentLoader contentLoader;
+    /**
+     * Defines the contract for discovery store.
+     */
     @FunctionalInterface
     public interface DiscoveryStore {
 
+        /**
+         * Saves the value or state handled by this method.
+         *
+         * @param discovery discovery (<code>LoreDiscovery</code>)
+         * @throws Exception if the operation reports this exception
+         */
         void save(LoreDiscovery discovery)
                 throws Exception;
     }
 
+    /** Discovery store stored as <code>DiscoveryStore</code>. */
     private final DiscoveryStore discoveryStore;
 
     // =====================================================
@@ -34,6 +51,9 @@ public final class LoreManager {
     // =====================================================
 
 
+    /**
+     * Creates a new <code>LoreManager</code>.
+     */
     public LoreManager() {
 
         this(
@@ -43,6 +63,13 @@ public final class LoreManager {
         );
     }
 
+    /**
+     * Creates a new <code>LoreManager</code>.
+     *
+     * @param progress progress (<code>LoreProgress</code>)
+     * @param registry registry (<code>LoreRegistry</code>)
+     * @param contentLoader content loader (<code>LoreContentLoader</code>)
+     */
     public LoreManager(
             LoreProgress progress,
             LoreRegistry registry,
@@ -57,6 +84,14 @@ public final class LoreManager {
         );
     }
 
+    /**
+     * Creates a new <code>LoreManager</code>.
+     *
+     * @param progress progress (<code>LoreProgress</code>)
+     * @param registry registry (<code>LoreRegistry</code>)
+     * @param contentLoader content loader (<code>LoreContentLoader</code>)
+     * @param discoveryStore discovery store (<code>DiscoveryStore</code>)
+     */
     public LoreManager(
             LoreProgress progress,
             LoreRegistry registry,
@@ -82,6 +117,13 @@ public final class LoreManager {
     // DISCOVERY EVENTS
     // =====================================================
 
+    /**
+     * Returns the result of the discover operation.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param discovery discovery (<code>LoreDiscovery</code>)
+     * @return the result of the check
+     */
     public synchronized boolean discover(
             LoreDiscovery discovery
     ) {
@@ -105,6 +147,12 @@ public final class LoreManager {
     }
 
 
+    /**
+     * Records the discovery.
+     *
+     * @param discovery discovery (<code>LoreDiscovery</code>)
+     * @return the result of the check
+     */
     private boolean recordDiscovery(
             LoreDiscovery discovery
     ) {
@@ -152,6 +200,14 @@ public final class LoreManager {
     }
 
 
+    /**
+     * Reports whether the discovered is present.
+     * Delegates to <code>progress.hasDiscovered</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param discovery discovery (<code>LoreDiscovery</code>)
+     * @return whether the discovered is present
+     */
     public synchronized boolean hasDiscovered(
             LoreDiscovery discovery
     ) {
@@ -159,16 +215,37 @@ public final class LoreManager {
         return progress.hasDiscovered(discovery);
     }
 
+    /**
+     * Returns the discoveries.
+     * Delegates to <code>progress.getDiscoveries</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the discoveries
+     */
     public synchronized Set<LoreDiscovery> getDiscoveries() {
 
         return progress.getDiscoveries();
     }
 
+    /**
+     * Returns the discovery count.
+     * Delegates to <code>progress.getDiscoveryCount</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the discovery count
+     */
     public synchronized int getDiscoveryCount() {
 
         return progress.getDiscoveryCount();
     }
 
+    /**
+     * Reports whether the archive access is present.
+     * Delegates to <code>progress.hasDiscovered</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return whether the archive access is present
+     */
     public synchronized boolean hasArchiveAccess() {
 
         return progress.hasDiscovered(
@@ -180,11 +257,24 @@ public final class LoreManager {
     // ARCHIVE ACCESS
     // =====================================================
 
+    /**
+     * Reports whether lore command applies.
+     *
+     * @param command command (<code>String</code>)
+     * @return whether lore command applies
+     */
     public boolean isLoreCommand(String command) {
 
         return registry.find(command).isPresent();
     }
 
+    /**
+     * Checks whether this object can access.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param command command (<code>String</code>)
+     * @return whether the requested access operation is possible
+     */
     public synchronized boolean canAccess(
             String command
     ) {
@@ -197,6 +287,13 @@ public final class LoreManager {
         );
     }
 
+    /**
+     * Reads the archive.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param command command (<code>String</code>)
+     * @return the resulting <code>String</code> value
+     */
     public synchronized String readArchive(
             String command
     ) {
@@ -285,6 +382,13 @@ public final class LoreManager {
     // PERSONNEL RECORDS
     // =====================================================
 
+    /**
+     * Reads the personnel.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @param architect architect (<code>ArchitectPersonnel</code>)
+     * @return the resulting <code>String</code> value
+     */
     public synchronized String readPersonnel(
             ArchitectPersonnel architect
     ) {
@@ -374,21 +478,49 @@ public final class LoreManager {
     // PROGRESSION
     // =====================================================
 
+    /**
+     * Returns the current chapter.
+     * Delegates to <code>progress.getCurrentChapter</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the current chapter
+     */
     public synchronized LoreChapter getCurrentChapter() {
 
         return progress.getCurrentChapter();
     }
 
+    /**
+     * Returns the dossier count.
+     * Delegates to <code>progress.getDossierCount</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the dossier count
+     */
     public synchronized int getDossierCount() {
 
         return progress.getDossierCount();
     }
 
+    /**
+     * Reports whether completed applies.
+     * Delegates to <code>progress.isCompleted</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return whether completed applies
+     */
     public synchronized boolean isCompleted() {
 
         return progress.isCompleted();
     }
 
+    /**
+     * Returns the ending.
+     * Delegates to <code>progress.getEnding</code>.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the ending
+     */
     public synchronized Optional<LoreEnding> getEnding() {
 
         return progress.getEnding();
@@ -398,6 +530,12 @@ public final class LoreManager {
     // AVAILABLE ARCHIVE COMMANDS
     // =====================================================
 
+    /**
+     * Returns the available archive commands.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the available archive commands
+     */
     public synchronized List<String>
     getAvailableArchiveCommands() {
 
@@ -415,6 +553,12 @@ public final class LoreManager {
     // PROGRESS REPORT
     // =====================================================
 
+    /**
+     * Returns the progress report.
+     * Execution is synchronized on the method's monitor.
+     *
+     * @return the progress report
+     */
     public synchronized String getProgressReport() {
 
         if (!hasArchiveAccess()) {
@@ -460,6 +604,12 @@ public final class LoreManager {
     // NOTIFICATIONS
     // =====================================================
 
+    /**
+     * Creates the discovery notification.
+     *
+     * @param entry entry (<code>LoreEntry</code>)
+     * @return the resulting <code>String</code> value
+     */
     private String createDiscoveryNotification(
             LoreEntry entry
     ) {
@@ -485,6 +635,11 @@ public final class LoreManager {
         );
     }
 
+    /**
+     * Returns the result of the access denied operation.
+     *
+     * @return the resulting <code>String</code> value
+     */
     private static String accessDenied() {
 
         return """
@@ -494,6 +649,13 @@ public final class LoreManager {
                 """;
     }
 
+    /**
+     * Restores the value or state handled by this method.
+     *
+     * @param savedDiscoveries saved discoveries (<code>Set&lt;LoreDiscovery&gt;</code>)
+     * @param discoveryStore discovery store (<code>DiscoveryStore</code>)
+     * @return the resulting <code>LoreManager</code> value
+     */
     public static LoreManager restore(
             Set<LoreDiscovery> savedDiscoveries,
             DiscoveryStore discoveryStore

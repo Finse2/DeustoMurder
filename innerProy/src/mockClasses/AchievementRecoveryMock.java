@@ -24,11 +24,21 @@ import static achievements.AchievementType.*;
 
 /** Run with an isolated rqlite database, just like NetworkAchievementPersistenceMock. */
 public final class AchievementRecoveryMock {
+    /** Player stored as <code>UUID</code>. */
     private static final UUID PLAYER = UUID.randomUUID();
+    /** Opponent stored as <code>UUID</code>. */
     private static final UUID OPPONENT = UUID.randomUUID();
+    /** Session stored as <code>int</code>. */
     private static final int SESSION = 10;
+    /** Opponent session stored as <code>int</code>. */
     private static final int OPPONENT_SESSION = 20;
 
+    /**
+     * Entry point for <code>AchievementRecoveryMock</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args) throws Exception {
         System.out.println("=== ACHIEVEMENT RECOVERY TEST ===");
         Path directory = Files.createTempDirectory("deustomurder-achievement-recovery-");
@@ -186,6 +196,12 @@ public final class AchievementRecoveryMock {
         }
     }
 
+    /**
+     * Creates the match.
+     *
+     * @param finishedAt finished at (<code>long</code>)
+     * @return the resulting <code>GameOverPacket</code> value
+     */
     private static GameOverPacket createMatch(long finishedAt) {
         UUID match = UUID.randomUUID();
         var tracker = new NetworkAchievementTracker(match,
@@ -210,6 +226,12 @@ public final class AchievementRecoveryMock {
         return new GameOverPacket(result, NetworkAchievementResult.from(snapshot, PLAYER));
     }
 
+    /**
+     * Returns the result of the conflicting operation.
+     *
+     * @param packet packet (<code>GameOverPacket</code>)
+     * @return the resulting <code>GameOverPacket</code> value
+     */
     private static GameOverPacket conflicting(GameOverPacket packet) {
         var r = packet.getMatchResult();
         return new GameOverPacket(new NetworkMatchResult(r.matchId(), r.hostId(), r.winnerId(),
@@ -217,11 +239,35 @@ public final class AchievementRecoveryMock {
                 r.weapon(), r.room(), r.players()), packet.getAchievementResult());
     }
 
+    /**
+     * Returns the result of the progress operation.
+     *
+     * @param dao DAO (<code>AchievementDAO</code>)
+     * @param type type (<code>AchievementType</code>)
+     * @return the resulting <code>long</code> value
+     * @throws Exception if the operation reports this exception
+     */
     private static long progress(AchievementDAO dao, AchievementType type) throws Exception {
         return dao.getProgress(PLAYER, type.getCode()).orElseThrow().progress();
     }
 
-    @FunctionalInterface private interface CheckedAction { void run() throws Exception; }
+    /**
+     * Defines the contract for checked action.
+     */
+    @FunctionalInterface private interface CheckedAction { /**
+     * Runs the task implemented by this object.
+     *
+     * @throws Exception if the operation reports this exception
+     */
+    void run() throws Exception; }
+    /**
+     * Performs the expect failure operation.
+     *
+     * @param type type (<code>Class&lt;? extends Exception&gt;</code>)
+     * @param action action (<code>CheckedAction</code>)
+     * @param message message (<code>String</code>)
+     * @throws Exception if the operation reports this exception
+     */
     private static void expectFailure(Class<? extends Exception> type, CheckedAction action,
                                       String message) throws Exception {
         try { action.run(); }
@@ -232,6 +278,12 @@ public final class AchievementRecoveryMock {
         }
         throw new AssertionError("[FAIL] " + message);
     }
+    /**
+     * Checks the value or state handled by this method.
+     *
+     * @param condition condition (<code>boolean</code>)
+     * @param name name (<code>String</code>)
+     */
     private static void check(boolean condition, String name) {
         if (!condition) throw new AssertionError("[FAIL] " + name);
         System.out.println("[PASS] " + name);

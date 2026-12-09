@@ -8,27 +8,42 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 
+/**
+ * Represents the achievement catalogue.
+ */
 public final class AchievementCatalogue {
 
+    /** Catalogue path stored as <code>String</code>. */
     private static final String CATALOGUE_PATH =
             "src/game/achievements/data/AchievementsCatalog.csv";
 
     // ULTRA SECRET ACHIEVEMENT CODES
 
+    /** Its been 84 years stored as <code>String</code>. */
     public static final String ITS_BEEN_84_YEARS =
             "ITS_BEEN_84_YEARS";
 
+    /** The ultimate betrayal stored as <code>String</code>. */
     public static final String THE_ULTIMATE_BETRAYAL =
             "THE_ULTIMATE_BETRAYAL";
 
+    /** Probability has left the chat stored as <code>String</code>. */
     public static final String PROBABILITY_HAS_LEFT_THE_CHAT =
             "PROBABILITY_HAS_LEFT_THE_CHAT";
 
+    /** Luck of the gods stored as <code>String</code>. */
     public static final String LUCK_OF_THE_GODS =
             "LUCK_OF_THE_GODS";
 
     // ACHIEVEMENT TIER METADATA
 
+    /**
+     * Represents the data record for tier.
+     * @param level level (<code>AchievementLevel</code>)
+     * @param name name (<code>String</code>)
+     * @param description description (<code>String</code>)
+     * @param requirement requirement (<code>long</code>)
+     */
     public record Tier(
             AchievementLevel level,
             String name,
@@ -38,6 +53,17 @@ public final class AchievementCatalogue {
 
     // COMPLETE ACHIEVEMENT ENTRY
 
+    /**
+     * Represents the data record for entry.
+     * @param catalogueId catalogue ID (<code>String</code>)
+     * @param code code (<code>String</code>)
+     * @param category category (<code>String</code>)
+     * @param name name (<code>String</code>)
+     * @param description description (<code>String</code>)
+     * @param hidden hidden (<code>boolean</code>)
+     * @param tiers tiers (<code>List&lt;Tier&gt;</code>)
+     * @param iconPath icon path (<code>String</code>)
+     */
     public record Entry(
             String catalogueId,
             String code,
@@ -49,18 +75,47 @@ public final class AchievementCatalogue {
             String iconPath
     ) {
 
+        /**
+         * Creates a new <code>Entry</code>.
+         * Updates <code>tiers</code>.
+         *
+         * @param catalogueId catalogue ID (<code>String</code>)
+         * @param code code (<code>String</code>)
+         * @param category category (<code>String</code>)
+         * @param name name (<code>String</code>)
+         * @param description description (<code>String</code>)
+         * @param hidden hidden (<code>boolean</code>)
+         * @param tiers tiers (<code>List&lt;Tier&gt;</code>)
+         * @param iconPath icon path (<code>String</code>)
+         */
         public Entry {
             tiers = List.copyOf(tiers);
         }
 
+        /**
+         * Reports whether single level applies.
+         *
+         * @return whether single level applies
+         */
         public boolean isSingleLevel() {
             return tiers.size() == 1;
         }
 
+        /**
+         * Returns the highest level.
+         *
+         * @return the highest level
+         */
         public AchievementLevel getHighestLevel() {
             return tiers.getLast().level();
         }
 
+        /**
+         * Returns the tier.
+         *
+         * @param level level (<code>AchievementLevel</code>)
+         * @return the tier
+         */
         public Optional<Tier> getTier(
                 AchievementLevel level
         ) {
@@ -69,6 +124,12 @@ public final class AchievementCatalogue {
                     .findFirst();
         }
 
+        /**
+         * Returns the requirement.
+         *
+         * @param level level (<code>AchievementLevel</code>)
+         * @return the requirement
+         */
         public Long getRequirement(
                 AchievementLevel level
         ) {
@@ -77,6 +138,11 @@ public final class AchievementCatalogue {
                     .orElse(null);
         }
 
+        /**
+         * Converts this value to definition.
+         *
+         * @return the resulting <code>AchievementDefinition</code> value
+         */
         public AchievementDefinition toDefinition() {
 
             return new AchievementDefinition(
@@ -97,13 +163,26 @@ public final class AchievementCatalogue {
 
     // ATTRIBUTES
 
+    /** Entries stored as <code>Map&lt;String, Entry&gt;</code>. */
     private final Map<String, Entry> entries;
 
     // CONSTRUCTORS
 
+    /**
+     * Creates a new <code>AchievementCatalogue</code>.
+     *
+     * @throws IOException if an input or output operation fails
+     */
     public AchievementCatalogue() throws IOException {
         this(resolveCataloguePath());
     }
+    /**
+     * Creates a new <code>AchievementCatalogue</code>.
+     * Updates <code>this.entries</code>.
+     *
+     * @param path path (<code>Path</code>)
+     * @throws IOException if an input or output operation fails
+     */
     public AchievementCatalogue(Path path)
             throws IOException {
         this.entries = loadCatalogue(path);
@@ -111,6 +190,12 @@ public final class AchievementCatalogue {
 
     // LOCATE CATALOGUE
 
+    /**
+     * Resolves the catalogue path.
+     *
+     * @return the resulting <code>Path</code> value
+     * @throws IOException if an input or output operation fails
+     */
     private static Path resolveCataloguePath() throws IOException {
 
         Path[] candidates = {
@@ -128,6 +213,13 @@ public final class AchievementCatalogue {
 
     // LOAD CATALOGUE
 
+    /**
+     * Loads the catalogue.
+     *
+     * @param path path (<code>Path</code>)
+     * @return the resulting <code>Map&lt;String, Entry&gt;</code> value
+     * @throws IOException if an input or output operation fails
+     */
     private Map<String, Entry> loadCatalogue(Path path) throws IOException {
 
         Map<String, Entry> result = new LinkedHashMap<>();
@@ -168,6 +260,13 @@ public final class AchievementCatalogue {
 
     // CREATE ACHIEVEMENT ENTRY
 
+    /**
+     * Creates the entry.
+     *
+     * @param row row (<code>List&lt;String&gt;</code>)
+     * @return the resulting <code>Entry</code> value
+     * @throws IOException if an input or output operation fails
+     */
     private Entry createEntry(List<String> row) throws IOException {
 
         String catalogueId = row.get(0);
@@ -238,6 +337,13 @@ public final class AchievementCatalogue {
 
     // MAP CSV IDS TO EXISTING DATABASE CODES
 
+    /**
+     * Resolves the code.
+     *
+     * @param number number (<code>int</code>)
+     * @return the resulting <code>String</code> value
+     * @throws IOException if an input or output operation fails
+     */
     private String resolveCode(int number) throws IOException {
 
         return switch (number) {
@@ -303,6 +409,12 @@ public final class AchievementCatalogue {
 
     // RESOLVE ACHIEVEMENT ICONS
 
+    /**
+     * Resolves the icon path.
+     *
+     * @param code code (<code>String</code>)
+     * @return the resulting <code>String</code> value
+     */
     private String resolveIconPath(String code) {
 
         String filename = switch (code) {
@@ -333,6 +445,13 @@ public final class AchievementCatalogue {
     // CSV PARSER
     // Supports quoted commas and escaped quotation marks.
 
+    /**
+     * Parses the csv line.
+     *
+     * @param line line (<code>String</code>)
+     * @return the resulting <code>List&lt;String&gt;</code> value
+     * @throws IOException if an input or output operation fails
+     */
     private List<String> parseCsvLine(String line) throws IOException {
 
         List<String> result = new ArrayList<>();
@@ -375,23 +494,55 @@ public final class AchievementCatalogue {
 
     // RETRIEVE ACHIEVEMENTS
 
+    /**
+     * Finds the value or state handled by this method.
+     * Delegates to <code>Optional.ofNullable</code>.
+     *
+     * @param code code (<code>String</code>)
+     * @return the resulting <code>Optional&lt;Entry&gt;</code> value
+     */
     public Optional<Entry> find(String code) {
         return Optional.ofNullable(entries.get(code));
     }
 
+    /**
+     * Returns the result of the require operation.
+     *
+     * @param code code (<code>String</code>)
+     * @return the resulting <code>Entry</code> value
+     */
     public Entry require(String code) {
         return find(code).orElseThrow(() ->
                 new IllegalArgumentException("Unknown achievement: " + code));
     }
 
+    /**
+     * Returns the result of the require operation.
+     * Delegates to <code>require</code>.
+     *
+     * @param type type (<code>AchievementType</code>)
+     * @return the resulting <code>Entry</code> value
+     */
     public Entry require(AchievementType type) {
         return require(type.getCode());
     }
 
+    /**
+     * Returns the all.
+     * Delegates to <code>List.copyOf</code>.
+     *
+     * @return the all
+     */
     public List<Entry> getAll() {
         return List.copyOf(entries.values());
     }
 
+    /**
+     * Returns the by category.
+     *
+     * @param category category (<code>String</code>)
+     * @return the by category
+     */
     public List<Entry> getByCategory(String category) {
 
         return entries.values().stream()
@@ -399,12 +550,22 @@ public final class AchievementCatalogue {
                 .toList();
     }
 
+    /**
+     * Returns the hidden achievements.
+     *
+     * @return the hidden achievements
+     */
     public List<Entry> getHiddenAchievements() {
         return entries.values().stream()
                 .filter(Entry::hidden)
                 .toList();
     }
 
+    /**
+     * Returns the public achievements.
+     *
+     * @return the public achievements
+     */
     public List<Entry> getPublicAchievements() {
 
         return entries.values().stream()
@@ -412,10 +573,21 @@ public final class AchievementCatalogue {
                 .toList();
     }
 
+    /**
+     * Returns the family count.
+     * Delegates to <code>entries.size</code>.
+     *
+     * @return the family count
+     */
     public int getFamilyCount() {
         return entries.size();
     }
 
+    /**
+     * Returns the milestone count.
+     *
+     * @return the milestone count
+     */
     public int getMilestoneCount() {
 
         return entries.values().stream()
@@ -423,6 +595,11 @@ public final class AchievementCatalogue {
                 .sum();
     }
 
+    /**
+     * Returns the collectible milestone count.
+     *
+     * @return the collectible milestone count
+     */
     public int getCollectibleMilestoneCount() {
 
         return entries.values().stream()
@@ -435,6 +612,11 @@ public final class AchievementCatalogue {
                 .sum();
     }
 
+    /**
+     * Returns the definitions.
+     *
+     * @return the definitions
+     */
     public List<AchievementDefinition> getDefinitions() {
 
         return entries.values().stream()

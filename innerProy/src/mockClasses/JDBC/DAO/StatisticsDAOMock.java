@@ -10,8 +10,17 @@ import utils.JDBC.DAO.StatisticsDAO;
 import java.sql.SQLException;
 import java.util.UUID;
 
+/**
+ * Represents the statistics DAO mock.
+ */
 public class StatisticsDAOMock {
 
+    /**
+     * Entry point for <code>StatisticsDAOMock</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args)
             throws Exception {
 
@@ -459,6 +468,14 @@ public class StatisticsDAOMock {
         }
     }
 
+    /**
+     * Returns the statistics.
+     *
+     * @param dao DAO (<code>StatisticsDAO</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the statistics
+     * @throws Exception if the operation reports this exception
+     */
     private static StatisticsSnapshot getStatistics(
             StatisticsDAO dao,
             UUID playerId
@@ -472,6 +489,12 @@ public class StatisticsDAOMock {
                 );
     }
 
+    /**
+     * Checks the value or state handled by this method.
+     *
+     * @param condition condition (<code>boolean</code>)
+     * @param message message (<code>String</code>)
+     */
     private static void check(
             boolean condition,
             String message
@@ -483,6 +506,12 @@ public class StatisticsDAOMock {
         }
     }
 
+    /**
+     * Performs the pass operation.
+     * Delegates to <code>System.out.println</code>.
+     *
+     * @param message message (<code>String</code>)
+     */
     private static void pass(String message) {
 
         System.out.println("[PASS] " + message);

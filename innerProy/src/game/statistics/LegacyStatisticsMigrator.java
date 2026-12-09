@@ -17,13 +17,18 @@ import java.util.UUID;
 
 import java.util.logging.Logger;
 
+/**
+ * Represents the legacy statistics migrator.
+ */
 public final class LegacyStatisticsMigrator {
 
+    /** Logger stored as <code>Logger</code>. */
     private static final Logger LOGGER =
             Logger.getLogger(
                     LegacyStatisticsMigrator.class.getName()
             );
 
+    /** Default path stored as <code>Path</code>. */
     private static final Path DEFAULT_PATH = Path.of(
 
             System.getProperty("user.home"),
@@ -33,23 +38,35 @@ public final class LegacyStatisticsMigrator {
             "statistics.properties"
     );
 
+    /**
+     * Enumerates the supported migration result.
+     */
     public enum MigrationResult {
 
+        /** Enumeration value for imported. */
         IMPORTED,
 
+        /** Enumeration value for already imported. */
         ALREADY_IMPORTED,
 
+        /** Enumeration value for no legacy file. */
         NO_LEGACY_FILE
     }
 
+    /** Statistics DAO stored as <code>StatisticsDAO</code>. */
     private final StatisticsDAO statisticsDAO;
 
+    /** Achievement manager stored as <code>AchievementManager</code>. */
     private final AchievementManager achievementManager;
 
+    /** Legacy file stored as <code>Path</code>. */
     private final Path legacyFile;
 
     // CONSTRUCTORS
 
+    /**
+     * Creates a new <code>LegacyStatisticsMigrator</code>.
+     */
     public LegacyStatisticsMigrator() {
 
         this(
@@ -58,6 +75,11 @@ public final class LegacyStatisticsMigrator {
         );
     }
 
+    /**
+     * Creates a new <code>LegacyStatisticsMigrator</code>.
+     *
+     * @param database database (<code>DatabaseService</code>)
+     */
     public LegacyStatisticsMigrator(
             DatabaseService database
     ) {
@@ -65,6 +87,12 @@ public final class LegacyStatisticsMigrator {
         this(database, DEFAULT_PATH);
     }
 
+    /**
+     * Creates a new <code>LegacyStatisticsMigrator</code>.
+     *
+     * @param database database (<code>DatabaseService</code>)
+     * @param legacyFile legacy file (<code>Path</code>)
+     */
     public LegacyStatisticsMigrator(
 
             DatabaseService database,
@@ -87,6 +115,13 @@ public final class LegacyStatisticsMigrator {
 
     // MIGRATE EXISTING STATISTICS
 
+    /**
+     * Returns the result of the migrate operation.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the resulting <code>MigrationResult</code> value
+     * @throws Exception if the operation reports this exception
+     */
     public MigrationResult migrate(
             UUID playerId
     ) throws Exception {
@@ -157,6 +192,12 @@ public final class LegacyStatisticsMigrator {
 
     // READ LEGACY FILE
 
+    /**
+     * Reads the legacy statistics.
+     *
+     * @return the resulting <code>LegacyStatisticsSnapshot</code> value
+     * @throws IOException if an input or output operation fails
+     */
     public LegacyStatisticsSnapshot readLegacyStatistics()
             throws IOException {
 
@@ -226,6 +267,13 @@ public final class LegacyStatisticsMigrator {
         }
     }
 
+    /**
+     * Reads the long.
+     *
+     * @param properties properties (<code>Properties</code>)
+     * @param key key (<code>String</code>)
+     * @return the resulting <code>long</code> value
+     */
     private static long readLong(
 
             Properties properties,
@@ -246,6 +294,12 @@ public final class LegacyStatisticsMigrator {
         return Long.parseLong(value.trim());
     }
 
+    /**
+     * Returns the legacy file.
+     * Reads <code>legacyFile</code>.
+     *
+     * @return the legacy file
+     */
     public Path getLegacyFile() {
 
         return legacyFile;

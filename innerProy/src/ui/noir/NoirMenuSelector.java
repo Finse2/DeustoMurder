@@ -11,43 +11,85 @@ import java.nio.file.*;
 
 /** A shared animated selection marker, used only in the main menu. */
 public final class NoirMenuSelector extends JPanel {
+    /** Gold stored as <code>Color</code>. */
     private static final Color GOLD = new Color(191, 157, 111);
+    /** Ivory stored as <code>Color</code>. */
     private static final Color IVORY = new Color(242, 229, 208);
+    /** Muted stored as <code>Color</code>. */
     private static final Color MUTED = new Color(174, 155, 140);
+    /** Rose stored as <code>Color</code>. */
     private static final Color ROSE = new Color(219, 151, 160);
+    /** Label font stored as <code>Font</code>. */
     private static final Font LABEL_FONT = menuFont();
+    /** Detail font stored as <code>Font</code>. */
     private static final Font DETAIL_FONT = new Font("SansSerif", Font.PLAIN, 11);
+    /** Width stored as <code>int</code>. */
     private static final int WIDTH = 350, ROW = 54, GAP = 7, DURATION = 210;
+    /** Hover gain stored as <code>float</code>. */
     private static final float HOVER_GAIN = .75f, CONFIRM_GAIN = .85f;
+    /** Debug stored as <code>boolean</code>. */
     private static final boolean DEBUG = Boolean.getBoolean("deusto.menu.selectorDebug");
+    /** Normal marker stored as <code>BufferedImage</code>. */
     private BufferedImage normalMarker, dangerMarker;
+    /** Marker width stored as <code>int</code>. */
     private int markerWidth, markerHeight, markerPixelW, markerPixelH;
+    /** Marker config stored as <code>GraphicsConfiguration</code>. */
     private GraphicsConfiguration markerConfig;
+    /** Target fps stored as <code>int</code>. */
     private int targetFps = 60;
+    /** Painted frames stored as <code>int</code>. */
     private int paintedFrames;
+    /** First paint stored as <code>long</code>. */
     private long firstPaint, lastPaint;
+    /** Buttons stored as <code>MenuButton[]</code>. */
     private final MenuButton[] buttons;
+    /** Animation stored as <code>MenuAnimationClock.Subscription</code>. */
     private final MenuAnimationClock.Subscription animation = MenuAnimationClock.subscribe(this::tick);
+    /** Selected stored as <code>int</code>. */
     private int selected;
+    /** Marker visible stored as <code>boolean</code>. */
     private boolean markerVisible = true;
+    /** Focus owner changed stored as <code>java.beans.PropertyChangeListener</code>. */
     private final java.beans.PropertyChangeListener focusOwnerChanged = event -> {
         Component owner = KeyboardFocusManager.getCurrentKeyboardFocusManager().getPermanentFocusOwner();
         if (owner != null && !SwingUtilities.isDescendingFrom(owner, this)) hideMarker();
     };
+    /** Active window changed stored as <code>java.beans.PropertyChangeListener</code>. */
     private final java.beans.PropertyChangeListener activeWindowChanged = event -> {
         if (event.getNewValue() != SwingUtilities.getWindowAncestor(this)) hideMarker();
     };
+    /** Position stored as <code>double</code>. */
     private double position, origin;
+    /** Started stored as <code>long</code>. */
     private long started;
+    /** Motion stored as <code>boolean</code>. */
     private boolean motion = true, muted;
+    /** Volume stored as <code>int</code>. */
     private int volume = 80;
+    /** Hover clip stored as <code>Clip</code>. */
     private Clip hoverClip, confirmClip;
+    /** Audio generation stored as <code>int</code>. */
     private int audioGeneration;
 
+    /**
+     * Creates a new <code>NoirMenuSelector</code>.
+     *
+     * @param host host (<code>Runnable</code>)
+     * @param join join (<code>Runnable</code>)
+     * @param exit exit (<code>Runnable</code>)
+     */
     public NoirMenuSelector(Runnable host, Runnable join, Runnable exit) {
         this(host, join, null, exit);
     }
 
+    /**
+     * Creates a new <code>NoirMenuSelector</code>.
+     *
+     * @param host host (<code>Runnable</code>)
+     * @param join join (<code>Runnable</code>)
+     * @param offline offline (<code>Runnable</code>)
+     * @param exit exit (<code>Runnable</code>)
+     */
     public NoirMenuSelector(Runnable host, Runnable join, Runnable offline, Runnable exit) {
         super(new GridLayout(offline == null ? 3 : 4, 1, 0, GAP));
         setOpaque(false);
@@ -77,6 +119,13 @@ public final class NoirMenuSelector extends JPanel {
         });
     }
 
+    /**
+     * Sets the preferences.
+     *
+     * @param soundVolume sound volume (<code>int</code>)
+     * @param soundMuted sound muted (<code>boolean</code>)
+     * @param animations animations (<code>boolean</code>)
+     */
     public void setPreferences(int soundVolume, boolean soundMuted, boolean animations) {
         volume = Math.max(0, Math.min(100, soundVolume));
         muted = soundMuted;
@@ -94,6 +143,9 @@ public final class NoirMenuSelector extends JPanel {
         }
     }
 
+    /**
+     * Hides the marker.
+     */
     private void hideMarker() {
         if (!markerVisible) return;
         markerVisible = false;
@@ -102,6 +154,12 @@ public final class NoirMenuSelector extends JPanel {
         repaint();
     }
 
+    /**
+     * Selects the value or state handled by this method.
+     *
+     * @param index index (<code>int</code>)
+     * @param sound sound (<code>boolean</code>)
+     */
     private void select(int index, boolean sound) {
         if (!buttons[index].isEnabled()) return;
         if (!markerVisible) {
@@ -125,10 +183,17 @@ public final class NoirMenuSelector extends JPanel {
         repaint();
     }
 
+    /**
+     * Performs the configure refresh rate operation.
+     * Updates <code>targetFps</code>.
+     */
     private void configureRefreshRate() {
         targetFps = MenuAnimationClock.targetFps();
     }
 
+    /**
+     * Performs the tick operation.
+     */
     private void tick() {
         double previous = position;
         double t = Math.min(1, (System.nanoTime() - started) / (DURATION * 1_000_000.0));
@@ -148,6 +213,12 @@ public final class NoirMenuSelector extends JPanel {
         repaintMarker(previous, position);
     }
 
+    /**
+     * Performs the repaint marker operation.
+     *
+     * @param oldPosition old position (<code>double</code>)
+     * @param newPosition new position (<code>double</code>)
+     */
     private void repaintMarker(double oldPosition, double newPosition) {
         int stride = buttons[1].getY() - buttons[0].getY();
         int top = (int)Math.floor(buttons[0].getY() + Math.min(oldPosition, newPosition) * stride) - 2;
@@ -157,6 +228,12 @@ public final class NoirMenuSelector extends JPanel {
         if (height > 0) repaint(0, y, getWidth(), height);
     }
 
+    /**
+     * Performs the navigate operation.
+     *
+     * @param from from (<code>int</code>)
+     * @param direction direction (<code>int</code>)
+     */
     private void navigate(int from, int direction) {
         int next = from;
         for (int i = 0; i < buttons.length; i++) {
@@ -169,6 +246,11 @@ public final class NoirMenuSelector extends JPanel {
         }
     }
 
+    /**
+     * Paints the component.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     */
     @Override protected void paintComponent(Graphics graphics) {
         super.paintComponent(graphics);
         if (!markerVisible || getWidth() < 30 || getHeight() < 30 || buttons == null) return;
@@ -192,6 +274,13 @@ public final class NoirMenuSelector extends JPanel {
         } finally { g.dispose(); }
     }
 
+    /**
+     * Ensures the markers.
+     *
+     * @param g graphics context used for rendering
+     * @param w w (<code>int</code>)
+     * @param h h (<code>int</code>)
+     */
     private void ensureMarkers(Graphics2D g, int w, int h) {
         AffineTransform tx = g.getTransform();
         int pw = Math.max(1, (int)Math.ceil(w * Math.max(1, Math.hypot(tx.getScaleX(), tx.getShearY()))));
@@ -205,6 +294,17 @@ public final class NoirMenuSelector extends JPanel {
         dangerMarker = renderMarker(gc, w, h, pw, ph, true);
     }
 
+    /**
+     * Renders the marker.
+     *
+     * @param gc gc (<code>GraphicsConfiguration</code>)
+     * @param w w (<code>int</code>)
+     * @param row row (<code>int</code>)
+     * @param pw pw (<code>int</code>)
+     * @param ph ph (<code>int</code>)
+     * @param danger danger (<code>boolean</code>)
+     * @return the resulting <code>BufferedImage</code> value
+     */
     private static BufferedImage renderMarker(GraphicsConfiguration gc, int w, int row, int pw, int ph, boolean danger) {
         BufferedImage image = gc == null ? new BufferedImage(pw, ph, BufferedImage.TYPE_INT_ARGB_PRE)
                 : gc.createCompatibleImage(pw, ph, Transparency.TRANSLUCENT);
@@ -236,6 +336,9 @@ public final class NoirMenuSelector extends JPanel {
         return image;
     }
 
+    /**
+     * Clears the markers.
+     */
     private void clearMarkers() {
         if (normalMarker != null) normalMarker.flush();
         if (dangerMarker != null) dangerMarker.flush();
@@ -243,6 +346,15 @@ public final class NoirMenuSelector extends JPanel {
         markerConfig = null;
     }
 
+    /**
+     * Returns the result of the marker operation.
+     *
+     * @param x x (<code>double</code>)
+     * @param y y (<code>double</code>)
+     * @param w w (<code>double</code>)
+     * @param h h (<code>double</code>)
+     * @return the resulting <code>Path2D</code> value
+     */
     private static Path2D marker(double x, double y, double w, double h) {
         Path2D p = new Path2D.Double();
         p.moveTo(x + 9, y); p.lineTo(x + w - 14, y); p.lineTo(x + w, y + h / 2);
@@ -251,19 +363,43 @@ public final class NoirMenuSelector extends JPanel {
         return p;
     }
 
+    /**
+     * Returns the result of the menu font operation.
+     *
+     * @return the resulting <code>Font</code> value
+     */
     private static Font menuFont() {
         Font font = new Font("Georgia", Font.PLAIN, 20);
         return "Dialog".equalsIgnoreCase(font.getFamily()) ? new Font("Serif", Font.PLAIN, 20) : font;
     }
 
+    /**
+     * Performs the quality operation.
+     *
+     * @param g graphics context used for rendering
+     */
     private static void quality(Graphics2D g) {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
     }
 
+    /**
+     * Represents the menu button.
+     * Extends <code>JButton</code>.
+     */
     private final class MenuButton extends JButton {
+        /** Index stored as <code>int</code>. */
         private final int index;
+        /** Detail stored as <code>String</code>. */
         private final String detail;
+        /**
+         * Creates a new <code>MenuButton</code>.
+         *
+         * @param index index (<code>int</code>)
+         * @param title title (<code>String</code>)
+         * @param detail detail (<code>String</code>)
+         * @param action action (<code>Runnable</code>)
+         */
         MenuButton(int index, String title, String detail, Runnable action) {
             super(title);
             this.index = index;
@@ -317,6 +453,13 @@ public final class NoirMenuSelector extends JPanel {
             });
         }
 
+        /**
+         * Performs the bind operation.
+         *
+         * @param key key (<code>String</code>)
+         * @param name name (<code>String</code>)
+         * @param direction direction (<code>int</code>)
+         */
         private void bind(String key, String name, int direction) {
             getInputMap(WHEN_FOCUSED).put(KeyStroke.getKeyStroke(key), name);
             getActionMap().put(name, new AbstractAction() {
@@ -324,6 +467,11 @@ public final class NoirMenuSelector extends JPanel {
             });
         }
 
+        /**
+         * Paints the component.
+         *
+         * @param graphics graphics (<code>Graphics</code>)
+         */
         @Override protected void paintComponent(Graphics graphics) {
             Graphics2D g = (Graphics2D) graphics.create();
             try {
@@ -357,6 +505,9 @@ public final class NoirMenuSelector extends JPanel {
         }
     }
 
+    /**
+     * Adds the notify.
+     */
     @Override public void addNotify() {
         super.addNotify();
         KeyboardFocusManager manager = KeyboardFocusManager.getCurrentKeyboardFocusManager();
@@ -381,6 +532,9 @@ public final class NoirMenuSelector extends JPanel {
         }.execute();
     }
 
+    /**
+     * Removes the notify.
+     */
     @Override public void removeNotify() {
         KeyboardFocusManager manager = KeyboardFocusManager.getCurrentKeyboardFocusManager();
         manager.removePropertyChangeListener("permanentFocusOwner", focusOwnerChanged);
@@ -393,6 +547,12 @@ public final class NoirMenuSelector extends JPanel {
         super.removeNotify();
     }
 
+    /**
+     * Loads the value or state handled by this method.
+     *
+     * @param filename filename (<code>String</code>)
+     * @return the resulting <code>Clip</code> value
+     */
     private static Clip load(String filename) {
         Clip clip = null;
         Path[] paths = {utils.AppPaths.resolve("innerProy", "ressources", "CinematicMenu", "audio", filename),
@@ -410,11 +570,23 @@ public final class NoirMenuSelector extends JPanel {
         } catch (Exception ex) { close(clip); return null; }
     }
 
+    /**
+     * Updates the gain.
+     *
+     * @param clip clip (<code>Clip</code>)
+     * @param factor factor (<code>float</code>)
+     */
     private void updateGain(Clip clip, float factor) {
         if (clip == null || !clip.isControlSupported(FloatControl.Type.MASTER_GAIN)) return;
         gain(clip, factor);
     }
 
+    /**
+     * Performs the gain operation.
+     *
+     * @param clip clip (<code>Clip</code>)
+     * @param factor factor (<code>float</code>)
+     */
     private void gain(Clip clip, float factor) {
         if (!clip.isControlSupported(FloatControl.Type.MASTER_GAIN)) return;
         FloatControl control = (FloatControl) clip.getControl(FloatControl.Type.MASTER_GAIN);
@@ -423,11 +595,27 @@ public final class NoirMenuSelector extends JPanel {
         control.setValue(Math.max(control.getMinimum(), Math.min(control.getMaximum(), db)));
     }
 
+    /**
+     * Performs the play operation.
+     *
+     * @param clip clip (<code>Clip</code>)
+     * @param factor factor (<code>float</code>)
+     */
     private void play(Clip clip, float factor) {
         if (clip == null || muted || volume == 0 || !isShowing()) return;
         try { stop(clip); gain(clip, factor); clip.setFramePosition(0); clip.start(); }
         catch (IllegalStateException ignored) { }
     }
+    /**
+     * Stops the value or state handled by this method.
+     *
+     * @param clip clip (<code>Clip</code>)
+     */
     private static void stop(Clip clip) { if (clip != null && clip.isOpen()) clip.stop(); }
+    /**
+     * Closes the resources managed by this object.
+     *
+     * @param clip clip (<code>Clip</code>)
+     */
     private static void close(Clip clip) { if (clip != null) { clip.stop(); clip.close(); } }
 }

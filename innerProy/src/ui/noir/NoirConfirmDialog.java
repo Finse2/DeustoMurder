@@ -5,10 +5,24 @@ import javax.swing.border.Border;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 
+/**
+ * Represents the noir confirm dialog.
+ * Extends <code>JDialog</code>.
+ */
 public final class NoirConfirmDialog extends JDialog {
 
+    /** Confirmed stored as <code>boolean</code>. */
     private boolean confirmed = false;
 
+    /**
+     * Creates a new <code>NoirConfirmDialog</code>.
+     *
+     * @param owner owner (<code>Window</code>)
+     * @param title title (<code>String</code>)
+     * @param message message (<code>String</code>)
+     * @param cancelText cancel text (<code>String</code>)
+     * @param confirmText confirm text (<code>String</code>)
+     */
     private NoirConfirmDialog(
             Window owner,
             String title,
@@ -228,6 +242,13 @@ public final class NoirConfirmDialog extends JDialog {
 
     // CUSTOM BUTTON
 
+    /**
+     * Creates the button.
+     *
+     * @param text text (<code>String</code>)
+     * @param danger danger (<code>boolean</code>)
+     * @return the resulting <code>JButton</code> value
+     */
     private JButton createButton(
             String text,
             boolean danger
@@ -327,6 +348,11 @@ public final class NoirConfirmDialog extends JDialog {
 
     // WARNING ICON
 
+    /**
+     * Creates the warning icon.
+     *
+     * @return the resulting <code>JComponent</code> value
+     */
     private JComponent createWarningIcon() {
 
         JComponent icon = new JComponent() {
@@ -390,6 +416,16 @@ public final class NoirConfirmDialog extends JDialog {
 
     // PUBLIC API
 
+    /**
+     * Shows the confirm.
+     *
+     * @param parent parent (<code>Component</code>)
+     * @param title title (<code>String</code>)
+     * @param message message (<code>String</code>)
+     * @param cancelText cancel text (<code>String</code>)
+     * @param confirmText confirm text (<code>String</code>)
+     * @return the result of the check
+     */
     public static boolean showConfirm(
             Component parent,
             String title,

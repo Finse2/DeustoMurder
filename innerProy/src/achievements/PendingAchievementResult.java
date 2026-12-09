@@ -13,6 +13,14 @@ public record PendingAchievementResult(
         UUID playerId,
         int sessionId
 ) {
+    /**
+     * Creates a new <code>PendingAchievementResult</code>.
+     *
+     * @param match match (<code>NetworkMatchResult</code>)
+     * @param evidence evidence (<code>NetworkAchievementResult</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @param sessionId session ID (<code>int</code>)
+     */
     public PendingAchievementResult {
         Objects.requireNonNull(match);
         Objects.requireNonNull(playerId);
@@ -29,6 +37,14 @@ public record PendingAchievementResult(
         }
     }
 
+    /**
+     * Returns the result of the from operation.
+     *
+     * @param packet packet (<code>GameOverPacket</code>)
+     * @param playerId player ID (<code>UUID</code>)
+     * @param sessionId session ID (<code>int</code>)
+     * @return the resulting <code>PendingAchievementResult</code> value
+     */
     public static PendingAchievementResult from(
             GameOverPacket packet, UUID playerId, int sessionId) {
         Objects.requireNonNull(packet);
@@ -39,7 +55,22 @@ public record PendingAchievementResult(
                 packet.getAchievementResult(), playerId, sessionId);
     }
 
+    /**
+     * Returns the result of <code>match.matchId</code>.
+     *
+     * @return the resulting <code>UUID</code> value
+     */
     public UUID matchId() { return match.matchId(); }
+    /**
+     * Returns the result of <code>match.finishedAt</code>.
+     *
+     * @return the resulting <code>long</code> value
+     */
     public long finishedAt() { return match.finishedAt(); }
+    /**
+     * Converts this value to packet.
+     *
+     * @return the resulting <code>GameOverPacket</code> value
+     */
     public GameOverPacket toPacket() { return new GameOverPacket(match, evidence); }
 }

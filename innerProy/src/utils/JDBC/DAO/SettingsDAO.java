@@ -13,17 +13,30 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * Represents the settings DAO.
+ */
 public final class SettingsDAO {
 
+    /** Database stored as <code>DatabaseService</code>. */
     private final DatabaseService database;
 
     // CONSTRUCTORS
 
+    /**
+     * Creates a new <code>SettingsDAO</code>.
+     */
     public SettingsDAO() {
 
         this(DatabaseService.getInstance());
     }
 
+    /**
+     * Creates a new <code>SettingsDAO</code>.
+     * Updates <code>this.database</code>.
+     *
+     * @param database database (<code>DatabaseService</code>)
+     */
     public SettingsDAO(DatabaseService database) {
 
         this.database = Objects.requireNonNull(
@@ -33,6 +46,14 @@ public final class SettingsDAO {
 
     // SAVE OR UPDATE SETTING
 
+    /**
+     * Sets the setting.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param key key (<code>String</code>)
+     * @param value value (<code>String</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public void setSetting(
             UUID playerId,
             String key,
@@ -102,6 +123,15 @@ public final class SettingsDAO {
 
     // TYPED SETTERS
 
+    /**
+     * Sets the int.
+     * Delegates to <code>setSetting</code>.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param key key (<code>String</code>)
+     * @param value value (<code>int</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public void setInt(
             UUID playerId,
             String key,
@@ -115,6 +145,15 @@ public final class SettingsDAO {
         );
     }
 
+    /**
+     * Sets the long.
+     * Delegates to <code>setSetting</code>.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param key key (<code>String</code>)
+     * @param value value (<code>long</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public void setLong(
             UUID playerId,
             String key,
@@ -128,6 +167,15 @@ public final class SettingsDAO {
         );
     }
 
+    /**
+     * Sets the boolean.
+     * Delegates to <code>setSetting</code>.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param key key (<code>String</code>)
+     * @param value value (<code>boolean</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public void setBoolean(
             UUID playerId,
             String key,
@@ -141,6 +189,14 @@ public final class SettingsDAO {
         );
     }
 
+    /**
+     * Sets the double.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param key key (<code>String</code>)
+     * @param value value (<code>double</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public void setDouble(
             UUID playerId,
             String key,
@@ -163,6 +219,14 @@ public final class SettingsDAO {
 
     // GET SETTING
 
+    /**
+     * Returns the setting.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param key key (<code>String</code>)
+     * @return the setting
+     * @throws Exception if the operation reports this exception
+     */
     public Optional<String> getSetting(
             UUID playerId,
             String key
@@ -202,6 +266,15 @@ public final class SettingsDAO {
 
     // GET STRING
 
+    /**
+     * Returns the string.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param key key (<code>String</code>)
+     * @param defaultValue default value (<code>String</code>)
+     * @return the string
+     * @throws Exception if the operation reports this exception
+     */
     public String getString(
             UUID playerId,
             String key,
@@ -214,6 +287,15 @@ public final class SettingsDAO {
 
     // GET INTEGER
 
+    /**
+     * Returns the int.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param key key (<code>String</code>)
+     * @param defaultValue default value (<code>int</code>)
+     * @return the int
+     * @throws Exception if the operation reports this exception
+     */
     public int getInt(
             UUID playerId,
             String key,
@@ -242,6 +324,15 @@ public final class SettingsDAO {
 
     // GET LONG
 
+    /**
+     * Returns the long.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param key key (<code>String</code>)
+     * @param defaultValue default value (<code>long</code>)
+     * @return the long
+     * @throws Exception if the operation reports this exception
+     */
     public long getLong(
             UUID playerId,
             String key,
@@ -270,6 +361,15 @@ public final class SettingsDAO {
 
     // GET BOOLEAN
 
+    /**
+     * Returns the boolean.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param key key (<code>String</code>)
+     * @param defaultValue default value (<code>boolean</code>)
+     * @return the boolean
+     * @throws Exception if the operation reports this exception
+     */
     public boolean getBoolean(
             UUID playerId,
             String key,
@@ -297,6 +397,15 @@ public final class SettingsDAO {
 
     // GET DOUBLE
 
+    /**
+     * Returns the double.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param key key (<code>String</code>)
+     * @param defaultValue default value (<code>double</code>)
+     * @return the double
+     * @throws Exception if the operation reports this exception
+     */
     public double getDouble(
             UUID playerId,
             String key,
@@ -335,6 +444,13 @@ public final class SettingsDAO {
 
     // GET ALL SAVED SETTINGS
 
+    /**
+     * Returns the all settings.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the all settings
+     * @throws Exception if the operation reports this exception
+     */
     public Map<String, String> getAllSettings(
             UUID playerId
     ) throws Exception {
@@ -378,6 +494,13 @@ public final class SettingsDAO {
 
     // INITIALIZE MISSING DEFAULTS
 
+    /**
+     * Initializes the defaults.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param defaults defaults (<code>Map&lt;String, String&gt;</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public void initializeDefaults(
             UUID playerId,
             Map<String, String> defaults
@@ -461,6 +584,14 @@ public final class SettingsDAO {
 
     // CHECK IF SETTING EXISTS
 
+    /**
+     * Reports whether the setting is present.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param key key (<code>String</code>)
+     * @return whether the setting is present
+     * @throws Exception if the operation reports this exception
+     */
     public boolean hasSetting(
             UUID playerId,
             String key
@@ -472,6 +603,14 @@ public final class SettingsDAO {
 
     // REMOVE INDIVIDUAL SETTING
 
+    /**
+     * Removes the setting.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @param key key (<code>String</code>)
+     * @return the result of the check
+     * @throws Exception if the operation reports this exception
+     */
     public boolean removeSetting(
             UUID playerId,
             String key
@@ -500,6 +639,13 @@ public final class SettingsDAO {
 
     // REMOVE ALL SETTINGS
 
+    /**
+     * Resets the settings.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the resulting <code>int</code> value
+     * @throws Exception if the operation reports this exception
+     */
     public int resetSettings(
             UUID playerId
     ) throws Exception {
@@ -521,6 +667,13 @@ public final class SettingsDAO {
 
     // COUNT SETTINGS
 
+    /**
+     * Returns the setting count.
+     *
+     * @param playerId player ID (<code>UUID</code>)
+     * @return the setting count
+     * @throws Exception if the operation reports this exception
+     */
     public long getSettingCount(
             UUID playerId
     ) throws Exception {
@@ -549,6 +702,11 @@ public final class SettingsDAO {
 
     // VALIDATION
 
+    /**
+     * Validates the key.
+     *
+     * @param key key (<code>String</code>)
+     */
     private static void validateKey(String key) {
 
         Objects.requireNonNull(key, "key");

@@ -12,12 +12,24 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import javax.sql.rowset.RowSetMetaDataImpl;
 
+/**
+ * Represents the db manager.
+ * Implements <code>AutoCloseable</code>.
+ */
 public class DBManager implements AutoCloseable {
 
+    /** Connection stored as <code>Connection</code>. */
     private final Connection connection;
+    /** Sqlite stored as <code>boolean</code>. */
     private final boolean sqlite;
 
     // CONSTRUCTORS
+    /**
+     * Creates a new <code>DBManager</code>.
+     *
+     * @param jdbcUrl JDBC URL (<code>String</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public DBManager(String jdbcUrl) throws Exception {
 
         Objects.requireNonNull(jdbcUrl, "jdbcUrl");
@@ -40,6 +52,12 @@ public class DBManager implements AutoCloseable {
     }
 
 
+    /**
+     * Creates a new <code>DBManager</code>.
+     *
+     * @param config config (<code>DatabaseConfig</code>)
+     * @throws Exception if the operation reports this exception
+     */
     public DBManager(DatabaseConfig config) throws Exception {
 
         Objects.requireNonNull(config, "config");
@@ -65,10 +83,21 @@ public class DBManager implements AutoCloseable {
         );
     }
 
+    /**
+     * Creates a new <code>DBManager</code>.
+     *
+     * @throws Exception if the operation reports this exception
+     */
     public DBManager() throws Exception {
         this(DatabaseConfig.getInstance());
     }
 
+    /**
+     * Creates a new <code>DBManager</code>.
+     *
+     * @param connection connection (<code>Connection</code>)
+     * @throws SQLException if a database operation fails
+     */
     public DBManager(Connection connection) throws SQLException {
 
         this.connection = Objects.requireNonNull(
@@ -82,6 +111,11 @@ public class DBManager implements AutoCloseable {
 
     // CONNECTION MANAGEMENT
 
+    /**
+     * Reports whether connected applies.
+     *
+     * @return whether connected applies
+     */
     public boolean isConnected() {
 
         try {
@@ -93,14 +127,31 @@ public class DBManager implements AutoCloseable {
         }
     }
 
+    /**
+     * Reports whether sq lite applies.
+     * Reads <code>sqlite</code>.
+     *
+     * @return whether sq lite applies
+     */
     public boolean isSQLite() {
         return sqlite;
     }
 
+    /**
+     * Returns the connection.
+     * Reads <code>connection</code>.
+     *
+     * @return the connection
+     */
     public Connection getConnection() {
         return connection;
     }
 
+    /**
+     * Ensures the connected.
+     *
+     * @throws SQLException if a database operation fails
+     */
     private void ensureConnected() throws SQLException {
 
         if (connection.isClosed()) {
@@ -112,6 +163,13 @@ public class DBManager implements AutoCloseable {
 
     // SQL EXECUTION
 
+    /**
+     * Executes the value or state handled by this method.
+     *
+     * @param sql SQL (<code>String</code>)
+     * @return the result of the check
+     * @throws SQLException if a database operation fails
+     */
     public boolean execute(String sql) throws SQLException {
 
         ensureConnected();
@@ -121,6 +179,13 @@ public class DBManager implements AutoCloseable {
         }
     }
 
+    /**
+     * Executes the query.
+     *
+     * @param sql SQL (<code>String</code>)
+     * @return the resulting <code>ResultSet</code> value
+     * @throws SQLException if a database operation fails
+     */
     public ResultSet executeQuery(String sql)
             throws SQLException {
 
@@ -133,6 +198,13 @@ public class DBManager implements AutoCloseable {
         }
     }
 
+    /**
+     * Executes the update.
+     *
+     * @param sql SQL (<code>String</code>)
+     * @return the resulting <code>int</code> value
+     * @throws SQLException if a database operation fails
+     */
     public int executeUpdate(String sql)
             throws SQLException {
 
@@ -145,6 +217,14 @@ public class DBManager implements AutoCloseable {
 
     // PARAMETERIZED SQL
 
+    /**
+     * Executes the value or state handled by this method.
+     *
+     * @param sql SQL (<code>String</code>)
+     * @param parameters parameters (<code>Object[]</code>)
+     * @return the result of the check
+     * @throws SQLException if a database operation fails
+     */
     public boolean execute(
             String sql, Object... parameters
     ) throws SQLException {
@@ -156,6 +236,14 @@ public class DBManager implements AutoCloseable {
         }
     }
 
+    /**
+     * Executes the query.
+     *
+     * @param sql SQL (<code>String</code>)
+     * @param parameters parameters (<code>Object[]</code>)
+     * @return the resulting <code>ResultSet</code> value
+     * @throws SQLException if a database operation fails
+     */
     public ResultSet executeQuery(
             String sql, Object... parameters
     ) throws SQLException {
@@ -168,6 +256,14 @@ public class DBManager implements AutoCloseable {
         }
     }
 
+    /**
+     * Executes the update.
+     *
+     * @param sql SQL (<code>String</code>)
+     * @param parameters parameters (<code>Object[]</code>)
+     * @return the resulting <code>int</code> value
+     * @throws SQLException if a database operation fails
+     */
     public int executeUpdate(
             String sql, Object... parameters
     ) throws SQLException {
@@ -179,6 +275,14 @@ public class DBManager implements AutoCloseable {
         }
     }
 
+    /**
+     * Returns the result of the prepare statement operation.
+     *
+     * @param sql SQL (<code>String</code>)
+     * @param parameters parameters (<code>Object[]</code>)
+     * @return the resulting <code>PreparedStatement</code> value
+     * @throws SQLException if a database operation fails
+     */
     private PreparedStatement prepareStatement(
             String sql, Object... parameters
     ) throws SQLException {
@@ -210,6 +314,11 @@ public class DBManager implements AutoCloseable {
 
     // TRANSACTIONS
 
+    /**
+     * Ensures the transaction support.
+     *
+     * @throws SQLException if a database operation fails
+     */
     private void ensureTransactionSupport()
             throws SQLException {
 
@@ -222,6 +331,11 @@ public class DBManager implements AutoCloseable {
         }
     }
 
+    /**
+     * Performs the begin transaction operation.
+     *
+     * @throws SQLException if a database operation fails
+     */
     public void beginTransaction() throws SQLException {
 
         ensureTransactionSupport();
@@ -235,6 +349,11 @@ public class DBManager implements AutoCloseable {
         connection.setAutoCommit(false);
     }
 
+    /**
+     * Performs the commit operation.
+     *
+     * @throws SQLException if a database operation fails
+     */
     public void commit() throws SQLException {
 
         ensureTransactionSupport();
@@ -249,6 +368,11 @@ public class DBManager implements AutoCloseable {
         connection.setAutoCommit(true);
     }
 
+    /**
+     * Performs the rollback operation.
+     *
+     * @throws SQLException if a database operation fails
+     */
     public void rollback() throws SQLException {
 
         ensureTransactionSupport();
@@ -265,6 +389,13 @@ public class DBManager implements AutoCloseable {
 
     // DATABASE INSPECTION
 
+    /**
+     * Returns the result of the table exists operation.
+     *
+     * @param tableName table name (<code>String</code>)
+     * @return the result of the check
+     * @throws SQLException if a database operation fails
+     */
     public boolean tableExists(String tableName)
             throws SQLException {
 
@@ -282,6 +413,12 @@ public class DBManager implements AutoCloseable {
         }
     }
 
+    /**
+     * Returns the all tables.
+     *
+     * @return the all tables
+     * @throws SQLException if a database operation fails
+     */
     public Map<String, ResultSet> getAllTables()
             throws SQLException {
 
@@ -319,6 +456,13 @@ public class DBManager implements AutoCloseable {
 
     // DEBUGGING
 
+    /**
+     * Returns the result of the print query operation.
+     *
+     * @param sql SQL (<code>String</code>)
+     * @return the resulting <code>ResultSet</code> value
+     * @throws SQLException if a database operation fails
+     */
     public ResultSet printQuery(String sql)
             throws SQLException {
 
@@ -380,6 +524,13 @@ public class DBManager implements AutoCloseable {
     // INTERNAL UTILITIES
 
 
+    /**
+     * Returns the result of the detached copy operation.
+     *
+     * @param result result (<code>ResultSet</code>)
+     * @return the resulting <code>CachedRowSet</code> value
+     * @throws SQLException if a database operation fails
+     */
     private static CachedRowSet detachedCopy(
             ResultSet result
     ) throws SQLException {
@@ -507,6 +658,12 @@ public class DBManager implements AutoCloseable {
     }
 
 
+    /**
+     * Reports whether managed local rqlite applies.
+     *
+     * @param jdbcUrl JDBC URL (<code>String</code>)
+     * @return whether managed local rqlite applies
+     */
     private static boolean isManagedLocalRqlite(
             String jdbcUrl
     ) {
@@ -530,6 +687,11 @@ public class DBManager implements AutoCloseable {
 
     // RESOURCE MANAGEMENT
 
+    /**
+     * Closes the resources managed by this object.
+     *
+     * @throws SQLException if a database operation fails
+     */
     @Override
     public void close() throws SQLException {
 

@@ -11,8 +11,17 @@ import utils.JDBC.DAO.SettingsDAO;
 import java.sql.SQLException;
 import java.util.UUID;
 
+/**
+ * Represents the settings DAO mock.
+ */
 public class SettingsDAOMock {
 
+    /**
+     * Entry point for <code>SettingsDAOMock</code>.
+     *
+     * @param args command-line arguments
+     * @throws Exception if the operation reports this exception
+     */
     public static void main(String[] args)
             throws Exception {
 
@@ -837,6 +846,12 @@ public class SettingsDAOMock {
 
     // TEST UTILITIES
 
+    /**
+     * Checks the value or state handled by this method.
+     *
+     * @param condition condition (<code>boolean</code>)
+     * @param message message (<code>String</code>)
+     */
     private static void check(
             boolean condition,
             String message
@@ -848,6 +863,12 @@ public class SettingsDAOMock {
         }
     }
 
+    /**
+     * Performs the pass operation.
+     * Delegates to <code>System.out.println</code>.
+     *
+     * @param message message (<code>String</code>)
+     */
     private static void pass(String message) {
 
         System.out.println(

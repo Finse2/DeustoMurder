@@ -39,26 +39,47 @@ import java.util.function.Consumer;
  */
 public final class TurnHistoryIntegrationMock {
 
+    /** Frame stored as <code>JFrame</code>. */
     private final JFrame frame = new JFrame("DeustoMurder - Mock de turnos e historial");
+    /** History host stored as <code>JPanel</code>. */
     private final JPanel historyHost = new JPanel(new BorderLayout());
+    /** Checks stored as <code>JTextArea</code>. */
     private final JTextArea checks = new JTextArea();
+    /** Player label stored as <code>JLabel</code>. */
     private final JLabel playerLabel = new JLabel("Sin partida", SwingConstants.CENTER);
+    /** Time label stored as <code>JLabel</code>. */
     private final JLabel timeLabel = new JLabel("00:00", SwingConstants.CENTER);
+    /** State label stored as <code>JLabel</code>. */
     private final JLabel stateLabel = new JLabel("Pulsa Iniciar partida", SwingConstants.CENTER);
+    /** Seconds stored as <code>JSpinner</code>. */
     private final JSpinner seconds = new JSpinner(new SpinnerNumberModel(5, 1, 300, 1));
+    /** Start button stored as <code>JButton</code>. */
     private final JButton startButton = new JButton("Iniciar partida");
+    /** Pause button stored as <code>JButton</code>. */
     private final JButton pauseButton = new JButton("Pausar");
+    /** Resume button stored as <code>JButton</code>. */
     private final JButton resumeButton = new JButton("Reanudar");
+    /** Next button stored as <code>JButton</code>. */
     private final JButton nextButton = new JButton("Siguiente turno");
+    /** Finish button stored as <code>JButton</code>. */
     private final JButton finishButton = new JButton("Finalizar");
+    /** Test button stored as <code>JButton</code>. */
     private final JButton testButton = new JButton("Ejecutar 7 pruebas");
+    /** Csv file stored as <code>Path</code>. */
     private final Path csvFile = Path.of("logs", "mock-turn-history.csv");
 
+    /** Game stored as <code>Game</code>. */
     private Game game;
+    /** History panel stored as <code>GameHistoryPanel</code>. */
     private GameHistoryPanel historyPanel;
+    /** Paused stored as <code>boolean</code>. */
     private boolean paused;
+    /** Created events stored as <code>int</code>. */
     private int createdEvents;
 
+    /**
+     * Creates a new <code>TurnHistoryIntegrationMock</code>.
+     */
     private TurnHistoryIntegrationMock() {
         frame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
         frame.setSize(1160, 760);
@@ -163,6 +184,12 @@ public final class TurnHistoryIntegrationMock {
         startGame();
     }
 
+    /**
+     * Creates the game.
+     *
+     * @param turnSeconds turn seconds (<code>int</code>)
+     * @return the resulting <code>Game</code> value
+     */
     private static Game createGame(int turnSeconds) {
         Game created = new Game();
         created.setTurnDurationSeconds(turnSeconds);
@@ -172,6 +199,9 @@ public final class TurnHistoryIntegrationMock {
         return created;
     }
 
+    /**
+     * Starts the game.
+     */
     private void startGame() {
         if (historyPanel != null) historyPanel.bindTimer(null);
         if (game != null) game.closeGame();
@@ -204,6 +234,11 @@ public final class TurnHistoryIntegrationMock {
         updateState();
     }
 
+    /**
+     * Adds the event.
+     *
+     * @param type type (<code>GameEvent.Type</code>)
+     */
     private void addEvent(GameEvent.Type type) {
         if (game == null) return;
         createdEvents++;
@@ -214,6 +249,11 @@ public final class TurnHistoryIntegrationMock {
                 "Evento mock #" + createdEvents + ": buscando texto, CSV y filtros");
     }
 
+    /**
+     * Performs the file action operation.
+     *
+     * @param export export (<code>boolean</code>)
+     */
     private void fileAction(boolean export) {
         if (game == null) return;
         try {
@@ -225,6 +265,9 @@ public final class TurnHistoryIntegrationMock {
         }
     }
 
+    /**
+     * Updates the state.
+     */
     private void updateState() {
         boolean active = game != null && game.isInitialized() && !game.isGameOver();
         Player current = active ? game.getCurrentPlayer() : null;
@@ -238,13 +281,35 @@ public final class TurnHistoryIntegrationMock {
         finishButton.setEnabled(active);
     }
 
+    /**
+     * Defines the contract for checked test.
+     */
     @FunctionalInterface
-    private interface CheckedTest { void run() throws Exception; }
+    private interface CheckedTest { /**
+     * Runs the task implemented by this object.
+     *
+     * @throws Exception if the operation reports this exception
+     */
+    void run() throws Exception; }
 
+    /**
+     * Ensures the value or state handled by this method.
+     *
+     * @param condition condition (<code>boolean</code>)
+     * @param message message (<code>String</code>)
+     */
     private static void ensure(boolean condition, String message) {
         if (!condition) throw new AssertionError(message);
     }
 
+    /**
+     * Returns the result of the until operation.
+     *
+     * @param milliseconds milliseconds (<code>long</code>)
+     * @param condition condition (<code>java.util.function.BooleanSupplier</code>)
+     * @return the result of the check
+     * @throws InterruptedException if the executing thread is interrupted
+     */
     private static boolean until(long milliseconds, java.util.function.BooleanSupplier condition)
             throws InterruptedException {
         long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(milliseconds);
@@ -255,6 +320,9 @@ public final class TurnHistoryIntegrationMock {
         return condition.getAsBoolean();
     }
 
+    /**
+     * Tests the game event.
+     */
     private static void testGameEvent() {
         Instant timestamp = Instant.parse("2025-02-03T04:05:06Z");
         GameEvent a = new GameEvent(GameEvent.Type.CUSTOM, 1, "Ana", "Original");
@@ -264,6 +332,11 @@ public final class TurnHistoryIntegrationMock {
         ensure(b.getDescription().equals("Importado"), "Descripción incorrecta");
     }
 
+    /**
+     * Tests the game history.
+     *
+     * @throws Exception if the operation reports this exception
+     */
     private static void testGameHistory() throws Exception {
         GameHistory history = new GameHistory();
         Instant date = Instant.parse("2025-02-03T04:05:06Z");
@@ -301,6 +374,11 @@ public final class TurnHistoryIntegrationMock {
         }
     }
 
+    /**
+     * Tests the panel.
+     *
+     * @throws Exception if the operation reports this exception
+     */
     private static void testPanel() throws Exception {
         GameHistory history = new GameHistory();
         GameHistoryPanel[] panels = new GameHistoryPanel[1];
@@ -314,6 +392,11 @@ public final class TurnHistoryIntegrationMock {
         ensure(panels[0].getVisibleEventCount() == 0, "El panel no se actualiza al limpiar");
     }
 
+    /**
+     * Tests the timer.
+     *
+     * @throws Exception if the operation reports this exception
+     */
     private static void testTimer() throws Exception {
         AtomicInteger ticks = new AtomicInteger();
         AtomicInteger expired = new AtomicInteger();
@@ -342,6 +425,11 @@ public final class TurnHistoryIntegrationMock {
         ensure(cancelled.get() == 0, "Un temporizador cancelado ejecutó el timeout");
     }
 
+    /**
+     * Tests the game.
+     *
+     * @throws Exception if the operation reports this exception
+     */
     private static void testGame() throws Exception {
         Game game = createGame(2);
         try {
@@ -372,6 +460,11 @@ public final class TurnHistoryIntegrationMock {
                 "Game no registra el fin de partida");
     }
 
+    /**
+     * Tests the writer.
+     *
+     * @throws Exception if the operation reports this exception
+     */
     private static void testWriter() throws Exception {
         GameHistory history = new GameHistory();
         Path file = Files.createTempFile("deustomurder-writer-", ".csv");
@@ -391,6 +484,11 @@ public final class TurnHistoryIntegrationMock {
         }
     }
 
+    /**
+     * Tests the game start test.
+     *
+     * @throws Exception if the operation reports this exception
+     */
     private static void testGameStartTest() throws Exception {
         ByteArrayOutputStream buffer = new ByteArrayOutputStream();
         PrintStream previous = System.out;
@@ -407,6 +505,12 @@ public final class TurnHistoryIntegrationMock {
                 "GameStartTest no supera sus 13 casos:\n" + output);
     }
 
+    /**
+     * Returns the result of the run all operation.
+     *
+     * @param output output (<code>Consumer&lt;String&gt;</code>)
+     * @return the resulting <code>int</code> value
+     */
     private static int runAll(Consumer<String> output) {
         int passed = 0;
         passed += record(output, "GameEvent (constructores y fecha)", TurnHistoryIntegrationMock::testGameEvent);
@@ -420,6 +524,14 @@ public final class TurnHistoryIntegrationMock {
         return passed;
     }
 
+    /**
+     * Records the value or state handled by this method.
+     *
+     * @param output output (<code>Consumer&lt;String&gt;</code>)
+     * @param name name (<code>String</code>)
+     * @param test test (<code>CheckedTest</code>)
+     * @return the resulting <code>int</code> value
+     */
     private static int record(Consumer<String> output, String name, CheckedTest test) {
         try {
             test.run();
@@ -431,6 +543,9 @@ public final class TurnHistoryIntegrationMock {
         }
     }
 
+    /**
+     * Performs the run tests in background operation.
+     */
     private void runTestsInBackground() {
         testButton.setEnabled(false);
         checks.append("\n======= PRUEBAS AUTOMÁTICAS =======\n");
@@ -449,6 +564,11 @@ public final class TurnHistoryIntegrationMock {
         }.execute();
     }
 
+    /**
+     * Entry point for <code>TurnHistoryIntegrationMock</code>.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
         if (args.length > 0 && "--self-test".equals(args[0])) {
             System.setProperty("java.awt.headless", "true");

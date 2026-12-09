@@ -19,10 +19,19 @@ import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.UUID;
 
+/**
+ * Represents the admin authenticator mock.
+ */
 public final class AdminAuthenticatorMock {
 
+    /** Passed stored as <code>int</code>. */
     private static int passed;
 
+    /**
+     * Entry point for <code>AdminAuthenticatorMock</code>.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
 
         System.out.println(
@@ -549,6 +558,12 @@ public final class AdminAuthenticatorMock {
     // TEST ASSERTIONS
     // =====================================================
 
+    /**
+     * Performs the verify operation.
+     *
+     * @param test test (<code>String</code>)
+     * @param condition condition (<code>boolean</code>)
+     */
     private static void verify(
             String test,
             boolean condition
@@ -572,13 +587,25 @@ public final class AdminAuthenticatorMock {
     // CONTROLLABLE TEST CLOCK
     // =====================================================
 
+    /**
+     * Represents the mutable clock.
+     * Extends <code>Clock</code>.
+     */
     private static final class MutableClock
             extends Clock {
 
+        /** Current time stored as <code>Instant</code>. */
         private Instant currentTime;
 
+        /** Zone stored as <code>ZoneId</code>. */
         private final ZoneId zone;
 
+        /**
+         * Creates a new <code>MutableClock</code>.
+         *
+         * @param currentTime current time (<code>Instant</code>)
+         * @param zone zone (<code>ZoneId</code>)
+         */
         private MutableClock(
 
                 Instant currentTime,
@@ -592,18 +619,36 @@ public final class AdminAuthenticatorMock {
             this.zone = zone;
         }
 
+        /**
+         * Performs the advance operation.
+         * Updates <code>currentTime</code>.
+         *
+         * @param duration duration (<code>Duration</code>)
+         */
         public void advance(Duration duration) {
 
             currentTime =
                     currentTime.plus(duration);
         }
 
+        /**
+         * Returns the zone.
+         * Reads <code>zone</code>.
+         *
+         * @return the zone
+         */
         @Override
         public ZoneId getZone() {
 
             return zone;
         }
 
+        /**
+         * Returns the result of the with zone operation.
+         *
+         * @param zone zone (<code>ZoneId</code>)
+         * @return the resulting <code>Clock</code> value
+         */
         @Override
         public Clock withZone(ZoneId zone) {
 
@@ -613,6 +658,12 @@ public final class AdminAuthenticatorMock {
             );
         }
 
+        /**
+         * Returns the result of the instant operation.
+         * Reads <code>currentTime</code>.
+         *
+         * @return the resulting <code>Instant</code> value
+         */
         @Override
         public Instant instant() {
 

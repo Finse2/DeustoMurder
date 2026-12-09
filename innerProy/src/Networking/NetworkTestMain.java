@@ -12,6 +12,9 @@ import java.io.Serializable;
  */
 final class NetworkTestMain {
 
+    /**
+     * Creates a new <code>NetworkTestMain</code>.
+     */
     private NetworkTestMain() {}
     /**
      * The main method that starts the application.
@@ -299,43 +302,95 @@ final class NetworkTestMain {
      * It provides feedback on connection status, player actions, and errors during client-server communication.
      */
     private static final class ConsoleClientListener implements Client.Listener {
+        /**
+         * Handles the connected event.
+         * Delegates to <code>System.out.println</code>.
+         *
+         * @param playerID player ID (<code>int</code>)
+         */
         @Override
         public void onConnected(int playerID) {
             System.out.println("\nJOIN_ACCEPTED: assigned ID " + playerID);
         }
 
+        /**
+         * Handles the player joined event.
+         * Delegates to <code>System.out.println</code>.
+         *
+         * @param playerID player ID (<code>int</code>)
+         * @param playerName player name (<code>String</code>)
+         * @param computerName computer name (<code>String</code>)
+         */
         @Override
         public void onPlayerJoined(int playerID, String playerName, String computerName) {
             System.out.println("\nPLAYER_JOINED: " + playerName
                     + " (" + computerName + "), ID " + playerID);
         }
 
+        /**
+         * Handles the player moved event.
+         * Delegates to <code>System.out.println</code>.
+         *
+         * @param playerID player ID (<code>int</code>)
+         * @param x x (<code>int</code>)
+         * @param y y (<code>int</code>)
+         * @param distance distance (<code>int</code>)
+         */
         @Override
         public void onPlayerMoved(int playerID, int x, int y, int distance) {
             System.out.println("\nPLAYER_MOVE: player " + playerID
                     + " -> (" + x + ", " + y + "), distance " + distance);
         }
 
+        /**
+         * Handles the card shown event.
+         * Delegates to <code>System.out.println</code>.
+         *
+         * @param card card (<code>Serializable</code>)
+         * @param fromUser from user (<code>String</code>)
+         * @param targetUser target user (<code>String</code>)
+         * @param targetPlayerID target player ID (<code>int</code>)
+         */
         @Override
         public void onCardShown(Serializable card, String fromUser, String targetUser, int targetPlayerID) {
             System.out.println("\nCARD_SHOW: " + fromUser + " -> " + targetUser);
         }
 
+        /**
+         * Handles the game started event.
+         * Delegates to <code>System.out.println</code>.
+         */
         @Override
         public void onGameStarted() {
             System.out.println("\nGAME_START received");
         }
 
+        /**
+         * Handles the game over event.
+         * Delegates to <code>System.out.println</code>.
+         *
+         * @param winner winner (<code>String</code>)
+         */
         @Override
         public void onGameOver(String winner) {
             System.out.println("\nGAME_OVER received. Winner: " + winner);
         }
 
+        /**
+         * Handles the disconnected event.
+         * Delegates to <code>System.out.println</code>.
+         */
         @Override
         public void onDisconnected() {
             System.out.println("\nDisconnected from server.");
         }
 
+        /**
+         * Handles the error event.
+         * Delegates to <code>System.err.println</code>.
+         *
+         * @param exception exception (<code>Exception</code>)
+         */
         @Override
         public void onError(Exception exception) {
             System.err.println("\nNetwork error: " + exception.getMessage());

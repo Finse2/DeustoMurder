@@ -10,7 +10,19 @@ import game.ai.pathfinding.PathPlanner;
 import java.util.*;
 import java.util.random.RandomGenerator;
 
+/**
+ * Represents the detective strategy.
+ * Implements <code>BotStrategy</code>.
+ */
 public final class DetectiveStrategy implements BotStrategy {
+    /**
+     * Returns the result of the decide operation.
+     *
+     * @param s s (<code>BotSnapshot</code>)
+     * @param k k (<code>BotKnowledge.View</code>)
+     * @param r r (<code>RandomGenerator</code>)
+     * @return the resulting <code>Optional&lt;BotDecision&gt;</code> value
+     */
     @Override public Optional<BotDecision> decide(BotSnapshot s, BotKnowledge.View k, RandomGenerator r) {
         if (!s.activeTurn()) return Optional.empty();
         if (s.mustAccuse()) return result(s, BotAction.accuse(StrategySupport.accusation(k, r)), "Mandatory accusation; use best known candidates");
@@ -21,6 +33,15 @@ public final class DetectiveStrategy implements BotStrategy {
         }
         return navigate(s, k, r, k.certainTheory().isPresent());
     }
+    /**
+     * Returns the result of the navigate operation.
+     *
+     * @param s s (<code>BotSnapshot</code>)
+     * @param k k (<code>BotKnowledge.View</code>)
+     * @param r r (<code>RandomGenerator</code>)
+     * @param ready ready (<code>boolean</code>)
+     * @return the resulting <code>Optional&lt;BotDecision&gt;</code> value
+     */
     private Optional<BotDecision> navigate(BotSnapshot s, BotKnowledge.View k, RandomGenerator r, boolean ready) {
         if (PathPlanner.preferPassage(s, k, ready))
             return result(s, BotAction.passage(), "Use available passage to improve investigation route");
@@ -43,10 +64,28 @@ public final class DetectiveStrategy implements BotStrategy {
         if (s.canEnd()) return result(s, BotAction.end(), "End turn safely");
         return Optional.empty();
     }
+    /**
+     * Returns the result of the result operation.
+     * Delegates to <code>Optional.of</code>.
+     *
+     * @param s s (<code>BotSnapshot</code>)
+     * @param action action (<code>BotAction</code>)
+     * @param reason reason (<code>String</code>)
+     * @return the resulting <code>Optional&lt;BotDecision&gt;</code> value
+     */
     private Optional<BotDecision> result(BotSnapshot s, BotAction action, String reason) {
         return Optional.of(BotStrategy.decision(s, action, reason));
     }
 
+    /**
+     * Returns the result of the decide operation.
+     *
+     * @param state state (<code>BotSnapshot</code>)
+     * @param knowledge knowledge (<code>BotKnowledge.View</code>)
+     * @param random random (<code>RandomGenerator</code>)
+     * @param deduction deduction (<code>Optional&lt;DeductionResult&gt;</code>)
+     * @return the resulting <code>Optional&lt;BotDecision&gt;</code> value
+     */
     public Optional<BotDecision> decide(BotSnapshot state, BotKnowledge.View knowledge, RandomGenerator random,
                                         Optional<DeductionResult> deduction) {
         if (!state.activeTurn()) return Optional.empty();
@@ -85,6 +124,13 @@ public final class DetectiveStrategy implements BotStrategy {
         return navigate(state, refined, random, result.certainTheory().isPresent() || refined.certainTheory().isPresent());
     }
 
+    /**
+     * Returns the result of the probe value operation.
+     *
+     * @param knowledge knowledge (<code>BotKnowledge.View</code>)
+     * @param card card (<code>CardRef</code>)
+     * @return the resulting <code>int</code> value
+     */
     private static int probeValue(BotKnowledge.View knowledge, CardRef card) {
         if (!knowledge.excluded().contains(card)) return 4;
         // A known own/public card cannot mask another category by triggering a rival refutation.
@@ -104,9 +150,21 @@ public final class DetectiveStrategy implements BotStrategy {
                 - .20 * Math.min(5, knowledge.attempts(theory));
     }
 
+    /** Max estimated accusation risk stored as <code>double</code>. */
     public static final double MAX_ESTIMATED_ACCUSATION_RISK = 0.10;
+    /** Min effective samples stored as <code>double</code>. */
     public static final double MIN_EFFECTIVE_SAMPLES = 128;
 
+    /**
+     * Returns the result of the decide operation.
+     *
+     * @param state state (<code>BotSnapshot</code>)
+     * @param knowledge knowledge (<code>BotKnowledge.View</code>)
+     * @param random random (<code>RandomGenerator</code>)
+     * @param deduction deduction (<code>Optional&lt;DeductionResult&gt;</code>)
+     * @param probability probability (<code>Optional&lt;Report&gt;</code>)
+     * @return the resulting <code>Optional&lt;BotDecision&gt;</code> value
+     */
     public Optional<BotDecision> decide(BotSnapshot state, BotKnowledge.View knowledge, RandomGenerator random,
                                         Optional<DeductionResult> deduction, Optional<Report> probability) {
         if (!state.activeTurn()) return Optional.empty();

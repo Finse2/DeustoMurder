@@ -3,24 +3,47 @@ package ui.noir;
 import javax.swing.*;
 import java.awt.*;
 
+/**
+ * Represents the noir connection panel.
+ * Extends <code>JPanel</code>.
+ */
 public final class NoirConnectionPanel extends JPanel {
+    /** Green stored as <code>Color</code>. */
     private static final Color GREEN = new Color(101, 187, 135);
+    /** Yellow stored as <code>Color</code>. */
     private static final Color YELLOW = new Color(223, 177, 93);
+    /** Orange stored as <code>Color</code>. */
     private static final Color ORANGE = new Color(223, 134, 81);
+    /** Red stored as <code>Color</code>. */
     private static final Color RED = new Color(212, 82, 88);
+    /** Offline stored as <code>Color</code>. */
     private static final Color OFFLINE = new Color(130, 120, 120);
+    /** Inactive bar stored as <code>Color</code>. */
     private static final Color INACTIVE_BAR = new Color(57, 44, 48);
+    /** Ping stored as <code>long</code>. */
     private long ping = -1;
+    /** Connected stored as <code>boolean</code>. */
     private boolean connected = false;
+    /** Animated ping stored as <code>double</code>. */
     private double animatedPing = -1;
+    /** Signal pulse ms stored as <code>int</code>. */
     private static final int SIGNAL_PULSE_MS = 480;
+    /** Signal pulse started at stored as <code>long</code>. */
     private long signalPulseStartedAt;
+    /** Title label stored as <code>JLabel</code>. */
     private final JLabel titleLabel;
+    /** Status label stored as <code>JLabel</code>. */
     private final JLabel statusLabel;
+    /** Ping label stored as <code>JLabel</code>. */
     private final JLabel pingLabel;
+    /** Signal indicator stored as <code>SignalIndicator</code>. */
     private final SignalIndicator signalIndicator;
+    /** Animation timer stored as <code>Timer</code>. */
     private final Timer animationTimer;
 
+    /**
+     * Creates a new <code>NoirConnectionPanel</code>.
+     */
     public NoirConnectionPanel() {
         setLayout(new BorderLayout(8, 0));
         setBackground(NoirTheme.BACKGROUND);
@@ -51,6 +74,11 @@ public final class NoirConnectionPanel extends JPanel {
         updateAppearance();
     }
 
+    /**
+     * Sets the ping.
+     *
+     * @param milliseconds milliseconds (<code>long</code>)
+     */
     public void setPing(long milliseconds) {
         if (!SwingUtilities.isEventDispatchThread()) {
             SwingUtilities.invokeLater(() -> setPing(milliseconds));
@@ -67,6 +95,9 @@ public final class NoirConnectionPanel extends JPanel {
         updateAppearance();
         animationTimer.start();
     }
+    /**
+     * Sets the disconnected.
+     */
     public void setDisconnected() {
         if (!SwingUtilities.isEventDispatchThread()) {
             SwingUtilities.invokeLater(this::setDisconnected);
@@ -79,6 +110,9 @@ public final class NoirConnectionPanel extends JPanel {
         animationTimer.stop();
         updateAppearance();
     }
+    /**
+     * Sets the connecting.
+     */
     public void setConnecting() {
         if (!SwingUtilities.isEventDispatchThread()) {
             SwingUtilities.invokeLater(this::setConnecting);
@@ -107,6 +141,9 @@ public final class NoirConnectionPanel extends JPanel {
         setToolTipText(supported ? "Waiting for a server echo" : "The server does not support latency measurement");
     }
 
+    /**
+     * Performs the animate ping operation.
+     */
     private void animatePing() {
         if (!connected) {
             animationTimer.stop();
@@ -122,10 +159,22 @@ public final class NoirConnectionPanel extends JPanel {
         signalIndicator.repaint();
         if (animatedPing == ping && getSignalPulseProgress() >= 1.0) { animationTimer.stop(); }
     }
+    /**
+     * Returns the signal pulse progress.
+     *
+     * @return the signal pulse progress
+     */
     private double getSignalPulseProgress() {
         if (signalPulseStartedAt == 0) return 1.0;
         return Math.min(1.0, (System.nanoTime() - signalPulseStartedAt) / 1_000_000.0 / SIGNAL_PULSE_MS);
     }
+    /**
+     * Returns the pulsing bar color.
+     *
+     * @param base base (<code>Color</code>)
+     * @param index index (<code>int</code>)
+     * @return the pulsing bar color
+     */
     private Color getPulsingBarColor(Color base, int index) {
         double t = getSignalPulseProgress();
         double local = (t - index * 0.12) / 0.55;
@@ -134,6 +183,9 @@ public final class NoirConnectionPanel extends JPanel {
                 (int) Math.round(base.getGreen() + (255 - base.getGreen()) * glow),
                 (int) Math.round(base.getBlue() + (255 - base.getBlue()) * glow));
     }
+    /**
+     * Updates the appearance.
+     */
     private void updateAppearance() {
         Color color = getConnectionColor();
         pingLabel.setForeground(color);
@@ -144,6 +196,11 @@ public final class NoirConnectionPanel extends JPanel {
         signalIndicator.repaint();
         repaint();
     }
+    /**
+     * Returns the connection color.
+     *
+     * @return the connection color
+     */
     private Color getConnectionColor() {
         if (!connected) { return OFFLINE; }
         if (ping < 60) { return GREEN; }
@@ -151,6 +208,11 @@ public final class NoirConnectionPanel extends JPanel {
         if (ping < 300) { return ORANGE; }
         return RED;
     }
+    /**
+     * Returns the connection status.
+     *
+     * @return the connection status
+     */
     private String getConnectionStatus() {
         if (!connected) { return "Offline"; }
         if (ping < 60) { return "Stable connection"; }
@@ -158,6 +220,11 @@ public final class NoirConnectionPanel extends JPanel {
         if (ping < 300) { return "High latency"; }
         return "Poor connection";
     }
+    /**
+     * Returns the signal bars.
+     *
+     * @return the signal bars
+     */
     private int getSignalBars() {
         if (!connected) { return 0; }
         if (ping < 60) { return 4; }
@@ -165,7 +232,16 @@ public final class NoirConnectionPanel extends JPanel {
         if (ping < 300) { return 2; }
         return 1;
     }
+    /**
+     * Represents the signal indicator.
+     * Extends <code>JComponent</code>.
+     */
     private final class SignalIndicator extends JComponent {
+        /**
+         * Paints the component.
+         *
+         * @param graphics graphics (<code>Graphics</code>)
+         */
         @Override protected void paintComponent(Graphics graphics) {
             super.paintComponent(graphics);
             Graphics2D g2 = (Graphics2D) graphics.create();
@@ -188,8 +264,23 @@ public final class NoirConnectionPanel extends JPanel {
             } finally { g2.dispose(); }
         }
     }
+    /**
+     * Returns the ping.
+     * Reads <code>ping</code>.
+     *
+     * @return the ping
+     */
     public long getPing() { return ping; }
+    /**
+     * Reports whether connected applies.
+     * Reads <code>connected</code>.
+     *
+     * @return whether connected applies
+     */
     public boolean isConnected() { return connected; }
+    /**
+     * Removes the notify.
+     */
     @Override public void removeNotify() {
         signalPulseStartedAt = 0;
         animationTimer.stop();

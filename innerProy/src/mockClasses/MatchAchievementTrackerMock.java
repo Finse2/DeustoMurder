@@ -9,14 +9,20 @@ import java.util.UUID;
 
 import static achievements.AchievementEvent.*;
 
+/**
+ * Represents the match achievement tracker mock.
+ */
 public final class MatchAchievementTrackerMock {
 
+    /** Player stored as <code>UUID</code>. */
     private static final UUID PLAYER =
             UUID.randomUUID();
 
+    /** Opponent stored as <code>UUID</code>. */
     private static final UUID OPPONENT =
             UUID.randomUUID();
 
+    /** Solution stored as <code>Combination</code>. */
     private static final Combination SOLUTION =
             new Combination(
                     "Garaizar",
@@ -24,6 +30,7 @@ public final class MatchAchievementTrackerMock {
                     "Library"
             );
 
+    /** Suggestion stored as <code>Combination</code>. */
     private static final Combination SUGGESTION =
             new Combination(
                     "Luka",
@@ -31,14 +38,22 @@ public final class MatchAchievementTrackerMock {
                     "Office"
             );
 
+    /** Match ID stored as <code>UUID</code>. */
     private final UUID matchId =
             UUID.randomUUID();
 
+    /** Tracker stored as <code>MatchAchievementTracker</code>. */
     private final MatchAchievementTracker tracker =
             new MatchAchievementTracker();
 
+    /** Sequence stored as <code>long</code>. */
     private long sequence;
 
+    /**
+     * Entry point for <code>MatchAchievementTrackerMock</code>.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
 
         System.out.println(
@@ -66,6 +81,9 @@ public final class MatchAchievementTrackerMock {
     // TEST COMPLETED MATCH
     // ==============================
 
+    /**
+     * Tests the completed match.
+     */
     private void testCompletedMatch() {
 
         startMatch();
@@ -261,6 +279,9 @@ public final class MatchAchievementTrackerMock {
     // TEST FIRST-TURN BLIND VICTORY
     // ==============================
 
+    /**
+     * Tests the blind victory.
+     */
     private void testBlindVictory() {
 
         startMatch();
@@ -287,6 +308,9 @@ public final class MatchAchievementTrackerMock {
     // TEST CANCELLED MATCH
     // ==============================
 
+    /**
+     * Tests the cancelled match.
+     */
     private void testCancelledMatch() {
 
         startMatch();
@@ -313,6 +337,9 @@ public final class MatchAchievementTrackerMock {
     // TEST UNSOLVED MATCH
     // ==============================
 
+    /**
+     * Tests the unsolved match.
+     */
     private void testUnsolvedMatch() {
 
         startMatch();
@@ -366,6 +393,10 @@ public final class MatchAchievementTrackerMock {
     // MATCH FIXTURE
     // ==============================
 
+    /**
+     * Starts the match.
+     * Delegates to <code>emit</code>.
+     */
     private void startMatch() {
 
         emit(new MatchStarted(
@@ -420,6 +451,12 @@ public final class MatchAchievementTrackerMock {
     // HELPERS
     // ==============================
 
+    /**
+     * Returns the result of the emit operation.
+     *
+     * @param payload payload (<code>Payload</code>)
+     * @return the resulting <code>AchievementEvent</code> value
+     */
     private AchievementEvent emit(Payload payload) {
 
         AchievementEvent event =
@@ -436,6 +473,12 @@ public final class MatchAchievementTrackerMock {
         return event;
     }
 
+    /**
+     * Checks the value or state handled by this method.
+     *
+     * @param condition condition (<code>boolean</code>)
+     * @param message message (<code>String</code>)
+     */
     private static void check(
             boolean condition,
             String message
@@ -451,6 +494,12 @@ public final class MatchAchievementTrackerMock {
         System.out.println("[PASS] " + message);
     }
 
+    /**
+     * Performs the expect failure operation.
+     *
+     * @param action action (<code>Runnable</code>)
+     * @param message message (<code>String</code>)
+     */
     private static void expectFailure(
             Runnable action,
             String message

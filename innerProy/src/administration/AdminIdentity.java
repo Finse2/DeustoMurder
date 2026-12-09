@@ -6,6 +6,13 @@ import administration.permission.AdminRole;
 import java.util.Locale;
 import java.util.Objects;
 
+/**
+ * Represents the data record for admin identity.
+ * @param accountId account ID (<code>String</code>)
+ * @param displayName display name (<code>String</code>)
+ * @param role role (<code>AdminRole</code>)
+ * @param enabled enabled (<code>boolean</code>)
+ */
 public record AdminIdentity(
 
         String accountId,
@@ -18,6 +25,14 @@ public record AdminIdentity(
 
 ) {
 
+    /**
+     * Creates a new <code>AdminIdentity</code>.
+     *
+     * @param accountId account ID (<code>String</code>)
+     * @param displayName display name (<code>String</code>)
+     * @param role role (<code>AdminRole</code>)
+     * @param enabled enabled (<code>boolean</code>)
+     */
     public AdminIdentity {
 
         accountId = Objects.requireNonNull(
@@ -47,16 +62,32 @@ public record AdminIdentity(
         }
     }
 
+    /**
+     * Reports whether administrative applies.
+     *
+     * @return whether administrative applies
+     */
     public boolean isAdministrative() {
 
         return enabled && role.isAdministrative();
     }
 
+    /**
+     * Reports whether root applies.
+     *
+     * @return whether root applies
+     */
     public boolean isRoot() {
 
         return enabled && role == AdminRole.ROOT;
     }
 
+    /**
+     * Returns the result of the with enabled operation.
+     *
+     * @param enabled enabled (<code>boolean</code>)
+     * @return the resulting <code>AdminIdentity</code> value
+     */
     public AdminIdentity withEnabled(
             boolean enabled
     ) {
@@ -73,6 +104,11 @@ public record AdminIdentity(
         );
     }
 
+    /**
+     * Returns the identity report.
+     *
+     * @return the identity report
+     */
     public String getIdentityReport() {
 
         return """

@@ -5,11 +5,28 @@ import ui.noir.NoirTheme;
 import java.awt.*;
 import java.awt.geom.Ellipse2D;
 
+/**
+ * Represents the player token renderer.
+ */
 public final class PlayerTokenRenderer {
 
+    /**
+     * Creates a new <code>PlayerTokenRenderer</code>.
+     */
     private PlayerTokenRenderer() {
     }
 
+    /**
+     * Paints the value or state handled by this method.
+     *
+     * @param graphics graphics (<code>Graphics</code>)
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @param size size (<code>int</code>)
+     * @param playerColor player color (<code>Color</code>)
+     * @param portrait portrait (<code>Image</code>)
+     * @param active active (<code>boolean</code>)
+     */
     public static void paint(
             Graphics graphics,
             int x,

@@ -5,6 +5,7 @@ import java.util.List;
 
 /** A chapter is reading material plus an optional illustration, never a test. */
 record TutorialPage(String title,String subtitle,String introduction,String detail,String note,String plate,String hint) {
+    /** All stored as <code>List&lt;TutorialPage&gt;</code>. */
     static final List<TutorialPage> ALL=List.of(
             new TutorialPage("The sealed case","On the nature of the investigation",
                     "Somewhere within these walls, a crime has been committed. Three cards are hidden before the investigation begins: one suspect, one weapon and one room. Together they describe the truth.",

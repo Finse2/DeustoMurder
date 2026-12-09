@@ -7,26 +7,73 @@ import java.util.Random;
 
 /** The reading palette is independent of the look-and-feel of Swing. */
 final class TutorialTheme {
+    /** Ink stored as <code>Color</code>. */
     static final Color INK = new Color(48, 29, 21), FADED = new Color(97, 63, 42);
+    /** Gold stored as <code>Color</code>. */
     static final Color GOLD = new Color(181, 145, 89), PAPER = new Color(216, 190, 143);
+    /** Night stored as <code>Color</code>. */
     static final Color NIGHT = new Color(23, 18, 18), WINE = new Color(112, 43, 40);
+    /** Cream stored as <code>Color</code>. */
     static final Color CREAM = new Color(240, 218, 174);
+    /** Serif stored as <code>Font</code>. */
     static final Font SERIF = new Font("Georgia", Font.PLAIN, 20).getFamily().equals(Font.DIALOG)
             ? new Font(Font.SERIF, Font.PLAIN, 20) : new Font("Georgia", Font.PLAIN, 20);
+    /** Mono stored as <code>Font</code>. */
     static final Font MONO = new Font(Font.MONOSPACED, Font.PLAIN, 12);
+    /**
+     * Creates a new <code>TutorialTheme</code>.
+     */
     private TutorialTheme() {}
 
+    /**
+     * Performs the quality operation.
+     *
+     * @param g graphics context used for rendering
+     */
     static void quality(Graphics2D g) {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
     }
+    /**
+     * Performs the text operation.
+     *
+     * @param g graphics context used for rendering
+     * @param value value (<code>String</code>)
+     * @param font font (<code>Font</code>)
+     * @param color color (<code>Color</code>)
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     */
     static void text(Graphics2D g, String value, Font font, Color color, int x, int y) {
         g.setFont(font); g.setColor(color); g.drawString(value,x,y);
     }
+    /**
+     * Performs the center operation.
+     *
+     * @param g graphics context used for rendering
+     * @param value value (<code>String</code>)
+     * @param font font (<code>Font</code>)
+     * @param color color (<code>Color</code>)
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     */
     static void center(Graphics2D g,String value,Font font,Color color,int x,int y) {
         g.setFont(font); text(g,value,font,color,x-g.getFontMetrics().stringWidth(value)/2,y);
     }
+    /**
+     * Returns the result of the paragraph operation.
+     *
+     * @param g graphics context used for rendering
+     * @param value value (<code>String</code>)
+     * @param font font (<code>Font</code>)
+     * @param color color (<code>Color</code>)
+     * @param x x (<code>int</code>)
+     * @param y y (<code>int</code>)
+     * @param width width (<code>int</code>)
+     * @param leading leading (<code>int</code>)
+     * @return the resulting <code>int</code> value
+     */
     static int paragraph(Graphics2D g,String value,Font font,Color color,int x,int y,int width,int leading) {
         g.setFont(font); g.setColor(color); FontMetrics fm=g.getFontMetrics(); String line="";
         for(String word:value.split(" ")) {
@@ -35,6 +82,14 @@ final class TutorialTheme {
         }
         if(!line.isEmpty()){g.drawString(line,x,y);y+=leading;}return y;
     }
+    /**
+     * Returns the result of the parchment operation.
+     *
+     * @param w w (<code>int</code>)
+     * @param h h (<code>int</code>)
+     * @param seed seed (<code>long</code>)
+     * @return the resulting <code>BufferedImage</code> value
+     */
     static BufferedImage parchment(int w,int h,long seed) {
         BufferedImage result=new BufferedImage(w,h,BufferedImage.TYPE_INT_RGB);
         Random random=new Random(seed); int[] pixels=new int[w*h];
@@ -66,5 +121,12 @@ final class TutorialTheme {
         for(int i=0;i<2200;i++){int x=random.nextInt(w),y=random.nextInt(h);g.setColor(new Color(65,40,20,random.nextInt(24)));g.drawLine(x,y,x+1+random.nextInt(4),y+random.nextInt(2));}
         g.setPaint(new RadialGradientPaint(new Point2D.Double(w*.45,h*.25),(float)(h*.85),new float[]{0,.65f,1},new Color[]{new Color(255,235,180,25),new Color(255,235,180,0),new Color(52,26,12,34)}));g.fillRect(0,0,w,h);g.dispose();return result;
     }
+    /**
+     * Returns the result of the clamp operation.
+     * Delegates to <code>Math.max</code>.
+     *
+     * @param x x (<code>int</code>)
+     * @return the resulting <code>int</code> value
+     */
     private static int clamp(int x){return Math.max(0,Math.min(255,x));}
 }

@@ -7,6 +7,9 @@ import utils.AllPaths.BoardRooms;
 /** Immutable blueprints for the room geometry and entrance locations. */
 public final class BoardFactory {
 
+    /**
+     * Creates a new <code>BoardFactory</code>.
+     */
     private BoardFactory() {
     }
 
