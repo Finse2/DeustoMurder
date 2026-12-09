@@ -1,6 +1,7 @@
 package ui.match.inGameScreen;
 
 import ui.audio.MusicManager;
+import EasterEgg.Triggers.CaffeineRoomTracker;
 import activation.Screen.Lobby.LobbyRoster;
 import game.history.GameHistory;
 import game.turns.RoundManager;
@@ -54,6 +55,26 @@ import ui.match.cardDisplayer.PlayersHandsRendererHeader;
  * JScrollPane y permite zoom y desplazamiento horizontal y vertical.
  */
 public final class InGameScreen extends JFrame {
+
+    private final CaffeineRoomTracker caffeineRoomTracker = new CaffeineRoomTracker();
+
+    /** Record a confirmed local-player movement, without affecting gameplay. */
+    public void recordCaffeineRoomEntry(String origin, String destination) {
+        recordCaffeineRoomEntry(origin, destination, true);
+    }
+
+    /** Silent replay rebuilds the streak when restoring an offline save. */
+    public void recordCaffeineRoomEntry(String origin, String destination, boolean announce) {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(() -> recordCaffeineRoomEntry(origin, destination, announce));
+            return;
+        }
+        if (caffeineRoomTracker.recordEntry(origin, destination) && announce) {
+            showNotification(NoirToastManager.Type.SUCCESS, "CAFFEINE PROTOCOL",
+                    "5/5 coffee breaks. Maximum caffeine reached. The compiler is now a suspect.");
+        }
+    }
+
 
 
     /** Offline exit stored as <code>Runnable</code>. */

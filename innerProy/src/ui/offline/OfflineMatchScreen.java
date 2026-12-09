@@ -266,9 +266,15 @@ public final class OfflineMatchScreen {
         notes.setEditable(true);
         notes.setText(presentation.notes());
 
+        String previousCaffeineRoom = null;
         for (PublicEvent entry : initial.history()) {
             record(initial, entry);
             Event event = entry.event();
+            if (event.playerId() == initial.humanId()
+                    && (event.type() == EventType.MOVED || event.type() == EventType.PASSAGE)) {
+                screen.recordCaffeineRoomEntry(previousCaffeineRoom, entry.room(), false);
+                previousCaffeineRoom = entry.room();
+            }
 
             if (event.type() == EventType.SUGGESTED && event.playerId()== initial.humanId() && event.privateReveal() != null) {
                 registerPrivateEvidence(initial, event.privateReveal());
@@ -592,6 +598,14 @@ public final class OfflineMatchScreen {
             if(previous.turn()!=next.turn() || next.status()!=Status.PLAYING) startTurn(next);
             else if(e.type()==EventType.MOVED || e.type()==EventType.PASSAGE) hud.setRemainingMoves(0);
             notifyEvent(next,e);
+            if (e.playerId() == next.humanId()
+                    && (e.type() == EventType.MOVED || e.type() == EventType.PASSAGE)) {
+                PublicPlayer before = player(previous, next.humanId());
+                PublicPlayer after = player(next, next.humanId());
+                if (before != null && after != null) {
+                    screen.recordCaffeineRoomEntry(before.room(), after.room());
+                }
+            }
             busy=false; nextBotAt=System.nanoTime()+450_000_000L; updateActions();
             if ((next.status() == Status.WON || next.status() == Status.NO_WINNER) && !terminalShown) {
                 terminalShown = true;

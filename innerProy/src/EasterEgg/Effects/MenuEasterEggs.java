@@ -24,7 +24,7 @@ public final class MenuEasterEggs {
     /** Call once during the existing menu Easter egg initialization. */
     public static void register(Window owner, EasterEggManager manager) {
         registerCode(manager, "404", () -> show404(owner));
-        registerCode(manager, "COFFEE", () -> showCoffee(owner));
+
         registerCode(manager, "MATCH", () -> showMemory(owner));
         registerCode(manager, "42", () -> show42(owner));
     }

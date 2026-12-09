@@ -1625,6 +1625,10 @@ public final class PlayableMatchController implements AutoCloseable {
                         + ")."
         );
 
+        if (player.getPlayerID() == localPlayerID) {
+            screen.recordCaffeineRoomEntry(originRoom, destinationRoom);
+        }
+
         if (destinationRoom != null) {
 
             screen.showNotification(
@@ -1724,6 +1728,10 @@ public final class PlayableMatchController implements AutoCloseable {
         clearReachableTiles();
 
         screen.getTurnHUD().setRemainingMoves(0);
+
+        if (playerID == localPlayerID) {
+            screen.recordCaffeineRoomEntry(originRoom, getRoomName(player));
+        }
 
         screen.showNotification(
                 NoirToastManager.Type.SUCCESS,
