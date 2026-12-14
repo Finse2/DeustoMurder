@@ -19,6 +19,20 @@ public final class GameActionPacket extends Packet {
     private final GameActionType actionType;
     /** Player ID stored as <code>int</code>. */
     private final int playerID;
+    private final java.util.UUID matchId;
+    private final long turn;
+
+    public java.util.UUID matchId() { return matchId; }
+    public long turn() { return turn; }
+
+    public boolean belongsTo(java.util.UUID match, long number) {
+        return matchId != null && matchId.equals(match) && turn == number;
+    }
+
+    public GameActionPacket forTurn(java.util.UUID match, long number) {
+        return new GameActionPacket(actionType, playerID, x, y, actorName, weaponName,
+                roomName, cardType, cardName, match, number);
+    }
     /** X stored as <code>int</code>. */
     private final int x;
     /** Y stored as <code>int</code>. */
@@ -115,7 +129,15 @@ public final class GameActionPacket extends Packet {
             String cardType,
             String cardName
     ) {
+        this(actionType, playerID, x, y, actorName, weaponName, roomName, cardType, cardName, null, 0);
+    }
+
+    private GameActionPacket(GameActionType actionType, int playerID, int x, int y,
+                             String actorName, String weaponName, String roomName,
+                             String cardType, String cardName, java.util.UUID matchId, long turn) {
         super(PacketType.GAME_ACTION);
+        this.matchId = matchId;
+        this.turn = turn;
 
         this.actionType = actionType;
         this.playerID = playerID;

@@ -40,7 +40,6 @@ import model.Card;
 import model.Room;
 import model.Weapon;
 import app.ApplicationContext;
-import utils.JDBC.DAO.PlayerDAO;
 import java.awt.Point;
 import java.io.IOException;
 import java.net.ServerSocket;
@@ -56,6 +55,8 @@ import java.util.random.RandomGenerator;
  */
 public final class GameServer {
     private static final int MAX_SPECTATORS = 4;
+    private static final int MAX_CONNECTIONS = 32;
+    private static final int PREPARATION_SECONDS = 30;
     private static final long SPECTATOR_MIN_INTERVAL = 200_000_000L;
     private record Watcher(ServersClientHandler handler, UUID matchId, long lastRequest) {}
     private final Map<Integer, Watcher> spectators = new ConcurrentHashMap<>();
@@ -168,7 +169,7 @@ public final class GameServer {
             snapshot = spectatorSnapshot(packet, handler);
         }
         handler.sendPacket(snapshot);
-        if (snapshot.status() != SpectatorSnapshotPacket.LIVE) handler.disconnect();
+        if (snapshot.status() != SpectatorSnapshotPacket.LIVE) handler.finish();
     }
 
     private SpectatorSnapshotPacket spectatorSnapshot(Packet packet, ServersClientHandler handler) {
@@ -264,7 +265,15 @@ public final class GameServer {
             {0, 16}
     };
     /** Host profile ID stored as <code>UUID</code>. */
-    private volatile UUID hostProfileId;
+    private final UUID hostProfileId;
+    private final UUID hostTicket = UUID.randomUUID();
+    private volatile ServersClientHandler hostConnection;
+    private final Set<Integer> awaitingReady = new HashSet<>();
+    private ScheduledFuture<?> preparationTimeout;
+    private long actionTurn;
+
+    /** Only the local lobby creator receives this capability, never roster members. */
+    public UUID hostTicket() { return hostTicket; }
     /** Lobby revision stored as <code>long</code>. */
     private long lobbyRevision;
     /** Casting random stored as <code>RandomGenerator</code>. */
@@ -276,7 +285,7 @@ public final class GameServer {
     /** Next player ID stored as <code>AtomicInteger</code>. */
     private final AtomicInteger nextPlayerID = new AtomicInteger(1);
     /** Client executor stored as <code>ExecutorService</code>. */
-    private final ExecutorService clientExecutor = Executors.newCachedThreadPool();
+    private final ExecutorService clientExecutor = Executors.newVirtualThreadPerTaskExecutor();
     /** Running stored as <code>boolean</code>. */
     private volatile boolean running;
     /** Server socket stored as <code>ServerSocket</code>. */
@@ -315,7 +324,7 @@ public final class GameServer {
                 RandomGenerator.getDefault(), loopbackOnly);
     }
 
-    private GameServer(int port, UUID hostProfileId, RandomGenerator castingRandom, boolean loopbackOnly) {
+    public GameServer(int port, UUID hostProfileId, RandomGenerator castingRandom, boolean loopbackOnly) {
         this.loopbackOnly = loopbackOnly;
         if (port < 0 || port > 65535) {
             throw new IllegalArgumentException("Port must be between 0 and 65535");
@@ -354,6 +363,10 @@ public final class GameServer {
             System.out.println("Port: " + listeningSocket.getLocalPort());
             while (running) {
                 Socket clientSocket = listeningSocket.accept();
+                if (clients.size() >= MAX_CONNECTIONS) {
+                    clientSocket.close();
+                    continue;
+                }
                 int playerID = nextPlayerID.getAndIncrement();
                 ServersClientHandler handler = new ServersClientHandler(clientSocket, this, playerID);
                 clients.put(playerID, handler);
@@ -418,6 +431,9 @@ public final class GameServer {
         }
         switch (type) {
             case JOIN -> handleJoin(packet, handler);
+            case READY -> {
+                if (packet instanceof ReadyPacket ready) handleReady(ready, handler);
+            }
             case CARD_SHOW -> handleCardShow(packet, handler);
             case PLAYER_MOVE -> handlePlayerMove(packet, handler);
             case GAME_ACTION -> handleGameAction(packet, handler);
@@ -441,22 +457,24 @@ public final class GameServer {
      * @param handler handler (<code>ServersClientHandler</code>)
      */
     private synchronized void handleJoin(Packet packet, ServersClientHandler handler) {
-        if (!(packet instanceof JoinPacket joinPacket) || handler.hasJoined()) {
+        if (!(packet instanceof JoinPacket joinPacket) || handler.hasJoined()
+                || clients.get(handler.getPlayerID()) != handler || !running) {
             return;
         }
         if (hostDetachedByAfk || matchManager.isInProgress() || isWaitingForLobbyReturns()) {
             sendSystemMessage(handler, "An investigation is in progress or awaiting lobby returns.");
-            handler.disconnect();
+            handler.finish();
             return;
         }
         UUID profileId = joinPacket.getProfileId();
-        if (profileId == null) {
+        boolean localHost = hostProfileId != null && hostProfileId.equals(profileId);
+        if (profileId == null || (localHost && !canBindHost(handler.isLocalConnection(), joinPacket.hostTicket()))) {
             handler.disconnect();
             return;
         }
         String userName = cleanName(joinPacket.getUserName(), "Player " + handler.getPlayerID());
         String computerName = cleanName(joinPacket.getComputerName(), "Unknown computer");
-        if (userName.length() > 64) {
+        if (userName.length() > 64 || computerName.length() > 255) {
             handler.disconnect();
             return;
         }
@@ -466,36 +484,24 @@ public final class GameServer {
             }
             if (profileId.equals(existing.getProfileId()) || userName.equalsIgnoreCase(existing.getUserName())) {
                 sendSystemMessage(handler, "Duplicate player identity.");
-                handler.disconnect();
+                handler.finish();
                 return;
             }
         }
         int slot = availableSlot();
         if (slot < 0) {
             sendSystemMessage(handler, "The courtyard is full.");
-            handler.disconnect();
+            handler.finish();
             return;
         }
-        ApplicationContext context = ApplicationContext.getInstance();
-        if (context.isInitialized()) {
-            try {
-                PlayerDAO playerDAO = new PlayerDAO(context.getDatabase());
-                playerDAO.getOrCreatePlayer(profileId, userName);
-                if (!profileId.equals(context.getLocalPlayerId())) {
-                    playerDAO.updateName(profileId, userName);
-                }
-                playerDAO.updateLastSeen(profileId);
-            } catch (Exception e) {
-                System.err.println("Could not register player profile: " + e.getMessage());
-                handler.disconnect();
-                return;
-            }
-        }
+        // Remote UUIDs are roster identifiers, never authority to mutate a saved profile.
+        // Each installation persists only its own results in AchievementService.
         handler.assignLobbySlot(slot, drawCharacter(), joinPacket.supportsLobbyState(), joinPacket.portrait());
         handler.setProfileId(profileId);
         handler.setSupportsPracticeMatches(joinPacket.supportsPracticeMatches());
         handler.setComputerName(computerName);
         handler.setUserName(userName);
+        if (localHost) hostConnection = handler;
         handler.sendPacket(new JoinAcceptedPacket(handler.getPlayerID(), handler.receivesLobbyState()));
         for (ServersClientHandler existing : clients.values()) {
             if (existing == handler || !existing.hasJoined()) {
@@ -609,6 +615,8 @@ public final class GameServer {
         if (!(packet instanceof GameActionPacket action) || !handler.hasJoined() || clients.get(handler.getPlayerID()) != handler || activeGame == null || activeGame.isGameOver() || !matchManager.isInProgress() || !matchManager.containsPlayer(handler.getPlayerID()) || action.getActionType() == null) {
             return;
         }
+        if (preparationTimeout != null) return;
+        if (!handler.isBot() && !action.belongsTo(matchManager.getMatchId(), actionTurn)) return;
         if (action.getPlayerID() != handler.getPlayerID()) {
             sendSystemMessage(handler, "Invalid player identity.");
             return;
@@ -1186,7 +1194,9 @@ public final class GameServer {
         turnRules.beginTurn(movementValidator.getRoomName(next));
         trackAchievement(tracker -> tracker.recordTurn(next.getPlayerID()));
         matchManager.recordTurn(next.getPlayerID());
-        broadcast(new GameActionPacket(GameActionType.TURN_CHANGED, next.getPlayerID(), previousPlayerID, timeExpired ? 1 : 0));
+        actionTurn++;
+        broadcast(new GameActionPacket(GameActionType.TURN_CHANGED, next.getPlayerID(),
+                previousPlayerID, timeExpired ? 1 : 0).forTurn(matchManager.getMatchId(), actionTurn));
         System.out.println("[MATCH] Turn changed: " + current.getName() + " -> " + next.getName());
         startTurnTimer();
     }
@@ -1199,6 +1209,7 @@ public final class GameServer {
         if (activeGame == null || activeGame.isGameOver() || activeGame.getCurrentPlayer() == null) {
             return;
         }
+        if (preparationTimeout != null) return;
         long duration = TimeUnit.SECONDS.toNanos(turnDurationSeconds);
         if (adminPaused) {
             adminRemainingNanos = duration;
@@ -1358,6 +1369,7 @@ public final class GameServer {
         if (!running || activeGame == null || activeGame.isGameOver() || !matchManager.isInProgress()) {
             throw new IllegalStateException("NO ACTIVE LOCAL MATCH.");
         }
+        if (preparationTimeout != null) throw new IllegalStateException("Wait for the opening deal.");
         return switch (command) {
             case PAUSE -> {
                 adminArguments(args, 0, "PAUSE");
@@ -1528,6 +1540,7 @@ public final class GameServer {
      * Execution is synchronized on the method's monitor.
      */
     private synchronized void closeActiveGame() {
+        cancelPreparation();
         spectatorsAllowed = false;
         removeVirtualBots();
         adminPaused = false;
@@ -1610,6 +1623,10 @@ public final class GameServer {
             return;
         }
         UUID requestedMatchId = request.getMatchId();
+        if (hostDetachedByAfk) {
+            handler.sendPacket(LobbyReturnPacket.rejected(requestedMatchId, "Session ended. Return to the main menu."));
+            return;
+        }
         if (clients.get(handler.getPlayerID()) != handler || !handler.hasJoined()) {
             return;
         }
@@ -1663,7 +1680,7 @@ public final class GameServer {
         }
         broadcastSystemMessage(handler.getUserName() + " has been kicked for AFK (" + missedTurns + " consecutive inactive turns).");
         handler.sendPacket(new GameActionPacket(GameActionType.PLAYER_KICKED_AFK, handler.getPlayerID(), missedTurns, MAX_CONSECUTIVE_AFK_TURNS));
-        handler.disconnect();
+        handler.finish();
     }
     /**
      * Removes the client.
@@ -1711,6 +1728,8 @@ public final class GameServer {
                 && pendingRefutation.refuter().getPlayerID() == handler.getPlayerID()) {
             resolvePendingRefutationAutomatically();
         }
+        if (awaitingReady.remove(handler.getPlayerID()) && awaitingReady.isEmpty())
+            beginPreparedMatch(matchManager.getMatchId());
         broadcastLobbyState();
         broadcastLobbyReturnStatus();
         broadcastSystemMessage(handler.getUserName() + " has left the investigation.");
@@ -1840,8 +1859,12 @@ public final class GameServer {
      * @return whether host applies
      */
     private boolean isHost(ServersClientHandler handler) {
-        return handler != null && handler.hasJoined() && hostProfileId != null && hostProfileId.equals(handler.getProfileId());
+        return handler != null && handler == hostConnection && handler.hasJoined();
     }
+    boolean canBindHost(boolean loopback, UUID ticket) {
+        return hostProfileId != null && hostConnection == null && loopback && hostTicket.equals(ticket);
+    }
+
     // MATCH INITIALIZATION
     /**
      * Creates the server game.
@@ -2037,10 +2060,35 @@ public final class GameServer {
         matchManager.recordTurn(firstPlayer.getPlayerID());
         // All real clients receive the full virtual roster before their private starting hand.
         if (requestedBots > 0) broadcastLobbyState();
+        actionTurn = 1;
+        awaitingReady.clear();
+        for (ServersClientHandler member : orderedClients) {
+            if (!member.isBot()) awaitingReady.add(member.getPlayerID());
+        }
+        preparationTimeout = turnTimerExecutor.schedule(() -> beginPreparedMatch(matchId), PREPARATION_SECONDS, TimeUnit.SECONDS);
         sendInitialGameState(matchId);
+        printGameState();
+    }
+
+    private synchronized void handleReady(ReadyPacket packet, ServersClientHandler handler) {
+        if (preparationTimeout == null || clients.get(handler.getPlayerID()) != handler
+                || !matchManager.getMatchId().equals(packet.matchId())) return;
+        if (awaitingReady.remove(handler.getPlayerID()) && awaitingReady.isEmpty())
+            beginPreparedMatch(packet.matchId());
+    }
+
+    private void cancelPreparation() {
+        if (preparationTimeout != null) preparationTimeout.cancel(false);
+        preparationTimeout = null;
+        awaitingReady.clear();
+    }
+
+    private synchronized void beginPreparedMatch(UUID matchId) {
+        if (preparationTimeout == null || !matchManager.isInProgress()
+                || !matchId.equals(matchManager.getMatchId())) return;
+        cancelPreparation();
         startTurnTimer();
         broadcastSystemMessage("The investigation has started.");
-        printGameState();
     }
     // AUTHORITATIVE MATCH COMPLETION
     /**
@@ -2164,7 +2212,7 @@ public final class GameServer {
      */
     private GameOverPacket completedPacketFor(NetworkMatchResult result, int sessionId) {
         NetworkAchievementResult evidence = result.getPlayer(sessionId).map(player -> completedAchievementResults.get(player.profileId())).filter(award -> award.matchId().equals(result.matchId())).orElse(null);
-        return new GameOverPacket(result, evidence, result.matchId().equals(completedPracticeMatch));
+        return new GameOverPacket(result, evidence, result.matchId().equals(completedPracticeMatch), hostDetachedByAfk);
     }
     /**
      * Returns the result of the sanitize administrative name operation.

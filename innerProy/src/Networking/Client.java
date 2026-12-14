@@ -121,6 +121,8 @@ public final class Client {
          * @param packet packet (<code>GameStartPacket</code>)
          */
         default void onGameStarted(GameStartPacket packet) { onGameStarted(); }
+        /** GUI sessions acknowledge only after loading and the opening deal. */
+        default boolean defersReady() { return false; }
         /**
          * Handles the match completed event.
          *
@@ -244,6 +246,16 @@ public final class Client {
      */
     public void connect(String userName, String computerName, UUID profileId, int[] portrait) throws IOException {
         client.connect(userName, computerName, Objects.requireNonNull(profileId), portrait);
+    }
+
+    public void connectAsHost(UUID ticket, String name, String computer, UUID profile, int[] portrait)
+            throws IOException {
+        client.connect(name, computer, profile, portrait, Objects.requireNonNull(ticket));
+    }
+
+    public void ready(UUID matchId) {
+        if (matchId != null && matchId.equals(client.getCurrentMatchId()))
+            client.sendPacket(new Networking.packets.ReadyPacket(matchId));
     }
     /**
      * Updates the lobby portrait.
@@ -521,6 +533,8 @@ public final class Client {
             }
             return;
         }
+        if (packet instanceof GameStartPacket start && start.isConfirmed()
+                && (listener == null || !listener.defersReady())) ready(start.getMatchId());
         if (listener == null) { return; }
         if (packet instanceof JoinAcceptedPacket acceptedPacket) {
             listener.onConnected(acceptedPacket.getPlayerID(), acceptedPacket.supportsLobbyState());

@@ -51,7 +51,7 @@ public final class AdminServerMock {
 
         UUID guestId = UUID.randomUUID();
 
-        GameServer server = new GameServer(0, hostId);
+        GameServer server = new GameServer(0, hostId, java.util.random.RandomGenerator.getDefault(), true);
 
         Thread serverThread = new Thread(
                 server::start,
@@ -166,11 +166,7 @@ public final class AdminServerMock {
                     server.getPort()
             );
 
-            host.connect(
-                    "Host Detective",
-                    "Host-PC",
-                    hostId
-            );
+            host.connectAsHost(server.hostTicket(), "Host Detective", "Host-PC", hostId, null);
 
             await(
                     () -> server.getRegisteredPlayerCount() == 1

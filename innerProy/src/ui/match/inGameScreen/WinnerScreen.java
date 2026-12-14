@@ -77,7 +77,7 @@ public final class WinnerScreen extends JFrame {
                 result.getWeapon(),
                 result.getRoom(),
                 localPlayerID,
-                "RETURN TO LOBBY",
+                result.sessionEnded() ? "RETURN TO MAIN MENU" : "RETURN TO LOBBY",
                 onReturn
         );
     }

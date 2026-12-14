@@ -9,8 +9,7 @@ import Networking.server.GameServer;
 import activation.Screen.Lobby.LobbyRoster;
 import javax.swing.SwingUtilities;
 import java.awt.image.BufferedImage;
-import java.io.ObjectInputStream;
-import java.io.ObjectOutputStream;
+import Networking.transport.PacketWire;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.ArrayList;
@@ -123,9 +122,9 @@ public final class LobbyNetworkTest {
      */
     public static void main(String[] args) throws Exception {
         int port;
-        try (ServerSocket available = new ServerSocket(0)) { port = available.getLocalPort(); }
+        try (ServerSocket available = new ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1"))) { port = available.getLocalPort(); }
         UUID hostId = UUID.randomUUID();
-        GameServer server = new GameServer(port, hostId, new java.util.Random(7));
+        GameServer server = new GameServer(port, hostId, new java.util.Random(7), true);
         Thread serverThread = new Thread(server::start, "courtyard-loopback");
         serverThread.start();
         List<Peer> peers = new ArrayList<>();
@@ -134,7 +133,7 @@ public final class LobbyNetworkTest {
             Peer host = new Peer(port, hostId);
             peers.add(host);
             check(host.roster.snapshot().isEmpty(), "empty lobby");
-            host.join();
+            host.client.connectAsHost(server.hostTicket(), "Guest " + hostId, "Loopback", hostId, null);
             await(() -> host.roster.snapshot().size() == 1, "host arrival");
             check(host.member(hostId).host() && !host.member(hostId).initiallyPresent(), "authoritative host");
             // This seed draws roles 4 and 5 first, beyond the four physical seat indices.
@@ -240,16 +239,13 @@ public final class LobbyNetworkTest {
     private static void checkLegacyJoin(int port, Peer host) throws Exception {
         try (Socket socket = new Socket("127.0.0.1", port)) {
             socket.setSoTimeout(4000);
-            ObjectOutputStream output = new ObjectOutputStream(socket.getOutputStream());
-            output.flush();
-            ObjectInputStream input = new ObjectInputStream(socket.getInputStream());
+            PacketWire wire = new PacketWire(socket, PacketWire.Receiver.PLAYER, 4000);
             UUID legacyId = UUID.randomUUID();
-            output.writeObject(new JoinPacket("Legacy-PC", "Legacy", legacyId));
-            output.flush();
-            check(input.readObject() instanceof JoinAcceptedPacket accepted && !accepted.supportsLobbyState(),
+            wire.write(new JoinPacket("Legacy-PC", "Legacy", legacyId));
+            check(wire.read(4000) instanceof JoinAcceptedPacket accepted && !accepted.supportsLobbyState(),
                     "legacy negotiation");
-            input.readObject(); // Existing host (the original PlayerJoinedPacket).
-            check(input.readObject() instanceof ChatMessagePacket, "original system message");
+            wire.read(4000); // Existing host (the original PlayerJoinedPacket).
+            check(wire.read(4000) instanceof ChatMessagePacket, "original system message");
             await(() -> host.roster.snapshot().stream().anyMatch(m -> legacyId.equals(m.profileId())), "legacy arrival");
             check(host.member(legacyId).character() == 5, "sixth character can occupy second seat");
         }

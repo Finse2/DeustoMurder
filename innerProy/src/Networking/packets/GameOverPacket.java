@@ -26,6 +26,15 @@ public final class GameOverPacket extends Packet {
     /** Game over stored as <code>boolean</code>. */
     private final boolean gameOver;
     private boolean practiceMatch;
+    private boolean sessionEnded;
+
+    public boolean sessionEnded() { return sessionEnded; }
+
+    public GameOverPacket(NetworkMatchResult result, NetworkAchievementResult evidence,
+                          boolean practice, boolean sessionEnded) {
+        this(result, evidence, practice);
+        this.sessionEnded = sessionEnded;
+    }
     /** Winner stored as <code>String</code>. */
     private final String winner;
     /** Winner ID stored as <code>int</code>. */

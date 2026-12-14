@@ -26,6 +26,9 @@ public final class JoinPacket extends Packet {
 
     /** Profile ID stored as <code>UUID</code>. */
     private final UUID profileId;
+    private final UUID hostTicket;
+
+    public UUID hostTicket() { return hostTicket; }
     /** Supports lobby state stored as <code>boolean</code>. */
     private final boolean supportsLobbyState;
     private final boolean supportsPracticeMatches;
@@ -60,6 +63,10 @@ public final class JoinPacket extends Packet {
         this(computerName, userName, profileId, portrait, true);
     }
 
+    public JoinPacket(String computer, String name, UUID profile, int[] pixels, UUID hostTicket) {
+        this(computer, name, profile, pixels, true, hostTicket);
+    }
+
     /**
      * Creates a new <code>JoinPacket</code>.
      *
@@ -71,7 +78,13 @@ public final class JoinPacket extends Packet {
      */
     private JoinPacket(String computerName, String userName, UUID profileId, int[] portrait,
                        boolean supportsLobbyState) {
+        this(computerName, userName, profileId, portrait, supportsLobbyState, null);
+    }
+
+    private JoinPacket(String computerName, String userName, UUID profileId, int[] portrait,
+                       boolean supportsLobbyState, UUID hostTicket) {
         super(PacketType.JOIN);
+        this.hostTicket = hostTicket;
         this.supportsLobbyState = supportsLobbyState;
         this.supportsPracticeMatches = supportsLobbyState;
         this.portrait = LobbyPortraitPacket.copyPixels(portrait);

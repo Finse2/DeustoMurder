@@ -31,5 +31,6 @@ public enum PacketType {
     /** Enumeration value for ping. */
     PING,
     SPECTATOR_REQUEST,
+    READY,
     SPECTATOR_SNAPSHOT
 }

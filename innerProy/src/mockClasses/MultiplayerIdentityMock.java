@@ -31,12 +31,12 @@ public final class MultiplayerIdentityMock {
 
         int port;
 
-        try (ServerSocket socket = new ServerSocket(0)) {
+        try (ServerSocket socket = new ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1"))) {
 
             port = socket.getLocalPort();
         }
 
-        GameServer server = new GameServer(port);
+        GameServer server = new GameServer(port, true);
 
         Thread serverThread = new Thread(
                 server::start,

@@ -11,6 +11,8 @@ public final class Server {
     /** Server stored as <code>GameServer</code>. */
     private final GameServer server;
 
+    public java.util.UUID hostTicket() { return server.hostTicket(); }
+
     /**
      * Creates a new <code>Server</code>.
      * Updates <code>server</code>.

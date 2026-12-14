@@ -8,8 +8,10 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.io.IOException;
-import java.io.ObjectInputStream;
-import java.io.ObjectOutputStream;
+import Networking.transport.PacketWire;
+import Networking.transport.PacketWriter;
+import Networking.packets.GameActionPacket;
+import Networking.common.GameActionType;
 import java.net.Socket;
 import java.net.InetSocketAddress;
 import java.net.SocketTimeoutException;
@@ -79,12 +81,8 @@ public final class GameClient {
     private volatile UUID currentMatchId;
     /** Socket stored as <code>Socket</code>. */
     private Socket socket;
-    /** Input stored as <code>ObjectInputStream</code>. */
-    private ObjectInputStream input;
-    /** Output stored as <code>ObjectOutputStream</code>. */
-    private ObjectOutputStream output;
-    /** Receive thread stored as <code>Thread</code>. */
-    private Thread receiveThread;
+    private PacketWriter writer;
+    private long actionTurn;
 
     /**
      * Creates a new <code>GameClient</code>.
@@ -134,7 +132,12 @@ public final class GameClient {
      * @param portrait portrait (<code>int[]</code>)
      * @throws IOException if an input or output operation fails
      */
-    public synchronized void connect(String userName, String computerName, UUID profileId, int[] portrait) throws IOException {
+    public void connect(String userName, String computerName, UUID profileId, int[] portrait) throws IOException {
+        connect(userName, computerName, profileId, portrait, null);
+    }
+
+    public synchronized void connect(String userName, String computerName, UUID profileId,
+                                     int[] portrait, UUID hostTicket) throws IOException {
         if (connected) {
             throw new IllegalStateException("Client is already connected");
         }
@@ -146,19 +149,11 @@ public final class GameClient {
             } catch (SocketTimeoutException e) {
                 throw new IOException("Connection timed out: " + host + ":" + port, e);
             }
-            newSocket.setSoTimeout(handshakeTimeoutMs);
-            ObjectOutputStream newOutput = new ObjectOutputStream(newSocket.getOutputStream());
-            newOutput.flush();
-            ObjectInputStream newInput;
-            try {
-                newInput = new ObjectInputStream(newSocket.getInputStream());
-            } catch (SocketTimeoutException e) {
-                throw new IOException("Server did not complete the handshake.", e);
-            }
-            newSocket.setSoTimeout(0);
+            if (hostTicket != null && !newSocket.getInetAddress().isLoopbackAddress())
+                throw new IOException("Host session requires a local connection");
+            PacketWire wire = new PacketWire(newSocket, PacketWire.Receiver.PLAYER, handshakeTimeoutMs);
             socket = newSocket;
-            output = newOutput;
-            input = newInput;
+            writer = new PacketWriter(wire);
             this.profileId = profileId;
             playerID = -1;
             lobbyState = false;
@@ -167,10 +162,10 @@ public final class GameClient {
             supportsPing = false;
             measuredPing = -1;
             lastPongNanos = 0;
-            receiveThread = new Thread(() -> receiveLoop(newSocket, newInput), "game-client-receiver");
+            Thread receiveThread = new Thread(() -> receiveLoop(newSocket, wire), "game-client-receiver");
             receiveThread.setDaemon(true);
             receiveThread.start();
-            sendPacket(new JoinPacket(computerName, userName, profileId, portrait));
+            sendPacket(new JoinPacket(computerName, userName, profileId, portrait, hostTicket));
             if (!connected) {
                 throw new IOException("Connection lost while sending join request.");
             }
@@ -187,8 +182,8 @@ public final class GameClient {
                 e.addSuppressed(closeException);
             }
             socket = null;
-            input = null;
-            output = null;
+            if (writer != null) writer.close();
+            writer = null;
             throw e;
         }
     }
@@ -200,17 +195,13 @@ public final class GameClient {
      * @param packet packet (<code>Packet</code>)
      */
     public synchronized void sendPacket(Packet packet) {
-        if (!connected || output == null) {
-            throw new IllegalStateException("Client is not connected");
+        if (!connected || writer == null) throw new IllegalStateException("Client is not connected");
+        if (packet instanceof GameActionPacket action && action.matchId() == null) {
+            if (currentMatchId == null) throw new IllegalStateException("No active match");
+            packet = action.forTurn(currentMatchId, actionTurn);
         }
-        try {
-            output.writeObject(packet);
-            output.flush();
-            output.reset();
-        } catch (IOException e) {
-            notifyError(e);
-            disconnect();
-        }
+        if (!writer.send(Objects.requireNonNull(packet)))
+            throw new IllegalStateException("Connection cannot accept more packets");
     }
 
     /**
@@ -232,8 +223,8 @@ public final class GameClient {
                 notifyError(e);
             } finally {
                 socket = null;
-                input = null;
-                output = null;
+                if (writer != null) writer.close();
+                writer = null;
             }
         }
         if (listener != null) {
@@ -245,38 +236,50 @@ public final class GameClient {
      * Receives the loop.
      *
      * @param owner owner (<code>Socket</code>)
-     * @param currentInput current input (<code>ObjectInputStream</code>)
+     * @param wire bounded transport for this connection
      */
-    private void receiveLoop(Socket owner, ObjectInputStream currentInput) {
+    private void receiveLoop(Socket owner, PacketWire wire) {
         try {
+            boolean joined = false;
             while (!owner.isClosed()) {
-                Object received = currentInput.readObject();
-                if (!(received instanceof Packet packet)) {
-                    notifyError(new IOException("Received non-packet data"));
-                    continue;
-                }
+                Packet packet = wire.read(joined ? 30_000 : Math.max(10_000, handshakeTimeoutMs));
+                if (!joined && !(packet instanceof JoinAcceptedPacket))
+                    throw new IOException(packet instanceof Networking.packets.ChatMessagePacket message
+                            ? message.getMessage() : "Join refused");
                 if (packet instanceof PingPacket pong) {
                     receivePong(owner, pong);
                     continue;
                 }
-                if (packet instanceof JoinAcceptedPacket acceptedPacket) {
-                    playerID = acceptedPacket.getPlayerID();
-                    lobbyState = acceptedPacket.supportsLobbyState();
-                    startPing(owner, acceptedPacket.supportsPing());
-                } else if (packet instanceof GameStartPacket startPacket && startPacket.isConfirmed()) {
-                    currentMatchId = startPacket.getMatchId();
+                synchronized (this) {
+                    if (socket != owner || !connected) return;
+                    if (packet instanceof JoinAcceptedPacket acceptedPacket) {
+                        if (joined) throw new IOException("Duplicate join confirmation");
+                        joined = true;
+                        playerID = acceptedPacket.getPlayerID();
+                        lobbyState = acceptedPacket.supportsLobbyState();
+                        startPing(owner, acceptedPacket.supportsPing());
+                    } else if (packet instanceof GameStartPacket startPacket && startPacket.isConfirmed()) {
+                        currentMatchId = startPacket.getMatchId();
+                        actionTurn = 1;
+                    } else if (packet instanceof GameActionPacket action
+                            && action.getActionType() == GameActionType.TURN_CHANGED) {
+                        if (!Objects.equals(currentMatchId, action.matchId()) || action.turn() <= actionTurn)
+                            continue;
+                        actionTurn = action.turn();
+                    }
                 }
                 if (listener != null) {
                     listener.onPacket(packet);
                 }
                 // Clear only after dispatching the matching acknowledgement.
                 // STATUS may still arrive afterwards and is routed by match ID in the UI.
-                if (packet instanceof LobbyReturnPacket returned && returned.isConfirmed()
-                        && returned.getMatchId().equals(currentMatchId)) {
-                    currentMatchId = null;
+                if (packet instanceof LobbyReturnPacket returned && returned.isConfirmed()) {
+                    synchronized (this) {
+                        if (socket == owner && returned.getMatchId().equals(currentMatchId)) currentMatchId = null;
+                    }
                 }
             }
-        } catch (ClassNotFoundException | IOException e) {
+        } catch (IOException | RuntimeException e) {
             if (!owner.isClosed()) {
                 notifyError(e);
             }
@@ -317,7 +320,10 @@ public final class GameClient {
     private synchronized void probe(Socket owner) {
         if (!connected || socket != owner || !supportsPing) return;
         long now = System.nanoTime();
-        if (pendingSince != 0 && now - pendingSince < 5_000_000_000L) return;
+        if (pendingSince != 0) {
+            if (now - pendingSince >= 15_000_000_000L) disconnect();
+            return;
+        }
         pendingNonce = ++pingSequence;
         pendingSince = now;
         try { sendPacket(new PingPacket(pendingNonce)); }

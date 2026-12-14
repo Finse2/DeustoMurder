@@ -12,6 +12,8 @@ public final class LobbyControl implements AutoCloseable {
 
         /** Server stored as <code>Server</code>. */
         private final Server server;
+
+        public java.util.UUID hostTicket() { return server.hostTicket(); }
         /** Server thread stored as <code>Thread</code>. */
         private final Thread serverThread;
         private Networking.bluetooth.BluetoothBridge bluetooth;

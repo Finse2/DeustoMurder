@@ -433,14 +433,15 @@ public class MainScreen extends JFrame {
 
                 String computerName = System.getenv().getOrDefault("COMPUTERNAME", "Host-PC");
                 Client client = new Client(
-                        connection.bluetooth() ? "127.0.0.1" : NetworkAddressResolver.resolveLocalIP(),
+                        "127.0.0.1",
                         actualPort,
                         lobbyListener(
                                 roster, accepted, HostUserName, computerName
                         )
                 );
                 try {
-                    client.connectWithPortrait(HostUserName, computerName,
+                    client.connectAsHost(lobby.hostTicket(), HostUserName, computerName,
+                            ApplicationContext.getInstance().getLocalPlayerId(),
                             LobbyRoster.portraitPixels(readImage(PROFILE_PATH)));
                     roster.setPortraitSender(client::updateLobbyPortrait);
 
@@ -1744,6 +1745,8 @@ public class MainScreen extends JFrame {
             @Override public void onError(Exception error) {
                 accepted.completeExceptionally(error);
             }
+            @Override public boolean defersReady() { return true; }
+
             @Override public void onGameStarted(GameStartPacket packet) {
                 SwingUtilities.invokeLater(() -> {
                     if (roster != hostRoster && roster != joinedRoster) return;
@@ -1810,16 +1813,17 @@ public class MainScreen extends JFrame {
                     SwingUtilities.invokeLater(() -> acceptCompletedMatch(roster, result));
                 }
 
-                // JDBC runs on the receiver thread, never the Swing EDT.
-                var report = recovery.recover(profileId);
-                AchievementRecoveryService.logReport(report);
-                if (!report.complete()) {
-                    SwingUtilities.invokeLater(() -> menuToasts.show(
-                            NoirToastManager.Type.WARNING,
-                            "PROGRESS PENDING",
-                            "Your result is queued. Database synchronization will be retried."
-                    ));
-                }
+                // Keep the receiver free to process heartbeats and lobby replies during JDBC work.
+                recovery.recoverAsync(profileId, report -> {
+                    AchievementRecoveryService.logReport(report);
+                    if (!report.complete()) {
+                        SwingUtilities.invokeLater(() -> menuToasts.show(
+                                NoirToastManager.Type.WARNING,
+                                "PROGRESS PENDING",
+                                "Your result is queued. Database synchronization will be retried."
+                        ));
+                    }
+                });
             }
 
             @Override public void onLobbyReturn(LobbyReturnPacket packet) {
@@ -1871,7 +1875,7 @@ public class MainScreen extends JFrame {
 
         try {
             WinnerScreen winner = new WinnerScreen(result, client.getPlayerID(),
-                    () -> requestLobbyReturn(roster, client, result.getMatchId()));
+                    result.sessionEnded() ? null : () -> requestLobbyReturn(roster, client, result.getMatchId()));
             winner.setPublicReplay(oldGame.completedPublicReplay(result.getWinnerID()));
             visibleWinner = winner;
             winner.setBounds(bounds);

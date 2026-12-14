@@ -145,9 +145,9 @@ public final class PlayableMatchController implements AutoCloseable {
     private int secondDie;
 
     /** Remaining turn seconds stored as <code>int</code>. */
-    private int remainingTurnSeconds = 60;
+    private int remainingTurnSeconds = 150;
     /** Total turn seconds stored as <code>int</code>. */
-    private int totalTurnSeconds = 60;
+    private int totalTurnSeconds = 150;
 
     /** Closed stored as <code>boolean</code>. */
     private boolean closed;
@@ -155,6 +155,9 @@ public final class PlayableMatchController implements AutoCloseable {
     private boolean initialized;
     /** Admin paused stored as <code>boolean</code>. */
     private boolean adminPaused;
+    private java.util.UUID openingMatch;
+    private boolean readySent;
+    private boolean waitingForStart = true;
 
     /** Last hovered tile stored as <code>Point</code>. */
     private Point lastHoveredTile;
@@ -242,6 +245,7 @@ public final class PlayableMatchController implements AutoCloseable {
         refreshLocalHand();
         initializePublicClues(packet);
         // Conceal the hand before MainScreen makes the game window visible.
+        openingMatch = packet.getMatchId();
         screen.prepareOpeningDeal(this::openingDealFinished);
 
         initialized = true;
@@ -258,6 +262,11 @@ public final class PlayableMatchController implements AutoCloseable {
     public void playOpeningDeal() {
         if (closed || !initialized || localPlayer == null || step != Step.WAIT_ROLL) {
             screen.skipOpeningDeal();
+            openingDealFinished();
+            return;
+        }
+        if (!screen.isOpeningDealPending()) {
+            openingDealFinished();
             return;
         }
         screen.playOpeningDeal(players.stream().map(Player::getPlayerID).toList(),
@@ -267,6 +276,11 @@ public final class PlayableMatchController implements AutoCloseable {
     /** Restore controls from the latest authoritative state, not a stale snapshot. */
     private void openingDealFinished() {
         if (closed || !initialized || step == Step.OVER) return;
+        if (!readySent && client.isConnected()) {
+            readySent = true;
+            try { client.ready(openingMatch); }
+            catch (IllegalStateException lost) { connectionError("Unable to confirm match readiness."); return; }
+        }
         if (step == Step.MOVING) updateReachableTiles();
         updateActions();
         updatePhase();
@@ -514,6 +528,7 @@ public final class PlayableMatchController implements AutoCloseable {
      */
     private boolean isCurrentTurn() {
         return initialized
+                && !waitingForStart
                 && !adminPaused
                 && !closed
                 && localPlayer != null
@@ -608,6 +623,10 @@ public final class PlayableMatchController implements AutoCloseable {
 
         if (screen.isOpeningDealPending()) {
             screen.getTurnHUD().setPhase("DEALING THE EVIDENCE");
+            return;
+        }
+        if (waitingForStart) {
+            screen.getTurnHUD().setPhase("WAITING FOR DETECTIVES");
             return;
         }
         if (!isCurrentTurn()) {
@@ -2377,6 +2396,11 @@ public final class PlayableMatchController implements AutoCloseable {
             return;
         }
 
+        if (waitingForStart) {
+            waitingForStart = false;
+            if (screen.isOpeningDealPending()) screen.skipOpeningDeal();
+            updatePhase();
+        }
         totalTurnSeconds = totalSeconds;
 
         remainingTurnSeconds = Math.max(

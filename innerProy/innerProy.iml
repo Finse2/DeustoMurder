@@ -7,6 +7,14 @@
     </content>
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />
-    <orderEntry type="library" exported="" name="io.rqlite.jdbc" level="project" />
+    <orderEntry type="module-library" exported="">
+      <library name="io.rqlite.jdbc">
+        <CLASSES>
+          <root url="jar://$MODULE_DIR$/../lib/rqlite-jdbc-10.6.1.0.jar!/" />
+        </CLASSES>
+        <JAVADOC />
+        <SOURCES />
+      </library>
+    </orderEntry>
   </component>
 </module>

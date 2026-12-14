@@ -17,7 +17,7 @@ public final class AchievementRecoveryService implements AutoCloseable {
     /** Writer stored as <code>AwardWriter</code>. */
     private final AwardWriter writer;
     /** Scheduler stored as <code>ScheduledExecutorService</code>. */
-    private ScheduledExecutorService scheduler;
+    private volatile ScheduledExecutorService scheduler;
 
     /**
      * Defines the contract for award writer.
@@ -94,15 +94,14 @@ public final class AchievementRecoveryService implements AutoCloseable {
     }
 
     /**
-     * Performs the enqueue operation.
-     * Execution is synchronized on the method's monitor.
+     * Journal under the store lock so JDBC recovery cannot block new receipts.
      *
      * @param packet packet (<code>GameOverPacket</code>)
      * @param playerId player ID (<code>UUID</code>)
      * @param sessionId session ID (<code>int</code>)
      * @throws IOException if an input or output operation fails
      */
-    public synchronized void enqueue(GameOverPacket packet, UUID playerId, int sessionId)
+    public void enqueue(GameOverPacket packet, UUID playerId, int sessionId)
             throws IOException {
         var pending = PendingAchievementResult.from(packet, playerId, sessionId);
         // Do not touch JDBC unless the pending result has been stored successfully.
@@ -136,6 +135,24 @@ public final class AchievementRecoveryService implements AutoCloseable {
             }
         }
         return new RecoveryReport(unlocks, 0, null);
+    }
+
+    /** The receipt is already durable. Shutdown may defer this retry until next startup. */
+    public void recoverAsync(UUID playerId, java.util.function.Consumer<RecoveryReport> completion) {
+        ScheduledExecutorService executor = scheduler;
+        if (executor == null) return;
+        try {
+            executor.execute(() -> {
+                RecoveryReport report;
+                synchronized (this) {
+                    if (scheduler != executor) return;
+                    report = recover(playerId);
+                }
+                completion.accept(report);
+            });
+        } catch (RejectedExecutionException stopped) {
+            if (!executor.isShutdown()) throw stopped;
+        }
     }
 
     /** Startup should call recover once before starting this periodic retry. */

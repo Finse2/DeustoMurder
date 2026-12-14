@@ -22,6 +22,41 @@ import java.util.concurrent.TimeUnit;
  * Represents the network match integration mock.
  */
 public final class NetworkMatchIntegrationMock {
+    public record Solution(String actor, String weapon, String room) {}
+
+    /** Arrange a legal accusation through the local test administrator, then use the real client. */
+    public static Solution solveMatch(Client accuser, int investigator) throws Exception {
+        char[] password = "Network-Mock-Only-Local-Administrator".toCharArray();
+        AdminService admin = AdminBootstrap.createLocalService(password);
+        UUID adminContext = admin.openContext();
+        String actor, weapon, room;
+        try {
+            AdminCommandManager commands = new AdminCommandManager(admin);
+            AdminCommandContext context = AdminCommandContext.fromSession(
+                    admin.login("000", password, adminContext).orElseThrow());
+            var solution = commands.execute("REVEAL_SOLUTION", context);
+            check(solution.success(), "Could not read the authoritative solution for the test: " + solution.output());
+            actor = solutionPart(solution.output(), "SUSPECT: ");
+            weapon = solutionPart(solution.output(), "WEAPON: ");
+            room = solutionPart(solution.output(), "ROOM: ");
+            var teleport = commands.execute("TELEPORT " + investigator + " " + BoardRooms.NAME_SALA_ACUSACION, context);
+            check(teleport.success(), "Could not arrange accusation test position: " + teleport.output());
+            accuser.makeAccusation(actor, weapon, room);
+            return new Solution(actor, weapon, room);
+        } finally {
+            java.util.Arrays.fill(password, '\0');
+            admin.closeContext(adminContext);
+        }
+    }
+
+    private static void await(java.util.function.BooleanSupplier condition) throws Exception {
+        long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (!condition.getAsBoolean()) {
+            if (System.nanoTime() >= end) throw new AssertionError("Lobby transition timed out");
+            Thread.sleep(10);
+        }
+    }
+
 
     /**
      * Entry point for <code>NetworkMatchIntegrationMock</code>.
@@ -43,13 +78,13 @@ public final class NetworkMatchIntegrationMock {
 
         int port;
 
-        try (ServerSocket socket = new ServerSocket(0)) {
+        try (ServerSocket socket = new ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1"))) {
 
             port = socket.getLocalPort();
         }
 
         GameServer server =
-                new GameServer(port, hostId);
+                new GameServer(port, hostId, java.util.random.RandomGenerator.getDefault(), true);
 
         Thread serverThread = new Thread(
                 server::start,
@@ -205,11 +240,7 @@ public final class NetworkMatchIntegrationMock {
 
             // TEST 2: CONNECT BOTH PLAYERS
 
-            host.connect(
-                    "Host Detective",
-                    "Host-PC",
-                    hostId
-            );
+            host.connectAsHost(server.hostTicket(), "Host Detective", "Host-PC", hostId, null);
 
             guest.connect(
                     "Guest Detective",
@@ -371,26 +402,7 @@ public final class NetworkMatchIntegrationMock {
             UUID expectedWinner = investigator == hostSessionId ? hostId : guestId;
             UUID expectedLoser = investigator == hostSessionId ? guestId : hostId;
             Client accuser = investigator == hostSessionId ? host : guest;
-            char[] password = "Network-Mock-Only-Local-Administrator".toCharArray();
-            AdminService admin = AdminBootstrap.createLocalService(password);
-            UUID adminContext = admin.openContext();
-            String actor, weapon, room;
-            try {
-                AdminCommandManager commands = new AdminCommandManager(admin);
-                AdminCommandContext context = AdminCommandContext.fromSession(
-                        admin.login("000", password, adminContext).orElseThrow());
-                var solution = commands.execute("REVEAL_SOLUTION", context);
-                check(solution.success(), "Could not read the authoritative solution for the test: " + solution.output());
-                actor = solutionPart(solution.output(), "SUSPECT: ");
-                weapon = solutionPart(solution.output(), "WEAPON: ");
-                room = solutionPart(solution.output(), "ROOM: ");
-                var teleport = commands.execute("TELEPORT " + investigator + " " + BoardRooms.NAME_SALA_ACUSACION, context);
-                check(teleport.success(), "Could not arrange accusation test position: " + teleport.output());
-                accuser.makeAccusation(actor, weapon, room);
-            } finally {
-                java.util.Arrays.fill(password, '\0');
-                admin.closeContext(adminContext);
-            }
+            Solution expected = solveMatch(accuser, investigator);
 
             NetworkMatchResult result1 =
                     hostResult.get(
@@ -468,11 +480,11 @@ public final class NetworkMatchIntegrationMock {
 
             check(
 
-                    actor.equals(result1.murderer())
+                    expected.actor().equals(result1.murderer())
 
-                            && weapon.equals(result1.weapon())
+                            && expected.weapon().equals(result1.weapon())
 
-                            && room.equals(result1.room()),
+                            && expected.room().equals(result1.room()),
 
                     "Murder solution was not preserved."
             );
@@ -542,6 +554,14 @@ public final class NetworkMatchIntegrationMock {
             }
 
             System.out.println();
+            host.requestLobbyReturn(result1.matchId());
+            guest.requestLobbyReturn(result1.matchId());
+            await(() -> host.getCurrentMatchId() == null && guest.getCurrentMatchId() == null);
+            host.startGame(false, 1, "DETECTIVE");
+            await(() -> host.getCurrentMatchId() != null
+                    && host.getCurrentMatchId().equals(guest.getCurrentMatchId()));
+            check(!result1.matchId().equals(host.getCurrentMatchId()), "Rematch must have a new UUID");
+            pass("Both players returned and started a fresh practice match with AI");
             System.out.println("All assertions passed.");
 
         } finally {

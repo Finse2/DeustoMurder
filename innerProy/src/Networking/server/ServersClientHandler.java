@@ -6,8 +6,10 @@ import Networking.packets.LobbyStatePacket;
 import java.util.UUID;
 
 import java.io.IOException;
-import java.io.ObjectInputStream;
-import java.io.ObjectOutputStream;
+import Networking.transport.PacketWire;
+import Networking.transport.PacketWriter;
+import Networking.packets.JoinPacket;
+import Networking.packets.SpectatorRequestPacket;
 import java.net.Socket;
 import java.util.concurrent.atomic.AtomicBoolean;
 /**
@@ -38,10 +40,11 @@ final class ServersClientHandler implements Runnable {
     /** Computer name stored as <code>String</code>. */
     private volatile String computerName;
 
-    /**input for the socket*/
-    private ObjectInputStream input;
-    /**output for the socket*/
-    private ObjectOutputStream output;
+    private volatile PacketWriter writer;
+
+    boolean isLocalConnection() {
+        return socket != null && socket.getInetAddress().isLoopbackAddress();
+    }
 
     /**boolean stated weather the selected player is active*/
     private final AtomicBoolean disconnected = new AtomicBoolean();
@@ -83,20 +86,18 @@ final class ServersClientHandler implements Runnable {
     public void run() {
         if (isBot()) return;
         try {
-            output = new ObjectOutputStream(socket.getOutputStream());
-            output.flush();
-            input = new ObjectInputStream(socket.getInputStream());
-
-            while (!socket.isClosed()) {
-                Object received = input.readObject();
-                if (!(received instanceof Packet packet)) {
-                    System.err.println("Ignoring non-packet data from player " + playerID);
-                    continue;
-                }
-                server.handlePacket(packet, this);
+            PacketWire wire = new PacketWire(socket, PacketWire.Receiver.SERVER, 5000);
+            writer = new PacketWriter(wire);
+            if (disconnected.get()) { writer.close(); return; }
+            Packet first = wire.read(10_000);
+            if (!(first instanceof JoinPacket || first instanceof SpectatorRequestPacket)) return;
+            server.handlePacket(first, this);
+            while (!disconnected.get() && !socket.isClosed()) {
+                Packet packet = wire.read(30_000);
+                if (!disconnected.get()) server.handlePacket(packet, this);
             }
-        } catch (ClassNotFoundException e) {
-            System.err.println("Unable to deserialize a packet from player " + playerID + ": " + e.getMessage());
+        } catch (java.io.EOFException closed) {
+            // Normal peer shutdown.
         } catch (IOException e) {
             if (!socket.isClosed()) {
                 System.err.println("Connection lost for player " + playerID + ": " + e.getMessage());
@@ -106,22 +107,17 @@ final class ServersClientHandler implements Runnable {
         }
     }
 
-    /**send binary through a packet*/
-    synchronized void sendPacket(Packet packet) {
-        if (packet == null || disconnected.get() || output == null) {
-            return;
-        }
+    void sendPacket(Packet packet) {
+        PacketWriter out = writer;
+        if (packet != null && !disconnected.get() && out != null) out.send(packet);
+    }
 
-        try {
-            output.writeObject(packet);
-            output.flush();
-            output.reset();
-        } catch (IOException e) {
-            System.err.println("Failed to send packet to player " + playerID + ": " + e.getMessage());
-            // The reader will remove this client once the socket closes. Calling
-            // into GameServer while holding the output lock can deadlock a join.
-            closeSocket();
-        }
+    /** Remove immediately, but allow the writer to deliver the final notification. */
+    void finish() {
+        if (!disconnected.compareAndSet(false, true)) return;
+        if (writer != null) writer.finish();
+        else closeSocket();
+        server.removeClient(this);
     }
 
     /**disconnects a player from the server*/
@@ -129,7 +125,8 @@ final class ServersClientHandler implements Runnable {
         if (!disconnected.compareAndSet(false, true)) {
             return;
         }
-        closeSocket();
+        if (writer != null) writer.close();
+        else closeSocket();
         server.removeClient(this);
     }
 

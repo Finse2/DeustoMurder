@@ -1,5 +1,7 @@
 package ui.replay;
 
+import Networking.transport.PacketWire;
+
 import Networking.common.Packet;
 import Networking.common.PacketType;
 import Networking.packets.SpectatorRequestPacket;
@@ -41,17 +43,16 @@ public final class LiveSpectatorDialog extends NoirDialog {
                 try(Socket socket=new Socket()){
                     connection=socket;if(closing)return null;
                     socket.connect(new InetSocketAddress(host,port),5000);socket.setSoTimeout(6000);socket.setTcpNoDelay(true);
-                    try(ObjectOutputStream out=new ObjectOutputStream(socket.getOutputStream())){
-                        out.flush();try(ObjectInputStream in=new ObjectInputStream(socket.getInputStream())){
-                            in.setObjectInputFilter(LiveSpectatorDialog::filter);
-                            while(!isCancelled()&&!closing){
-                                out.writeObject(new SpectatorRequestPacket());out.flush();out.reset();
-                                Object reply=in.readObject();if(!(reply instanceof SpectatorSnapshotPacket snapshot)||snapshot.getPacketType()!=PacketType.SPECTATOR_SNAPSHOT)throw new IOException("Unexpected spectator response");
-                                if(snapshot.status()==SpectatorSnapshotPacket.LIVE)snapshot.publicFrame();
-                                publish(snapshot);if(snapshot.status()!=SpectatorSnapshotPacket.LIVE)break;
-                                Thread.sleep(500);
-                            }
-                        }
+                    PacketWire wire = new PacketWire(socket, PacketWire.Receiver.SPECTATOR, 6000);
+                    while (!isCancelled() && !closing) {
+                        wire.write(new SpectatorRequestPacket());
+                        if (!(wire.read(6000) instanceof SpectatorSnapshotPacket snapshot)
+                                || snapshot.getPacketType() != PacketType.SPECTATOR_SNAPSHOT)
+                            throw new IOException("Unexpected spectator response");
+                        if (snapshot.status() == SpectatorSnapshotPacket.LIVE) snapshot.publicFrame();
+                        publish(snapshot);
+                        if (snapshot.status() != SpectatorSnapshotPacket.LIVE) break;
+                        Thread.sleep(500);
                     }
                 }finally{connection=null;}return null;
             }
@@ -64,12 +65,6 @@ public final class LiveSpectatorDialog extends NoirDialog {
             }
         };
         worker.execute();
-    }
-    private static ObjectInputFilter.Status filter(ObjectInputFilter.FilterInfo info){
-        if(info.depth()>8||info.arrayLength()>32)return ObjectInputFilter.Status.REJECTED;
-        Class<?> c=info.serialClass();if(c==null)return ObjectInputFilter.Status.UNDECIDED;
-        return c==SpectatorSnapshotPacket.class||c==Packet.class||c==PacketType.class||c==Enum.class||c==String.class||c==int[].class||c==boolean[].class||c==String[].class
-                ?ObjectInputFilter.Status.ALLOWED:ObjectInputFilter.Status.REJECTED;
     }
     public static void connect(Window owner){
         JTextField host=new JTextField("127.0.0.1"),port=new JTextField("5000");JPanel form=new JPanel(new GridLayout(0,2,8,8));form.add(new JLabel("Server address"));form.add(host);form.add(new JLabel("Port"));form.add(port);
