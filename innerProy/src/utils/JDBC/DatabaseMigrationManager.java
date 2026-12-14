@@ -124,7 +124,8 @@ public final class DatabaseMigrationManager {
                 new MigrationV5(),
                 new MigrationV6(),
                 new MigrationV7(),
-                new MigrationV8()
+                new MigrationV8(),
+                new MigrationV9()
         );
     }
 
@@ -234,6 +235,13 @@ public final class DatabaseMigrationManager {
                             + " is newer than supported version "
                             + latestVersion
             );
+        }
+
+        // An imported schema can carry the version number without its triggers.
+        for (Migration migration : migrations) {
+            if (migration.version() <= currentVersion && migration.version() >= 7) {
+                migration.verify(db);
+            }
         }
 
         if (currentVersion == latestVersion) {

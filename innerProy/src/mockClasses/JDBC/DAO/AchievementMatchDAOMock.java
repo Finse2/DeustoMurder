@@ -469,31 +469,14 @@ public final class AchievementMatchDAOMock {
             );
 
             // ==============================
-            // REJECT OUT-OF-ORDER MATCHES
-            // ==============================
-
-            try {
-
-                matchDAO.applyCompletedMatch(
-
-                        createMatch(
-                                UUID.randomUUID(),
-                                12
-                        ),
-
-                        PLAYER,
-
-                        finishedAt - 1
-                );
-
-                throw new AssertionError(
-                        "Out-of-order match accepted"
-                );
-
-            } catch (IllegalStateException expected) {
-
-                pass("Out-of-order match rejected");
-            }
+            // Host time can move backwards. Replaying a previous prefix must remain idempotent.
+            UUID lateId = UUID.randomUUID();
+            var late = createMatch(lateId, 12);
+            matchDAO.applyCompletedMatch(late, PLAYER, finishedAt - 1);
+            matchDAO.applyCompletedMatch(late, PLAYER, finishedAt - 1);
+            var appended = matchDAO.getCareerHistory(PLAYER);
+            check(appended.size() == 6 && appended.getLast().matchId().equals(lateId)
+                    && appended.subList(0, 5).equals(history), "Earlier host timestamp appended once");
 
             System.out.println(
                     "\nALL ACHIEVEMENT MATCH DAO TESTS PASSED"

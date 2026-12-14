@@ -30,7 +30,7 @@ public final class ReceiptRecoveryTest {
         Path directory = Files.createTempDirectory("match-recovery-");
         try {
             var store = new PendingAchievementStore(directory);
-            var first = result(2000);
+            var first = result(5000); // First host is ahead of the second.
             var second = result(3000);
             var committed = new LinkedHashSet<UUID>();
             var writing = new CountDownLatch(1);

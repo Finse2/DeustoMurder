@@ -162,7 +162,7 @@ public final class DeustoBotIntegrationMock {
                         var pending = step.view().refutationChoice().orElseThrow();
                         offlineCheck(step.view().revision() == v.revision(), "Pending refutation does not commit an event");
                         offlineCheck(step.view().history().equals(v.history()), "Pending refutation publishes no history");
-                        offlineCheck(!pending.eligibleCards().isEmpty() && v.ownCards().containsAll(pending.eligibleCards()), "Only own cards offered");
+                        offlineCheck(pending.eligibleCards().size() > 1 && v.ownCards().containsAll(pending.eligibleCards()), "Only own cards offered");
                         offlineCheck(!match.stepBot(v.revision()).accepted(), "Bot waits for human refutation");
                         step = match.selectRefutationCard(pending.revision(), pending.eligibleCards().getFirst());
                         offlineCheck(step.accepted() && step.view().refutationChoice().isEmpty(), "Private refutation resolved");

@@ -73,6 +73,7 @@ public final class AchievementService {
             throw new IllegalArgumentException("Unconfirmed match result.");
         }
 
+        if (packet.isPracticeMatch()) return List.of();
         var result = packet.getMatchResult();
 
         // VALIDATE LOCAL PLAYER

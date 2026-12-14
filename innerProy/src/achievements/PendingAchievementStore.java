@@ -22,7 +22,10 @@ public final class PendingAchievementStore {
     /** Magic stored as <code>int</code>. */
     private static final int MAGIC = 0x444D4157; // DMAW
     /** Version stored as <code>int</code>. */
-    private static final int VERSION = 1;
+    private static final int VERSION = 2;
+
+    // Legacy files occupy bucket zero in their original deterministic order.
+    private record Receipt(long order, PendingAchievementResult result) { }
     /** Max bytes stored as <code>int</code>. */
     private static final int MAX_BYTES = 256 * 1024;
     /** Hash bytes stored as <code>int</code>. */
@@ -68,12 +71,28 @@ public final class PendingAchievementStore {
         Path target = path(pending.playerId(), pending.matchId());
         Files.createDirectories(target.getParent());
         if (Files.exists(target)) {
-            if (!read(target).equals(pending)) {
+            if (!read(target).result().equals(pending)) {
                 throw new IOException("Conflicting pending result: " + pending.matchId());}
             return;
         }
-        byte[] body = encode(pending);
+        // A separate, durable counter lets new matches be journaled even if
+        // recovery is blocked by a damaged older receipt. Gaps after a crash are safe.
+        Path counter = target.resolveSibling("receipt.order");
+        long last = 0;
+        if (Files.exists(counter)) {
+            byte[] data = checkedBody(counter);
+            if (data.length != Long.BYTES) throw new IOException("Invalid receipt counter");
+            last = ByteBuffer.wrap(data).getLong();
+            if (last < 0 || last == Long.MAX_VALUE) throw new IOException("Invalid receipt counter");
+        }
+        long order = last + 1;
+        byte[] body = encode(pending, order);
         if (body.length + HASH_BYTES > MAX_BYTES) throw new IOException("Pending result too large.");
+        writeAtomic(counter, ByteBuffer.allocate(Long.BYTES).putLong(order).array());
+        writeAtomic(target, body);
+    }
+
+    private static void writeAtomic(Path target, byte[] body) throws IOException {
         Path temp = Files.createTempFile(target.getParent(), ".pending-", ".tmp");
         try {
             try (FileChannel channel = FileChannel.open(temp, StandardOpenOption.WRITE)) {
@@ -82,7 +101,7 @@ public final class PendingAchievementStore {
                 channel.force(true);
             }
             // Fail closed on filesystems that cannot perform an atomic rename.
-            Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE);
+            Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
             forceDirectory(target.getParent());
         } finally {
             Files.deleteIfExists(temp);
@@ -101,20 +120,22 @@ public final class PendingAchievementStore {
         Objects.requireNonNull(playerId);
         Path profile = directory.resolve(playerId.toString());
         if (Files.notExists(profile)) return List.of();
-        List<PendingAchievementResult> results = new ArrayList<>();
+        List<Receipt> results = new ArrayList<>();
         try (DirectoryStream<Path> files = Files.newDirectoryStream(profile, "*.pending")) {
             for (Path file : files) {
-                PendingAchievementResult pending = read(file);
+                Receipt receipt = read(file);
+                PendingAchievementResult pending = receipt.result();
                 if (!pending.playerId().equals(playerId)
                         || !file.getFileName().toString().equals(pending.matchId() + ".pending")) {
                     throw new IOException("Pending result filename/identity mismatch: " + file);
                 }
-                results.add(pending);
+                results.add(receipt);
             }
         }
-        results.sort(Comparator.comparingLong(PendingAchievementResult::finishedAt)
-                .thenComparing(p -> p.matchId().toString()));
-        return List.copyOf(results);
+        results.sort(Comparator.comparingLong(Receipt::order)
+                .thenComparingLong(r -> r.result().finishedAt())
+                .thenComparing(r -> r.result().matchId().toString()));
+        return results.stream().map(Receipt::result).toList();
     }
 
     /**
@@ -127,7 +148,7 @@ public final class PendingAchievementStore {
     public synchronized void remove(PendingAchievementResult pending) throws IOException {
         Path target = path(pending.playerId(), pending.matchId());
         if (Files.notExists(target)) return;
-        if (!read(target).equals(pending)) throw new IOException("Pending result changed: " + target);
+        if (!read(target).result().equals(pending)) throw new IOException("Pending result changed: " + target);
         Files.delete(target);
         forceDirectory(target.getParent());
     }
@@ -182,10 +203,10 @@ public final class PendingAchievementStore {
      * Reads the value or state handled by this method.
      *
      * @param path path (<code>Path</code>)
-     * @return the resulting <code>PendingAchievementResult</code> value
+     * @return the verified payload without its checksum
      * @throws IOException if an input or output operation fails
      */
-    private static PendingAchievementResult read(Path path) throws IOException {
+    private static byte[] checkedBody(Path path) throws IOException {
         byte[] all;
         try (InputStream input = Files.newInputStream(path)) {
             all = input.readNBytes(MAX_BYTES + 1);
@@ -198,10 +219,17 @@ public final class PendingAchievementStore {
         if (!MessageDigest.isEqual(hash(body), checksum)) {
             throw new IOException("Pending result checksum mismatch: " + path);
         }
-        try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(body))) {
-            if (in.readInt() != MAGIC || in.readInt() != VERSION) {
+        return body;
+    }
+
+    private static Receipt read(Path path) throws IOException {
+        try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(checkedBody(path)))) {
+            int magic = in.readInt(), version = in.readInt();
+            if (magic != MAGIC || (version != 1 && version != VERSION)) {
                 throw new IOException("Unsupported pending result format: " + path);
             }
+            long order = version == 1 ? 0 : in.readLong();
+            if (version == VERSION && order <= 0) throw new IOException("Invalid receipt order");
             UUID playerId = uuid(in);
             int sessionId = in.readInt();
             UUID matchId = uuid(in), hostId = uuid(in), winnerId = nullableUuid(in);
@@ -235,7 +263,7 @@ public final class PendingAchievementStore {
                         opponents, blind, progress);
             }
             if (in.read() != -1) throw new IOException("Unexpected trailing pending data.");
-            return new PendingAchievementResult(match, evidence, playerId, sessionId);
+            return new Receipt(order, new PendingAchievementResult(match, evidence, playerId, sessionId));
         } catch (RuntimeException error) {
             throw new IOException("Invalid pending result: " + path, error);
         }
@@ -245,15 +273,16 @@ public final class PendingAchievementStore {
      * Returns the result of the encode operation.
      *
      * @param pending pending (<code>PendingAchievementResult</code>)
-     * @return the resulting <code>byte[]</code> value
+     * @param order durable local receipt sequence for this profile
+     * @return the encoded payload
      * @throws IOException if an input or output operation fails
      */
-    private static byte[] encode(PendingAchievementResult pending) throws IOException {
+    private static byte[] encode(PendingAchievementResult pending, long order) throws IOException {
         var match = pending.match();
         bounded(match.players().size(), 2, 4, "players");
         var buffer = new ByteArrayOutputStream();
         try (DataOutputStream out = new DataOutputStream(buffer)) {
-            out.writeInt(MAGIC); out.writeInt(VERSION);
+            out.writeInt(MAGIC); out.writeInt(VERSION); out.writeLong(order);
             uuid(out, pending.playerId()); out.writeInt(pending.sessionId());
             uuid(out, match.matchId()); uuid(out, match.hostId()); nullableUuid(out, match.winnerId());
             out.writeLong(match.startedAt()); out.writeLong(match.finishedAt()); out.writeLong(match.durationMillis());

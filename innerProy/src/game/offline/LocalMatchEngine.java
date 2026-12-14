@@ -115,9 +115,15 @@ public final class LocalMatchEngine implements AutoCloseable {
     /**
      * Represents the data record for saved presentation.
      * @param secondsRemaining seconds remaining (<code>int</code>)
-     * @param notes notes (<code>String</code>)
+     * @param notes free text from the archive dialog
+     * @param marks checked notebook entries keyed by card kind and name
+     * @param investigator name entered in the notebook
      */
-    public record SavedPresentation(int secondsRemaining, String notes) {
+    public record SavedPresentation(int secondsRemaining, String notes, Set<CardRef> marks, String investigator) {
+        public SavedPresentation(int secondsRemaining, String notes) {
+            this(secondsRemaining, notes, Set.of(), "");
+        }
+
         /**
          * Creates a new <code>SavedPresentation</code>.
          *
@@ -125,8 +131,13 @@ public final class LocalMatchEngine implements AutoCloseable {
          * @param notes notes (<code>String</code>)
          */
         public SavedPresentation {
-            if (secondsRemaining < 0 || secondsRemaining > 150 || notes == null || notes.length() > 16000)
-                throw new IllegalArgumentException("Invalid presentation metadata");
+            marks = Set.copyOf(marks);
+            if (investigator == null || investigator.length() > 1024)
+                throw new IllegalArgumentException("Investigator name must not exceed 1,024 characters.");
+            if (secondsRemaining < 0 || secondsRemaining > 150)
+                throw new IllegalArgumentException("Invalid remaining turn time.");
+            if (notes == null || notes.length() > 16000)
+                throw new IllegalArgumentException("Notes must not exceed 16,000 characters.");
         }
     }
     /** A private request to the human refuter, outside their normal turn. */
@@ -259,7 +270,7 @@ public final class LocalMatchEngine implements AutoCloseable {
         private Command(int player, BotAction action) { this(player, action, null); }
     } // null action is a timeout
     /** Save magic stored as <code>int</code>. */
-    private static final int SAVE_MAGIC = 0x444D4F46, SAVE_VERSION = 2, MAX_COMMANDS = 10000;
+    private static final int SAVE_MAGIC = 0x444D4F46, SAVE_VERSION = 3, MAX_COMMANDS = 10000;
     /** Seed stored as <code>long</code>. */
     private final long seed;
     // Cada comando del diario contiene el jugador y la acción aplicada; un
@@ -623,7 +634,7 @@ public final class LocalMatchEngine implements AutoCloseable {
                 if (replayChoice != null && (!replaying || !humanChoice || !matching.contains(replayChoice)))
                     return reject("Invalid saved refutation");
                 if (!rules.registerSuggestion(theory.room().name())) return reject("Suggestion unavailable");
-                if (humanChoice && !replaying) {
+                if (humanChoice && matching.size() > 1 && !replaying) {
                     pendingRefutation = new PendingRefutation(new RefutationChoice(revision, id, theory, matching), passed);
                     cachedSnapshot = null;
                     // No evidence is published and no new history event exists until one card is chosen.
@@ -796,6 +807,7 @@ public final class LocalMatchEngine implements AutoCloseable {
         Objects.requireNonNull(presentation);
         if (status != Status.PLAYING) throw new IOException("Only ongoing matches can be saved");
         if (pendingRefutation != null) throw new IOException("Resolve the pending refutation before saving");
+        if (!cards.keySet().containsAll(presentation.marks())) throw new IOException("Unknown notebook card");
         if (journal.size() > MAX_COMMANDS) throw new IOException("Save exceeds journal limit");
         target = target.toAbsolutePath();
         Files.createDirectories(target.getParent());
@@ -811,6 +823,14 @@ public final class LocalMatchEngine implements AutoCloseable {
                 for (Command command : journal) writeCommand(out, command);
                 out.writeUTF(fingerprint(SAVE_VERSION));
                 out.writeInt(presentation.secondsRemaining()); out.writeUTF(presentation.notes());
+                out.writeUTF(presentation.investigator());
+                out.writeInt(presentation.marks().size());
+                for (CardRef card : cards.keySet()) {
+                    if (presentation.marks().contains(card)) {
+                        out.writeUTF(card.kind().name());
+                        out.writeUTF(card.name());
+                    }
+                }
             }
             try { Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING); }
             catch (AtomicMoveNotSupportedException ex) { Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING); }
@@ -829,7 +849,7 @@ public final class LocalMatchEngine implements AutoCloseable {
         try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(path)))) {
             if (in.readInt() != SAVE_MAGIC) throw new IOException("Unsupported save format");
             int version = in.readInt();
-            if (version != 1 && version != SAVE_VERSION) throw new IOException("Unsupported save format");
+            if (version < 1 || version > SAVE_VERSION) throw new IOException("Unsupported save format");
             long seed = in.readLong(); int count = in.readInt();
             if (count < 2 || count > 4) throw new IOException("Invalid roster size");
             List<Participant> roster = new ArrayList<>();
@@ -850,7 +870,17 @@ public final class LocalMatchEngine implements AutoCloseable {
             }
             if (match.status != Status.PLAYING || !match.fingerprint(version).equals(in.readUTF()))
                 throw new IOException("Save is corrupt or incompatible with current rules");
-            match.restoredPresentation = new SavedPresentation(in.readInt(), in.readUTF());
+            int remaining = in.readInt();
+            String notes = in.readUTF();
+            String investigator = version >= 3 ? in.readUTF() : "";
+            int markCount = version >= 3 ? in.readInt() : 0;
+            if (markCount < 0 || markCount > match.cards.size()) throw new IOException("Invalid notebook size");
+            Set<CardRef> marks = new HashSet<>();
+            for (int i = 0; i < markCount; i++) {
+                CardRef card = new CardRef(CardKind.valueOf(in.readUTF()), in.readUTF());
+                if (!match.cards.containsKey(card) || !marks.add(card)) throw new IOException("Invalid notebook entry");
+            }
+            match.restoredPresentation = new SavedPresentation(remaining, notes, marks, investigator);
             if (in.read() != -1) throw new IOException("Unexpected trailing save data");
             return match;
         } catch (IOException | RuntimeException ex) {

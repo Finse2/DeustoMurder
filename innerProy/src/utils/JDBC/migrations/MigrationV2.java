@@ -62,10 +62,7 @@ public final class MigrationV2
                 "Updating achievement schema..."
         );
 
-        // Ensure that no existing achievement
-        // definitions or player progress will be lost.
-
-        verifySafeMigration(db);
+        snapshotLegacyData(db);
 
         migrateAchievementDefinitions(db);
 
@@ -78,47 +75,56 @@ public final class MigrationV2
         );
     }
 
-    // SAFETY CHECK
-
-    /**
-     * Performs the verify safe migration operation.
-     *
-     * @param db db (<code>DBManager</code>)
-     * @throws SQLException if a database operation fails
-     */
-    private void verifySafeMigration(
-            DBManager db
-    ) throws SQLException {
-
-        if (!db.tableExists("achievements")) {
-
-            throw new SQLException(
-                    "Missing achievements table."
-            );
+    // rqlite applies individual DDL statements. Each step must be safe to repeat
+    // after a process exit, including between dropping and renaming the tables.
+    private void snapshotLegacyData(DBManager db) throws SQLException {
+        if (!db.tableExists("achievements")) throw new SQLException("Missing achievements table.");
+        if (hasRows(db, "achievements")) {
+            db.execute("""
+                    CREATE TABLE IF NOT EXISTS achievements_v1_backup AS SELECT * FROM achievements
+                    """);
         }
-
-        if (countRows(db, "achievements") > 0) {
-
-            throw new SQLException(
-                    "Migration requires empty achievement "
-                            + "definitions. Existing definitions "
-                            + "must be migrated explicitly."
-            );
+        if (db.tableExists("player_achievements") && !hasCorrectLevelConstraint(db)
+                && hasRows(db, "player_achievements")) {
+            db.execute("""
+                    CREATE TABLE IF NOT EXISTS player_achievements_v1_backup AS
+                    SELECT player_id, achievement_code, progress, level, unlocked_at, updated_at
+                    FROM player_achievements
+                    """);
+            verifyCopy(db, "SELECT player_id, achievement_code, progress, level, unlocked_at, updated_at"
+                    + " FROM player_achievements", "player_achievements_v1_backup");
         }
+    }
 
-        // The table may be missing if a previous
-        // migration was interrupted after DROP TABLE.
+    private boolean hasRows(DBManager db, String table) throws SQLException {
+        try (ResultSet rs = db.executeQuery("SELECT 1 FROM " + table + " LIMIT 1")) {
+            return rs.next();
+        }
+    }
 
-        if (db.tableExists("player_achievements")
-                && countRows(
-                db,
-                "player_achievements"
-        ) > 0) {
+    private static final String MAPPED_PROGRESS = """
+            SELECT player_id, achievement_code, progress,
+                   CASE level
+                       WHEN 'LOCKED' THEN 'LOCKED'
+                       WHEN 'BRONZE' THEN 'BRONZE'
+                       WHEN 'SILVER' THEN 'GOLD'
+                       WHEN 'GOLD' THEN 'DIAMOND'
+                       WHEN 'PLATINUM' THEN 'CHAMP'
+                   END AS level, unlocked_at, updated_at
+            FROM player_achievements_v1_backup
+            """;
 
-            throw new SQLException(
-                    "Existing player achievement progress "
-                            + "detected. Migration aborted."
-            );
+    // All identifiers here are private constants. Compare every column including
+    // nullable timestamps. Never replace the legacy table on an incomplete copy.
+    private void verifyCopy(DBManager db, String original, String copy) throws SQLException {
+        String sql = "WITH original AS (" + original + ") "
+                + "SELECT (SELECT COUNT(*) FROM original) = (SELECT COUNT(*) FROM " + copy + ")"
+                + " AND NOT EXISTS (SELECT * FROM original EXCEPT SELECT * FROM " + copy + ")"
+                + " AND NOT EXISTS (SELECT * FROM " + copy + " EXCEPT SELECT * FROM original) AS matched";
+        try (ResultSet rows = db.executeQuery(sql)) {
+            if (!rows.next() || rows.getInt("matched") != 1) {
+                throw new SQLException("Legacy progress does not match " + copy + ". Keep the original data.");
+            }
         }
     }
 
@@ -234,20 +240,12 @@ public final class MigrationV2
                 "Updating player achievement constraints..."
         );
 
-        // SQLite does not directly support modifying
-        // an existing CHECK constraint.
-
-        if (db.tableExists("player_achievements")
-                && !hasCorrectLevelConstraint(db)) {
-
-            db.execute("""
-                    DROP TABLE player_achievements
-                    """);
-        }
+        boolean existing = db.tableExists("player_achievements");
+        if (existing && hasCorrectLevelConstraint(db)) return;
 
         db.execute("""
                 CREATE TABLE IF NOT EXISTS
-                player_achievements (
+                player_achievements_v2 (
 
                     player_id TEXT NOT NULL,
 
@@ -287,6 +285,16 @@ public final class MigrationV2
                         ON DELETE CASCADE
                 )
                 """);
+
+        if (db.tableExists("player_achievements_v1_backup")) {
+            db.execute("INSERT INTO player_achievements_v2 "
+                    + MAPPED_PROGRESS + " WHERE 1 ON CONFLICT(player_id, achievement_code) DO NOTHING");
+            verifyCopy(db, MAPPED_PROGRESS, "player_achievements_v2");
+        } else if (hasRows(db, "player_achievements_v2")) {
+            throw new SQLException("Unexpected staged progress without v1 backup.");
+        }
+        if (existing) db.execute("DROP TABLE player_achievements");
+        db.execute("ALTER TABLE player_achievements_v2 RENAME TO player_achievements");
     }
 
     // RECREATE INDEXES
@@ -392,6 +400,10 @@ public final class MigrationV2
             );
         }
 
+        if (db.tableExists("player_achievements_v1_backup")) {
+            verifyCopy(db, MAPPED_PROGRESS, "player_achievements");
+        }
+
         LOGGER.info(
                 "Achievement migration verified successfully."
         );
@@ -442,39 +454,4 @@ public final class MigrationV2
         }
     }
 
-    /**
-     * Returns the result of the count rows operation.
-     *
-     * @param db db (<code>DBManager</code>)
-     * @param table table (<code>String</code>)
-     * @return the resulting <code>long</code> value
-     * @throws SQLException if a database operation fails
-     */
-    private long countRows(
-            DBManager db,
-            String table
-    ) throws SQLException {
-
-        if (!table.equals("achievements")
-                && !table.equals("player_achievements")) {
-
-            throw new IllegalArgumentException(
-                    "Unexpected table: " + table
-            );
-        }
-
-        try (ResultSet rs = db.executeQuery(
-                "SELECT COUNT(*) AS total FROM " + table
-        )) {
-
-            if (!rs.next()) {
-
-                throw new SQLException(
-                        "Could not count records in " + table
-                );
-            }
-
-            return rs.getLong("total");
-        }
-    }
 }

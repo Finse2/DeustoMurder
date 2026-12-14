@@ -257,12 +257,13 @@ public final class MigrationV8
                 FROM sqlite_master
                 WHERE type = 'trigger'
                   AND name = 'trg_network_match_statistics'
+                  AND tbl_name = 'network_match_statistics'
                 """)) {
 
             if (!rs.next()) {
 
                 throw new SQLException(
-                        "Missing network statistics trigger."
+                        "Missing network statistics trigger. Restore a complete backup before replaying results."
                 );
             }
         }

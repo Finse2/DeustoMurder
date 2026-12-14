@@ -10,6 +10,11 @@ import ui.noir.NoirCheckBox;
 import ui.noir.NoirScrollBarUI;
 import ui.noir.NoirConfirmDialog;
 import game.core.GameSetup;
+import game.ai.model.CardKind;
+import game.ai.model.CardRef;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
 
 import javax.swing.*;
 import java.awt.*;
@@ -22,8 +27,16 @@ import java.util.List;
  */
 public class DetectiveCard extends JPanel {
 
-    /** Check boxes stored as <code>List&lt;NoirCheckBox&gt;</code>. */
-    private final List<NoirCheckBox> checkBoxes = new ArrayList<>();
+    private final Map<CardRef, NoirCheckBox> checkBoxes = new LinkedHashMap<>();
+
+    public Set<CardRef> markedCards() {
+        return checkBoxes.entrySet().stream().filter(entry -> entry.getValue().isSelected())
+                .map(Map.Entry::getKey).collect(java.util.stream.Collectors.toUnmodifiableSet());
+    }
+
+    public void restoreMarks(Set<CardRef> marks) {
+        checkBoxes.forEach((card, box) -> box.setSelected(marks.contains(card)));
+    }
 
     /** Total counter stored as <code>JLabel</code>. */
     private final JLabel totalCounter = new JLabel("0 marked clues");
@@ -75,7 +88,7 @@ public class DetectiveCard extends JPanel {
             actorNames[i] = actors.get(i).getName();
         }
 
-        addSection(paper, "01 / SUSPECTS", actorNames);
+        addSection(paper, "01 / SUSPECTS", CardKind.ACTOR, actorNames);
 
         // WEAPONS
 
@@ -86,7 +99,7 @@ public class DetectiveCard extends JPanel {
             weaponNames[i] = weapons.get(i).getName();
         }
 
-        addSection(paper, "02 / WEAPONS", weaponNames);
+        addSection(paper, "02 / WEAPONS", CardKind.WEAPON, weaponNames);
 
         // LOCATIONS
 
@@ -95,7 +108,7 @@ public class DetectiveCard extends JPanel {
                 .map(Room::getName)
                 .toArray(String[]::new);
 
-        addSection(paper, "03 / LOCATIONS", roomNames);
+        addSection(paper, "03 / LOCATIONS", CardKind.ROOM, roomNames);
 
         // SCROLL
 
@@ -245,11 +258,13 @@ public class DetectiveCard extends JPanel {
      *
      * @param parent parent (<code>JPanel</code>)
      * @param title title (<code>String</code>)
+     * @param kind category used for stable notebook identifiers
      * @param entries entries (<code>String[]</code>)
      */
     private void addSection(
             JPanel parent,
             String title,
+            CardKind kind,
             String[] entries
     ) {
 
@@ -315,7 +330,7 @@ public class DetectiveCard extends JPanel {
             NoirCheckBox checkBox = new NoirCheckBox(entry);
 
             sectionBoxes.add(checkBox);
-            checkBoxes.add(checkBox);
+            checkBoxes.put(new CardRef(kind, entry), checkBox);
 
             checkBox.addItemListener(event -> {
 
@@ -390,7 +405,7 @@ public class DetectiveCard extends JPanel {
 
         int marked = 0;
 
-        for (NoirCheckBox box : checkBoxes) {
+        for (NoirCheckBox box : checkBoxes.values()) {
 
             if (box.isSelected()) {
                 marked++;
@@ -540,7 +555,7 @@ public class DetectiveCard extends JPanel {
             return;
         }
 
-        for (NoirCheckBox box : checkBoxes) {
+        for (NoirCheckBox box : checkBoxes.values()) {
 
             box.setSelected(false);
         }

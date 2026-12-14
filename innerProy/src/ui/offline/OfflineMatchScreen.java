@@ -267,6 +267,8 @@ public final class OfflineMatchScreen {
         screen.updateEvidenceCount(initial.ownCards().size());
         notes.setEditable(true);
         notes.setText(presentation.notes());
+        actions.notebook().setPlayerName(presentation.investigator());
+        actions.notebook().restoreMarks(presentation.marks());
 
         String previousCaffeineRoom = null;
         for (PublicEvent entry : initial.history()) {
@@ -909,9 +911,9 @@ public final class OfflineMatchScreen {
             presentation = new SavedPresentation(
                     (int) Math.min(TURN_SECONDS, Math.max(0,
                             Math.ceil((deadline - System.nanoTime()) / 1_000_000_000.0))),
-                    notes.getText());
+                    notes.getText(), actions.notebook().markedCards(), actions.notebook().getPlayerName());
         }
-        catch(IllegalArgumentException ex) { error(screen,"Notes must not exceed 16,000 characters."); return; }
+        catch(IllegalArgumentException ex) { error(screen, ex.getMessage()); return; }
         busy=true; updateActions(); SwingWorker<Void,Void> task=new SwingWorker<>() {
             @Override protected Void doInBackground() throws Exception { engine.save(destination,presentation); return null; }
             @Override protected void done() { if(closed)return; worker=null; busy=false; updateActions(); try {get();screen.showNotification(NoirToastManager.Type.SUCCESS,"CASE SAVED",destination.getFileName().toString());}catch(Exception e){error(screen,message(e));} }

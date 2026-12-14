@@ -128,28 +128,8 @@ public final class JDBCDependencyHandler {
             ownsProcess = false;
         }
 
-        // Reuse an existing external server.
-
-        if (isReady()) {
-
-            LOGGER.info(
-                    "Using existing rqlite server at "
-                            + SERVER_URL
-            );
-
-            return null;
-        }
-
-        if (isResponding()) {
-
-            LOGGER.info(
-                    "Waiting for existing rqlite server."
-            );
-
-            waitUntilReady(null);
-
-            return null;
-        }
+        // A ready endpoint says nothing about which data directory it serves.
+        requireFreeManagedPorts();
 
         Files.createDirectories(DIRECTORY);
         Files.createDirectories(DATA);
@@ -183,6 +163,8 @@ public final class JDBCDependencyHandler {
 
         LOGGER.info("Starting rqlite server...");
 
+        // Resolving the native executable can take time on a first install.
+        requireFreeManagedPorts();
         serverProcess = builder.start();
         ownsProcess = true;
 
@@ -657,17 +639,19 @@ public final class JDBCDependencyHandler {
         return checkEndpoint("/readyz");
     }
 
-    /**
-     * Reports whether responding applies.
-     * Delegates to <code>checkEndpoint</code>.
-     *
-     * @return whether responding applies
-     * @throws InterruptedException if the executing thread is interrupted
-     */
-    private static boolean isResponding()
-            throws InterruptedException {
-
-        return checkEndpoint("/readyz?noleader");
+    private static void requireFreeManagedPorts() throws IOException {
+        for (int port : new int[]{HTTP_PORT, RAFT_PORT}) {
+            try (var socket = new java.net.ServerSocket()) {
+                // Unix permits a restart after a previous connection entered TIME_WAIT.
+                // Windows SO_REUSEADDR can also bind over an active listener.
+                socket.setReuseAddress(!System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows"));
+                socket.bind(new java.net.InetSocketAddress("127.0.0.1", port));
+            } catch (IOException occupied) {
+                throw new IOException("Cannot exclusively start managed rqlite on 127.0.0.1:" + port
+                        + ". Close the other instance or configure separate HTTP and Raft ports. "
+                        + "Use RQLITE_REMOTE for an intentionally shared server.", occupied);
+            }
+        }
     }
 
     /**
@@ -719,7 +703,7 @@ public final class JDBCDependencyHandler {
 
         while (System.nanoTime() < deadline) {
 
-            if (process != null && !process.isAlive()) {
+            if (!process.isAlive()) {
 
                 throw new IOException(
                         "rqlited exited with code "
@@ -728,7 +712,7 @@ public final class JDBCDependencyHandler {
                 );
             }
 
-            if (isReady()) {
+            if (isReady() && process.isAlive()) {
                 return;
             }
 

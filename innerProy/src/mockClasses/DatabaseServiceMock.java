@@ -84,7 +84,7 @@ public class DatabaseServiceMock {
 
             int version = service.getSchemaVersion();
 
-            if (version != 8) {
+            if (version != 9) {
 
                 throw new AssertionError(
                         "Unexpected schema version: "

@@ -56,7 +56,7 @@ public final class NetworkAchievementPersistenceMock {
 
         try {
             database.initialize();
-            check(database.getSchemaVersion() >= 8, "Schema V8 available");
+            check(database.getSchemaVersion() >= 9, "Schema V9 available");
 
             AchievementManager manager = new AchievementManager(database);
             manager.initializeAchievements();

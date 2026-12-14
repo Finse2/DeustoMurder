@@ -98,68 +98,21 @@ public class MigrationV2Mock {
                     5
             );
 
-            // TEST 2: PROTECT EXISTING ACHIEVEMENTS
-
-            db.executeUpdate("""
-                    INSERT INTO achievements (
-                        achievement_code,
-                        name,
-                        description
-                    )
-                    VALUES (?, ?, ?)
-                    """,
-
-                    achievementCode,
-                    "Existing Achievement",
-                    "Migration protection test"
-            );
-
-            boolean rejected = false;
-
-            try {
-
-                manager.migrate();
-
-            } catch (SQLException e) {
-
-                if (e.getMessage() == null
-                        || !e.getMessage().contains(
-                        "Migration requires empty"
-                )) {
-
-                    throw e;
-                }
-
-                rejected = true;
+            String[] original = {"LOCKED", "BRONZE", "SILVER", "GOLD", "PLATINUM"};
+            String[] mapped = {"LOCKED", "BRONZE", "GOLD", "DIAMOND", "CHAMP"};
+            for (int i = 0; i < original.length; i++) {
+                String code = achievementCode + i;
+                db.executeUpdate("""
+                        INSERT INTO achievements (achievement_code, name, description,
+                            bronze_requirement, silver_requirement, gold_requirement, platinum_requirement)
+                        VALUES (?, ?, ?, 1, 2, 3, 4)
+                        """, code, "Legacy " + i, "Preserve unknown achievement codes");
+                db.executeUpdate("""
+                        INSERT INTO player_achievements (player_id, achievement_code, progress,
+                            level, unlocked_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)
+                        """, playerId.toString(), code, i, original[i], i == 0 ? null : now, now);
             }
-
-            check(
-                    rejected
-                            && manager.getCurrentVersion() == 1,
-                    "Existing achievement protection"
-            );
-
-            try (ResultSet rs = db.executeQuery("""
-                    SELECT achievement_code
-                    FROM achievements
-                    WHERE achievement_code = ?
-                    """, achievementCode)) {
-
-                check(
-                        rs.next(),
-                        "Existing achievement was removed"
-                );
-            }
-
-            db.executeUpdate("""
-                    DELETE FROM achievements
-                    WHERE achievement_code = ?
-                    """,
-
-                    achievementCode
-            );
-
-            pass("Existing achievement protection");
+            boolean rejected;
 
             // TEST 3: APPLY MIGRATION
 
@@ -175,7 +128,24 @@ public class MigrationV2Mock {
                     "Migration version"
             );
 
-            pass("Migration from V1 to V2");
+            for (int i = 0; i < original.length; i++) {
+                String code = achievementCode + i;
+                check(getLevel(db, playerId, code).equals(mapped[i]), "Mapped " + original[i]);
+                try (var row = db.executeQuery("""
+                        SELECT a.gold_requirement, a.diamond_requirement, a.champ_requirement,
+                               p.progress, p.unlocked_at, p.updated_at, b.level AS previous
+                        FROM achievements a JOIN player_achievements p USING(achievement_code)
+                        JOIN player_achievements_v1_backup b USING(player_id, achievement_code)
+                        WHERE p.player_id = ? AND a.achievement_code = ?
+                        """, playerId.toString(), code)) {
+                    check(row.next() && row.getInt("gold_requirement") == 2
+                            && row.getInt("diamond_requirement") == 3 && row.getInt("champ_requirement") == 4
+                            && row.getInt("progress") == i && row.getLong("updated_at") == now
+                            && (i == 0 ? row.getObject("unlocked_at") == null : row.getLong("unlocked_at") == now)
+                            && original[i].equals(row.getString("previous")), "Preserved legacy " + original[i]);
+                }
+            }
+            pass("Migration from populated V1 to V2 with legacy progress and backup");
 
             // TEST 4: VERIFY SCHEMA
 

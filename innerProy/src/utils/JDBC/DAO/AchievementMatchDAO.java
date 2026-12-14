@@ -366,38 +366,8 @@ public final class AchievementMatchDAO {
             }
         }
 
-        // CHRONOLOGICAL VALIDATION
-
-        if (!history.isEmpty()) {
-
-            StoredAward latest = history.getLast();
-
-            boolean older =
-                    finishedAt < latest.finishedAt();
-
-            boolean invalidTie =
-
-                    finishedAt == latest.finishedAt()
-
-                            && current.matchId()
-                            .toString()
-                            .compareTo(
-
-                                    latest.careerMatch()
-                                            .matchId()
-                                            .toString()
-
-                            ) <= 0;
-
-            if (older || invalidTie) {
-
-                throw new IllegalStateException(
-                        "Matches must be processed "
-                                + "in chronological order."
-                );
-            }
-        }
-
+        // finishedAt comes from a different host for each game. Only local
+        // acceptance order defines the next career prefix.
         career.add(current);
 
         // GENERATE PROGRESSION PLAN
@@ -564,10 +534,15 @@ public final class AchievementMatchDAO {
 
                     absolute_json,
 
-                    applied_at
+                    applied_at,
+                    receipt_order
                 )
 
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, (
+                    SELECT COALESCE(MAX(receipt_order), 0) + 1
+                    FROM achievement_match_awards
+                    WHERE player_id = ? AND receipt_order > 0
+                ))
 
                 ON CONFLICT(match_id, player_id)
 
@@ -594,7 +569,8 @@ public final class AchievementMatchDAO {
 
                 encodeProgress(plan.absoluteProgress()),
 
-                System.currentTimeMillis()
+                System.currentTimeMillis(),
+                career.playerId().toString()
         );
     }
 
@@ -730,6 +706,7 @@ public final class AchievementMatchDAO {
 
                 ORDER BY
 
+                    a.receipt_order ASC,
                     a.finished_at ASC,
 
                     a.match_id ASC

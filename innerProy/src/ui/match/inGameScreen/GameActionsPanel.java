@@ -44,6 +44,16 @@ public final class GameActionsPanel extends JPanel {
 
     /** Detective dialog stored as <code>NoirDialog</code>. */
     private NoirDialog detectiveDialog;
+    private DetectiveCard notebook;
+
+    /** One notebook per board, independent of the modeless dialog lifetime. */
+    public DetectiveCard notebook() {
+        if (notebook == null) {
+            notebook = new DetectiveCard(GameSetup.createActors(), GameSetup.createWeapons(), GameSetup.createRoomCards());
+        }
+        return notebook;
+    }
+
     /** Accusation dialog stored as <code>NoirDialog</code>. */
     private NoirDialog accusationDialog;
     /** Suggestion dialog stored as <code>NoirDialog</code>. */
@@ -633,13 +643,7 @@ public final class GameActionsPanel extends JPanel {
                 WindowConstants.HIDE_ON_CLOSE
         );
 
-        DetectiveCard card = new DetectiveCard(
-                GameSetup.createActors(),
-                GameSetup.createWeapons(),
-                GameSetup.createRoomCards()
-        );
-
-        detectiveDialog.setBody(card);
+        detectiveDialog.setBody(notebook());
         detectiveDialog.setSize(560, 720);
 
         detectiveDialog.setLocationRelativeTo(owner);

@@ -186,10 +186,15 @@ public class MainScreen extends JFrame {
 
     /** Pending lobby action stored as <code>Runnable</code>. */
     private Runnable pendingLobbyAction;
-    /** Pending start roster stored as <code>LobbyRoster</code>. */
-    private LobbyRoster pendingStartRoster;
-    /** Pending start packet stored as <code>GameStartPacket</code>. */
-    private GameStartPacket pendingStartPacket;
+    // Capture the authoritative seats on the reader thread, before later lobby
+    // revisions or Swing's transition delay can remove a departing player.
+    record MatchStart(LobbyRoster roster, GameStartPacket packet, List<LobbyRoster.Entry> members) {
+        MatchStart(LobbyRoster roster, GameStartPacket packet) {
+            this(roster, packet, roster.snapshot().stream()
+                    .sorted(java.util.Comparator.comparingInt(LobbyRoster.Entry::slot)).toList());
+        }
+    }
+    private MatchStart pendingStart;
     /** Entrance actions stored as <code>List&lt;GameActionPacket&gt;</code>. */
     private final List<GameActionPacket> entranceActions = new ArrayList<>();
 
@@ -567,6 +572,9 @@ public class MainScreen extends JFrame {
         setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
 
         LobbyRoster roster = new LobbyRoster();
+        // Listener callbacks can run on the EDT before SwingWorker.done().
+        // The roster is the identity of this attempt, even before it has a Client.
+        joinedRoster = roster;
         new SwingWorker<Client, Void>() {
             @Override
             protected Client doInBackground() throws Exception {
@@ -582,8 +590,10 @@ public class MainScreen extends JFrame {
                             bridge == null ? port : bridge.localPort(),
                             lobbyListener(roster, accepted, ClientUserName, computerName), bridge != null);
                     if (bridge != null) client.attachBluetooth(bridge);
-                    client.connectWithPortrait(ClientUserName, computerName,
-                            LobbyRoster.portraitPixels(readImage(PROFILE_PATH)));
+                    int[] portrait = LobbyRoster.portraitPixels(readImage(PROFILE_PATH));
+                    // Keep the first Bluetooth frame small. Portraits use the
+                    // existing update channel once the guest is admitted.
+                    client.connectWithPortrait(ClientUserName, computerName, bridge == null ? portrait : null);
                     roster.setPortraitSender(client::updateLobbyPortrait);
 
                     // Wait for the server to assign our player ID
@@ -594,6 +604,7 @@ public class MainScreen extends JFrame {
                                 "Connection lost while joining.");
                     }
 
+                    if (bridge != null && portrait != null) client.updateLobbyPortrait(portrait);
                     System.out.println("Joined server successfully.");
                     System.out.println("Assigned Player ID: " + playerID);
                     return client;
@@ -608,6 +619,18 @@ public class MainScreen extends JFrame {
             @Override
             protected void done() {
 
+                if (joinedRoster != roster) {
+                    // A cancelled or superseded worker must not reopen an old lobby.
+                    try {
+                        Client stale = get();
+                        CompletableFuture.runAsync(stale::disconnect);
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                    } catch (ExecutionException | java.util.concurrent.CancellationException ignored) {
+                        // The failed worker already closed its transport.
+                    }
+                    return;
+                }
                 setCursor(Cursor.getDefaultCursor());
                 try {
                     Client client = get();
@@ -617,7 +640,7 @@ public class MainScreen extends JFrame {
                         );
                     }
                     joinedClient = client;
-                    joinedRoster = roster;
+                    if (pendingGameOver != null) acceptCompletedMatch(roster, pendingGameOver);
 
                     connectionReady(() -> {
 
@@ -1748,21 +1771,18 @@ public class MainScreen extends JFrame {
             @Override public boolean defersReady() { return true; }
 
             @Override public void onGameStarted(GameStartPacket packet) {
+                if (!packet.isConfirmed()) return;
+                MatchStart start = new MatchStart(roster, packet);
                 SwingUtilities.invokeLater(() -> {
                     if (roster != hostRoster && roster != joinedRoster) return;
-                    if (!packet.isConfirmed()) return;
+                    if (pendingStart != null || visibleGame != null || activeMatchLoading != null) return;
                     completedMatchId = null;
                     pendingGameOver = null;
                     roster.markMatchStarted();
-                    if (visibleGame == null && (lobbyRevealing ||
-                            (visibleLobby == null && (hostingServer || joiningServer)))
-                            && packet.isConfirmed()) {
-                        if (pendingStartPacket == null) {
-                            pendingStartRoster = roster;
-                            pendingStartPacket = packet;
-                        }
+                    if (lobbyRevealing || (visibleLobby == null && (hostingServer || joiningServer))) {
+                        pendingStart = start;
                     } else {
-                        beginMatchTransition(roster, packet);
+                        beginMatchTransition(start);
                     }
                 });
             }
@@ -1777,7 +1797,7 @@ public class MainScreen extends JFrame {
                         handleAfkKick(roster, packet.getX());
                         return;
                     }
-                    if (pendingStartRoster == roster && pendingStartPacket != null) {
+                    if (pendingStart != null && pendingStart.roster() == roster) {
                         entranceActions.add(packet);
                     } else {
                         gameActionHandler.accept(packet);
@@ -1836,6 +1856,11 @@ public class MainScreen extends JFrame {
     private void acceptCompletedMatch(LobbyRoster roster, GameOverPacket result) {
         if (roster != hostRoster && roster != joinedRoster) return;
         Client client = roster == hostRoster ? hostClient : joinedClient;
+        if (client == null && joiningServer && roster == joinedRoster && pendingStart != null
+                && pendingStart.packet().getMatchId().equals(result.getMatchId())) {
+            pendingGameOver = result;
+            return;
+        }
         if (client == null || !client.isConnected() || !result.isConfirmed()
                 || result.getMatchId() == null
                 || !result.getMatchId().equals(client.getCurrentMatchId())
@@ -2044,10 +2069,8 @@ public class MainScreen extends JFrame {
         lobbyRevealing = false;
         setVisible(false);
         animatedBackGround.stopPlayback();
-        if (pendingStartPacket != null) {
-            GameStartPacket packet = pendingStartPacket;
-            LobbyRoster roster = pendingStartRoster;
-            beginMatchTransition(roster, packet);
+        if (pendingStart != null) {
+            beginMatchTransition(pendingStart);
         }
     }
 
@@ -2145,8 +2168,7 @@ public class MainScreen extends JFrame {
      * Clears the pending entrance.
      */
     private void clearPendingEntrance() {
-        pendingStartRoster = null;
-        pendingStartPacket = null;
+        pendingStart = null;
         entranceActions.clear();
     }
 
@@ -2267,12 +2289,13 @@ public class MainScreen extends JFrame {
     }
 
     /**
-     * Performs the begin match transition operation.
+     * Builds the board using the seats captured at the start of the match.
      *
-     * @param roster roster (<code>LobbyRoster</code>)
-     * @param packet packet (<code>GameStartPacket</code>)
+     * @param start confirmed deal and its original participant snapshot
      */
-    private void beginMatchTransition(LobbyRoster roster, GameStartPacket packet) {
+    private void beginMatchTransition(MatchStart start) {
+        LobbyRoster roster = start.roster();
+        GameStartPacket packet = start.packet();
         if (visibleLobby == null || visibleGame != null || visibleWinner != null || !packet.isConfirmed()) return;
         if (roster != hostRoster && roster != joinedRoster) return;
         Client client = roster == hostRoster ? hostClient : joinedClient;
@@ -2293,7 +2316,7 @@ public class MainScreen extends JFrame {
         final ui.noir.MatchLoadingScreen loading = candidate;
         activeMatchLoading = loading;
         List<GameActionPacket> pendingActions = new ArrayList<>();
-        if (pendingStartRoster == roster) pendingActions.addAll(entranceActions);
+        if (pendingStart == start) pendingActions.addAll(entranceActions);
         clearPendingEntrance();
         setGameActionHandler(pendingActions::add);
         visibleLobby = null;
@@ -2310,7 +2333,7 @@ public class MainScreen extends JFrame {
                 if (!client.isConnected() || roster.isDisconnected()) {
                     throw new IllegalStateException("The server closed the connection.");
                 }
-                InGameScreen screen = createGameScreen(roster, client, packet);
+                InGameScreen screen = createGameScreen(start, client);
                 visibleGame = screen;
                 screen.addWindowListener(new WindowAdapter() {
                     @Override public void windowClosed(WindowEvent e) {
@@ -2434,22 +2457,10 @@ public class MainScreen extends JFrame {
     }
 
 
-    /**
-     * Creates the game screen.
-     *
-     * @param roster roster (<code>LobbyRoster</code>)
-     * @param client client (<code>Client</code>)
-     * @param packet packet (<code>GameStartPacket</code>)
-     * @return the resulting <code>InGameScreen</code> value
-     */
-    private InGameScreen createGameScreen(
-            LobbyRoster roster,
-            Client client,
-            GameStartPacket packet
-    ) {
-        // 1. Retrieve the connected players.
-
-        List<LobbyRoster.Entry> members = roster.snapshot();
+    private InGameScreen createGameScreen(MatchStart start, Client client) {
+        LobbyRoster roster = start.roster();
+        GameStartPacket packet = start.packet();
+        List<LobbyRoster.Entry> members = start.members();
 
         if (members.size() < 2 || members.size() > 4) {
             throw new IllegalStateException(

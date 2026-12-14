@@ -51,6 +51,7 @@ public record PendingAchievementResult(
         if (!packet.isConfirmed()) {
             throw new IllegalArgumentException("Unconfirmed match result.");
         }
+        if (packet.isPracticeMatch()) throw new IllegalArgumentException("Practice results cannot be journaled.");
         return new PendingAchievementResult(packet.getMatchResult(),
                 packet.getAchievementResult(), playerId, sessionId);
     }

@@ -460,11 +460,8 @@ public final class LobbyScreen extends JFrame {
         new SwingWorker<ProfileData, Void>() {
             private BufferedImage portrait;
             @Override protected ProfileData doInBackground() throws Exception {
-                ApplicationContext context = ApplicationContext.getInstance();
-                var stats = context.getStatisticsService().getStatistics(context.getLocalPlayerId());
                 portrait = loadPortrait();
-                return new ProfileData(context.getProfileService().getDisplayName(), Math.toIntExact(stats.gamesPlayed()),
-                        Math.toIntExact(stats.wins()), Math.toIntExact(stats.losses()), Math.toIntExact(stats.totalPoints()));
+                return ui.profile.ProfileStatistics.load("Investigator");
             }
             @Override protected void done() {
                 loadingProfile = false;

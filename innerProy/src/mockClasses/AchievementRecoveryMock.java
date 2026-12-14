@@ -45,7 +45,7 @@ public final class AchievementRecoveryMock {
         DatabaseService database = DatabaseService.getInstance();
         try {
             database.initialize();
-            check(database.getSchemaVersion() >= 8, "Schema V8 available");
+            check(database.getSchemaVersion() >= 9, "Schema V9 available");
             new AchievementManager(database).initializeAchievements();
             PlayerDAO players = new PlayerDAO(database);
             players.createPlayer(PLAYER, "Recovery Test Player");
@@ -57,7 +57,7 @@ public final class AchievementRecoveryMock {
             PendingAchievementStore store = new PendingAchievementStore(directory);
             long now = System.currentTimeMillis();
             GameOverPacket first = createMatch(now - 3000);
-            GameOverPacket second = createMatch(now - 2000);
+            GameOverPacket second = createMatch(now - 4000);
             GameOverPacket third = createMatch(now - 1000);
 
             AtomicBoolean offline = new AtomicBoolean(true);
@@ -95,7 +95,7 @@ public final class AchievementRecoveryMock {
             })) {
                 var recovered = recovery.recover(PLAYER);
                 check(recovered.complete(), "Pending matches recovered");
-                check(replayOrder.equals(List.of(first.getMatchId(), second.getMatchId())), "Replay preserves chronological order");
+                check(replayOrder.equals(List.of(first.getMatchId(), second.getMatchId())), "Replay preserves receipt order across host clock changes");
                 check(store.list(PLAYER).isEmpty(), "Successful receipts removed");
                 check(stats.getOrCreateStatistics(PLAYER).wins() == 2, "Both wins persisted");
                 check(stats.getOrCreateStatistics(PLAYER).currentWinStreak() == 2, "Winning streak persisted in order");
@@ -178,6 +178,11 @@ public final class AchievementRecoveryMock {
             store.enqueue(PendingAchievementResult.from(seventh, PLAYER, SESSION));
             Path corrupt = directory.resolve(PLAYER.toString()).resolve(seventh.getMatchId() + ".pending");
             Files.write(corrupt, new byte[]{1, 2, 3}, StandardOpenOption.TRUNCATE_EXISTING);
+            var afterDamage = createMatch(now + 4000);
+            store = new PendingAchievementStore(directory);
+            store.enqueue(PendingAchievementResult.from(afterDamage, PLAYER, SESSION));
+            check(Files.exists(corrupt.resolveSibling(afterDamage.getMatchId() + ".pending")),
+                    "A later receipt remains durable behind a corrupt queue head");
             AtomicInteger writes = new AtomicInteger();
             try (var recovery = new AchievementRecoveryService(store, (packet, id, session) -> {
                 writes.incrementAndGet();

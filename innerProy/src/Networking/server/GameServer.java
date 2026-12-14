@@ -936,8 +936,8 @@ public final class GameServer {
             List<Card> matches = opponent.getCards().stream()
                     .filter(card -> matchesTheory(card, theory)).toList();
             if (matches.isEmpty()) { passed.add(opponent.getPlayerID()); continue; }
-            if (opponentHandler.isBot()) {
-                // Bot refutation uses only its own eligible cards, just like a human choice.
+            if (matches.size() == 1 || opponentHandler.isBot()) {
+                // A sole legal reply never needs a choice timer.
                 publishRefutation(investigator, opponent, matches.getFirst(), investigatorHandler, theory, passed);
                 return;
             }
@@ -1453,6 +1453,7 @@ public final class GameServer {
                 if (p.isEliminated()) throw new IllegalArgumentException("Player is eliminated.");
                 clearPendingRefutation();
                 activeGame.finishAdministratively(p);
+                completedPracticeMatch = matchManager.getMatchId();
                 completeAuthoritativeMatch();
                 yield "Forced winner: " + p.getName();
             }
@@ -1470,6 +1471,7 @@ public final class GameServer {
                 adminConfirm(args, "COLLAPSE");
                 clearPendingRefutation();
                 activeGame.finishAdministratively(null);
+                completedPracticeMatch = matchManager.getMatchId();
                 completeAuthoritativeMatch();
                 yield "MATCH ENDED WITHOUT WINNER.";
             }
@@ -2115,7 +2117,7 @@ public final class GameServer {
             }
         }
         MatchAchievementTracker.MatchSnapshot achievementSnapshot = null;
-        if (achievementTracker != null) {
+        if (achievementTracker != null && !matchManager.getMatchId().equals(completedPracticeMatch)) {
             try {
                 achievementSnapshot = achievementTracker.completeMatch(winner == null ? null : winnerID);
             } catch (RuntimeException e) {

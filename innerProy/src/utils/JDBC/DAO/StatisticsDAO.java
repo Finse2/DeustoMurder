@@ -829,7 +829,13 @@ public final class StatisticsDAO {
 
                     points
 
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                )
+                SELECT ?, ?, ?, ?, ?, ?, ?, ?
+                WHERE EXISTS (
+                    SELECT 1 FROM sqlite_master WHERE type = 'trigger'
+                    AND name = 'trg_network_match_statistics'
+                    AND tbl_name = 'network_match_statistics'
+                )
 
                 ON CONFLICT(match_id, player_id)
 
