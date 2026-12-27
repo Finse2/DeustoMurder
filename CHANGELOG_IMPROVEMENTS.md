@@ -105,3 +105,19 @@ Sin un logger, `printStackTrace()` es el único sitio donde se conserva la traza
 - `innerProy/src/utils/AllPaths.java` vuelve a ser idéntico a `04d17ac`: se eliminan las 35 líneas `TEMPORARY (PERF-04)` y no queda ninguna referencia a `LoadTrace`.
 - **PERF-04 sigue sin confirmar:** no se llegó a ejecutar una partida real con el registro activo.
 - **Verificación:** `scripts/test.sh` da 12/12 (exit 0). Graphify actualizado.
+
+## 2026-12-27 · Lote 9 · ARQ-04 — `PlayableMatchController` movido a `ui.match` (aprobado)
+
+- `git mv innerProy/src/Networking/match/PlayableMatchController.java innerProy/src/ui/match/PlayableMatchController.java`. Se conserva el historial: git lo detecta como renombrado.
+- **Cambios (7 líneas):**
+  - `package Networking.match;` pasa a ser `package ui.match;`;
+  - se eliminan 3 imports que pasaron a ser del mismo paquete (`ui.match.AccusationCard`, `BoardLayout`, `RefutationDialog`);
+  - `MainScreen` importa `ui.match.PlayableMatchController`.
+- **Análisis previo:**
+  - la clase no usaba ninguna clase hermana de `Networking.match` ni miembros con acceso de paquete;
+  - su único consumidor es `MainScreen`, que ya estaba en otro paquete;
+  - no hay referencias por texto ni reflexión en el código fuente (`out/` es la salida de compilación de IntelliJ, ignorada);
+  - el comodín `import Networking.match.*` de `AchievementRecoveryMock` no usa esta clase.
+- **Efecto medido:** `Networking` ya no importa nada de `ui`, así que el ciclo `Networking ↔ ui` (ARQ-02) queda roto.
+- **Incidencia corregida:** `sed -i` de Git Bash reescribió los dos archivos con LF. Se restauró el CRLF en modo binario y se comprobó con `git ls-files --eol` que ningún archivo con CRLF en el índice queda en LF en la copia de trabajo.
+- **Verificación:** `scripts/test.sh` compila todo, mocks incluidos, y da 12/12 (exit 0). Graphify actualizado.

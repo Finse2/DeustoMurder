@@ -24,7 +24,7 @@ import javax.imageio.ImageIO;
 import javax.swing.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
-import Networking.match.PlayableMatchController;
+import ui.match.PlayableMatchController;
 import game.core.Game;
 import Networking.Client;
 import Networking.common.GameActionType;

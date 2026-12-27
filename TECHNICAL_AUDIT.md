@@ -52,6 +52,7 @@ No se encontraron defectos P0. Los riesgos principales son de **arquitectura y m
   - `ui ↔ activation`
   - `app ↔ activation`
   - `utils` → `EasterEgg`, `Networking`, `game`
+  - `Networking ↔ ui`: **resuelto con ARQ-04**. Tras mover `PlayableMatchController`, `Networking` ya no importa nada de `ui` (comprobado con el análisis de imports); solo queda `ui → Networking`.
 - **Consecuencias:** no hay capas reales, así que un cambio en la interfaz puede obligar a recompilar o romper la lógica. El dominio no se puede aislar ni empaquetar por separado.
 - **Solución propuesta:** definir las capas `model → game → Networking/achievements → ui/activation → app` y romper primero los ciclos más baratos: ARQ-01 y ARQ-04.
 - **Riesgo de regresión:** medio, si se hace por pasos.
@@ -66,7 +67,7 @@ No se encontraron defectos P0. Los riesgos principales son de **arquitectura y m
 | `ui/chat/ChatRenderer` | 3203 | Renderizado, estado, 5 Timers |
 | `activation/Screen/AnimatedBackGround/AnimatedBackGround` | 3182 | Carga de recursos, hilos, renderizado de escenas |
 | `activation/Screen/MainScreen` | 2682 | Menú, ciclo de vida de la conexión (`ClientConnection`, 335 líneas; `openConnection`, 289 líneas) |
-| `Networking/match/PlayableMatchController` | 2538 | Controlador de red que depende de 8 clases de UI (ARQ-04) |
+| `ui/match/PlayableMatchController` (antes en `Networking/match`) | 2535 | Controlador de partida: estado, red y presentación |
 | `ui/match/BoardLayout` | 2354 | Modelo del tablero, renderizado y reglas |
 | `Networking/server/GameServer` | 2231 | Red, reglas, lobby, espectadores, bots, administración, temporizadores |
 | `game/core/Game` | 1547 | 116 bloques `synchronized`; estado, reglas, historial, estadísticas |
@@ -83,7 +84,7 @@ No se encontraron defectos P0. Los riesgos principales son de **arquitectura y m
 - **Evidencia:** importa `ui.chat.Chat`, `ui.match.AccusationCard`, `BoardLayout`, `RefutationDialog`, `PlayersCardsRenderer` y `GameActionsPanel`, entre otras.
 - **Solución propuesta:** moverlo a `ui.match`, o separar un adaptador de red de la lógica de presentación.
 - **Riesgo de regresión:** bajo si solo se mueve el paquete.
-- **Prioridad:** P2. Requiere aprobación.
+- **Prioridad:** P2. **Corregido** (aprobado): movido con `git mv` a `ui/match/PlayableMatchController.java`. Se cambió el `package`, se quitaron 3 imports que pasaron a ser del mismo paquete y se actualizó el import de `MainScreen`. Separar el adaptador de red sigue siendo una mejora opcional.
 
 #### ARQ-05 · Pathfinding duplicado entre cliente y servidor
 - **Archivos:** `game/turns/DicePathfinder.java` (cliente, sobre `BoardLayout`) y `game/turns/ServerMovementValidator.java` (L199-350, servidor, sobre el modelo).

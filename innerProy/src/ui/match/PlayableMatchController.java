@@ -1,4 +1,4 @@
-package Networking.match;
+package ui.match;
 
 import game.replay.PublicReplay;
 
@@ -21,9 +21,6 @@ import model.Weapon;
 import model.board.Tile;
 
 import ui.chat.Chat;
-import ui.match.AccusationCard;
-import ui.match.BoardLayout;
-import ui.match.RefutationDialog;
 import ui.match.cardDisplayer.PlayersCardsRenderer;
 import ui.match.inGameScreen.GameActionsPanel;
 import ui.match.inGameScreen.InGameScreen;
