@@ -326,3 +326,15 @@ Los bloques se mueven tal cual, en el mismo orden, a métodos privados.
   - Ninguna clase, prueba ni script los referenciaba. La aplicación abre `ui.settings.SettingsDialog` desde `MainScreen`, `LobbyScreen` e `InGameScreen`, y las estadísticas se muestran en `ui.profile.ProfileDialog`.
   - Solo los mencionaba el Javadoc generado de `docs/javadoc`, que no se modifica; desaparecerán cuando se vuelva a generar.
 - **Verificación:** `scripts/test.sh` y `scripts/test.ps1` compilan todo `innerProy/src` y dan 14/14 (exit 0).
+
+## 2026-12-28 · Lote 20 · Javadoc regenerado (aprobado)
+
+- `docs/javadoc` se regenera con javadoc 25, con las mismas opciones que la versión del 9 de diciembre, deducidas de los HTML: `-private -use -splitindex -locale es`, título «DeustoMurder Technical Documentation» y ventana «DeustoMurder API».
+- **Cambios en el contenido:**
+  - Recoge los cambios de la auditoría: los paquetes nuevos `Networking/transport` y `ui/lobby`, y las clases nuevas, como `TurnClock`, `AdminCommands`, `RoomNames`, `ImageScaling`, `CaseFileLayout` y `NoirComponents`.
+  - Las clases movidas, como `PlayableMatchController` y `LobbyRoster`, aparecen ya en su paquete nuevo.
+  - Desaparecen las clases borradas: los dos diálogos sin uso, `MoveValidator`, `CardRenderer` y `PlayersCardsRenderer`.
+- **Verificación:**
+  - Javadoc termina con exit 0 y sin errores.
+  - En una página sin cambios de código (`model/Actor.html`) solo cambia la fecha de generación.
+  - Ninguna página menciona ya `ProfileStatisticsDialog` ni `activation/Screen/SettingsDialog`.

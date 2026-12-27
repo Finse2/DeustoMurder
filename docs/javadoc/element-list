@@ -47,6 +47,7 @@ Networking.common
 Networking.match
 Networking.packets
 Networking.server
+Networking.transport
 ui
 ui.achievements
 ui.audio
@@ -55,6 +56,7 @@ ui.cosmetics
 ui.curtain
 ui.history
 ui.intro
+ui.lobby
 ui.match
 ui.match.cardDisplayer
 ui.match.inGameScreen
