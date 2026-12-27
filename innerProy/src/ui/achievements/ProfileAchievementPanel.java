@@ -73,7 +73,7 @@ public final class ProfileAchievementPanel extends JPanel {
                     detail.setText(data.unlockedFamilies() + " / " + data.entries().size() + " families discovered");
                     progress.setValue((int) Math.round(data.completionFraction() * 1000));
                 } catch (Exception e) {
-                    e.printStackTrace(); summary.setText("Achievement summary unavailable");
+                    utils.AppLog.error(ProfileAchievementPanel.class, "Could not load the achievement summary.", e); summary.setText("Achievement summary unavailable");
                     detail.setText("Open the archive to retry.");
                 }
             }

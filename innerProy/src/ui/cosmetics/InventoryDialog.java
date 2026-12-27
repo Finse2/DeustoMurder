@@ -53,7 +53,9 @@ public final class InventoryDialog extends NoirDialog {
         new SwingWorker<Integer,Void>(){
             @Override protected Integer doInBackground() throws Exception{return c.getAchievementManager()
                 .getAchievementModel(id,"WIN_GAMES").map(a->a.getLevel().getRank()).orElse(0);}
-            @Override protected void done(){try{Cosmetics.verified(id,get());}catch(Exception ignored){}}
+            @Override protected void done(){try{Cosmetics.verified(id,get());}
+                catch(InterruptedException e){Thread.currentThread().interrupt();}
+                catch(Exception e){System.err.println("[COSMETICS] Loadout verification failed: "+e);}}
         }.execute();
     }
     private void refresh(){

@@ -1205,7 +1205,7 @@ public final class InGameScreen extends JFrame {
             button.setIcon(new ImageIcon(resized));
 
         } catch (IOException e) {
-            e.printStackTrace();
+            utils.AppLog.error(InGameScreen.class, "Could not load a button icon.", e);
             button.setText("?");
         }
 
@@ -1543,7 +1543,7 @@ public final class InGameScreen extends JFrame {
             );
 
         } catch (IOException e) {
-            e.printStackTrace();
+            utils.AppLog.error(InGameScreen.class, "Could not load the DeustoMurder logo.", e);
             return null;
         }
     }
@@ -2828,7 +2828,7 @@ public final class InGameScreen extends JFrame {
 
                 } catch (Exception ex) {
 
-                    ex.printStackTrace();
+                    utils.AppLog.error(InGameScreen.class, "Could not open the profile dialog.", ex);
 
                     showNotification(
                             NoirToastManager.Type.ERROR,

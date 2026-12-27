@@ -432,7 +432,7 @@ public final class LobbyScreen extends JFrame {
                     get();
                     toasts.show(NoirToastManager.Type.SUCCESS, "SETTINGS APPLIED", "Your investigation preferences have been saved.");
                 } catch (Exception ex) {
-                    ex.printStackTrace();
+                    utils.AppLog.error(LobbyScreen.class, "Could not synchronize settings with the database.", ex);
                     toasts.show(NoirToastManager.Type.WARNING, "SETTINGS APPLIED LOCALLY", "Database synchronization may be incomplete.");
                 }
             }

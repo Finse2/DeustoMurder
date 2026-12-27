@@ -172,7 +172,7 @@ public final class ProfileStatisticsDialog {
                                         "Could not load statistics."
                                 );
 
-                                e.printStackTrace();
+                                utils.AppLog.error(ProfileStatisticsDialog.class, "Could not load statistics.", e);
 
                             } finally {
 

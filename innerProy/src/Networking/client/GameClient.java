@@ -45,12 +45,12 @@ public final class GameClient {
         default void onDisconnected() {}
         /**
          * Handles the error event.
-         * Delegates to <code>exception.printStackTrace</code>.
+         * Logs the exception through <code>utils.AppLog</code>.
          *
          * @param exception exception (<code>Exception</code>)
          */
         default void onError(Exception exception) {
-            exception.printStackTrace();
+            utils.AppLog.error(GameClient.class, "Network client error.", exception);
         }
     }
 

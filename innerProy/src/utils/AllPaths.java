@@ -342,6 +342,8 @@ public final class AllPaths {
                 /** Enumeration value for bringas. */
                 BRINGAS("Bringas", Color.YELLOW, "BRINGAS.png");
 
+                static { LoadTrace.end("ActorsData"); } // TEMPORARY (PERF-04)
+
                 /** Name stored as <code>String</code>. */
                 private final String name;
                 /** Color stored as <code>Color</code>. */
@@ -359,6 +361,7 @@ public final class AllPaths {
                  * @param filename filename (<code>String</code>)
                  */
                 ActorsData(String name, Color color, String filename) {
+                    LoadTrace.begin("ActorsData"); // TEMPORARY (PERF-04)
                     this.name = name;
                     this.color = color;
                     this.mainBackgroundImage = loadImage("ActorCard/" + filename, null);
@@ -423,6 +426,8 @@ public final class AllPaths {
                 /** Enumeration value for destornillador. */
                 DESTORNILLADOR("Destornillador", "DESTORNILLADOR.png", WeaponPng.DESTORNILLADOR);
 
+                static { LoadTrace.end("WeaponsData"); } // TEMPORARY (PERF-04)
+
                 /** Name stored as <code>String</code>. */
                 private final String name;
                 /** Main background image stored as <code>BufferedImage</code>. */
@@ -438,6 +443,7 @@ public final class AllPaths {
                  * @param circlePngBase64 circle PNG base64 (<code>String</code>)
                  */
                 WeaponsData(String name, String filename, String circlePngBase64) {
+                    LoadTrace.begin("WeaponsData"); // TEMPORARY (PERF-04)
                     this.name = name;
                     this.mainBackgroundImage = loadImage("ActorWeapon/" + filename, null);
                     this.frontCircleImage = loadImage("icon/" + name, circlePngBase64);
@@ -553,6 +559,7 @@ public final class AllPaths {
                         "Teclado",
                         WeaponPng.TECLADO);
 
+                static { LoadTrace.end("RoomsData"); } // TEMPORARY (PERF-04)
 
                 /** Name stored as <code>String</code>. */
                 private final String name;
@@ -570,6 +577,7 @@ public final class AllPaths {
                  * @param circlePngBase64 circle PNG base64 (<code>String</code>)
                  */
                 RoomsData(String name, String filename, String iconId, String circlePngBase64) {
+                    LoadTrace.begin("RoomsData"); // TEMPORARY (PERF-04)
                     this.name = name;
                     this.mainBackgroundImage = loadImage("ActorRoom/" + filename, null);
                     this.frontCircleImage = loadImage("icon/" + iconId, circlePngBase64);
@@ -668,6 +676,33 @@ public final class AllPaths {
              * BufferedImage instance which is more efficient because that way reading and decoding will happen only once.
              */
             private static final Map<String, BufferedImage> IMAGE_CACHE = new ConcurrentHashMap<>();
+
+            // TEMPORARY (PERF-04): reports which thread loads the card images and how long it takes.
+            // Remove once the measurement has been collected.
+            private static final class LoadTrace {
+                private static final Map<String, Long> STARTS = new ConcurrentHashMap<>();
+                private static final Map<String, String> TRIGGERS = new ConcurrentHashMap<>();
+
+                private LoadTrace() {
+                }
+
+                static void begin(String table) {
+                    if (STARTS.putIfAbsent(table, System.nanoTime()) != null) return;
+                    String trigger = StackWalker.getInstance().walk(frames -> frames
+                            .map(f -> f.getClassName() + "." + f.getMethodName() + ":" + f.getLineNumber())
+                            .filter(f -> !f.startsWith("utils.AllPaths") && !f.startsWith("java."))
+                            .findFirst().orElse("unknown"));
+                    TRIGGERS.put(table, trigger);
+                }
+
+                static void end(String table) {
+                    Long start = STARTS.get(table);
+                    if (start == null) return;
+                    System.out.printf(java.util.Locale.ROOT, "[PERF-04] %s loaded in %.1f ms on thread '%s' (EDT=%b), triggered by %s%n",
+                            table, (System.nanoTime() - start) / 1e6, Thread.currentThread().getName(),
+                            javax.swing.SwingUtilities.isEventDispatchThread(), TRIGGERS.get(table));
+                }
+            }
 
             /**
              * Loads the image.

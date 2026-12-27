@@ -298,7 +298,7 @@ public final class AdminCommandManager {
         }
         catch (Exception exception) {
 
-            exception.printStackTrace();
+            utils.AppLog.error(AdminCommandManager.class, "Administrative command failed unexpectedly.", exception);
 
             return AdminCommandResult.failure(
                     "ACHIEVEMENT OPERATION FAILED.\n"

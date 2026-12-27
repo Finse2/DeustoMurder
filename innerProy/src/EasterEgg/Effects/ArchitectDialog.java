@@ -1372,7 +1372,7 @@ public final class ArchitectDialog extends NoirDialog {
 
                 } catch (Exception exception) {
 
-                    exception.printStackTrace();
+                    utils.AppLog.error(ArchitectDialog.class, "Architect command failed.", exception);
 
                     unlocked = false;
 
@@ -1525,7 +1525,7 @@ public final class ArchitectDialog extends NoirDialog {
 
                 } catch (Exception exception) {
 
-                    exception.printStackTrace();
+                    utils.AppLog.error(ArchitectDialog.class, "Architect command failed.", exception);
 
                     SoundEffect.playError();
 

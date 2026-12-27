@@ -497,11 +497,8 @@ public final class GameSettings {
 
         } catch (BackingStoreException e) {
 
-            System.err.println(
-                    "[SETTINGS] Unable to save preferences."
-            );
 
-            e.printStackTrace();
+            utils.AppLog.error(GameSettings.class, "Unable to save preferences.", e);
         }
     }
 

@@ -1497,7 +1497,7 @@ public class MainScreen extends JFrame {
                     if (isShowing()) menuToasts.show(NoirToastManager.Type.SUCCESS,
                             "SETTINGS APPLIED", "Your investigation preferences have been saved.");
                 } catch (Exception ex) {
-                    ex.printStackTrace();
+                    utils.AppLog.error(MainScreen.class, "Could not synchronize settings with the database.", ex);
                     if (isShowing()) menuToasts.show(NoirToastManager.Type.WARNING,
                             "SETTINGS APPLIED LOCALLY", "Database synchronization may be incomplete.");
                 }
@@ -1529,7 +1529,7 @@ public class MainScreen extends JFrame {
                     );
                     dialog.setVisible(true);
                 } catch (Exception ex) {
-                    ex.printStackTrace();
+                    utils.AppLog.error(MainScreen.class, "Could not open the profile dialog.", ex);
                     menuToasts.show(NoirToastManager.Type.ERROR, "PROFILE UNAVAILABLE",
                             "Could not load your investigation statistics.");
                 }
@@ -1820,8 +1820,7 @@ public class MainScreen extends JFrame {
                     // window cannot normally lose an already-received reward.
                     recovery.enqueue(result, profileId, localID);
                 } catch (Exception error) {
-                    System.err.println("[ACHIEVEMENTS] Could not queue match progression.");
-                    error.printStackTrace();
+                    utils.AppLog.error(MainScreen.class, "Could not queue achievement match progression.", error);
                     SwingUtilities.invokeLater(() -> menuToasts.show(
                             NoirToastManager.Type.ERROR,
                             "PROGRESS NOT SAVED",
@@ -1990,7 +1989,7 @@ public class MainScreen extends JFrame {
      * @param failure failure (<code>RuntimeException</code>)
      */
     private void recoverCompletedSession(RuntimeException failure) {
-        failure.printStackTrace();
+        utils.AppLog.error(MainScreen.class, "Recovering completed match session after a failure.", failure);
         WinnerScreen winner = visibleWinner;
         visibleWinner = null;
         if (winner != null) winner.dispose();
@@ -2311,7 +2310,7 @@ public class MainScreen extends JFrame {
             // A visual effect must never prevent a confirmed match from starting.
             if (candidate != null) candidate.dispose();
             candidate = null;
-            ex.printStackTrace();
+            utils.AppLog.error(MainScreen.class, "Match intro effect failed; starting without it.", ex);
         }
         final ui.noir.MatchLoadingScreen loading = candidate;
         activeMatchLoading = loading;
@@ -2378,7 +2377,7 @@ public class MainScreen extends JFrame {
                     }
                 }
             } catch (RuntimeException ex) {
-                ex.printStackTrace();
+                utils.AppLog.error(MainScreen.class, "Could not open the match screen.", ex);
                 if (loading != null) loading.dispose();
                 InGameScreen failedScreen = visibleGame;
                 visibleGame = null;
@@ -2630,7 +2629,7 @@ public class MainScreen extends JFrame {
                     onSuccess.run();
 
                 } catch (Exception exception) {
-                    exception.printStackTrace();
+                    utils.AppLog.error(MainScreen.class, "Could not record the lore discovery.", exception);
                     NoirMessageDialog.showMessage(owner, "ARCHIVE ERROR",
                             "Investigation progress could not be saved. Please try again.", NoirMessageDialog.Type.ERROR);
                 }

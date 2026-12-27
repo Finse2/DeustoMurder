@@ -53,7 +53,7 @@ public final class AchievementsDialog extends NoirDialog {
                 worker = null; refresh.setEnabled(true);
                 try { archive.setSnapshot(get()); }
                 catch (CancellationException ignored) { }
-                catch (Exception e) { e.printStackTrace(); archive.showError(); }
+                catch (Exception e) { utils.AppLog.error(AchievementsDialog.class, "Could not load the achievement archive.", e); archive.showError(); }
             }
         };
         worker.execute();

@@ -497,7 +497,7 @@ public final class OfflineMatchScreen {
                     if (statisticsError != null) {
                         screen.showNotification(NoirToastManager.Type.ERROR, "STATISTICS NOT SAVED",
                                 "The local result could not be archived.");
-                        statisticsError.printStackTrace();
+                        utils.AppLog.error(OfflineMatchScreen.class, "Could not save offline match statistics.", statisticsError);
                     }
                     View previous=state, next=r.view();
                     if (next.refutationChoice().isPresent()) {

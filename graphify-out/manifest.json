@@ -1,10 +1,4 @@
 {
-  "assets/innerProy/src/Networking/bluetooth/BluetoothBridge.java": {
-    "mtime": 1796894644.4052427,
-    "seen": 1798393457.7531443,
-    "ast_hash": "f2eea628c0ce6ab106a460048453581a",
-    "semantic_hash": ""
-  },
   "assets/scripts/build.sh": {
     "mtime": 1796894644.406497,
     "seen": 1798393457.7531548,
@@ -180,9 +174,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/EasterEgg/Effects/ArchitectDialog.java": {
-    "mtime": 1796894645.0674937,
-    "seen": 1798393457.753215,
-    "ast_hash": "e41749bcbae643b0e6537dd072b6c10e",
+    "mtime": 1798395929.6366153,
+    "seen": 1798396066.1923604,
+    "ast_hash": "64bc81f56a55fa5e20a52acb71676ce2",
     "semantic_hash": ""
   },
   "innerProy/src/EasterEgg/Effects/BakerStreetDialog.java": {
@@ -336,9 +330,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/Networking/Client.java": {
-    "mtime": 1796894645.0775034,
-    "seen": 1798393457.7532601,
-    "ast_hash": "fce6fcb5a2682caed6b1f5ad67152d39",
+    "mtime": 1798395929.6775832,
+    "seen": 1798396066.1989572,
+    "ast_hash": "efb3b840880dbca7a5ce3f6d369712d8",
     "semantic_hash": ""
   },
   "innerProy/src/Networking/NetworkAddressResolver.java": {
@@ -354,9 +348,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/Networking/Server.java": {
-    "mtime": 1796894645.0787501,
-    "seen": 1798393457.7532644,
-    "ast_hash": "666cf5381092d117c7365c5b82f24e97",
+    "mtime": 1798393931.5689025,
+    "seen": 1798394085.5934167,
+    "ast_hash": "0489c5ff10ee0f3de5cc5180e9c67285",
     "semantic_hash": ""
   },
   "innerProy/src/Networking/bluetooth/BluetoothBridge.java": {
@@ -366,9 +360,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/Networking/client/GameClient.java": {
-    "mtime": 1796894645.0787501,
-    "seen": 1798393457.7532675,
-    "ast_hash": "d87f4b54096e518fa1a0dff1d1a3c46c",
+    "mtime": 1798395929.722206,
+    "seen": 1798396066.2003872,
+    "ast_hash": "9282c329f2545c479134deae84365682",
     "semantic_hash": ""
   },
   "innerProy/src/Networking/common/ChatChannel.java": {
@@ -390,9 +384,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/Networking/common/PacketType.java": {
-    "mtime": 1796894645.0814316,
-    "seen": 1798393457.7532744,
-    "ast_hash": "e8279e3fa57945598794b948b47cfe6b",
+    "mtime": 1798393931.569902,
+    "seen": 1798394085.5936992,
+    "ast_hash": "00308de750b1b5c9f0dcee10600f1199",
     "semantic_hash": ""
   },
   "innerProy/src/Networking/match/NetworkAchievementResult.java": {
@@ -426,9 +420,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/Networking/match/PlayableMatchController.java": {
-    "mtime": 1796894645.0836575,
-    "seen": 1798393457.7532852,
-    "ast_hash": "e1abe7de57e015617a5b53b12ebe2f89",
+    "mtime": 1798393931.570903,
+    "seen": 1798394085.5940592,
+    "ast_hash": "bdb3de984475f8f41331ca6706c9757c",
     "semantic_hash": ""
   },
   "innerProy/src/Networking/package-info.java": {
@@ -450,15 +444,15 @@
     "semantic_hash": ""
   },
   "innerProy/src/Networking/packets/GameActionPacket.java": {
-    "mtime": 1796894645.0857372,
-    "seen": 1798393457.753292,
-    "ast_hash": "5adcc23cca5ecc635bcbe040b79d78fb",
+    "mtime": 1798393931.570903,
+    "seen": 1798394085.5942683,
+    "ast_hash": "1e9513b3e7341ba36a8e0e8a0b17d278",
     "semantic_hash": ""
   },
   "innerProy/src/Networking/packets/GameOverPacket.java": {
-    "mtime": 1796894645.0857372,
-    "seen": 1798393457.7532935,
-    "ast_hash": "5014b1e5fbd3801f6200325b1cc6f9c4",
+    "mtime": 1798393931.5719025,
+    "seen": 1798394085.5942702,
+    "ast_hash": "d4858a4c49722d42d69ca8300248198c",
     "semantic_hash": ""
   },
   "innerProy/src/Networking/packets/GameStartPacket.java": {
@@ -474,9 +468,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/Networking/packets/JoinPacket.java": {
-    "mtime": 1796894645.0868325,
-    "seen": 1798393457.753299,
-    "ast_hash": "9f86ce1d21917b0e69a63a6b716a51e6",
+    "mtime": 1798393931.5719025,
+    "seen": 1798394085.5944064,
+    "ast_hash": "69ce60fd4dd5640773290863db8bc79c",
     "semantic_hash": ""
   },
   "innerProy/src/Networking/packets/LobbyPortraitPacket.java": {
@@ -534,9 +528,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/Networking/server/GameServer.java": {
-    "mtime": 1796894645.0903049,
-    "seen": 1798393457.7533176,
-    "ast_hash": "b9f7d60587b83179417559a07c0a9ea5",
+    "mtime": 1798393931.5729022,
+    "seen": 1798394085.595062,
+    "ast_hash": "e161cc7b83213d05755c23fa9d6be729",
     "semantic_hash": ""
   },
   "innerProy/src/Networking/server/LocalServerRegistry.java": {
@@ -546,9 +540,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/Networking/server/ServersClientHandler.java": {
-    "mtime": 1796894645.0916722,
-    "seen": 1798393457.753321,
-    "ast_hash": "3b71c334c43c28c9b4a4b06d642c3a22",
+    "mtime": 1798393931.573902,
+    "seen": 1798394085.5951345,
+    "ast_hash": "c1ded8026ea57b28ce9a2c329ad22396",
     "semantic_hash": ""
   },
   "innerProy/src/achievements/Achievement.java": {
@@ -588,15 +582,15 @@
     "semantic_hash": ""
   },
   "innerProy/src/achievements/AchievementRecoveryService.java": {
-    "mtime": 1796894645.0947134,
-    "seen": 1798393457.753332,
-    "ast_hash": "2a728cf4b44e293e7c1de3d6090848ac",
+    "mtime": 1798393931.5749023,
+    "seen": 1798394085.595564,
+    "ast_hash": "c293ca600278ef225bf4cf7b60a76f71",
     "semantic_hash": ""
   },
   "innerProy/src/achievements/AchievementService.java": {
-    "mtime": 1796894645.0957134,
-    "seen": 1798393457.7533338,
-    "ast_hash": "d82f8245c9c06f1a68403b36ac97118c",
+    "mtime": 1798393931.5749023,
+    "seen": 1798394085.5955653,
+    "ast_hash": "44f9f6c6355d6159d66cd3410bad2071",
     "semantic_hash": ""
   },
   "innerProy/src/achievements/AchievementType.java": {
@@ -612,15 +606,15 @@
     "semantic_hash": ""
   },
   "innerProy/src/achievements/PendingAchievementResult.java": {
-    "mtime": 1796894645.0968187,
-    "seen": 1798393457.753338,
-    "ast_hash": "0cadb8b3992d792eefce6ad51bafd622",
+    "mtime": 1798393931.575905,
+    "seen": 1798394085.5957036,
+    "ast_hash": "f02ca1447a9146d0c40da713ecd8fdfa",
     "semantic_hash": ""
   },
   "innerProy/src/achievements/PendingAchievementStore.java": {
-    "mtime": 1796894645.0968187,
-    "seen": 1798393457.75334,
-    "ast_hash": "f536bfa083dec3ea6e1b8824dbd273b2",
+    "mtime": 1798393931.5764112,
+    "seen": 1798394085.5957048,
+    "ast_hash": "1d38dde07139e258858b51d5c9bb3261",
     "semantic_hash": ""
   },
   "innerProy/src/activation/Screen/AnimatedBackGround/AnimatedBackGround.java": {
@@ -684,9 +678,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/activation/Screen/Lobby/LobbyControl.java": {
-    "mtime": 1796825403.1343048,
-    "seen": 1798393457.7533581,
-    "ast_hash": "5af03ea07ff05d5b48406bc774ce64d7",
+    "mtime": 1798393931.5764112,
+    "seen": 1798394085.597722,
+    "ast_hash": "e6c163b7fe293039085ce31f8ce9a3af",
     "semantic_hash": ""
   },
   "innerProy/src/activation/Screen/Lobby/LobbyRoster.java": {
@@ -702,15 +696,15 @@
     "semantic_hash": ""
   },
   "innerProy/src/activation/Screen/Lobby/LobbyScreen.java": {
-    "mtime": 1796894645.1019907,
-    "seen": 1798393457.753363,
-    "ast_hash": "1875a0a5dc3d944b4db3ef6cd0aece72",
+    "mtime": 1798395929.7785146,
+    "seen": 1798396066.216797,
+    "ast_hash": "9385e98c031dd62ffcbae2e5865791dd",
     "semantic_hash": ""
   },
   "innerProy/src/activation/Screen/MainScreen.java": {
-    "mtime": 1796894645.103032,
-    "seen": 1798393457.7533646,
-    "ast_hash": "08d6a9a90dfaf518bab1b391c91259b8",
+    "mtime": 1798395929.829098,
+    "seen": 1798396066.2168033,
+    "ast_hash": "7563ccdfbe5eaae7e93f23b6fad68edd",
     "semantic_hash": ""
   },
   "innerProy/src/activation/Screen/ProfileButton.java": {
@@ -720,9 +714,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/activation/Screen/ProfileStatisticsDialog.java": {
-    "mtime": 1796894645.103032,
-    "seen": 1798393457.7533684,
-    "ast_hash": "2807439701d7c5cbc196b5b1f48be414",
+    "mtime": 1798395929.8811445,
+    "seen": 1798396066.2171853,
+    "ast_hash": "bfec6ca92085d9fc5839e0d0c5230c70",
     "semantic_hash": ""
   },
   "innerProy/src/activation/Screen/ServerCode.java": {
@@ -798,9 +792,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/administration/commands/AdminCommandManager.java": {
-    "mtime": 1796894645.1080835,
-    "seen": 1798393457.7533898,
-    "ast_hash": "eaf98f95904f99ce51ddebaf2a948b9d",
+    "mtime": 1798395929.924086,
+    "seen": 1798396066.2205143,
+    "ast_hash": "fac01fc722ae44de7a849cb712f6e6a2",
     "semantic_hash": ""
   },
   "innerProy/src/administration/commands/AdminCommandResult.java": {
@@ -1140,9 +1134,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/game/offline/LocalMatchEngine.java": {
-    "mtime": 1796894645.1316352,
-    "seen": 1798393457.7534819,
-    "ast_hash": "1b82071a7cc2a55d7820c875b5ecd104",
+    "mtime": 1798393931.5784183,
+    "seen": 1798394085.6089175,
+    "ast_hash": "b1f3f02560c297ab0f322947330aa236",
     "semantic_hash": ""
   },
   "innerProy/src/game/offline/OfflineLaboratory.java": {
@@ -1314,9 +1308,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/mockClasses/AchievementRecoveryMock.java": {
-    "mtime": 1796894645.14298,
-    "seen": 1798393457.7535205,
-    "ast_hash": "d42404562bb393e37c26e6b174d1dde8",
+    "mtime": 1798393931.5794127,
+    "seen": 1798394085.6109104,
+    "ast_hash": "f05ffef9f7ffd8d0f2b3893eb85beb02",
     "semantic_hash": ""
   },
   "innerProy/src/mockClasses/AchievementStatisticsMock.java": {
@@ -1356,9 +1350,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/mockClasses/AdminServerMock.java": {
-    "mtime": 1796894645.1452827,
-    "seen": 1798393457.75353,
-    "ast_hash": "86821d83cab1c67c7285f14fc0eadcf9",
+    "mtime": 1798393931.5794127,
+    "seen": 1798394085.6113067,
+    "ast_hash": "535d12d3b8c848170cbfbd60198625a2",
     "semantic_hash": ""
   },
   "innerProy/src/mockClasses/AdminServiceMock.java": {
@@ -1410,15 +1404,15 @@
     "semantic_hash": ""
   },
   "innerProy/src/mockClasses/DatabaseServiceMock.java": {
-    "mtime": 1796894645.148825,
-    "seen": 1798393457.7535422,
-    "ast_hash": "9bef00e1fc56cc6666f2f6770c4bae70",
+    "mtime": 1798393931.5794127,
+    "seen": 1798394085.611901,
+    "ast_hash": "c895d1052e14e7601fc275be2c9c1e03",
     "semantic_hash": ""
   },
   "innerProy/src/mockClasses/DeustoBotIntegrationMock.java": {
-    "mtime": 1796894645.148825,
-    "seen": 1798393457.7535434,
-    "ast_hash": "4e1940909c409a86792255eb2beba52f",
+    "mtime": 1798393931.5809197,
+    "seen": 1798394085.611903,
+    "ast_hash": "f9c53d44afef37bfe6f4d1f27ddaefd5",
     "semantic_hash": ""
   },
   "innerProy/src/mockClasses/DiceRollMock.java": {
@@ -1440,9 +1434,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/mockClasses/JDBC/DAO/AchievementMatchDAOMock.java": {
-    "mtime": 1796894645.1498296,
-    "seen": 1798393457.7535486,
-    "ast_hash": "10bc0b8d1206d608526bcf54df0c559c",
+    "mtime": 1798393931.5809197,
+    "seen": 1798394085.612107,
+    "ast_hash": "308259957e9484b2d7efca477c9ff31a",
     "semantic_hash": ""
   },
   "innerProy/src/mockClasses/JDBC/DAO/MatchDAOMock.java": {
@@ -1512,21 +1506,21 @@
     "semantic_hash": ""
   },
   "innerProy/src/mockClasses/MigrationV2Mock.java": {
-    "mtime": 1796894645.15512,
-    "seen": 1798393457.7535663,
-    "ast_hash": "38bfc60db8c1d8ef17c2577fb928c9dc",
+    "mtime": 1798393931.5819216,
+    "seen": 1798394085.6130025,
+    "ast_hash": "e9a7d56bc865bf7ee4f3e984aa628911",
     "semantic_hash": ""
   },
   "innerProy/src/mockClasses/MultiplayerIdentityMock.java": {
-    "mtime": 1796894645.15512,
-    "seen": 1798393457.7535675,
-    "ast_hash": "540e34ee0949a211ae6775f0f32cff7f",
+    "mtime": 1798393931.5819216,
+    "seen": 1798394085.6130047,
+    "ast_hash": "4ed7fb7771b984203b5dd36821c56156",
     "semantic_hash": ""
   },
   "innerProy/src/mockClasses/NetworkAchievementPersistenceMock.java": {
-    "mtime": 1796894645.1562424,
-    "seen": 1798393457.7535691,
-    "ast_hash": "bfc4b29089d3015b0bb633a40270bdb3",
+    "mtime": 1798393931.5819216,
+    "seen": 1798394085.6130066,
+    "ast_hash": "4a1a17ff33c3911f4265642cd6c4aa9b",
     "semantic_hash": ""
   },
   "innerProy/src/mockClasses/NetworkAchievementTrackerMock.java": {
@@ -1542,9 +1536,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/mockClasses/NetworkMatchIntegrationMock.java": {
-    "mtime": 1796894645.1573243,
-    "seen": 1798393457.7535734,
-    "ast_hash": "11dbf05933c2eae48ee66bf4998206ea",
+    "mtime": 1798393931.5829215,
+    "seen": 1798394085.6131415,
+    "ast_hash": "578c054e94d4253d2f318777ded8d5c1",
     "semantic_hash": ""
   },
   "innerProy/src/mockClasses/NetworkMatchManagerMock.java": {
@@ -1584,15 +1578,15 @@
     "semantic_hash": ""
   },
   "innerProy/src/mockClasses/afkSystems/AfkGuestIntegrationTest.java": {
-    "mtime": 1796894645.1605754,
-    "seen": 1798393457.753584,
-    "ast_hash": "6c9467fc4cf19c54f35b364f05ec1d32",
+    "mtime": 1798393931.5829215,
+    "seen": 1798394085.6135666,
+    "ast_hash": "88d48e3e9cf1dcb967beb7116a8edd54",
     "semantic_hash": ""
   },
   "innerProy/src/mockClasses/afkSystems/AfkIntegrationTest.java": {
-    "mtime": 1796894645.1605754,
-    "seen": 1798393457.7535853,
-    "ast_hash": "8fa74aacaf5b12741d0cfe255c0555fe",
+    "mtime": 1798393931.583921,
+    "seen": 1798394085.6135688,
+    "ast_hash": "dd4c52610427413fbc83726b48feace1",
     "semantic_hash": ""
   },
   "innerProy/src/mockClasses/package-info.java": {
@@ -1632,9 +1626,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/mockClasses/testing/LobbyNetworkTest.java": {
-    "mtime": 1796894645.1632311,
-    "seen": 1798393457.7535949,
-    "ast_hash": "cbb426e617dcc55ad1aad14b8657c333",
+    "mtime": 1798393931.583921,
+    "seen": 1798394085.613991,
+    "ast_hash": "37006cf2f06f8f9e8877982f714eeae0",
     "semantic_hash": ""
   },
   "innerProy/src/mockClasses/testing/PlayableMatchMockTest.java": {
@@ -1770,9 +1764,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/ui/achievements/AchievementsDialog.java": {
-    "mtime": 1796894645.1719973,
-    "seen": 1798393457.7536287,
-    "ast_hash": "ff09db1beca54263c6a544f44afd00d0",
+    "mtime": 1798395929.97552,
+    "seen": 1798396066.2663965,
+    "ast_hash": "839ac24f8954f2215f0eceff973f744a",
     "semantic_hash": ""
   },
   "innerProy/src/ui/achievements/AchievementsPanel.java": {
@@ -1782,9 +1776,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/ui/achievements/ProfileAchievementPanel.java": {
-    "mtime": 1796894645.1719973,
-    "seen": 1798393457.753632,
-    "ast_hash": "69d5f2e9694e27b1f985aae4aab92167",
+    "mtime": 1798395930.02373,
+    "seen": 1798396066.2665935,
+    "ast_hash": "39e62ed06373719043b6e2b75fb0dbbf",
     "semantic_hash": ""
   },
   "innerProy/src/ui/audio/AudioManager.java": {
@@ -1824,9 +1818,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/ui/cosmetics/InventoryDialog.java": {
-    "mtime": 1796894645.1756227,
-    "seen": 1798393457.7536426,
-    "ast_hash": "66a40fc57004519d9790fec2b77dde54",
+    "mtime": 1798394422.8745677,
+    "seen": 1798395269.8760486,
+    "ast_hash": "a943d2230c8ea6dda5599e8cfca933e7",
     "semantic_hash": ""
   },
   "innerProy/src/ui/curtain/NoirCurtainPanel.java": {
@@ -1871,16 +1865,10 @@
     "ast_hash": "e5f5ff65499239c1c9c384c8a425bc25",
     "semantic_hash": ""
   },
-  "innerProy/src/ui/match/CardRenderer.java": {
-    "mtime": 1796894645.1799283,
-    "seen": 1798393457.753656,
-    "ast_hash": "63e0485062a427f36646ff9bdf05506d",
-    "semantic_hash": ""
-  },
   "innerProy/src/ui/match/DetectiveCard.java": {
-    "mtime": 1796894645.1809342,
-    "seen": 1798393457.753657,
-    "ast_hash": "dbbf8182b2de2b2d535dc0d58dd9dbf9",
+    "mtime": 1798393931.5849206,
+    "seen": 1798394085.617106,
+    "ast_hash": "b735cbbf20d0c5f5a6a482c345d95637",
     "semantic_hash": ""
   },
   "innerProy/src/ui/match/MarbleTilePanel.java": {
@@ -1911,12 +1899,6 @@
     "mtime": 1796894645.183269,
     "seen": 1798393457.753665,
     "ast_hash": "a39d9af8a302b8580b577d0b9b492f74",
-    "semantic_hash": ""
-  },
-  "innerProy/src/ui/match/PlayersCardsRenderer.java": {
-    "mtime": 1796894645.1837728,
-    "seen": 1798393457.7536664,
-    "ast_hash": "bd7900ad3149c3bd5a3c9742e0fc6372",
     "semantic_hash": ""
   },
   "innerProy/src/ui/match/RefutationDialog.java": {
@@ -2022,9 +2004,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/ui/match/inGameScreen/GameActionsPanel.java": {
-    "mtime": 1796894645.1913135,
-    "seen": 1798393457.7536957,
-    "ast_hash": "6339e669bd470d19e286eef0346c0ed8",
+    "mtime": 1798393931.5849206,
+    "seen": 1798394085.618794,
+    "ast_hash": "8d1b392a4b9b25687b9f66500fd61df2",
     "semantic_hash": ""
   },
   "innerProy/src/ui/match/inGameScreen/GameBlock.java": {
@@ -2040,9 +2022,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/ui/match/inGameScreen/InGameScreen.java": {
-    "mtime": 1796894645.1924024,
-    "seen": 1798393457.7537005,
-    "ast_hash": "fcd16c68451462dd83ff3736496cee9b",
+    "mtime": 1798395930.1216712,
+    "seen": 1798396066.2764077,
+    "ast_hash": "0d31a090793f2acab23af6137dd84692",
     "semantic_hash": ""
   },
   "innerProy/src/ui/match/inGameScreen/InvestigationSkin.java": {
@@ -2082,9 +2064,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/ui/match/inGameScreen/WinnerScreen.java": {
-    "mtime": 1796894645.196309,
-    "seen": 1798393457.7537272,
-    "ast_hash": "a74f7a3829a257a7d1e774efb67288fa",
+    "mtime": 1798393931.5859206,
+    "seen": 1798394085.6193998,
+    "ast_hash": "66f8131264a2ee7a2676869d00e5bc43",
     "semantic_hash": ""
   },
   "innerProy/src/ui/match/inGameScreen/WoodTablePanel.java": {
@@ -2280,9 +2262,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/ui/offline/OfflineMatchScreen.java": {
-    "mtime": 1796894645.2108736,
-    "seen": 1798393457.7537792,
-    "ast_hash": "63edad9441bb1652e6c18713e5bf4700",
+    "mtime": 1798395930.1728182,
+    "seen": 1798396066.289241,
+    "ast_hash": "d3dceb524b82106ece1f83c65e36bad4",
     "semantic_hash": ""
   },
   "innerProy/src/ui/profile/ProfileData.java": {
@@ -2304,9 +2286,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/ui/replay/LiveSpectatorDialog.java": {
-    "mtime": 1796894645.2118652,
-    "seen": 1798393457.7537858,
-    "ast_hash": "17efa5a04b914bbce7ad063ad61910a9",
+    "mtime": 1798393931.5864263,
+    "seen": 1798394085.6217062,
+    "ast_hash": "847c86546c2745197a5bd02c15794727",
     "semantic_hash": ""
   },
   "innerProy/src/ui/replay/ReplayDialog.java": {
@@ -2322,9 +2304,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/ui/settings/GameSettings.java": {
-    "mtime": 1796894645.2130055,
-    "seen": 1798393457.7537904,
-    "ast_hash": "e0a67b5bc8d43d8185944e9d45d2aa67",
+    "mtime": 1798395930.222535,
+    "seen": 1798396066.2915595,
+    "ast_hash": "b7f507db27afbb5342253582b9787107",
     "semantic_hash": ""
   },
   "innerProy/src/ui/settings/SettingsDialog.java": {
@@ -2400,9 +2382,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/utils/AllPaths.java": {
-    "mtime": 1796894645.2185414,
-    "seen": 1798393457.7538111,
-    "ast_hash": "103f4277eecde53fe45642ca2285ae1c",
+    "mtime": 1798397506.5013313,
+    "seen": 1798397607.9498775,
+    "ast_hash": "6d987365c9e4514e914988a8a9419aee",
     "semantic_hash": ""
   },
   "innerProy/src/utils/AllThemes.java": {
@@ -2430,9 +2412,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/utils/JDBC/DAO/AchievementMatchDAO.java": {
-    "mtime": 1796894645.2206924,
-    "seen": 1798393457.7538195,
-    "ast_hash": "7917485656deee211034c8d78837df00",
+    "mtime": 1798393931.5874283,
+    "seen": 1798394085.6231585,
+    "ast_hash": "0d1508d1180df7c67395babf9f73141c",
     "semantic_hash": ""
   },
   "innerProy/src/utils/JDBC/DAO/LoreDAO.java": {
@@ -2460,9 +2442,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/utils/JDBC/DAO/StatisticsDAO.java": {
-    "mtime": 1796894645.2227824,
-    "seen": 1798393457.7538283,
-    "ast_hash": "06047a7df34a6ef2e5996929e3ec695b",
+    "mtime": 1798393931.5884292,
+    "seen": 1798394085.6234226,
+    "ast_hash": "b5d0ff49693dcfdeb23db4569420bc4b",
     "semantic_hash": ""
   },
   "innerProy/src/utils/JDBC/DBManager.java": {
@@ -2484,9 +2466,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/utils/JDBC/DatabaseMigrationManager.java": {
-    "mtime": 1796894645.2251403,
-    "seen": 1798393457.7538345,
-    "ast_hash": "2b6089cef6015d4fe9e6aea7ab512bf0",
+    "mtime": 1798393931.5884292,
+    "seen": 1798394085.623622,
+    "ast_hash": "1afcddca8d09917b401333a1251faf93",
     "semantic_hash": ""
   },
   "innerProy/src/utils/JDBC/DatabaseService.java": {
@@ -2496,15 +2478,15 @@
     "semantic_hash": ""
   },
   "innerProy/src/utils/JDBC/JDBCDependencyHandler.java": {
-    "mtime": 1796894645.226148,
-    "seen": 1798393457.7538376,
-    "ast_hash": "d24e39b77d06bebcee1aed574020a7d7",
+    "mtime": 1798393931.589429,
+    "seen": 1798394085.6236877,
+    "ast_hash": "5147af711d880bb1e09724841551c6a6",
     "semantic_hash": ""
   },
   "innerProy/src/utils/JDBC/migrations/MigrationV2.java": {
-    "mtime": 1796894645.226148,
-    "seen": 1798393457.753839,
-    "ast_hash": "c83bd957fdf13edfa6ec10703daec094",
+    "mtime": 1798393931.5904276,
+    "seen": 1798394085.6236894,
+    "ast_hash": "4a9d5de8b1cb6e9ca05bc9c6269951cb",
     "semantic_hash": ""
   },
   "innerProy/src/utils/JDBC/migrations/MigrationV3.java": {
@@ -2538,9 +2520,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/utils/JDBC/migrations/MigrationV8.java": {
-    "mtime": 1796894645.22866,
-    "seen": 1798393457.7538495,
-    "ast_hash": "fd84f27aa1c3f76e4bb1c6c6cf015f94",
+    "mtime": 1798393931.5904276,
+    "seen": 1798394085.6240203,
+    "ast_hash": "a644de4a9d80b2b64ea544eac65b9d2f",
     "semantic_hash": ""
   },
   "qodana.yaml": {
@@ -20517,6 +20499,114 @@
     "mtime": 1796243265.7029064,
     "seen": 1798393457.758832,
     "ast_hash": "1eedfa9bafe027777f1e6f8e0e22bbb6",
+    "semantic_hash": ""
+  },
+  "innerProy/src/Networking/packets/ReadyPacket.java": {
+    "mtime": 1798393931.5719025,
+    "seen": 1798394085.59485,
+    "ast_hash": "dc69acb4f28ca5b9b61b79763173fe05",
+    "semantic_hash": ""
+  },
+  "innerProy/src/Networking/transport/PacketWire.java": {
+    "mtime": 1798393931.573902,
+    "seen": 1798394085.595137,
+    "ast_hash": "c8f11286767283680a88e70bde551260",
+    "semantic_hash": ""
+  },
+  "innerProy/src/Networking/transport/PacketWriter.java": {
+    "mtime": 1798393931.5749023,
+    "seen": 1798394085.595138,
+    "ast_hash": "5e85a19e3041b706fc7cef087d884996",
+    "semantic_hash": ""
+  },
+  "innerProy/src/utils/JDBC/migrations/MigrationV9.java": {
+    "mtime": 1798393931.5904276,
+    "seen": 1798394085.624022,
+    "ast_hash": "f40fd0ec6f05558315aa701bb5d5ff86",
+    "semantic_hash": ""
+  },
+  "tests/Networking/server/MatchLifecycleTest.java": {
+    "mtime": 1798393931.5914276,
+    "seen": 1798394085.624539,
+    "ast_hash": "c48b075921d955739acf874fe5e85d4a",
+    "semantic_hash": ""
+  },
+  "tests/Networking/transport/TransportTest.java": {
+    "mtime": 1798393931.5914276,
+    "seen": 1798394085.6245418,
+    "ast_hash": "fc3b14c2eacc5026b9ad8921f0662045",
+    "semantic_hash": ""
+  },
+  "tests/achievements/ReceiptRecoveryTest.java": {
+    "mtime": 1798393931.5924275,
+    "seen": 1798394085.6245432,
+    "ast_hash": "61fea8cf82cc5ce8b2d870abec8d05cc",
+    "semantic_hash": ""
+  },
+  "tests/activation/Screen/MatchHandoffTest.java": {
+    "mtime": 1798393931.5924275,
+    "seen": 1798394085.6248243,
+    "ast_hash": "28a805517d33809b523e42a69e908173",
+    "semantic_hash": ""
+  },
+  "tests/game/offline/NotebookTest.java": {
+    "mtime": 1798393931.5944266,
+    "seen": 1798394085.6248267,
+    "ast_hash": "ecc6ab6e122e19c36f2ddc87e93ad22e",
+    "semantic_hash": ""
+  },
+  "tests/utils/JDBC/ManagedPortTest.java": {
+    "mtime": 1798393931.5944266,
+    "seen": 1798394085.6248279,
+    "ast_hash": "0dd0d65bba0a17abd3f4e6bfcd2f4e79",
+    "semantic_hash": ""
+  },
+  "CLAUDE.md": {
+    "mtime": 1798393931.6375353,
+    "seen": 1798394085.625888,
+    "ast_hash": "a6a0acd0daedb0a68c25c77218efb302",
+    "semantic_hash": ""
+  },
+  "NETWORKING.md": {
+    "mtime": 1798393931.5658975,
+    "seen": 1798394085.6260219,
+    "ast_hash": "ae1d016bde28d47faf059c00ab20a606",
+    "semantic_hash": ""
+  },
+  "scripts/test.ps1": {
+    "mtime": 1798395945.1623507,
+    "seen": 1798396066.3041024,
+    "ast_hash": "3eb95f5a3c52dbcaf6bafe4eb86d1970",
+    "semantic_hash": ""
+  },
+  "scripts/test.sh": {
+    "mtime": 1798394959.1166713,
+    "seen": 1798395269.9027154,
+    "ast_hash": "e2c42b835f67a69263ae1e49f6e5ec9c",
+    "semantic_hash": ""
+  },
+  "CHANGELOG_IMPROVEMENTS.md": {
+    "mtime": 1798396575.6844573,
+    "seen": 1798397607.9605315,
+    "ast_hash": "9b7b13863f7f55812460b63214ec935a",
+    "semantic_hash": ""
+  },
+  "IMPROVEMENT_PLAN.md": {
+    "mtime": 1798396561.0064945,
+    "seen": 1798397607.9608097,
+    "ast_hash": "6d8017b2472ba2124a5004eae60a3ac4",
+    "semantic_hash": ""
+  },
+  "TECHNICAL_AUDIT.md": {
+    "mtime": 1798396575.5989113,
+    "seen": 1798397607.9613783,
+    "ast_hash": "33a670eeae60e98693354b877c031225",
+    "semantic_hash": ""
+  },
+  "innerProy/src/utils/AppLog.java": {
+    "mtime": 1798395945.0003774,
+    "seen": 1798396066.2945518,
+    "ast_hash": "6475177548d2bfb9a49dd5e47070cc34",
     "semantic_hash": ""
   }
 }
