@@ -8,8 +8,6 @@ import game.history.GameEventProcessorThread;
 import game.history.GameHistory;
 import game.history.GameHistoryWriterThread;
 import game.statistics.StatisticsManager;
-import game.turns.DicePathfinder;
-import game.turns.MoveValidator;
 import game.turns.RoundManager;
 import game.turns.ServerMovementValidator;
 import game.turns.TurnTimerThread;
@@ -20,9 +18,7 @@ import model.Piece;
 import model.Player;
 import model.Room;
 import model.Weapon;
-import model.board.Tile;
-
-import ui.match.BoardLayout;
+import model.board.BoardGrid;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -61,12 +57,10 @@ public class Game {
     private GameState gameState;
     /** Round manager stored as <code>RoundManager</code>. */
     private RoundManager roundManager;
-    /** Move validator stored as <code>MoveValidator</code>. */
-    private MoveValidator moveValidator;
     /** Accusation validator stored as <code>AccusationValidator</code>. */
     private AccusationValidator accusationValidator;
-    /** Board stored as <code>BoardLayout</code>. */
-    private BoardLayout board;
+    /** Board change callback stored as <code>Runnable</code>. */
+    private Runnable boardChangeListener;
 
     /** Server movement validator stored as <code>ServerMovementValidator</code>. */
     private final ServerMovementValidator serverMovementValidator =
@@ -186,7 +180,6 @@ public class Game {
      * @param clues clues (<code>List&lt;Card&gt;</code>)
      * @param gameState game state (<code>GameState</code>)
      * @param roundManager round manager (<code>RoundManager</code>)
-     * @param moveValidator move validator (<code>MoveValidator</code>)
      * @param accusationValidator accusation validator (<code>AccusationValidator</code>)
      */
     synchronized void configure(
@@ -198,7 +191,6 @@ public class Game {
             List<Card> clues,
             GameState gameState,
             RoundManager roundManager,
-            MoveValidator moveValidator,
             AccusationValidator accusationValidator
     ) {
         this.rooms = new ArrayList<>(rooms);
@@ -211,7 +203,6 @@ public class Game {
 
         this.gameState = gameState;
         this.roundManager = roundManager;
-        this.moveValidator = moveValidator;
         this.accusationValidator = accusationValidator;
 
         currentPlayer = roundManager.getCurrentPlayer();
@@ -248,22 +239,6 @@ public class Game {
         }
 
         players.add(player);
-    }
-
-    /**
-     * Sets the board.
-     * Execution is synchronized on the method's monitor.
-     *
-     * @param board board (<code>BoardLayout</code>)
-     */
-    public synchronized void setBoard(BoardLayout board) {
-        if (initialized || gameIsOver) {
-            throw new IllegalStateException(
-                    "Board cannot be changed after initialization."
-            );
-        }
-
-        this.board = board;
     }
 
     /**
@@ -397,31 +372,7 @@ public class Game {
             return null;
         }
 
-        Piece piece = player.getPiece();
-
-        if (board == null) {
-            return serverMovementValidator.getRoomName(player);
-        }
-
-        int x = piece.getX();
-        int y = piece.getY();
-
-        if (x < 0
-                || x >= BoardLayout.GRID_COLUMNS
-                || y < 0
-                || y >= BoardLayout.GRID_ROWS) {
-            return null;
-        }
-
-        Tile tile = board.getTileAt(x, y);
-
-        if (tile == null
-                || !tile.isRoomPosition()
-                || tile.getRoom() == null) {
-            return null;
-        }
-
-        return tile.getRoom().getName();
+        return serverMovementValidator.getRoomName(player);
     }
 
     /**
@@ -498,34 +449,13 @@ public class Game {
             return false;
         }
 
-        if (destinationX < 0
-                || destinationX >= BoardLayout.GRID_COLUMNS
-                || destinationY < 0
-                || destinationY >= BoardLayout.GRID_ROWS) {
+        if (!BoardGrid.contains(destinationX, destinationY)) {
             return false;
         }
 
-        if (board == null) {
-            return serverMovementValidator.shortestDistance(
-                    player,
-                    players,
-                    destinationX,
-                    destinationY,
-                    remainingMoves
-            ) > 0;
-        }
-
-        if (!board.canMovePiece(
-                piece,
-                destinationX,
-                destinationY
-        )) {
-            return false;
-        }
-
-        return DicePathfinder.shortestDistance(
-                board,
-                piece,
+        return serverMovementValidator.shortestDistance(
+                player,
+                players,
                 destinationX,
                 destinationY,
                 remainingMoves
@@ -564,17 +494,7 @@ public class Game {
         int originX = piece.getX();
         int originY = piece.getY();
 
-        if (board == null) {
-            piece.setPosition(destinationX, destinationY);
-        } else {
-            board.movePiece(
-                    piece,
-                    originX,
-                    originY,
-                    destinationX,
-                    destinationY
-            );
-        }
+        piece.setPosition(destinationX, destinationY);
 
         movementCompleted = true;
         remainingMoves = 0;
@@ -792,9 +712,7 @@ public class Game {
             remainingMoves = 0;
         }
 
-        if (board != null) {
-            board.repaint();
-        }
+        notifyBoardChanged();
 
         if (getActivePlayerCount() == 0) {
             finishWithoutWinner();
@@ -1258,9 +1176,7 @@ public class Game {
 
         stopEventProcessor();
 
-        if (board != null) {
-            board.repaint();
-        }
+        notifyBoardChanged();
     }
 
     /**
@@ -1448,25 +1364,23 @@ public class Game {
     }
 
     /**
-     * Returns the move validator.
-     * Reads <code>moveValidator</code>.
+     * Sets the callback run when the pieces on the board change outside a normal move,
+     * such as an elimination or the end of the game. A board view uses it to repaint.
      * Execution is synchronized on the method's monitor.
      *
-     * @return the move validator
+     * @param listener callback (<code>Runnable</code>), or <code>null</code> for none
      */
-    public synchronized MoveValidator getMoveValidator() {
-        return moveValidator;
+    public synchronized void setBoardChangeListener(Runnable listener) {
+        boardChangeListener = listener;
     }
 
     /**
-     * Returns the board.
-     * Reads <code>board</code>.
-     * Execution is synchronized on the method's monitor.
-     *
-     * @return the board
+     * Runs the board change callback, if any.
      */
-    public synchronized BoardLayout getBoard() {
-        return board;
+    private void notifyBoardChanged() {
+        if (boardChangeListener != null) {
+            boardChangeListener.run();
+        }
     }
 
     /**

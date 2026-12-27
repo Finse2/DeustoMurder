@@ -22,7 +22,7 @@ Basado en `TECHNICAL_AUDIT.md`. Va por lotes pequeños e independientes. Cada lo
 |---|---|---|
 | CC-06 | Eliminar las dos clases muertas | **Hecho** (aprobado) |
 | PERF-04 | Sin confirmar: el registro temporal se retiró sin llegar a ejecutar el juego real. Para retomarlo, reintroducir el registro (ver CHANGELOG, lote 7), ejecutar una partida y, si la carga ocurre en el EDT, precargar en segundo plano | Bajo |
-| ARQ-01 y ARQ-05 | Interfaz `BoardQuery` y un único núcleo de pathfinding; retirar la rama del tablero de `Game` | Medio-alto |
+| ARQ-01 y ARQ-05 | **Hecho** (lote 10): interfaz `BoardGrid`, rama del tablero retirada de `Game` y prueba de equivalencia cliente-servidor. `MoveValidator` (sin uso) borrado. Opcional: unificar el núcleo | Medio-alto |
 | ARQ-04 | Mover `PlayableMatchController` a `ui.match` | **Hecho** (aprobado): el ciclo `Networking ↔ ui` queda roto |
 | ARQ-02 | Romper ciclos entre paquetes siguiendo las capas `model → game → Networking → ui → app` | Medio |
 | ARQ-03 | Extracciones de `GameServer`: `AdminCommandHandler`, `SpectatorService`, `LobbyReturnCoordinator` | Alto si se hace de golpe |

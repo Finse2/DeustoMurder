@@ -214,7 +214,7 @@ public class InGameScreenMock {
                     pieces
             );
 
-            game.setBoard(board);
+            game.setBoardChangeListener(board::repaint);
 
             GameStartResult result = game.startGame();
 

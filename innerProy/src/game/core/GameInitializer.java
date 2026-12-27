@@ -5,10 +5,8 @@ import game.accusations.AccusationValidator;
 import game.cards.DeckManager;
 import game.dice.GameRandomizer;
 import game.history.GameEvent;
-import game.turns.MoveValidator;
 import game.turns.RoundManager;
 import model.*;
-import ui.match.BoardLayout;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -108,18 +106,11 @@ public class GameInitializer {
             AccusationValidator accusationValidator =
                     new AccusationValidator();
 
-            BoardLayout board = game.getBoard();
-
             // Se crean GameState y RoundManager con los participantes de la
             // partida.
             // El validador de acusaciones no depende de la interfaz gráfica.
-            // MoveValidator solo se construye si existe un tablero, lo que permite
-            // inicializar el resto de componentes sin esa referencia.
-            // El validador de movimientos necesita un tablero sobre el que comprobar las posiciones.
-            // Si no existe esa referencia, se deja sin configurar en lugar de construirlo con un tablero nulo.
-            MoveValidator moveValidator = board == null
-                    ? null
-                    : new MoveValidator(board, roundManager);
+            // Los movimientos los valida Game con ServerMovementValidator, que
+            // trabaja sobre el modelo del tablero y no necesita la vista.
 
             gameState.start();
             roundManager.startTurns();
@@ -134,7 +125,7 @@ public class GameInitializer {
             // El evento de inicio se registra después de configurar esos componentes.
             game.configure(
                     rooms, actors, weapons, solution, shuffledDeck, clues,
-                    gameState, roundManager, moveValidator, accusationValidator
+                    gameState, roundManager, accusationValidator
             );
 
             game.getGameHistory().record(

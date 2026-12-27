@@ -4,7 +4,7 @@ package game.turns;
 import model.Piece;
 import model.Room;
 import model.board.Tile;
-import ui.match.BoardLayout;
+import model.board.BoardGrid;
 
 import java.awt.Point;
 import java.util.ArrayDeque;
@@ -35,13 +35,13 @@ public final class DicePathfinder {
     /**
      * Returns the result of the distances operation.
      *
-     * @param board board (<code>BoardLayout</code>)
+     * @param board board (<code>BoardGrid</code>)
      * @param piece piece (<code>Piece</code>)
      * @param maxSteps max steps (<code>int</code>)
      * @return the resulting <code>Map&lt;Point, Integer&gt;</code> value
      */
     public static Map<Point, Integer> distances(
-            BoardLayout board,
+            BoardGrid board,
             Piece piece,
             int maxSteps
     ) {
@@ -58,7 +58,7 @@ public final class DicePathfinder {
     /**
      * Returns the result of the shortest distance operation.
      *
-     * @param board board (<code>BoardLayout</code>)
+     * @param board board (<code>BoardGrid</code>)
      * @param piece piece (<code>Piece</code>)
      * @param x x (<code>int</code>)
      * @param y y (<code>int</code>)
@@ -66,7 +66,7 @@ public final class DicePathfinder {
      * @return the resulting <code>int</code> value
      */
     public static int shortestDistance(
-            BoardLayout board,
+            BoardGrid board,
             Piece piece,
             int x,
             int y,
@@ -79,14 +79,14 @@ public final class DicePathfinder {
     /**
      * Finds the path.
      *
-     * @param board board (<code>BoardLayout</code>)
+     * @param board board (<code>BoardGrid</code>)
      * @param piece piece (<code>Piece</code>)
      * @param destination destination (<code>Point</code>)
      * @param maxSteps max steps (<code>int</code>)
      * @return the resulting <code>List&lt;Point&gt;</code> value
      */
     public static List<Point> findPath(
-            BoardLayout board,
+            BoardGrid board,
             Piece piece,
             Point destination,
             int maxSteps
@@ -102,13 +102,13 @@ public final class DicePathfinder {
     /**
      * Returns the result of the search paths operation.
      *
-     * @param board board (<code>BoardLayout</code>)
+     * @param board board (<code>BoardGrid</code>)
      * @param piece piece (<code>Piece</code>)
      * @param maxSteps max steps (<code>int</code>)
      * @return the resulting <code>Map&lt;Point, List&lt;Point&gt;&gt;</code> value
      */
     private static Map<Point, List<Point>> searchPaths(
-            BoardLayout board,
+            BoardGrid board,
             Piece piece,
             int maxSteps
     ) {
@@ -224,16 +224,16 @@ public final class DicePathfinder {
     /**
      * Returns the result of the collect room destinations operation.
      *
-     * @param board board (<code>BoardLayout</code>)
+     * @param board board (<code>BoardGrid</code>)
      * @return the resulting <code>Map&lt;Point, List&lt;Point&gt;&gt;</code> value
      */
     private static Map<Point, List<Point>> collectRoomDestinations(
-            BoardLayout board
+            BoardGrid board
     ) {
         Map<Point, List<Point>> destinations = new HashMap<>();
 
-        for (int x = 0; x < BoardLayout.GRID_COLUMNS; x++) {
-            for (int y = 0; y < BoardLayout.GRID_ROWS; y++) {
+        for (int x = 0; x < BoardGrid.COLUMNS; x++) {
+            for (int y = 0; y < BoardGrid.ROWS; y++) {
                 Tile tile = board.getTileAt(x, y);
 
                 if (!tile.isRoomPosition() || tile.getRoom() == null) {
@@ -265,13 +265,13 @@ public final class DicePathfinder {
     /**
      * Reports whether available corridor applies.
      *
-     * @param board board (<code>BoardLayout</code>)
+     * @param board board (<code>BoardGrid</code>)
      * @param piece piece (<code>Piece</code>)
      * @param point point (<code>Point</code>)
      * @return whether available corridor applies
      */
     private static boolean isAvailableCorridor(
-            BoardLayout board,
+            BoardGrid board,
             Piece piece,
             Point point
     ) {
@@ -333,7 +333,7 @@ public final class DicePathfinder {
      * @return the result of the check
      */
     private static boolean inside(int x, int y) {
-        return x >= 0 && x < BoardLayout.GRID_COLUMNS
-                && y >= 0 && y < BoardLayout.GRID_ROWS;
+        return x >= 0 && x < BoardGrid.COLUMNS
+                && y >= 0 && y < BoardGrid.ROWS;
     }
 }

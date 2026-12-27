@@ -41,11 +41,17 @@ No se encontraron defectos P0. Los riesgos principales son de **arquitectura y m
 - **Consecuencias:** hay dos caminos de código para las mismas reglas, uno de ellos muerto en producción. El dominio no es testeable sin AWT, y existe el riesgo de mutar Swing fuera del EDT si alguien vuelve a conectar `setBoard`.
 - **Solución propuesta:** extraer de `BoardLayout` una interfaz de solo lectura (`BoardQuery`: `getTileAt`, dimensiones) o usar `ServerMovementValidator` en todo el dominio. Después, retirar la rama del tablero de `Game` y adaptar los mocks.
 - **Riesgo de regresión:** medio-alto. Afecta a los mocks de prueba y al resaltado de movimiento del cliente.
-- **Prioridad:** P1. **Requiere aprobación** (refactorización de arquitectura).
+- **Prioridad:** P1. **Corregido** (aprobado, lote 10):
+  - nueva interfaz de solo lectura `model/board/BoardGrid` (`getTileAt`, `COLUMNS`, `ROWS`, `contains`), que `BoardLayout` implementa;
+  - `DicePathfinder` trabaja sobre `BoardGrid` y ya no importa `ui`;
+  - `Game` pierde el campo `board`, `setBoard`, `getBoard` y `getMoveValidator`: valida y mueve siempre con `ServerMovementValidator`, que era la rama que ya se usaba en producción;
+  - los dos repintados (eliminación y fin de partida) pasan por `setBoardChangeListener(Runnable)`, que los mocks conectan con `board::repaint`;
+  - `GameInitializer` deja de construir `MoveValidator`.
+  - `game/turns/MoveValidator.java`, sin uso, se borró (aprobado). Ni `game` ni `model` importan ya nada de `ui`.
 
 #### ARQ-02 · Ciclos entre paquetes
 - **Evidencia:** obtenida del análisis de imports. Graphify no detecta ciclos a nivel de archivo, pero sí existen a nivel de paquete:
-  - `game ↔ ui` (por `BoardLayout`)
+  - `game ↔ ui`: **resuelto con ARQ-01**. `game` ya no importa nada de `ui`; solo queda `ui → game`.
   - `game ↔ Networking`
   - `utils ↔ game`
   - `Networking ↔ achievements`
@@ -98,6 +104,7 @@ No se encontraron defectos P0. Los riesgos principales son de **arquitectura y m
 - **Consecuencias:** si cambian las reglas en una sola de ellas, el cliente resaltará casillas que el servidor rechaza.
 - **Solución propuesta:** un único núcleo de búsqueda parametrizado por una interfaz de consulta del tablero, que encaja con ARQ-01.
 - **Riesgo de regresión:** medio.
+- **Estado (lote 10):** **mitigado, no unificado.** Los dos algoritmos siguen existiendo porque el cliente necesita la ruta completa para la animación y el servidor solo la distancia. A cambio, la nueva prueba `tests/game/turns/MovementEquivalenceTest` compara los dos en 1320 escenarios: cada casilla de salida válida (220), con y sin otras fichas bloqueando, con 1, 3 y 12 pasos. Exige las mismas casillas alcanzables y las mismas distancias. Hoy pasa, y fallará si alguien cambia las reglas en uno solo de ellos. Unificar el núcleo sigue siendo opcional.
 - **Prioridad:** P2.
 
 #### PERF-01 · Imagen de carta releída de disco en cada reconstrucción de la mano — **DESCARTADO tras medir**

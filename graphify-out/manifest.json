@@ -1038,9 +1038,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/game/core/Game.java": {
-    "mtime": 1796894645.1248124,
-    "seen": 1798393457.7534592,
-    "ast_hash": "cf79dd9d6eb0884b37ecb123fc068c0e",
+    "mtime": 1798400236.111112,
+    "seen": 1798400486.1734304,
+    "ast_hash": "ff63eb3f4c7c034c30a509e2964447af",
     "semantic_hash": ""
   },
   "innerProy/src/game/core/GameConfig.java": {
@@ -1050,9 +1050,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/game/core/GameInitializer.java": {
-    "mtime": 1796894645.1260574,
-    "seen": 1798393457.7534628,
-    "ast_hash": "c60d89e57cea70c16cc86c2f8151874e",
+    "mtime": 1798400261.8768654,
+    "seen": 1798400486.1737626,
+    "ast_hash": "e28f3c62022d890db5a84c8269e5ea5d",
     "semantic_hash": ""
   },
   "innerProy/src/game/core/GameSetup.java": {
@@ -1230,15 +1230,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/game/turns/DicePathfinder.java": {
-    "mtime": 1796894645.1379416,
-    "seen": 1798393457.7535038,
-    "ast_hash": "f797f834d3ba7d7334bdce4ecaa6c6ca",
-    "semantic_hash": ""
-  },
-  "innerProy/src/game/turns/MoveValidator.java": {
-    "mtime": 1796894645.1379416,
-    "seen": 1798393457.753505,
-    "ast_hash": "02d24e26e43d98ae64186b7c33b830f9",
+    "mtime": 1798400147.2066371,
+    "seen": 1798400486.181731,
+    "ast_hash": "2f7984f38fc5290a1a8b33e3b1e461ac",
     "semantic_hash": ""
   },
   "innerProy/src/game/turns/RoundManager.java": {
@@ -1416,9 +1410,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/mockClasses/InGameScreenMock.java": {
-    "mtime": 1796894645.1498296,
-    "seen": 1798393457.753546,
-    "ast_hash": "89b0459c55c0aefa62c6a42327f24d78",
+    "mtime": 1798400267.0050874,
+    "seen": 1798400486.1882977,
+    "ast_hash": "924b510c38b9b821e37c8970cf084eb6",
     "semantic_hash": ""
   },
   "innerProy/src/mockClasses/JDBCDependencyHandlerMock.java": {
@@ -1542,9 +1536,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/mockClasses/PlayableMatchMock.java": {
-    "mtime": 1796894645.1584628,
-    "seen": 1798393457.7535768,
-    "ast_hash": "cf6291589901c8bf122c8d7432792fea",
+    "mtime": 1798400267.0597026,
+    "seen": 1798400486.1931498,
+    "ast_hash": "0b796884b0f36a8ae4f842489563e60e",
     "semantic_hash": ""
   },
   "innerProy/src/mockClasses/PlayerProfileServiceMock.java": {
@@ -1626,9 +1620,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/mockClasses/testing/PlayableMatchMockTest.java": {
-    "mtime": 1796894645.1632311,
-    "seen": 1798393457.753596,
-    "ast_hash": "8dea7d8a667a48a70593b8c8ca4eaaf8",
+    "mtime": 1798400267.1189077,
+    "seen": 1798400486.1959891,
+    "ast_hash": "fca55747012b7885737624955f1ceba6",
     "semantic_hash": ""
   },
   "innerProy/src/mockClasses/testing/ProfileStatisticsIntegrationTest.java": {
@@ -1854,9 +1848,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/ui/match/BoardLayout.java": {
-    "mtime": 1796894645.1799283,
-    "seen": 1798393457.753654,
-    "ast_hash": "e5f5ff65499239c1c9c384c8a425bc25",
+    "mtime": 1798400133.639063,
+    "seen": 1798400486.203686,
+    "ast_hash": "9ffed252531019fe4ff176be2c322af8",
     "semantic_hash": ""
   },
   "innerProy/src/ui/match/DetectiveCard.java": {
@@ -20568,33 +20562,33 @@
     "semantic_hash": ""
   },
   "scripts/test.ps1": {
-    "mtime": 1798395945.1623507,
-    "seen": 1798396066.3041024,
-    "ast_hash": "3eb95f5a3c52dbcaf6bafe4eb86d1970",
+    "mtime": 1798400342.3075778,
+    "seen": 1798400486.2424626,
+    "ast_hash": "0419626244565c97be807033e605519a",
     "semantic_hash": ""
   },
   "scripts/test.sh": {
-    "mtime": 1798394959.1166713,
-    "seen": 1798395269.9027154,
-    "ast_hash": "e2c42b835f67a69263ae1e49f6e5ec9c",
+    "mtime": 1798400342.3075778,
+    "seen": 1798400486.242471,
+    "ast_hash": "3dfdc341950b32e0a4399bc8a3397f06",
     "semantic_hash": ""
   },
   "CHANGELOG_IMPROVEMENTS.md": {
-    "mtime": 1798398548.4331386,
-    "seen": 1798398570.4037588,
-    "ast_hash": "1efa4435858eee06a909b12b5e9b16ec",
+    "mtime": 1798400520.7952478,
+    "seen": 1798404982.9286382,
+    "ast_hash": "c8cf65ebe58a548798eb30361268251a",
     "semantic_hash": ""
   },
   "IMPROVEMENT_PLAN.md": {
-    "mtime": 1798398548.2556767,
-    "seen": 1798398570.404351,
-    "ast_hash": "32d56f401e5db2abebe480cf232a4a02",
+    "mtime": 1798400520.79407,
+    "seen": 1798404982.9289696,
+    "ast_hash": "657ba2a119cc3fbe93e10f48ed925485",
     "semantic_hash": ""
   },
   "TECHNICAL_AUDIT.md": {
-    "mtime": 1798398548.2954082,
-    "seen": 1798398570.4049828,
-    "ast_hash": "95933246de1912ebdc56a32e0264428b",
+    "mtime": 1798400520.793072,
+    "seen": 1798404982.9295857,
+    "ast_hash": "09d9af2c10e43dea5aa9d1a393d965bc",
     "semantic_hash": ""
   },
   "innerProy/src/utils/AppLog.java": {
@@ -20607,6 +20601,18 @@
     "mtime": 1798398707.8675501,
     "seen": 1798398805.7955647,
     "ast_hash": "6874fb4afddde2814af4fd8649401cf0",
+    "semantic_hash": ""
+  },
+  "innerProy/src/model/board/BoardGrid.java": {
+    "mtime": 1798400123.1823716,
+    "seen": 1798400486.1982617,
+    "ast_hash": "ef7261d33eeb15d16443a7ffda71ae88",
+    "semantic_hash": ""
+  },
+  "tests/game/turns/MovementEquivalenceTest.java": {
+    "mtime": 1798400073.8608427,
+    "seen": 1798400486.245854,
+    "ast_hash": "28a72e955a6f52550bfe0ab2713f0b08",
     "semantic_hash": ""
   }
 }

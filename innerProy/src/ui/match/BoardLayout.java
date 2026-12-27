@@ -2,6 +2,7 @@ package ui.match;
 
 import model.Piece;
 import model.Room;
+import model.board.BoardGrid;
 import model.board.RawPiece;
 import model.board.RawRoom;
 import model.board.Tile;
@@ -36,12 +37,12 @@ import java.util.Set;
  * Represents the board layout.
  * Extends <code>JPanel</code>.
  */
-public final class BoardLayout extends JPanel {
+public final class BoardLayout extends JPanel implements BoardGrid {
 
     /** Grid columns stored as <code>int</code>. */
-    public static final int GRID_COLUMNS = 23;
+    public static final int GRID_COLUMNS = BoardGrid.COLUMNS;
     /** Grid rows stored as <code>int</code>. */
-    public static final int GRID_ROWS = 22;
+    public static final int GRID_ROWS = BoardGrid.ROWS;
     /** Frame margin stored as <code>int</code>. */
     public static final int FRAME_MARGIN = 30;
 
@@ -960,6 +961,7 @@ public final class BoardLayout extends JPanel {
      * @param y y (<code>int</code>)
      * @return the tile at
      */
+    @Override
     public Tile getTileAt(int x, int y) {
         validateCoordinates(x, y);
 

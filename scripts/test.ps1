@@ -28,6 +28,7 @@ $Tests = @(
     'Networking.server.MatchLifecycleTest',
     'Networking.transport.TransportTest',
     'utils.JDBC.ManagedPortTest',
+    'game.turns.MovementEquivalenceTest',
     'mockClasses.testing.DeckManagerTest',
     'mockClasses.testing.GameStartTest',
     'mockClasses.testing.LobbyNetworkTest',

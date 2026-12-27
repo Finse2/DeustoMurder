@@ -121,3 +121,19 @@ Sin un logger, `printStackTrace()` es el único sitio donde se conserva la traza
 - **Efecto medido:** `Networking` ya no importa nada de `ui`, así que el ciclo `Networking ↔ ui` (ARQ-02) queda roto.
 - **Incidencia corregida:** `sed -i` de Git Bash reescribió los dos archivos con LF. Se restauró el CRLF en modo binario y se comprobó con `git ls-files --eol` que ningún archivo con CRLF en el índice queda en LF en la copia de trabajo.
 - **Verificación:** `scripts/test.sh` compila todo, mocks incluidos, y da 12/12 (exit 0). Graphify actualizado.
+
+## 2026-12-27 · Lote 10 · ARQ-01 y ARQ-05 — El dominio deja de depender del tablero Swing (aprobado)
+
+- **Primero, la red de seguridad:** nueva prueba `tests/game/turns/MovementEquivalenceTest`, que se pasó **antes** de tocar nada. Compara `DicePathfinder` (resaltado del cliente) con `ServerMovementValidator` (servidor) en 1320 escenarios: 220 casillas de salida, con y sin fichas bloqueando, y límites de 1, 3 y 12 pasos. Exige las mismas casillas y las mismas distancias. Reutiliza un único `BoardLayout` porque crear uno tarda en torno a 1 s (medido): una primera versión que creaba uno por escenario no terminó en 10 minutos.
+- **Nueva interfaz `model/board/BoardGrid`:** de solo lectura, con `getTileAt`, `COLUMNS`, `ROWS` y `contains`. `BoardLayout` la implementa, y sus constantes `GRID_COLUMNS` y `GRID_ROWS` toman el valor de ella.
+- **`DicePathfinder`:** recibe un `BoardGrid` y ya no importa `ui`. Los llamadores (`PlayableMatchController`, `PlayableMatchMock` y la prueba) no cambian, porque `BoardLayout` es un `BoardGrid`.
+- **`Game`:**
+  - se eliminan `board`, `setBoard`, `getBoard`, `moveValidator` y `getMoveValidator`, que no tenían llamadores en producción;
+  - `isValidMove`, `movePiece` y `getPlayerRoomName` usan siempre `ServerMovementValidator`, la rama que ya se ejecutaba en producción;
+  - los repintados por eliminación y por fin de partida pasan por el nuevo `setBoardChangeListener(Runnable)`.
+- **`GameInitializer`:** deja de construir `MoveValidator`.
+- **Mocks** (`InGameScreenMock`, `PlayableMatchMock`, `PlayableMatchMockTest`): `game.setBoard(board)` pasa a ser `game.setBoardChangeListener(board::repaint)`.
+- **Borrado (aprobado):** `game/turns/MoveValidator.java`, que ya no tenía ningún uso.
+- **Efecto comprobado:** ni `game` ni `model` importan nada de `ui`, así que el ciclo `game ↔ ui` (ARQ-02) queda roto.
+- **Lo que no cambia:** las reglas de movimiento, la red y la interfaz. Los mocks dejan de mover la ficha a través del tablero dentro de `Game.movePiece`, pero ningún mock ni ninguna prueba llamaba a ese método.
+- **Verificación:** `scripts/test.sh` y `scripts/test.ps1` dan 13/13 (exit 0) con la prueba nueva añadida a la lista. Los finales de línea están comprobados con `git ls-files --eol`. Graphify actualizado.

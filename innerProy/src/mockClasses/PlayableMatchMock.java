@@ -141,7 +141,7 @@ public final class PlayableMatchMock {
 
         board = new BoardLayout(BoardLayout.GRID_ROWS, BoardLayout.GRID_COLUMNS,
                 BoardFactory.createRawRooms(), raw);
-        game.setBoard(board);
+        game.setBoardChangeListener(board::repaint);
         game.setTurnDurationSeconds(150); // Un minuto por turno.
 
         PlayersHandsRendererHeader[] headers = {

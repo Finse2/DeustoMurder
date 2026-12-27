@@ -50,7 +50,7 @@ public final class PlayableMatchMockTest {
         }
         BoardLayout board = new BoardLayout(BoardLayout.GRID_ROWS, BoardLayout.GRID_COLUMNS,
                 BoardFactory.createRawRooms(), raw);
-        game.setBoard(board);
+        game.setBoardChangeListener(board::repaint);
         GameStartResult start = game.startGame();
         expect(start.isSuccessful(), start.getMessage());
         for (Player player : players) expect(player.getCards().size() == 4, "Reparto incorrecto");
