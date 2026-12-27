@@ -99,3 +99,9 @@ Sin un logger, `printStackTrace()` es el único sitio donde se conserva la traza
   `[PERF-04] RoomsData loaded in 818.8 ms on thread 'AWT-EventQueue-0' (EDT=true), triggered by Clase.metodo:linea`
 - **Verificación del registro:** en un programa de prueba en el scratchpad, la carga desde `main` muestra `EDT=false` y la carga desde `invokeAndWait` muestra `EDT=true`, cada una con su disparador correcto. Las cargas siguientes no vuelven a imprimir. 12/12 en `scripts/test.sh`.
 - **Pendiente:** ejecutar el juego real y empezar una partida para obtener las tres líneas. Después hay que **quitar este registro**.
+
+## 2026-12-27 · Lote 8 · Retirada del registro temporal PERF-04
+
+- `innerProy/src/utils/AllPaths.java` vuelve a ser idéntico a `04d17ac`: se eliminan las 35 líneas `TEMPORARY (PERF-04)` y no queda ninguna referencia a `LoadTrace`.
+- **PERF-04 sigue sin confirmar:** no se llegó a ejecutar una partida real con el registro activo.
+- **Verificación:** `scripts/test.sh` da 12/12 (exit 0). Graphify actualizado.

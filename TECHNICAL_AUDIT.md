@@ -117,7 +117,7 @@ No se encontraron defectos P0. Los riesgos principales son de **arquitectura y m
 - **Riesgo:** si el primer acceso ocurre en el EDT, la interfaz se congelaría ese tiempo. Posibles primeros consumidores: `NoirAvatarRenderer` (L55), `TileAspect` (L204), `PlayableMatchController.decorateCards`, `InGameScreen`, `WinnerScreen` y `OfflineMatchScreen`. **No se ha verificado en ejecución en qué hilo ocurre**, ni si alguna pantalla de carga ya lo oculta.
 - **Solución propuesta:** si se confirma, precargar los tres enums en segundo plano durante el arranque (`Class.forName` en un hilo daemon). No cambia el aspecto visual.
 - **Riesgo de regresión:** bajo.
-- **Prioridad:** P2 si se confirma que ocurre en el EDT.
+- **Prioridad:** P2 si se confirma que ocurre en el EDT. **Estado:** sin confirmar; el registro temporal se retiró sin llegar a medir en el juego real.
 
 #### CC-06 · Renderizadores de cartas duplicados y muertos
 - **Archivos:** `ui/match/CardRenderer.java` (639 líneas) y `ui/match/PlayersCardsRenderer.java` (522 líneas).
