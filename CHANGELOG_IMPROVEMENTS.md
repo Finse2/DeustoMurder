@@ -154,3 +154,15 @@ Sin un logger, `printStackTrace()` es el único sitio donde se conserva la traza
 - **`GameServer`:** pasa de 2231 a 2144 líneas. El `switch` de `executeAdminCommand` se queda, porque modifica estado del servidor bajo su monitor.
 - **Descartados, con su motivo, en `TECHNICAL_AUDIT.md` (ARQ-03):** `SpectatorService` y `LobbyReturnCoordinator`.
 - **Verificación:** `scripts/test.sh` y `scripts/test.ps1` dan 14/14 (exit 0). Los finales de línea están comprobados. Graphify actualizado.
+
+## 2026-12-27 · Lote 12 · CC-01 — Partir métodos largos de pintado (aprobado)
+
+- **Método de verificación:** antes del cambio se grabó el SHA-256 de los píxeles de cada componente en estados fijos. Los campos de animación se fijaron por reflexión y el temporizador se detuvo. Después del cambio se exigió que todos coincidieran. Las herramientas son desechables (scratchpad) y no se añaden al repositorio.
+  - `NoirActionButton`: 3456 estados, en modo headless. Cubren los 3 estilos, 4 tamaños (entre ellos el mínimo de 3×3), con y sin subtítulo, activado y desactivado, hover, pulsación, foco, brillo, onda y carga. Grabar dos veces sobre el mismo código dio al principio 6 diferencias: los puntos de carga dependen del reloj y la escala de pulsación los desplaza. Se enmascaró la franja derecha solo en los estados de carga, porque `paintLoadingDots` no se toca, y la comparación quedó estable en 5 ejecuciones seguidas.
+  - `CardInspectionOverlay`: 96 estados (apertura, ángulo de giro e inclinación del ratón) con una ventana real, porque la superposición solo pinta si la carta de origen está visible. Se compara también el rectángulo de la zona clicable (`hitShape`). Es estable en ejecuciones repetidas.
+- **`NoirActionButton.paintComponent`:** pasa de 160 a 30 líneas. Se extraen `applyPressScale`, `palette` (con un `record Palette`), `paintBody`, `paintLabels` y `paintArrow`, en el mismo orden de pintado. Resultado: **idéntico en 3456 de 3456 estados.**
+- **`CardInspectionOverlay.paintComponent`:** pasa de 359 a 35 líneas, la mayoría eran líneas en blanco dobles. Se extraen `paintBackdrop`, `cardTransform`, `paintCard` y `paintCaptions`. Resultado: **idéntico en 96 de 96 estados**, zona clicable incluida.
+- **`CardInspectionOverlay.tick`:** pasa de 150 a 49 líneas. Se quita el relleno de líneas en blanco y se extrae `advanceFlip`. Depende del reloj, así que se verificó revisando el diff sin espacios: solo se mueve el bloque del giro, sin cambiar ninguna expresión.
+- **Se dejan como están, con su motivo:** `BoardFactory.createRawRooms` (tabla de datos) y `MainScreen.ClientConnection` (es una clase interna, corresponde a ARQ-03).
+- **Pendientes:** los métodos de diálogos y de conexión de red, que necesitan antes una prueba.
+- **Verificación:** `scripts/test.sh` y `scripts/test.ps1` dan 14/14 (exit 0). Los finales de línea son CRLF, comprobados con `git ls-files --eol`. Graphify actualizado.

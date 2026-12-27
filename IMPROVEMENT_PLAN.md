@@ -26,7 +26,7 @@ Basado en `TECHNICAL_AUDIT.md`. Va por lotes pequeños e independientes. Cada lo
 | ARQ-04 | Mover `PlayableMatchController` a `ui.match` | **Hecho** (aprobado): el ciclo `Networking ↔ ui` queda roto |
 | ARQ-02 | Romper ciclos entre paquetes siguiendo las capas `model → game → Networking → ui → app` | Medio |
 | ARQ-03 | **Parcial** (lote 11): `AdminCommands` extraído y cubierto por `AdminCommandTest`. `SpectatorService` y `LobbyReturnCoordinator` se descartan por acoplamiento. Siguiente paso con beneficio real, pendiente de aprobación: extraer el estado de turno (temporizador, pausa, refutación) de `GameServer` | Alto si se hace de golpe |
-| CC-01 | Partir los métodos de 150 líneas o más | Bajo-medio |
+| CC-01 | **Parcial** (lote 12): `NoirActionButton.paintComponent`, `CardInspectionOverlay.paintComponent` y `tick` hechos, con los píxeles verificados idénticos. Pendientes: los de diálogos y conexión, que necesitan antes una prueba. `BoardFactory.createRawRooms` y `ClientConnection` se dejan como están | Bajo-medio |
 
 ## Problemas pendientes (no auditados en profundidad)
 

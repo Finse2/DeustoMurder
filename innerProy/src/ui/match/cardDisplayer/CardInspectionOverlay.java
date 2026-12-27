@@ -698,153 +698,74 @@ public final class CardInspectionOverlay extends JComponent {
      * Performs the tick operation.
      */
     private void tick() {
-
-
         if (disposed) {
-
-
             timer.stop();
-
-
             return;
         }
-
-
         if (!isShowing() || !sourceIsShowing()) {
-
-
             disposeOverlay();
-
-
             return;
         }
-
-
         long now = System.nanoTime();
-
-
         double t = clamp(
-
-
                 (now - motionStart)
                         / 1_000_000.0
-
-
                         / (closing
                         ? CLOSE_MS
                         : OPEN_MS)
         );
-
-
         if (closing) {
-
-
             openness =
                     motionFrom * (1 - smooth(t));
-
-
             angle =
                     flipFrom * (1 - smooth(t));
-
-
             if (t >= 1) {
-
-
                 disposeOverlay();
-
-
                 return;
             }
-
-
         } else {
-
-
             // Cubic ease-out.
-
-
             openness =
                     1 - Math.pow(1 - t, 3);
-
-
             if (flipping) {
-
-
-                double f = clamp(
-
-
-                        (now - flipStart)
-
-
-                                / 1_000_000.0
-
-
-                                / FLIP_MS
-                );
-
-
-                angle = lerp(
-
-
-                        flipFrom,
-
-
-                        flipTo,
-
-
-                        smooth(f)
-                );
-
-
-                if (f >= 1) {
-
-
-                    angle = flipTo;
-
-
-                    flipping = false;
-                }
+                advanceFlip(now);
             }
         }
-
-
         // Smooth mouse movement.
-
-
         tiltX += (targetX - tiltX) * 0.16;
-
-
         tiltY += (targetY - tiltY) * 0.16;
-
-
         repaint();
-
-
         // Avoid running the timer unnecessarily.
-
-
         if (!closing
-
-
                 && t >= 1
-
-
                 && !flipping
-
-
                 && Math.abs(tiltX - targetX) < 0.002
-
-
                 && Math.abs(tiltY - targetY) < 0.002) {
-
-
             tiltX = targetX;
-
-
             tiltY = targetY;
-
-
             timer.stop();
+        }
+    }
+
+    /**
+     * Advances the flip animation and ends it when it reaches the target angle.
+     *
+     * @param now current time (<code>long</code>, from <code>System.nanoTime</code>)
+     */
+    private void advanceFlip(long now) {
+        double f = clamp(
+                (now - flipStart)
+                        / 1_000_000.0
+                        / FLIP_MS
+        );
+        angle = lerp(
+                flipFrom,
+                flipTo,
+                smooth(f)
+        );
+        if (f >= 1) {
+            angle = flipTo;
+            flipping = false;
         }
     }
 
@@ -932,225 +853,23 @@ public final class CardInspectionOverlay extends JComponent {
      */
     @Override
     protected void paintComponent(Graphics graphics) {
-
-
         super.paintComponent(graphics);
-
-
         if (disposed
-
-
                 || getWidth() <= 0
                 || getHeight() <= 0
                 || !sourceIsShowing()) {
-
-
             return;
         }
-
-
         Graphics2D g = (Graphics2D) graphics.create();
-
-
         try {
-
-
             quality(g);
-
-
             int w = getWidth();
-
-
             int h = getHeight();
-
-
-            // DARK BACKGROUND
-
-
-            g.setColor(new Color(
-
-                    7,
-
-                    5,
-
-                    6,
-
-                    (int) (210 * openness)
-            ));
-
-
-            g.fillRect(0, 0, w, h);
-
-
-            // CINEMATIC SPOTLIGHT
-
-
-            float radius = Math.max(
-                    1,
-                    Math.min(w, h) * 0.54f
-            );
-
-
-            g.setPaint(new RadialGradientPaint(
-
-
-                    w / 2f,
-
-
-                    h / 2f,
-
-
-                    radius,
-
-
-                    new float[]{
-                            0f,
-                            0.55f,
-                            1f
-                    },
-
-
-                    new Color[]{
-
-
-                            new Color(208, 151, 73, (int) (42 * openness)
-                            ),
-
-
-                            new Color(
-                                    106,
-                                    47,
-                                    38,
-                                    (int) (19 * openness)
-                            ),
-
-
-                            new Color(0, 0, 0, 0)
-                    }
-            ));
-
-
-            g.fillRect(0, 0, w, h);
-
-
-
-            // CARD POSITION
-
-
+            paintBackdrop(g, w, h);
             Rectangle2D target = targetCard();
-
-
-            Point origin = SwingUtilities.convertPoint(
-
-                    source,
-
-                    source.inspectionCenter(),
-
-                    layers
-            );
-
-
-            double cx = lerp(
-
-                    origin.x,
-
-                    target.getCenterX(),
-
-                    openness
-            );
-
-
-            double cy = lerp(
-
-                    origin.y,
-
-
-                    target.getCenterY(),
-
-                    openness
-            );
-
-
-            double scale = lerp(
-                    1,
-                    target.getWidth() / Math.max(1.0, source.width
-                    ),
-
-                    openness
-            );
-
-
-            // ROTATION AND MOUSE TILT
-
-
-            double roll = Math.toRadians(
-
-
-                    lerp(
-
-
-                            source.rotationDegrees,
-
-
-                            tiltX * 2.7,
-
-                            openness
-                    )
-            );
-
-
-            AffineTransform transform =
-                    new AffineTransform();
-
-
-            transform.translate(cx, cy);
-
-
-            transform.rotate(roll);
-
-
-            transform.shear(
-
-
-                    tiltX * 0.032 * openness,
-
-
-                    tiltY * 0.018 * openness
-            );
-
-
-            // Horizontal scale simulates a 3D flip.
-
-
-            transform.scale(
-
-
-                    scale * Math.max(
-
-
-                            0.025,
-
-
-                            Math.abs(Math.cos(angle))
-                    ),
-
-
-                    scale * (1 - 0.025 * Math.abs(tiltY) * openness
-                    )
-            );
-
-
-            transform.translate(
-                    -source.width / 2.0,
-                    -source.height / 2.0
-            );
-
-
+            AffineTransform transform = cardTransform(target);
             // Detect clicks on the transformed card.
-
-
             hitShape = transform.createTransformedShape(
-
                     new RoundRectangle2D.Double(
                             0,
                             0,
@@ -1160,135 +879,166 @@ public final class CardInspectionOverlay extends JComponent {
                             10
                     )
             );
-
-
-            // RENDER CARD
-
-
-            Graphics2D cardGraphics = (Graphics2D) g.create();
-
-
-            try {
-                cardGraphics.transform(transform);
-
-
-                // Display front or back depending
-                // on the current rotation.
-
-
-                source.paintInspectionFace(
-                        cardGraphics,
-                        angle > Math.PI / 2
-                );
-
-
-                // DYNAMIC GOLDEN REFLECTION
-
-
-                Shape shape =
-                        new RoundRectangle2D.Double(0, 0, source.width, source.height, 10, 10);
-
-
-                cardGraphics.clip(shape);
-
-                float lightX = (float) (source.width * (0.5 + 0.4 * tiltX));
-
-
-                float lightY = (float) (source.height * (0.5 + 0.4 * tiltY));
-
-
-                cardGraphics.setPaint(
-
-                        new RadialGradientPaint(
-                                lightX,
-                                lightY,
-                                Math.max(1, source.height * 0.52f
-                                ),
-
-                                new float[]{0, 1},
-
-                                new Color[]{
-                                        new Color(255, 215, 145, (int) (28 * openness)),
-                                        new Color(255, 215, 145, 0)
-
-                                }
-                        )
-                );
-
-
-                cardGraphics.fill(shape);
-
-
-            } finally {
-
-
-                cardGraphics.dispose();
-            }
-
-
-            // CINEMATIC TITLE AND CONTROLS
-
-
+            paintCard(g, transform);
             if (openness > 0.65) {
-                g.setComposite(AlphaComposite.SrcOver.derive((float) clamp((openness - 0.65) / 0.35))
-                );
-
-
-                g.setColor(GOLD);
-
-
-                g.setFont(new Font("Georgia", Font.PLAIN, 13));
-
-
-                int titleY = Math.max(23, (int) target.getY() - 31);
-
-
-                center(
-                        g,
-                        "C O N F I D E N T I A L   E V I D E N C E",
-                        w / 2,
-                        titleY
-                );
-
-
-                g.drawLine(
-                        w / 2 - 105,
-                        titleY + 9,
-                        w / 2 + 105,
-                        titleY + 9
-                );
-
-
-                int footerY = Math.min(h - 27, (int) target.getMaxY() + 31);
-
-                g.setColor(CREAM);
-
-
-                g.setFont(new Font("Georgia", Font.BOLD, 15));
-
-
-                center(
-                        g,
-                        angle > Math.PI / 2 ? "CASE FILE · REVERSE" : "EVIDENCE · FRONT", w / 2,
-                        footerY
-                );
-                g.setColor(GOLD);
-
-                g.setFont(new Font("Arial", Font.PLAIN, 11));
-
-                center(
-                        g,
-                        "CLICK / SPACE TO FLIP"
-                                + "     ·     "
-                                + "ESC / CLICK OUTSIDE TO CLOSE",
-                        w / 2,
-                        footerY + 18
-                );
+                paintCaptions(g, target, w, h);
             }
-
         } finally {
             g.dispose();
         }
+    }
+
+    /**
+     * Paints the dark backdrop and the cinematic spotlight.
+     *
+     * @param g graphics (<code>Graphics2D</code>)
+     * @param w width (<code>int</code>)
+     * @param h height (<code>int</code>)
+     */
+    private void paintBackdrop(Graphics2D g, int w, int h) {
+        g.setColor(new Color(7, 5, 6, (int) (210 * openness)));
+        g.fillRect(0, 0, w, h);
+        float radius = Math.max(
+                1,
+                Math.min(w, h) * 0.54f
+        );
+        g.setPaint(new RadialGradientPaint(
+                w / 2f,
+                h / 2f,
+                radius,
+                new float[]{0f, 0.55f, 1f},
+                new Color[]{
+                        new Color(208, 151, 73, (int) (42 * openness)),
+                        new Color(106, 47, 38, (int) (19 * openness)),
+                        new Color(0, 0, 0, 0)
+                }
+        ));
+        g.fillRect(0, 0, w, h);
+    }
+
+    /**
+     * Returns the transform that carries the card from its place in the hand to
+     * the centre of the overlay, with the mouse tilt and the flip squeeze applied.
+     *
+     * @param target final card rectangle (<code>Rectangle2D</code>)
+     * @return the card transform
+     */
+    private AffineTransform cardTransform(Rectangle2D target) {
+        Point origin = SwingUtilities.convertPoint(
+                source,
+                source.inspectionCenter(),
+                layers
+        );
+        double cx = lerp(origin.x, target.getCenterX(), openness);
+        double cy = lerp(origin.y, target.getCenterY(), openness);
+        double scale = lerp(
+                1,
+                target.getWidth() / Math.max(1.0, source.width),
+                openness
+        );
+        double roll = Math.toRadians(
+                lerp(source.rotationDegrees, tiltX * 2.7, openness)
+        );
+        AffineTransform transform = new AffineTransform();
+        transform.translate(cx, cy);
+        transform.rotate(roll);
+        transform.shear(
+                tiltX * 0.032 * openness,
+                tiltY * 0.018 * openness
+        );
+        // Horizontal scale simulates a 3D flip.
+        transform.scale(
+                scale * Math.max(0.025, Math.abs(Math.cos(angle))),
+                scale * (1 - 0.025 * Math.abs(tiltY) * openness)
+        );
+        transform.translate(
+                -source.width / 2.0,
+                -source.height / 2.0
+        );
+        return transform;
+    }
+
+    /**
+     * Paints the front or back of the card, then its moving golden reflection.
+     *
+     * @param g graphics (<code>Graphics2D</code>)
+     * @param transform card transform (<code>AffineTransform</code>)
+     */
+    private void paintCard(Graphics2D g, AffineTransform transform) {
+        Graphics2D cardGraphics = (Graphics2D) g.create();
+        try {
+            cardGraphics.transform(transform);
+            // Display front or back depending on the current rotation.
+            source.paintInspectionFace(
+                    cardGraphics,
+                    angle > Math.PI / 2
+            );
+            Shape shape =
+                    new RoundRectangle2D.Double(0, 0, source.width, source.height, 10, 10);
+            cardGraphics.clip(shape);
+            float lightX = (float) (source.width * (0.5 + 0.4 * tiltX));
+            float lightY = (float) (source.height * (0.5 + 0.4 * tiltY));
+            cardGraphics.setPaint(
+                    new RadialGradientPaint(
+                            lightX,
+                            lightY,
+                            Math.max(1, source.height * 0.52f),
+                            new float[]{0, 1},
+                            new Color[]{
+                                    new Color(255, 215, 145, (int) (28 * openness)),
+                                    new Color(255, 215, 145, 0)
+                            }
+                    )
+            );
+            cardGraphics.fill(shape);
+        } finally {
+            cardGraphics.dispose();
+        }
+    }
+
+    /**
+     * Fades in the title above the card and the face label and controls below it.
+     *
+     * @param g graphics (<code>Graphics2D</code>)
+     * @param target final card rectangle (<code>Rectangle2D</code>)
+     * @param w width (<code>int</code>)
+     * @param h height (<code>int</code>)
+     */
+    private void paintCaptions(Graphics2D g, Rectangle2D target, int w, int h) {
+        g.setComposite(AlphaComposite.SrcOver.derive((float) clamp((openness - 0.65) / 0.35)));
+        g.setColor(GOLD);
+        g.setFont(new Font("Georgia", Font.PLAIN, 13));
+        int titleY = Math.max(23, (int) target.getY() - 31);
+        center(
+                g,
+                "C O N F I D E N T I A L   E V I D E N C E",
+                w / 2,
+                titleY
+        );
+        g.drawLine(
+                w / 2 - 105,
+                titleY + 9,
+                w / 2 + 105,
+                titleY + 9
+        );
+        int footerY = Math.min(h - 27, (int) target.getMaxY() + 31);
+        g.setColor(CREAM);
+        g.setFont(new Font("Georgia", Font.BOLD, 15));
+        center(
+                g,
+                angle > Math.PI / 2 ? "CASE FILE · REVERSE" : "EVIDENCE · FRONT", w / 2,
+                footerY
+        );
+        g.setColor(GOLD);
+        g.setFont(new Font("Arial", Font.PLAIN, 11));
+        center(
+                g,
+                "CLICK / SPACE TO FLIP"
+                        + "     ·     "
+                        + "ESC / CLICK OUTSIDE TO CLOSE",
+                w / 2,
+                footerY + 18
+        );
     }
 
 

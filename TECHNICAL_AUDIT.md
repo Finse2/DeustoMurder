@@ -152,7 +152,7 @@ No se encontraron defectos P0. Los riesgos principales son de **arquitectura y m
 
 #### CC-01 · Métodos excesivamente largos (13 de 150 líneas o más)
 - **Evidencia:**
-  - `CardInspectionOverlay.paintComponent`: 359 líneas (L934)
+  - `CardInspectionOverlay.paintComponent`: 359 líneas (L934). **Hecho (lote 12):** 35 líneas.
   - `MainScreen.ClientConnection`: 335 líneas (L700)
   - `MainScreen.openConnection`: 289 líneas (L1045)
   - `GameActionsPanel.createSuggestionDialog`: 266 líneas (L884)
@@ -161,13 +161,19 @@ No se encontraron defectos P0. Los riesgos principales son de **arquitectura y m
   - `BoardFactory.createRawRooms`: 187 líneas
   - `InGameScreen.defineScreenPanels`: 166 líneas
   - `ChatRenderer`: 163 líneas
-  - `NoirActionButton.paintComponent`: 160 líneas
+  - `NoirActionButton.paintComponent`: 160 líneas. **Hecho (lote 12):** 30 líneas.
   - `RootTerminalDialog.authenticate`: 159 líneas
-  - `CardRenderer.paintComponent`: 158 líneas
-  - `CardInspectionOverlay.tick`: 150 líneas
+  - `CardRenderer.paintComponent`: 158 líneas. **Ya no aplica:** la clase se borró en el lote 7 (CC-06).
+  - `CardInspectionOverlay.tick`: 150 líneas. **Hecho (lote 12):** 49 líneas.
 - **Solución propuesta:** extraer métodos privados por bloque visual o lógico, sin cambiar el orden de pintado.
 - **Riesgo de regresión:** bajo-medio.
 - **Prioridad:** P2.
+- **Estado (lote 12, aprobado):** 3 de 12 hechos. Ver CHANGELOG, lote 12.
+  - **Método de verificación de los métodos de pintado:** se pinta el componente en una imagen en estados fijos (fijando por reflexión los campos de animación) antes y después del cambio, y se compara el SHA-256 de los píxeles. Las herramientas son desechables y no se añaden al repositorio.
+  - **Conviene dejarlos como están:**
+    - `BoardFactory.createRawRooms` es una tabla de datos del tablero; partirla no la hace más clara.
+    - `MainScreen.ClientConnection` es una clase interna, no un método. Su tratamiento corresponde a ARQ-03.
+  - **Necesitan antes una red de seguridad**, porque no tienen pruebas: `MainScreen.openConnection` (conexión de red), `RootTerminalDialog.authenticate` (autenticación) y los constructores de diálogos (`createSuggestionDialog`, `BakerStreetDialog`, `GameHistoryPanel`, `InGameScreen.defineScreenPanels`, `ChatRenderer`).
 
 #### CC-02 · Copia duplicada y versionada de un archivo fuente
 - **Archivo:** `assets/innerProy/src/Networking/bluetooth/BluetoothBridge.java`

@@ -309,148 +309,208 @@ public final class NoirActionButton extends JButton {
             if (width <= 3 || height <= 3) {
                 return;
             }
-            double scale = isEnabled()
-                    ? 1.0 - pressProgress * PRESS_SCALE
-                    : 1.0;
-            g2.translate(
-                    width / 2.0,
-                    height / 2.0
-            );
-            g2.scale(scale, scale);
-            g2.translate(
-                    -width / 2.0,
-                    -height / 2.0
-            );
-            Color background = switch (style) {
-                case PRIMARY ->
-                        NoirTheme.DARK_CRIMSON;
-                case SECONDARY ->
-                        NoirTheme.SURFACE;
-                case DANGER ->
-                        NoirTheme.BACKGROUND;
-            };
-            Color foreground = switch (style) {
-                case PRIMARY, SECONDARY ->
-                        NoirTheme.TEXT;
-                case DANGER ->
-                        new Color(219, 135, 145);
-            };
-            Color border = switch (style) {
-                case PRIMARY ->
-                        NoirTheme.GOLD;
-                case SECONDARY ->
-                        NoirTheme.BORDER;
-                case DANGER ->
-                        NoirTheme.CRIMSON;
-            };
-            background = blend(background, background.brighter(), hoverProgress);
-            background = blend(background, background.darker(), pressProgress * 0.8);
-            border = blend(border, new Color(241, 210, 157), hoverProgress);
-            background = blend(NoirTheme.PANEL, background, enabledProgress);
-            foreground = blend(new Color(105, 92, 94), foreground, enabledProgress);
-            border = blend(NoirTheme.INNER_BORDER, border, enabledProgress);
-            Shape buttonShape =
-                    new RoundRectangle2D.Double(
-                            1,
-                            1,
-                            width - 3,
-                            height - 3,
-                            12,
-                            12
-                    );
-            g2.setColor(background);
-            g2.fill(buttonShape);
-            if (isEnabled()) {
-                paintHoverGlow(
-                        g2,
-                        buttonShape,
-                        width,
-                        height
-                );
-                paintMetallicShine(
-                        g2,
-                        buttonShape,
-                        width,
-                        height
-                );
-            }
-            paintRipple(g2, buttonShape);
-            g2.setColor(border);
-            g2.setStroke(new BasicStroke(1f));
-            g2.draw(buttonShape);
-            if (focusProgress > 0.005 && width > 10 && height > 10) {
-                int alpha = (int) Math.round(220 * focusProgress);
-                g2.setColor(new Color(241, 210, 157, alpha));
-                g2.setStroke(new BasicStroke(1.5f));
-                g2.draw(new RoundRectangle2D.Double(
-                        4, 4, width - 9, height - 9, 9, 9));
-            }
-            g2.setColor(foreground);
-            drawIcon(
-                    g2,
-                    14,
-                    height / 2 - 10
-            );
-            Shape textClip = g2.getClip();
-            if (loading) g2.clipRect(43, 0, Math.max(0, width - 80), height);
-            g2.setFont(new Font(
-                    "Georgia",
-                    Font.BOLD,
-                    13
-            ));
-            g2.drawString(
-                    getText(),
-                    45,
-                    18
-            );
-            g2.setFont(new Font(
-                    "Arial",
-                    Font.PLAIN,
-                    10
-            ));
-            g2.setColor(style == Style.PRIMARY
-                    ? foreground
-                    : blend(new Color(105, 92, 94), TEXT, enabledProgress));
-            if (loading || subtitle != null) {
-                g2.drawString(
-                        loading ? "Processing..." : subtitle,
-                        45,
-                        32
-                );
-            }
-            g2.setClip(textClip);
+            applyPressScale(g2, width, height);
+            Palette palette = palette();
+            paintBody(g2, palette, width, height);
+            paintLabels(g2, palette.foreground(), width, height);
             if (loading) {
                 paintLoadingDots(g2, width, height);
                 return;
             }
-            g2.setColor(foreground);
-            g2.setStroke(new BasicStroke(
-                    1.5f,
-                    BasicStroke.CAP_ROUND,
-                    BasicStroke.JOIN_ROUND
-            ));
-            int arrowX = width - 16
-                    + (isEnabled()
-                    ? (int) Math.round(
-                    hoverProgress * 4
-            )
-                    : 0);
-            int arrowY = height / 2;
-            g2.drawLine(
-                    arrowX - 4,
-                    arrowY - 5,
-                    arrowX + 1,
-                    arrowY
-            );
-            g2.drawLine(
-                    arrowX + 1,
-                    arrowY,
-                    arrowX - 4,
-                    arrowY + 5
-            );
+            paintArrow(g2, palette.foreground(), width, height);
         } finally {
             g2.dispose();
         }
+    }
+
+    /** Colours of one frame, after hover, press and enabled blending. */
+    private record Palette(Color background, Color foreground, Color border) {}
+
+    /**
+     * Shrinks the button around its centre while it is pressed.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     * @param width width (<code>int</code>)
+     * @param height height (<code>int</code>)
+     */
+    private void applyPressScale(Graphics2D g2, int width, int height) {
+        double scale = isEnabled()
+                ? 1.0 - pressProgress * PRESS_SCALE
+                : 1.0;
+        g2.translate(
+                width / 2.0,
+                height / 2.0
+        );
+        g2.scale(scale, scale);
+        g2.translate(
+                -width / 2.0,
+                -height / 2.0
+        );
+    }
+
+    /**
+     * Returns the colours for the current style and animation state.
+     *
+     * @return the palette
+     */
+    private Palette palette() {
+        Color background = switch (style) {
+            case PRIMARY ->
+                    NoirTheme.DARK_CRIMSON;
+            case SECONDARY ->
+                    NoirTheme.SURFACE;
+            case DANGER ->
+                    NoirTheme.BACKGROUND;
+        };
+        Color foreground = switch (style) {
+            case PRIMARY, SECONDARY ->
+                    NoirTheme.TEXT;
+            case DANGER ->
+                    new Color(219, 135, 145);
+        };
+        Color border = switch (style) {
+            case PRIMARY ->
+                    NoirTheme.GOLD;
+            case SECONDARY ->
+                    NoirTheme.BORDER;
+            case DANGER ->
+                    NoirTheme.CRIMSON;
+        };
+        background = blend(background, background.brighter(), hoverProgress);
+        background = blend(background, background.darker(), pressProgress * 0.8);
+        border = blend(border, new Color(241, 210, 157), hoverProgress);
+        background = blend(NoirTheme.PANEL, background, enabledProgress);
+        foreground = blend(new Color(105, 92, 94), foreground, enabledProgress);
+        border = blend(NoirTheme.INNER_BORDER, border, enabledProgress);
+        return new Palette(background, foreground, border);
+    }
+
+    /**
+     * Paints the background, effects, border and focus ring.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     * @param palette palette (<code>Palette</code>)
+     * @param width width (<code>int</code>)
+     * @param height height (<code>int</code>)
+     */
+    private void paintBody(Graphics2D g2, Palette palette, int width, int height) {
+        Shape buttonShape =
+                new RoundRectangle2D.Double(
+                        1,
+                        1,
+                        width - 3,
+                        height - 3,
+                        12,
+                        12
+                );
+        g2.setColor(palette.background());
+        g2.fill(buttonShape);
+        if (isEnabled()) {
+            paintHoverGlow(
+                    g2,
+                    buttonShape,
+                    width,
+                    height
+            );
+            paintMetallicShine(
+                    g2,
+                    buttonShape,
+                    width,
+                    height
+            );
+        }
+        paintRipple(g2, buttonShape);
+        g2.setColor(palette.border());
+        g2.setStroke(new BasicStroke(1f));
+        g2.draw(buttonShape);
+        if (focusProgress > 0.005 && width > 10 && height > 10) {
+            int alpha = (int) Math.round(220 * focusProgress);
+            g2.setColor(new Color(241, 210, 157, alpha));
+            g2.setStroke(new BasicStroke(1.5f));
+            g2.draw(new RoundRectangle2D.Double(
+                    4, 4, width - 9, height - 9, 9, 9));
+        }
+    }
+
+    /**
+     * Paints the icon, title and subtitle, or the loading caption.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     * @param foreground foreground (<code>Color</code>)
+     * @param width width (<code>int</code>)
+     * @param height height (<code>int</code>)
+     */
+    private void paintLabels(Graphics2D g2, Color foreground, int width, int height) {
+        g2.setColor(foreground);
+        drawIcon(
+                g2,
+                14,
+                height / 2 - 10
+        );
+        Shape textClip = g2.getClip();
+        if (loading) g2.clipRect(43, 0, Math.max(0, width - 80), height);
+        g2.setFont(new Font(
+                "Georgia",
+                Font.BOLD,
+                13
+        ));
+        g2.drawString(
+                getText(),
+                45,
+                18
+        );
+        g2.setFont(new Font(
+                "Arial",
+                Font.PLAIN,
+                10
+        ));
+        g2.setColor(style == Style.PRIMARY
+                ? foreground
+                : blend(new Color(105, 92, 94), TEXT, enabledProgress));
+        if (loading || subtitle != null) {
+            g2.drawString(
+                    loading ? "Processing..." : subtitle,
+                    45,
+                    32
+            );
+        }
+        g2.setClip(textClip);
+    }
+
+    /**
+     * Paints the trailing arrow, which slides right on hover.
+     *
+     * @param g2 g2 (<code>Graphics2D</code>)
+     * @param foreground foreground (<code>Color</code>)
+     * @param width width (<code>int</code>)
+     * @param height height (<code>int</code>)
+     */
+    private void paintArrow(Graphics2D g2, Color foreground, int width, int height) {
+        g2.setColor(foreground);
+        g2.setStroke(new BasicStroke(
+                1.5f,
+                BasicStroke.CAP_ROUND,
+                BasicStroke.JOIN_ROUND
+        ));
+        int arrowX = width - 16
+                + (isEnabled()
+                ? (int) Math.round(
+                hoverProgress * 4
+        )
+                : 0);
+        int arrowY = height / 2;
+        g2.drawLine(
+                arrowX - 4,
+                arrowY - 5,
+                arrowX + 1,
+                arrowY
+        );
+        g2.drawLine(
+                arrowX + 1,
+                arrowY,
+                arrowX - 4,
+                arrowY + 5
+        );
     }
     /**
      * Paints the loading dots.
