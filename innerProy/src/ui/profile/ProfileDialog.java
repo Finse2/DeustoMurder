@@ -1,5 +1,6 @@
 package ui.profile;
 
+import ui.noir.NoirComponents;
 import ui.cosmetics.InventoryDialog;
 import ui.noir.NoirDialog;
 import ui.noir.NoirTheme;
@@ -119,19 +120,19 @@ public final class ProfileDialog extends NoirDialog {
         content.setOpaque(false);
         content.add(createProfileHeader());
         content.add(Box.createVerticalStrut(18));
-        content.add(createDivider());
+        content.add(NoirComponents.divider());
         content.add(Box.createVerticalStrut(18));
-        content.add(createSectionTitle(
+        content.add(NoirComponents.sectionTitle(
                 "CAREER STATISTICS"
-        ));
+        , SECTION_FONT));
         content.add(Box.createVerticalStrut(12));
         content.add(createStatisticsPanel());
         content.add(Box.createVerticalStrut(18));
-        content.add(createDivider());
+        content.add(NoirComponents.divider());
         content.add(Box.createVerticalStrut(18));
-        content.add(createSectionTitle(
+        content.add(NoirComponents.sectionTitle(
                 "ACHIEVEMENTS"
-        ));
+        , SECTION_FONT));
         content.add(Box.createVerticalStrut(12));
         content.add(createAchievementsPanel());
         content.add(Box.createVerticalGlue());
@@ -724,50 +725,6 @@ public final class ProfileDialog extends NoirDialog {
                 "Requires " + requiredWins + " wins"
         );
         return card;
-    }
-
-    /**
-     * Creates the section title.
-     *
-     * @param title title (<code>String</code>)
-     * @return the resulting <code>JLabel</code> value
-     */
-    private JLabel createSectionTitle(String title) {
-        JLabel label = new JLabel(title);
-        label.setFont(SECTION_FONT);
-        label.setForeground(NoirTheme.GOLD);
-        label.setAlignmentX(
-                Component.LEFT_ALIGNMENT
-        );
-        return label;
-    }
-
-    /**
-     * Creates the divider.
-     *
-     * @return the resulting <code>JComponent</code> value
-     */
-    private JComponent createDivider() {
-        JComponent divider = new JComponent() {
-            @Override
-            protected void paintComponent(Graphics g) {
-                g.setColor(NoirTheme.BORDER);
-                g.drawLine(
-                        0, 0,
-                        getWidth(), 0
-                );
-            }
-        };
-        divider.setPreferredSize(
-                new Dimension(1, 1)
-        );
-        divider.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 1)
-        );
-        divider.setAlignmentX(
-                Component.LEFT_ALIGNMENT
-        );
-        return divider;
     }
 
     /**

@@ -18,24 +18,7 @@ public final class NoirCheckBox extends JCheckBox {
 
         super(text);
 
-        setFont(NoirTheme.BODY_FONT);
-        setForeground(NoirTheme.TEXT);
-
-        setOpaque(false);
-        setContentAreaFilled(false);
-        setBorderPainted(false);
-        setFocusPainted(false);
-        setRolloverEnabled(true);
-
-        setPreferredSize(new Dimension(180, 34));
-        setMinimumSize(new Dimension(100, 34));
-        setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 34)
-        );
-
-        setCursor(
-                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
-        );
+        NoirComponents.styleToggle(this, 34);
     }
 
     /**

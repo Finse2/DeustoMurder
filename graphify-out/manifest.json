@@ -1812,9 +1812,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/ui/history/CaseSummaryDialog.java": {
-    "mtime": 1796894645.1766226,
-    "seen": 1798393457.753646,
-    "ast_hash": "bf08e22a65af396fbe0925955aa6c0e4",
+    "mtime": 1798412890.022418,
+    "seen": 1798413111.5726528,
+    "ast_hash": "11ac401389eb9414b3d366efe622d615",
     "semantic_hash": ""
   },
   "innerProy/src/ui/intro/StartupIntro.java": {
@@ -2088,9 +2088,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/ui/noir/NoirCheckBox.java": {
-    "mtime": 1796894645.1996691,
-    "seen": 1798393457.7537382,
-    "ast_hash": "6cfb827a27c71815cce6a15e4e4b26e6",
+    "mtime": 1798412890.030801,
+    "seen": 1798413111.5843718,
+    "ast_hash": "702e77a0b77855630796fb5ecb9f5b3b",
     "semantic_hash": ""
   },
   "innerProy/src/ui/noir/NoirCircularProgress.java": {
@@ -2184,9 +2184,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/ui/noir/NoirRadioButton.java": {
-    "mtime": 1796894645.20638,
-    "seen": 1798393457.7537627,
-    "ast_hash": "169ef619e2bf4ab1672a977bbeef7f22",
+    "mtime": 1798412890.03212,
+    "seen": 1798413111.5875187,
+    "ast_hash": "a3e06036e55c1060bd14521c153dadbf",
     "semantic_hash": ""
   },
   "innerProy/src/ui/noir/NoirScrollBarUI.java": {
@@ -2256,9 +2256,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/ui/profile/ProfileDialog.java": {
-    "mtime": 1796894645.2108736,
-    "seen": 1798393457.7537823,
-    "ast_hash": "d54e273eeee1b807cc39cb5d5d56b3e7",
+    "mtime": 1798412890.030801,
+    "seen": 1798413111.5897164,
+    "ast_hash": "81e9b537647a75577aabc50b2c951886",
     "semantic_hash": ""
   },
   "innerProy/src/ui/profile/ProfileStatistics.java": {
@@ -20568,21 +20568,21 @@
     "semantic_hash": ""
   },
   "CHANGELOG_IMPROVEMENTS.md": {
-    "mtime": 1798412572.3374624,
-    "seen": 1798412592.44177,
-    "ast_hash": "3c1a8e240f117a0f521048ebad74e330",
+    "mtime": 1798413081.085833,
+    "seen": 1798413111.604712,
+    "ast_hash": "a1d86cfd7c5a65063db2896cc7a21505",
     "semantic_hash": ""
   },
   "IMPROVEMENT_PLAN.md": {
-    "mtime": 1798412565.06465,
-    "seen": 1798412592.441903,
-    "ast_hash": "79d23e17e878785f4a91c185003a4902",
+    "mtime": 1798413081.0848198,
+    "seen": 1798413111.6050196,
+    "ast_hash": "712c100401bd65da0b59449f3407255f",
     "semantic_hash": ""
   },
   "TECHNICAL_AUDIT.md": {
-    "mtime": 1798412565.0636494,
-    "seen": 1798412592.4421675,
-    "ast_hash": "f9dd313c36c5852940acbed4b9d26bc6",
+    "mtime": 1798413081.0835657,
+    "seen": 1798413111.6056273,
+    "ast_hash": "46122dd4795bc51b2397d7ad47c34510",
     "semantic_hash": ""
   },
   "innerProy/src/utils/AppLog.java": {
@@ -20649,6 +20649,12 @@
     "mtime": 1798412371.9758694,
     "seen": 1798412592.429194,
     "ast_hash": "92934615479d131e373a82cd4b1aa4f7",
+    "semantic_hash": ""
+  },
+  "innerProy/src/ui/noir/NoirComponents.java": {
+    "mtime": 1798412889.9515164,
+    "seen": 1798413111.5847955,
+    "ast_hash": "392be9ec047c081e7f27b1d9b20cf4c9",
     "semantic_hash": ""
   }
 }

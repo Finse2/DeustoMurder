@@ -1,6 +1,7 @@
 
 package ui.history;
 
+import ui.noir.NoirComponents;
 import game.history.GameEvent;
 import game.history.GameHistory;
 import ui.noir.NoirDialog;
@@ -110,13 +111,13 @@ public final class CaseSummaryDialog extends NoirDialog {
 
         content.add(Box.createVerticalStrut(18));
 
-        content.add(createDivider());
+        content.add(NoirComponents.divider());
 
         content.add(Box.createVerticalStrut(18));
 
-        content.add(createSectionTitle(
+        content.add(NoirComponents.sectionTitle(
                 "INVESTIGATION ACTIVITY"
-        ));
+        , TITLE_FONT));
 
         content.add(Box.createVerticalStrut(12));
 
@@ -124,13 +125,13 @@ public final class CaseSummaryDialog extends NoirDialog {
 
         content.add(Box.createVerticalStrut(18));
 
-        content.add(createDivider());
+        content.add(NoirComponents.divider());
 
         content.add(Box.createVerticalStrut(18));
 
-        content.add(createSectionTitle(
+        content.add(NoirComponents.sectionTitle(
                 "DETAILED EVENT BREAKDOWN"
-        ));
+        , TITLE_FONT));
 
         content.add(Box.createVerticalStrut(12));
 
@@ -683,64 +684,7 @@ public final class CaseSummaryDialog extends NoirDialog {
 
     // SECTION TITLE
 
-    /**
-     * Creates the section title.
-     *
-     * @param title title (<code>String</code>)
-     * @return the resulting <code>JLabel</code> value
-     */
-    private JLabel createSectionTitle(String title) {
-
-        JLabel label = new JLabel(title);
-
-        label.setFont(TITLE_FONT);
-
-        label.setForeground(NoirTheme.GOLD);
-
-        label.setAlignmentX(
-                Component.LEFT_ALIGNMENT
-        );
-
-        return label;
-    }
-
     // DECORATIVE DIVIDER
-
-    /**
-     * Creates the divider.
-     *
-     * @return the resulting <code>JComponent</code> value
-     */
-    private JComponent createDivider() {
-
-        JComponent divider = new JComponent() {
-
-            @Override
-            protected void paintComponent(Graphics g) {
-
-                g.setColor(NoirTheme.BORDER);
-
-                g.drawLine(
-                        0, 0,
-                        getWidth(), 0
-                );
-            }
-        };
-
-        divider.setPreferredSize(
-                new Dimension(1, 1)
-        );
-
-        divider.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 1)
-        );
-
-        divider.setAlignmentX(
-                Component.LEFT_ALIGNMENT
-        );
-
-        return divider;
-    }
 
     // FOOTER
 

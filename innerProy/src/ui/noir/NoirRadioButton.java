@@ -18,24 +18,7 @@ public final class NoirRadioButton extends JRadioButton {
 
         super(text);
 
-        setFont(NoirTheme.BODY_FONT);
-        setForeground(NoirTheme.TEXT);
-
-        setOpaque(false);
-        setContentAreaFilled(false);
-        setBorderPainted(false);
-        setFocusPainted(false);
-        setRolloverEnabled(true);
-
-        setPreferredSize(new Dimension(180, 36));
-        setMinimumSize(new Dimension(100, 36));
-        setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 36)
-        );
-
-        setCursor(
-                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
-        );
+        NoirComponents.styleToggle(this, 36);
     }
 
     /**

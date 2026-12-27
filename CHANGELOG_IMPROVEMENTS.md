@@ -305,3 +305,17 @@ Los bloques se mueven tal cual, en el mismo orden, a métodos privados.
     - En el detective, las marcas, los contadores, `markedCards` y `restoreMarks`.
   - **Duplicación:** el detector ya no encuentra ninguno de los dos bloques. En producción baja de 1.113 a 917 líneas (de 2,1 % a 1,7 %).
   - `scripts/test.sh` y `scripts/test.ps1` dan 14/14 (exit 0).
+
+## 2026-12-28 · Lote 18 · DUP-03 (aprobado)
+
+- Nuevo `innerProy/src/ui/noir/NoirComponents.java`:
+  - `sectionTitle(title, font)` y `divider()` sustituyen las copias privadas de `CaseSummaryDialog` y `ProfileDialog`; cada diálogo pasa su propia fuente (`TITLE_FONT` o `SECTION_FONT`).
+  - `styleToggle(button, height)`, de paquete, aplica el estilo común de `NoirCheckBox` (34 px) y `NoirRadioButton` (36 px). El pintado propio de cada uno no cambia.
+- `createButton` de `ProfileStatisticsDialog` y `activation/Screen/SettingsDialog` no se toca: ninguna de las dos clases se usa (la aplicación usa `ui.settings.SettingsDialog`). Se propone borrarlas, con aprobación.
+- **Verificación:**
+  - **Interfaz:** el diálogo de perfil, el resumen de caso y una rejilla de casillas y botones de radio (marcados, sin marcar y deshabilitados), contra la versión anterior compilada aparte.
+    - Los píxeles son idénticos.
+    - En el árbol solo cambia el nombre interno de la clase anónima del separador (`CaseSummaryDialog$anon` / `ProfileDialog$anon` → `NoirComponents$anon`).
+    - La herramienta desechable admite ahora una espera por caso (`uicompare.wait`) para que acaben las animaciones del perfil, de hasta 950 ms. La base es estable en tres ejecuciones.
+  - **Duplicación:** en producción baja de 917 a 857 líneas (de 1,7 % a 1,6 %).
+  - `scripts/test.sh` y `scripts/test.ps1` dan 14/14 (exit 0).
