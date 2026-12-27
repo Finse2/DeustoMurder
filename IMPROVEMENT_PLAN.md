@@ -34,6 +34,6 @@ Basado en `TECHNICAL_AUDIT.md`. Va por lotes pequeños e independientes. Cada lo
 - Audio: **revisado en estático (lote 13)**, sin fugas encontradas. Falta probar en ejecución los cambios rápidos de pantalla.
 - Timers: **revisados en estático (lote 13)**. Toda clase con Timer tiene un camino de `stop()`; no se ha probado que se alcance en todos los casos.
 - `EasterEgg/*` y `administration/commands/*`.
-- Lógica de logros (`achievements/*`): consistencia ante fallos parciales.
+- Lógica de logros: **revisada (lote 14)**. Es consistente ante fallos parciales. Hallazgos menores ACH-01 (aviso de desbloqueo perdido, solo en el log) y ACH-02 (contador de recibos dañado; **corregido en el lote 15**). La prueba con base de datos real, `mockClasses/AchievementRecoveryMock`, no se ejecutó: escribe en la base de datos local configurada.
 - Análisis cuantitativo de código duplicado (no se ejecutó ninguna herramienta de detección).
 - Mediciones: PERF-02 y PERF-03 medidas (lote 13; ver la sección 6 de `TECHNICAL_AUDIT.md`). Faltan la latencia de red y la CPU de una partida completa, y PERF-04, que necesita una partida real.

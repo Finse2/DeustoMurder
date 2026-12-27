@@ -223,6 +223,8 @@ No se encontraron defectos P0. Los riesgos principales son de **arquitectura y m
 | PERF-03 | 50 métodos `paint*`/`draw*`/`render*`; p. ej. `AnimatedBackGround.paintThreshold` (24 asignaciones), `paintCourtyardLoading` (19), `NoirMenuSelector.renderMarker` (16), `LobbyScreen.paintComponent` (15) | Crean `Font`, `Color`, `Stroke` o gradientes en cada frame. **Medido (lote 13)** con `CourtyardBenchmark` a 1280×900, dos ejecuciones: el fotograma en reposo con efectos cuesta 4,3-4,7 ms de media (p95 8,3-8,7 ms) y como mucho 1 de 240 supera los 16,7 ms. | **Baja prioridad:** el fotograma usa aproximadamente una cuarta parte del presupuesto, así que no compensa cambiarlo sin un perfil que señale un método concreto. | Bajo |
 | CC-03 | 21 `printStackTrace()` en 12 archivos (7 en `MainScreen`) | Mezclados con `System.err.println`; no hay un criterio de logging común, y la traza salía sin pasar por el `StartupHandler` de `app/StartupConsole`. | **Corregido:** `utils.AppLog.error(...)` sobre `java.util.logging`, que conserva la traza. | Nulo |
 | CC-04 | `.DS_Store` en la raíz | Versionado aunque `.gitignore` lo excluye. | `git rm --cached .DS_Store`. **Corregido** (aprobado). | Nulo |
+| ACH-01 | `achievements/AchievementService.completeMatch` L100-132 | Hace tres escrituras independientes: estadísticas, logros derivados de estadísticas y premio de partida. Si una se confirma y otra posterior falla, la excepción descarta la lista de desbloqueos ya detectados y la repetición ya no ve cambio de nivel. **Impacto:** solo se pierde la línea `[ACHIEVEMENT UNLOCKED]` del log, porque ninguna clase de `ui` ni de `activation` consume `AchievementUnlock`, y el nivel queda bien guardado. | Ninguna mientras los desbloqueos no se muestren al usuario. Si algún día se muestran, habrá que calcularlos comparando con el último nivel notificado y no dentro de la llamada. | — |
+| ACH-02 | `achievements/PendingAchievementStore.enqueue` L78-90 | Si el contador `receipt.order` se corrompe, `enqueue` lanza `Invalid receipt counter` en cada partida siguiente. `MainScreen` muestra «PROGRESS NOT SAVED» y ese progreso se pierde, porque no hay recibo, y no se repara solo. Es improbable, ya que se escribe de forma atómica y con suma de comprobación. | **Corregido (lote 15, aprobado).** El siguiente orden es el máximo entre el contador, si es válido, y el mayor `order` de los recibos legibles. Un contador dañado se reconstruye y se avisa en el log. Cubre también un caso que no estaba documentado: si faltaba el contador, un recibo nuevo recibía el orden 1 y se adelantaba a los pendientes. | Bajo |
 | CC-05 | `ui/settings/AnimationFrameRate.java` | Mantiene un registro global de Timers en un `WeakHashMap`, sin `stop()`. Verificado: es una fábrica y los Timers los paran sus dueños. Solo es una nota de diseño. | Ninguna por ahora. | — |
 
 ## 3. Áreas verificadas sin hallazgos
@@ -234,6 +236,19 @@ No se encontraron defectos P0. Los riesgos principales son de **arquitectura y m
 - **Motor offline e IA** (`game/offline/LocalMatchEngine.java`): métodos sincronizados con revisión esperada y bucles de bots interrumpibles.
 - **EDT frente a base de datos:** la UI no accede directamente a los DAO. Los diálogos revisados (`AchievementsDialog`, `ProfileAchievementPanel`, `InventoryDialog`) cargan con `SwingWorker`.
 - **`Game`:** la lista de listeners es `CopyOnWriteArrayList` y los campos accesibles sin sincronizar son `final`.
+- **Logros ante fallos parciales** (revisado en el lote 14, solo leyendo el código):
+  - **Recibo en disco:** el resultado se guarda antes de tocar la base de datos (`MainScreen` L1821). Se escribe en un archivo temporal con `force(true)` y luego `ATOMIC_MOVE`; un recibo idéntico se ignora y uno conflictivo se rechaza.
+  - **Orden:** la cola sigue un contador durable, no el reloj de cada anfitrión. Un recibo fallido bloquea los posteriores (`AchievementRecoveryService.recover` L126-135) y uno dañado bloquea la cola sin aplicar nada.
+  - **Cada paso es atómico:** rqlite no admite transacciones de varias sentencias (`DatabaseService.executeTransaction` L258). Por eso cada escritura es una sola sentencia, y el *trigger* `AFTER INSERT` aplica el efecto en esa misma sentencia: `trg_network_match_statistics` (MigrationV8) y `trg_apply_achievement_match_award` (MigrationV7).
+  - **Cada paso es idempotente:**
+    - Estadísticas y premio usan `ON CONFLICT(match_id, player_id) DO NOTHING`, y un duplicado con datos distintos se rechaza.
+    - El historial detecta la partida repetida antes de insertar (`processMatch` L336-366).
+    - Los logros derivados de estadísticas y el coleccionista guardan un progreso absoluto recalculado.
+    - Un fallo entre `updateProgress` y `evaluateAndUnlock` se recupera solo, porque el nivel se compara con el guardado.
+  - **Reintento:** cada 15 s, más uno al arrancar (`ApplicationContext` L178 y L199).
+  - **Limitaciones:**
+    - En Windows no se puede hacer `fsync` del directorio, así que un renombrado no está garantizado ante un corte de luz. Es un límite de la plataforma.
+    - Ver ACH-01 y ACH-02.
 
 ## 4. Áreas no auditadas en profundidad
 
@@ -245,7 +260,7 @@ Ver «Problemas pendientes» en `IMPROVEMENT_PLAN.md`.
   - `AudioManager` cierra el `Clip` en `finally` si no llega a registrarse, libera el semáforo `availableSounds` y suelta los clips en bucle al recibir `STOP` o `CLOSE`.
   - `MusicManager`, `NoirMenuSelector`, `StartupIntro` y `AnimatedBackGround` cierran sus clips, también si la pantalla se descarta durante la carga.
   - No se encontraron fugas.
-- **Siguen sin auditar:** la lógica de logros ante fallos parciales y un análisis cuantitativo de duplicación de código.
+- **Sigue sin auditar:** un análisis cuantitativo de duplicación de código. La lógica de logros se revisó en el lote 14 (sección 3).
 
 ## 5. Pruebas de referencia
 

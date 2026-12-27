@@ -65,6 +65,22 @@ public final class ReceiptRecoveryTest {
                 check(committed.size() == 2 && restored.list(PLAYER).isEmpty(), "cleanup");
             }
             System.out.println("PASS interrupted commit, independent enqueue, restart, ordered receipt replay");
+
+            // ACH-02: a damaged or missing order counter must not block new receipts
+            // nor let a new receipt overtake older ones.
+            var a = result(9000); var b = result(8000); var c = result(7000); var d = result(6000);
+            restored.enqueue(PendingAchievementResult.from(a, PLAYER, 1));
+            restored.enqueue(PendingAchievementResult.from(b, PLAYER, 1));
+            Path counter = directory.resolve(PLAYER.toString()).resolve("receipt.order");
+            Files.write(counter, new byte[]{1, 2, 3});
+            restored.enqueue(PendingAchievementResult.from(c, PLAYER, 1));
+            Files.delete(counter);
+            restored.enqueue(PendingAchievementResult.from(d, PLAYER, 1));
+            var order = new PendingAchievementStore(directory).list(PLAYER).stream()
+                    .map(PendingAchievementResult::matchId).toList();
+            check(order.equals(List.of(a.getMatchId(), b.getMatchId(), c.getMatchId(), d.getMatchId())),
+                    "rebuilt counter keeps receipt order: " + order);
+            System.out.println("PASS damaged and missing receipt counter rebuilt from existing receipts");
         } finally {
             try (var files = Files.walk(directory)) {
                 for (Path path : files.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(path);

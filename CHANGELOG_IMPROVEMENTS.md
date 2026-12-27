@@ -244,3 +244,29 @@ Los bloques se mueven tal cual, en el mismo orden, a métodos privados.
 ### Verificación del lote
 - `scripts/test.sh` y `scripts/test.ps1`: 14/14 (exit 0).
 - Ningún archivo CRLF ha pasado a LF (`git ls-files --eol`), y los dos archivos nuevos son CRLF. Graphify actualizado (`py -m graphify update .`).
+
+## 2026-12-27 · Lote 14 · Revisión de logros ante fallos parciales (solo análisis, sin cambios de código)
+
+- **Revisado:**
+  - `AchievementService`, `AchievementRecoveryService`, `PendingAchievementStore` y `AchievementManager`.
+  - `StatisticsDAO.recordNetworkMatch`, `AchievementMatchDAO.applyCompletedMatch`/`processMatch` y `AchievementDAO.updateProgress`/`evaluateAndUnlock`.
+  - Los *triggers* de MigrationV7 y MigrationV8, y los llamadores en `MainScreen` y `ApplicationContext`.
+- **Conclusión:** el diseño es consistente. Detalle en la sección 3 de `TECHNICAL_AUDIT.md`.
+  - Cada escritura es atómica: una sola sentencia, con el *trigger* `AFTER INSERT` en esa misma sentencia.
+  - Cada escritura es idempotente.
+  - El recibo se guarda en disco antes de tocar la base de datos.
+  - La recuperación respeta el orden y se detiene en el primer fallo.
+- **Nuevos hallazgos P3:**
+  - **ACH-01:** el aviso de desbloqueo se pierde tras un fallo parcial. Solo afecta al log; los datos quedan bien. Sin acción.
+  - **ACH-02:** si el contador de recibos se corrompe, bloquea todos los recibos siguientes y no se repara solo. Propuesta pendiente de aprobación.
+- **No ejecutado:** `mockClasses/AchievementRecoveryMock`. Cubre con base de datos real los fallos antes de escribir, después de confirmar y entre estadísticas y logros, además del reintento programado y un recibo dañado. Pero usa `DatabaseService.getInstance()`, es decir, la base de datos local configurada, y crea jugadores de prueba. No está en `scripts/test.*`.
+
+## 2026-12-27 · Lote 15 · ACH-02 · Contador de recibos reconstruible (aprobado)
+
+- **`innerProy/src/achievements/PendingAchievementStore.java`:**
+  - `enqueue` calcula el siguiente orden como el máximo entre `readCounter`, que devuelve 0 si el contador falta o está dañado y lo avisa en el log, y `highestOrder`, el mayor `order` de los recibos legibles del perfil.
+  - Los recibos ilegibles se saltan al calcular ese máximo. `list` los sigue rechazando, así que la recuperación sigue detenida en ellos.
+  - Si el contador llega a `Long.MAX_VALUE`, se sigue lanzando una excepción.
+- **Además:** antes, si el contador faltaba pero quedaban recibos, el nuevo recibía el orden 1 y se adelantaba a los pendientes. Ahora no.
+- **Prueba:** `tests/achievements/ReceiptRecoveryTest` comprueba que, con el contador dañado y después borrado, se pueden guardar dos recibos más y el orden se mantiene. **Antes del arreglo fallaba** con `Invalid pending result size: ...receipt.order`.
+- **Verificación:** `scripts/test.sh` y `scripts/test.ps1` dan 14/14 (exit 0).

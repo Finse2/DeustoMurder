@@ -32,6 +32,9 @@ public final class PendingAchievementStore {
     private static final int HASH_BYTES = 32;
     /** Directory stored as <code>Path</code>. */
     private final Path directory;
+    /** Log stored as <code>Logger</code>. */
+    private static final java.util.logging.Logger LOG =
+            java.util.logging.Logger.getLogger(PendingAchievementStore.class.getName());
 
     /**
      * Creates a new <code>PendingAchievementStore</code>.
@@ -78,18 +81,57 @@ public final class PendingAchievementStore {
         // A separate, durable counter lets new matches be journaled even if
         // recovery is blocked by a damaged older receipt. Gaps after a crash are safe.
         Path counter = target.resolveSibling("receipt.order");
-        long last = 0;
-        if (Files.exists(counter)) {
-            byte[] data = checkedBody(counter);
-            if (data.length != Long.BYTES) throw new IOException("Invalid receipt counter");
-            last = ByteBuffer.wrap(data).getLong();
-            if (last < 0 || last == Long.MAX_VALUE) throw new IOException("Invalid receipt counter");
-        }
+        long last = Math.max(readCounter(counter), highestOrder(target.getParent()));
+        if (last == Long.MAX_VALUE) throw new IOException("Receipt counter exhausted");
         long order = last + 1;
         byte[] body = encode(pending, order);
         if (body.length + HASH_BYTES > MAX_BYTES) throw new IOException("Pending result too large.");
         writeAtomic(counter, ByteBuffer.allocate(Long.BYTES).putLong(order).array());
         writeAtomic(target, body);
+    }
+
+    /**
+     * Reads the durable receipt counter. A missing or damaged counter counts as zero
+     * instead of blocking every later receipt; the caller combines it with
+     * {@link #highestOrder(Path)} so a rebuilt counter never reorders the queue.
+     *
+     * @param counter counter file (<code>Path</code>)
+     * @return the last order written, or 0 when unavailable
+     */
+    private static long readCounter(Path counter) {
+        if (Files.notExists(counter)) return 0;
+        try {
+            byte[] data = checkedBody(counter);
+            long last = data.length == Long.BYTES ? ByteBuffer.wrap(data).getLong() : -1;
+            if (last >= 0) return last;
+        } catch (IOException damaged) {
+            // Fall through: rebuilt from the receipts that remain.
+        }
+        LOG.warning(() -> "Damaged receipt counter rebuilt from existing receipts: " + counter);
+        return 0;
+    }
+
+    /**
+     * Returns the highest order among the readable receipts of one profile.
+     * Unreadable receipts are skipped here; {@link #list(UUID)} still reports them
+     * and blocks recovery until they are inspected.
+     *
+     * @param profile profile directory (<code>Path</code>)
+     * @return the highest order found, or 0
+     * @throws IOException if the directory cannot be listed
+     */
+    private static long highestOrder(Path profile) throws IOException {
+        long highest = 0;
+        try (DirectoryStream<Path> files = Files.newDirectoryStream(profile, "*.pending")) {
+            for (Path file : files) {
+                try {
+                    highest = Math.max(highest, read(file).order());
+                } catch (IOException unreadable) {
+                    // Its order is unknown; recovery stops at it anyway.
+                }
+            }
+        }
+        return highest;
     }
 
     private static void writeAtomic(Path target, byte[] body) throws IOException {
