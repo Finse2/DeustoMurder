@@ -225,6 +225,9 @@ No se encontraron defectos P0. Los riesgos principales son de **arquitectura y m
 | CC-04 | `.DS_Store` en la raíz | Versionado aunque `.gitignore` lo excluye. | `git rm --cached .DS_Store`. **Corregido** (aprobado). | Nulo |
 | ACH-01 | `achievements/AchievementService.completeMatch` L100-132 | Hace tres escrituras independientes: estadísticas, logros derivados de estadísticas y premio de partida. Si una se confirma y otra posterior falla, la excepción descarta la lista de desbloqueos ya detectados y la repetición ya no ve cambio de nivel. **Impacto:** solo se pierde la línea `[ACHIEVEMENT UNLOCKED]` del log, porque ninguna clase de `ui` ni de `activation` consume `AchievementUnlock`, y el nivel queda bien guardado. | Ninguna mientras los desbloqueos no se muestren al usuario. Si algún día se muestran, habrá que calcularlos comparando con el último nivel notificado y no dentro de la llamada. | — |
 | ACH-02 | `achievements/PendingAchievementStore.enqueue` L78-90 | Si el contador `receipt.order` se corrompe, `enqueue` lanza `Invalid receipt counter` en cada partida siguiente. `MainScreen` muestra «PROGRESS NOT SAVED» y ese progreso se pierde, porque no hay recibo, y no se repara solo. Es improbable, ya que se escribe de forma atómica y con suma de comprobación. | **Corregido (lote 15, aprobado).** El siguiente orden es el máximo entre el contador, si es válido, y el mayor `order` de los recibos legibles. Un contador dañado se reconstruye y se avisa en el log. Cubre también un caso que no estaba documentado: si faltaba el contador, un recibo nuevo recibía el orden 1 y se adelantaba a los pendientes. | Bajo |
+| DUP-01 | `ui/match/AccusationCard.java` L127-312 y `ui/match/DetectiveCard.java` L115-304 | La copia más grande del proyecto: 84 líneas significativas en cada clase. `createPlayerPanel` es idéntico salvo por los comentarios (33 líneas), y también se repiten partes de la cabecera del constructor y de `addSection`. Las dos clases se usan. | **Corregido (lote 17, aprobado).** Nuevo `ui/match/CaseFileLayout`, de paquete, con el papel, el *scroll*, el panel del investigador (cada tarjeta pasa su insignia y su color), la rejilla de opciones y el armazón de sección (cabecera, relleno de la última fila y separación). Cada tarjeta conserva su lógica de selección. | Bajo |
+| DUP-02 | `activation/Screen/MainScreen.java` L1696 y `ui/match/inGameScreen/InGameScreen.java` L2903 | `resizeIfNecessary(BufferedImage, int)` está copiado de forma idéntica (14 líneas). | **Corregido (lote 17, aprobado).** Movido sin cambios a `ui/ImageScaling.resizeIfNecessary`. | Bajo |
+| DUP-03 | `ui/history/CaseSummaryDialog.java` L698-754 y `ui/profile/ProfileDialog.java` L738-779 | `createSectionTitle` y los ayudantes de estilo que le siguen están copiados (20 líneas). Hay copias menores en `NoirCheckBox`/`NoirRadioButton` (11) y `ProfileStatisticsDialog`/`SettingsDialog.createButton` (16). | Opcional: un ayudante de estilo en `ui.noir`. El beneficio es pequeño. | Bajo |
 | CC-05 | `ui/settings/AnimationFrameRate.java` | Mantiene un registro global de Timers en un `WeakHashMap`, sin `stop()`. Verificado: es una fábrica y los Timers los paran sus dueños. Solo es una nota de diseño. | Ninguna por ahora. | — |
 
 ## 3. Áreas verificadas sin hallazgos
@@ -260,7 +263,31 @@ Ver «Problemas pendientes» en `IMPROVEMENT_PLAN.md`.
   - `AudioManager` cierra el `Clip` en `finally` si no llega a registrarse, libera el semáforo `availableSounds` y suelta los clips en bucle al recibir `STOP` o `CLOSE`.
   - `MusicManager`, `NoirMenuSelector`, `StartupIntro` y `AnimatedBackGround` cierran sus clips, también si la pantalla se descarta durante la carga.
   - No se encontraron fugas.
-- **Sigue sin auditar:** un análisis cuantitativo de duplicación de código. La lógica de logros se revisó en el lote 14 (sección 3).
+- La lógica de logros se revisó en el lote 14 (sección 3).
+
+**Duplicación de código (lote 16):**
+- **Método:** un detector desechable de copias exactas, que no se añade al repositorio. Quita comentarios y espacios, ignora las líneas triviales (llaves, `import`, anotaciones) y busca ventanas de 8 líneas significativas repetidas, que luego une en bloques.
+- **Resultados:**
+
+  | Código | Líneas significativas | Duplicadas | Porcentaje |
+  |---|---|---|---|
+  | `innerProy/src` | 63.476 | 1.770 | 2,8 % |
+  | Producción (sin `mockClasses`) | 53.727 | 1.113 | 2,1 % |
+  | `mockClasses` | 9.749 | 657 | 6,7 % |
+  | `tests/` | — | 0 | 0 % |
+
+  - Con ventanas de 15 líneas, la duplicación baja a 511 líneas (0,8 %).
+  - **Tras el lote 17** (DUP-01 y DUP-02 corregidos), la de producción baja de 1.113 a 917 líneas (1,7 %).
+  - Por paquete: `utils` 5,8 % (sobre todo migraciones), `administration` 4,0 %, `ui` 2,0 %, `activation` 1,5 %, `game` y `EasterEgg` 1,0 %, `Networking` 0,8 %, `achievements` 0,7 %, `model` y `app` 0 %.
+- **Clasificación:**
+  - **Hallazgos:** DUP-01, DUP-02 y DUP-03 (tabla P3).
+  - **Aceptables:**
+    - Las migraciones (`MigrationV2/V3/V7/V8` y `DatabaseInitializer`) repiten SQL a propósito. Una migración es historia inmutable y no debe depender de código compartido que pueda cambiar.
+    - Las consultas `SELECT` repetidas dentro de `AchievementDAO`, `PlayerDAO`, `SettingsDAO` y `MatchDAO` (10-17 líneas) se podrían compartir con una constante, pero el beneficio es pequeño.
+    - `AdminPermission` frente a `PermissionManager` es la lista del enum frente a la asignación por rol: son datos, no lógica.
+    - Las sobrecargas del constructor de `GameOverPacket`.
+  - **Pruebas y mocks:** comparten métodos auxiliares copiados, por ejemplo `AfkIntegrationTest` y `AfkGuestIntegrationTest`. No afecta a producción.
+- **Límite:** solo detecta copias exactas. Una segunda pasada que normaliza identificadores y literales también encuentra copias renombradas, pero da sobre todo falsos positivos estructurales: la tabla de salas de `BoardFactory`, las constantes de `NoirTheme` y los mapeos de filas de los DAO. No añadió hallazgos nuevos.
 
 ## 5. Pruebas de referencia
 

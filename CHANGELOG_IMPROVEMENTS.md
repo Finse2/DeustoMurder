@@ -270,3 +270,38 @@ Los bloques se mueven tal cual, en el mismo orden, a métodos privados.
 - **Además:** antes, si el contador faltaba pero quedaban recibos, el nuevo recibía el orden 1 y se adelantaba a los pendientes. Ahora no.
 - **Prueba:** `tests/achievements/ReceiptRecoveryTest` comprueba que, con el contador dañado y después borrado, se pueden guardar dos recibos más y el orden se mantiene. **Antes del arreglo fallaba** con `Invalid pending result size: ...receipt.order`.
 - **Verificación:** `scripts/test.sh` y `scripts/test.ps1` dan 14/14 (exit 0).
+
+## 2026-12-27 · Lote 16 · Análisis cuantitativo de código duplicado (solo análisis, sin cambios de código)
+
+- **Herramienta:** un detector desechable de copias exactas en Python, que no se añade al repositorio. Normaliza comentarios y espacios, ignora las líneas triviales y compara ventanas de 8 líneas significativas.
+- **Resultados:**
+  - `innerProy/src`: 1.770 de 63.476 líneas duplicadas (2,8 %).
+  - Producción sin `mockClasses`: 1.113 de 53.727 (2,1 %).
+  - `mockClasses`: 6,7 %.
+  - `tests/`: 0 %.
+  - Con ventanas de 15 líneas: 0,8 %.
+- **Hallazgos nuevos:**
+  - **DUP-01:** `AccusationCard` y `DetectiveCard` comparten 84 líneas.
+  - **DUP-02:** `resizeIfNecessary` está copiado en `MainScreen` e `InGameScreen`.
+  - **DUP-03:** ayudantes de estilo copiados entre diálogos; es opcional.
+- **Aceptables:** la repetición en las migraciones es intencionada, y la del enum de permisos son datos. Detalle en la sección 4 de `TECHNICAL_AUDIT.md`.
+- **Límite:** las copias renombradas solo se buscaron con una pasada normalizada, que dio falsos positivos estructurales y ningún hallazgo nuevo.
+
+## 2026-12-28 · Lote 17 · DUP-01 y DUP-02 (aprobado)
+
+- **DUP-02:**
+  - Nuevo `innerProy/src/ui/ImageScaling.java`.
+  - `resizeIfNecessary` se mueve tal cual; las dos copias eran idénticas, comprobado con `diff`.
+  - `MainScreen` (foto de perfil, 512 px) e `InGameScreen` (retratos, 160 px) lo llaman y pierden su copia privada.
+- **DUP-01:**
+  - Nuevo `innerProy/src/ui/match/CaseFileLayout.java`, de paquete, con `createPaper`, `createPaperScroll`, `createPlayerPanel`, `createOptionGrid` y `addSection`.
+  - Lo que cambia entre las dos tarjetas se pasa como parámetro: la insignia «CLASSIFIED» en oro o «PRIVATE» en gris, la etiqueta de estado «PENDING» o el contador, y el espacio entre secciones (12 o 14).
+  - La lógica de selección se queda en cada tarjeta: los `NoirRadioButton` con su `ButtonGroup` en `AccusationCard`, y los `NoirCheckBox` con los contadores y las `CardRef` en `DetectiveCard`.
+  - `AccusationCard` pasa de 946 a 754 líneas y `DetectiveCard` de 628 a 430.
+- **Verificación:**
+  - **Interfaz:** con la herramienta desechable del lote 13, y la versión anterior compilada aparte, la tarjeta de acusación y la del detective, a tamaño normal y estrecho, dan píxeles y árbol idénticos: 3 casos y 207 componentes.
+  - **Comportamiento, idéntico en ambas versiones:**
+    - En la acusación, el estado y los colores tras seleccionar y el botón de envío.
+    - En el detective, las marcas, los contadores, `markedCards` y `restoreMarks`.
+  - **Duplicación:** el detector ya no encuentra ninguno de los dos bloques. En producción baja de 1.113 a 917 líneas (de 2,1 % a 1,7 %).
+  - `scripts/test.sh` y `scripts/test.ps1` dan 14/14 (exit 0).

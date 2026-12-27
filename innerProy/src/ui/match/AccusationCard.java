@@ -7,7 +7,6 @@ import model.Weapon;
 import ui.noir.NoirTheme;
 import ui.noir.NoirDialog;
 import ui.noir.NoirRadioButton;
-import ui.noir.NoirScrollBarUI;
 import ui.noir.NoirConfirmDialog;
 
 import javax.swing.*;
@@ -75,21 +74,15 @@ public class AccusationCard extends JPanel {
 
         // MAIN CONTENT
 
-        JPanel paper = new JPanel();
-
-        paper.setLayout(
-                new BoxLayout(paper, BoxLayout.Y_AXIS)
-        );
-
-        paper.setBackground(NoirTheme.BACKGROUND);
-
-        paper.setBorder(
-                BorderFactory.createEmptyBorder(4, 4, 4, 4)
-        );
+        JPanel paper = CaseFileLayout.createPaper();
 
         // INVESTIGATOR
 
-        paper.add(createPlayerPanel());
+        paper.add(CaseFileLayout.createPlayerPanel(
+                playerName,
+                "CLASSIFIED",
+                NoirTheme.GOLD
+        ));
         paper.add(Box.createVerticalStrut(14));
 
         // SUSPECTS
@@ -124,30 +117,7 @@ public class AccusationCard extends JPanel {
 
         // SCROLL
 
-        JScrollPane scrollPane = new JScrollPane(
-                paper,
-                ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
-                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER
-        );
-
-        scrollPane.setBorder(
-                BorderFactory.createEmptyBorder()
-        );
-
-        scrollPane.setViewportBorder(null);
-
-        scrollPane.setBackground(NoirTheme.BACKGROUND);
-
-        scrollPane.getViewport().setBackground(
-                NoirTheme.BACKGROUND
-        );
-
-        JScrollBar scrollBar = scrollPane.getVerticalScrollBar();
-
-        scrollBar.setUI(new NoirScrollBarUI());
-
-        scrollBar.setPreferredSize(new Dimension(9, 9));
-        scrollBar.setUnitIncrement(16);
+        JScrollPane scrollPane = CaseFileLayout.createPaperScroll(paper);
 
         add(scrollPane, BorderLayout.CENTER);
 
@@ -158,101 +128,6 @@ public class AccusationCard extends JPanel {
         updateSelection();
     }
 
-    // INVESTIGATOR PANEL
-
-    /**
-     * Creates the player panel.
-     *
-     * @return the resulting <code>JPanel</code> value
-     */
-    private JPanel createPlayerPanel() {
-
-        JPanel panel = new JPanel(
-                new BorderLayout(12, 0)
-        );
-
-        panel.setBackground(NoirTheme.SURFACE);
-
-        panel.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        panel.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 62)
-        );
-
-        panel.setBorder(
-                BorderFactory.createCompoundBorder(
-                        BorderFactory.createLineBorder(
-                                NoirTheme.INNER_BORDER
-                        ),
-                        BorderFactory.createEmptyBorder(
-                                10, 12, 10, 12
-                        )
-                )
-        );
-
-        JLabel icon = new JLabel(
-                "\u25C9",
-                SwingConstants.CENTER
-        );
-
-        icon.setFont(
-                new Font("Serif", Font.PLAIN, 28)
-        );
-
-        icon.setForeground(NoirTheme.GOLD);
-
-        icon.setPreferredSize(new Dimension(35, 40));
-
-        panel.add(icon, BorderLayout.WEST);
-
-        JPanel information = new JPanel();
-
-        information.setLayout(
-                new BoxLayout(information, BoxLayout.Y_AXIS)
-        );
-
-        information.setOpaque(false);
-
-        JLabel label = new JLabel("INVESTIGATOR");
-
-        label.setFont(NoirTheme.SUBTITLE_FONT);
-        label.setForeground(NoirTheme.GOLD);
-        label.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        playerName.setFont(
-                new Font("Georgia", Font.BOLD, 14)
-        );
-
-        playerName.setForeground(NoirTheme.TEXT);
-        playerName.setBackground(NoirTheme.SURFACE);
-        playerName.setCaretColor(NoirTheme.GOLD);
-
-        playerName.setSelectionColor(
-                NoirTheme.DARK_CRIMSON
-        );
-
-        playerName.setBorder(
-                BorderFactory.createEmptyBorder(4, 0, 0, 0)
-        );
-
-        playerName.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        playerName.setToolTipText("Enter investigator name");
-
-        information.add(label);
-        information.add(playerName);
-
-        panel.add(information, BorderLayout.CENTER);
-
-        JLabel classified = new JLabel("CLASSIFIED");
-
-        classified.setFont(NoirTheme.SUBTITLE_FONT);
-        classified.setForeground(NoirTheme.GOLD);
-
-        panel.add(classified, BorderLayout.EAST);
-
-        return panel;
-    }
 
     // GENERIC SELECTION SECTION
 
@@ -274,61 +149,13 @@ public class AccusationCard extends JPanel {
             Consumer<T> onSelection
     ) {
 
-        JPanel section = new JPanel(
-                new BorderLayout(0, 6)
-        );
-
-        section.setOpaque(false);
-
-        section.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        // SECTION HEADER
-
-        JPanel header = new JPanel(
-                new BorderLayout()
-        );
-
-        header.setBackground(NoirTheme.DARK_CRIMSON);
-
-        header.setPreferredSize(new Dimension(0, 32));
-
-        header.setBorder(
-                BorderFactory.createCompoundBorder(
-                        BorderFactory.createLineBorder(
-                                NoirTheme.INNER_BORDER
-                        ),
-                        BorderFactory.createEmptyBorder(
-                                6, 10, 6, 10
-                        )
-                )
-        );
-
-        JLabel titleLabel = new JLabel(title);
-
-        titleLabel.setFont(
-                new Font("Arial", Font.BOLD, 12)
-        );
-
-        titleLabel.setForeground(NoirTheme.TEXT);
-
         JLabel status = new JLabel("PENDING");
-
-        status.setFont(NoirTheme.SUBTITLE_FONT);
 
         status.setForeground(NoirTheme.SECONDARY_TEXT);
 
-        header.add(titleLabel, BorderLayout.WEST);
-        header.add(status, BorderLayout.EAST);
-
-        section.add(header, BorderLayout.NORTH);
-
         // OPTIONS GRID
 
-        JPanel rows = new JPanel(
-                new GridLayout(0, 2, 6, 6)
-        );
-
-        rows.setOpaque(false);
+        JPanel rows = CaseFileLayout.createOptionGrid();
 
         ButtonGroup group = new ButtonGroup();
 
@@ -362,28 +189,9 @@ public class AccusationCard extends JPanel {
             rows.add(option);
         }
 
-        // COMPLETE THE LAST ROW
-
-        if (entries.size() % 2 != 0) {
-
-            JPanel empty = new JPanel();
-
-            empty.setOpaque(false);
-
-            rows.add(empty);
-        }
-
-        section.add(rows, BorderLayout.CENTER);
-
-        section.setMaximumSize(
-                new Dimension(
-                        Integer.MAX_VALUE,
-                        section.getPreferredSize().height
-                )
+        CaseFileLayout.addSection(
+                parent, title, status, rows, entries.size(), 12
         );
-
-        parent.add(section);
-        parent.add(Box.createVerticalStrut(12));
     }
 
     // ACCUSATION SUMMARY

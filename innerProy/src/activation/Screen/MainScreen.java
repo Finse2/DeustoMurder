@@ -1,5 +1,6 @@
 package activation.Screen;
 
+import ui.ImageScaling;
 import ui.replay.LiveSpectatorDialog;
 
 import ui.replay.ReplayDialog;
@@ -1621,7 +1622,7 @@ public class MainScreen extends JFrame {
                 );
             }
 
-            BufferedImage picture = resizeIfNecessary(selected, 512);
+            BufferedImage picture = ImageScaling.resizeIfNecessary(selected, 512);
             Files.createDirectories(PROFILE_PATH.getParent());
 
             if (!ImageIO.write(
@@ -1684,31 +1685,6 @@ public class MainScreen extends JFrame {
 
             return null;
         }
-    }
-    /**
-     * Resizes the given image if its width or height exceeds the specified maximum side length.
-     * The aspect ratio of the image is preserved during resizing.
-     *
-     * @param source  The original BufferedImage to be resized.
-     * @param maxSide The maximum allowed length for the width or height of the image.
-     * @return A new BufferedImage that is resized if necessary, or the original image if no resizing is needed.
-     */
-    private BufferedImage resizeIfNecessary(BufferedImage source, int maxSide) {
-        int originalWidth = source.getWidth();
-        int originalHeight = source.getHeight();
-        if (originalWidth <= maxSide && originalHeight <= maxSide) {
-            return source;
-        }
-
-        double factor = Math.min((double) maxSide / originalWidth, (double) maxSide / originalHeight);
-        int width = Math.max(1, (int) Math.round(originalWidth * factor));
-        int height = Math.max(1, (int) Math.round(originalHeight * factor));
-        BufferedImage result = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g2 = result.createGraphics();
-        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-        g2.drawImage(source, 0, 0, width, height, null);
-        g2.dispose();
-        return result;
     }
     /**
      * Returns the result of the lobby listener operation.

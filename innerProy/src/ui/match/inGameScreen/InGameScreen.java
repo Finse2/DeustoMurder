@@ -1,6 +1,7 @@
 // En esta clase ha colaborado ChatGPT.
 package ui.match.inGameScreen;
 
+import ui.ImageScaling;
 import game.replay.PublicReplay;
 
 import ui.audio.MusicManager;
@@ -1261,7 +1262,7 @@ public final class InGameScreen extends JFrame {
                 ui.profile.ProfileStatistics.loadPortrait();
 
         if (portrait != null) {
-            portrait = resizeIfNecessary(portrait, 160);
+            portrait = ImageScaling.resizeIfNecessary(portrait, 160);
         }
 
         header.add(InvestigationSkin.command(
@@ -2893,30 +2894,6 @@ public final class InGameScreen extends JFrame {
 
     }
 
-    /**
-     * Returns the result of the resize if necessary operation.
-     *
-     * @param source source (<code>BufferedImage</code>)
-     * @param maxSide max side (<code>int</code>)
-     * @return the resulting <code>BufferedImage</code> value
-     */
-    private BufferedImage resizeIfNecessary(BufferedImage source, int maxSide) {
-        int originalWidth = source.getWidth();
-        int originalHeight = source.getHeight();
-        if (originalWidth <= maxSide && originalHeight <= maxSide) {
-            return source;
-        }
-
-        double factor = Math.min((double) maxSide / originalWidth, (double) maxSide / originalHeight);
-        int width = Math.max(1, (int) Math.round(originalWidth * factor));
-        int height = Math.max(1, (int) Math.round(originalHeight * factor));
-        BufferedImage result = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g2 = result.createGraphics();
-        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-        g2.drawImage(source, 0, 0, width, height, null);
-        g2.dispose();
-        return result;
-    }
 
     /**
      * Opens the accusation card.

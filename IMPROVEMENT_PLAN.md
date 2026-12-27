@@ -35,5 +35,5 @@ Basado en `TECHNICAL_AUDIT.md`. Va por lotes pequeños e independientes. Cada lo
 - Timers: **revisados en estático (lote 13)**. Toda clase con Timer tiene un camino de `stop()`; no se ha probado que se alcance en todos los casos.
 - `EasterEgg/*` y `administration/commands/*`.
 - Lógica de logros: **revisada (lote 14)**. Es consistente ante fallos parciales. Hallazgos menores ACH-01 (aviso de desbloqueo perdido, solo en el log) y ACH-02 (contador de recibos dañado; **corregido en el lote 15**). La prueba con base de datos real, `mockClasses/AchievementRecoveryMock`, no se ejecutó: escribe en la base de datos local configurada.
-- Análisis cuantitativo de código duplicado (no se ejecutó ninguna herramienta de detección).
+- Código duplicado: **analizado (lote 16)**. Un 2,1 % en producción. DUP-01 (`AccusationCard`/`DetectiveCard`) y DUP-02 (`resizeIfNecessary`) **corregidos en el lote 17**, con lo que baja al 1,7 %. DUP-03 es opcional.
 - Mediciones: PERF-02 y PERF-03 medidas (lote 13; ver la sección 6 de `TECHNICAL_AUDIT.md`). Faltan la latencia de red y la CPU de una partida completa, y PERF-04, que necesita una partida real.
