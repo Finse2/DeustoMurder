@@ -20,6 +20,7 @@ TESTS='achievements.ReceiptRecoveryTest
 activation.Screen.MatchHandoffTest
 game.offline.NotebookTest
 Networking.server.MatchLifecycleTest
+Networking.server.AdminCommandTest
 Networking.transport.TransportTest
 utils.JDBC.ManagedPortTest
 game.turns.MovementEquivalenceTest

@@ -1280,84 +1280,6 @@ public final class GameServer {
     }
 
     /**
-     * Performs the admin arguments operation.
-     *
-     * @param args command-line arguments
-     * @param count count (<code>int</code>)
-     * @param usage usage (<code>String</code>)
-     */
-    private static void adminArguments(String[] args, int count, String usage) {
-        if (args.length != count) throw new IllegalArgumentException("USAGE: " + usage);
-    }
-
-    /**
-     * Performs the admin confirm operation.
-     *
-     * @param args command-line arguments
-     * @param command command (<code>String</code>)
-     */
-    private static void adminConfirm(String[] args, String command) {
-        adminArguments(args, 1, command + " CONFIRM");
-        if (!args[0].equalsIgnoreCase("CONFIRM")) {
-            throw new IllegalArgumentException("USAGE: " + command + " CONFIRM");
-        }
-    }
-
-    /**
-     * Returns the result of the admin number operation.
-     *
-     * @param value value (<code>String</code>)
-     * @param min min (<code>int</code>)
-     * @param max max (<code>int</code>)
-     * @return the resulting <code>int</code> value
-     */
-    private int adminNumber(String value, int min, int max) {
-        try {
-            int number = Integer.parseInt(value);
-            if (number >= min && number <= max) return number;
-        } catch (NumberFormatException ignored) {}
-        throw new IllegalArgumentException("Expected a number from " + min + " to " + max);
-    }
-
-    /**
-     * Returns the result of the admin player operation.
-     *
-     * @param selector selector (<code>String</code>)
-     * @return the resulting <code>Player</code> value
-     */
-    private Player adminPlayer(String selector) {
-        List<Player> matches = activeGame.getPlayers().stream()
-                .filter(p -> selector.equals(Integer.toString(p.getPlayerID()))
-                        || selector.equalsIgnoreCase(p.getName())).toList();
-        if (matches.size() != 1) throw new IllegalArgumentException("Unknown or ambiguous player. Use the ID from PLAYERS.");
-        return matches.getFirst();
-    }
-
-    /**
-     * Returns the result of the admin card name operation.
-     *
-     * @param card card (<code>Card</code>)
-     * @return the resulting <code>String</code> value
-     */
-    private static String adminCardName(Card card) {
-        if (card instanceof Actor actor) return "SUSPECT: " + actor.getName();
-        if (card instanceof Weapon weapon) return "WEAPON: " + weapon.getName();
-        if (card instanceof Room room) return "ROOM: " + room.getName();
-        return String.valueOf(card);
-    }
-
-    /**
-     * Returns the result of the admin cards operation.
-     *
-     * @param cards cards (<code>List&lt;Card&gt;</code>)
-     * @return the resulting <code>String</code> value
-     */
-    private static String adminCards(List<Card> cards) {
-        return cards.stream().map(GameServer::adminCardName)
-                .collect(java.util.stream.Collectors.joining("\n"));
-    }
-
-    /**
      * Executes the admin command.
      * Execution is synchronized on the method's monitor.
      *
@@ -1372,7 +1294,7 @@ public final class GameServer {
         if (preparationTimeout != null) throw new IllegalStateException("Wait for the opening deal.");
         return switch (command) {
             case PAUSE -> {
-                adminArguments(args, 0, "PAUSE");
+                AdminCommands.requireArguments(args, 0, "PAUSE");
                 if (adminPaused) yield "Match already paused.";
                 if (pendingRefutation != null) throw new IllegalStateException("Wait until the refutation is resolved.");
                 long remaining = turnDeadlineNanos - System.nanoTime();
@@ -1385,7 +1307,7 @@ public final class GameServer {
                 yield "MATCH PAUSED.";
             }
             case RESUME -> {
-                adminArguments(args, 0, "RESUME");
+                AdminCommands.requireArguments(args, 0, "RESUME");
                 if (!adminPaused) yield "Match is not paused.";
                 adminPaused = false;
                 scheduleAdministrativeTimer(Math.max(1L, adminRemainingNanos));
@@ -1396,22 +1318,22 @@ public final class GameServer {
             }
             case INSPECT_HAND -> {
                 if (args.length == 0) throw new IllegalArgumentException("USAGE: INSPECT_HAND <PLAYER>");
-                Player p = adminPlayer(String.join(" ", args));
-                yield p.getName() + "\n" + adminCards(p.getCards());
+                Player p = AdminCommands.player(activeGame.getPlayers(), String.join(" ", args));
+                yield p.getName() + "\n" + AdminCommands.cards(p.getCards());
             }
             case REVEAL_SOLUTION -> {
-                adminArguments(args, 0, "REVEAL_SOLUTION");
-                yield adminCards(activeGame.getSolutionCards());
+                AdminCommands.requireArguments(args, 0, "REVEAL_SOLUTION");
+                yield AdminCommands.cards(activeGame.getSolutionCards());
             }
             case SET_DICE -> {
-                adminArguments(args, 1, "SET_DICE <2-12>");
-                adminNextDice = adminNumber(args[0], 2, 12);
+                AdminCommands.requireArguments(args, 1, "SET_DICE <2-12>");
+                adminNextDice = AdminCommands.number(args[0], 2, 12);
                 yield "Next legal dice roll: " + adminNextDice;
             }
             case SET_TURN_TIME -> {
-                adminArguments(args, 1, "SET_TURN_TIME <SECONDS>");
+                AdminCommands.requireArguments(args, 1, "SET_TURN_TIME <SECONDS>");
                 if (pendingRefutation != null) throw new IllegalStateException("Wait until the refutation is resolved.");
-                turnDurationSeconds = adminNumber(args[0], 5, 3600);
+                turnDurationSeconds = AdminCommands.number(args[0], 5, 3600);
                 long nanos = TimeUnit.SECONDS.toNanos(turnDurationSeconds);
                 if (adminPaused) {
                     adminRemainingNanos = nanos;
@@ -1425,19 +1347,10 @@ public final class GameServer {
                 if (pendingRefutation != null || turnRules.hasRolledDice() || turnRules.hasCompletedMovement()) {
                     throw new IllegalStateException("Teleport only before the current turn's first roll or movement.");
                 }
-                Player p = adminPlayer(args[0]);
+                Player p = AdminCommands.player(activeGame.getPlayers(), args[0]);
                 if (p.isEliminated()) throw new IllegalArgumentException("Player is eliminated.");
                 String room = String.join(" ", Arrays.copyOfRange(args, 1, args.length));
-                Point destination = null;
-                for (var raw : model.board.BoardFactory.createRawRooms()) {
-                    if (!raw.name().equalsIgnoreCase(room)) continue;
-                    for (Point position : raw.playerPositions()) {
-                        boolean occupied = activeGame.getPlayers().stream().anyMatch(other -> other != p
-                                && !other.isEliminated() && other.getPiece().getX() == position.x
-                                && other.getPiece().getY() == position.y);
-                        if (!occupied) { destination = position; break; }
-                    }
-                }
+                Point destination = AdminCommands.freeRoomPosition(room, p, activeGame.getPlayers());
                 if (destination == null) throw new IllegalArgumentException("Unknown room or no free position.");
                 p.getPiece().setPosition(destination.x, destination.y);
                 if (p == activeGame.getCurrentPlayer()) {
@@ -1449,7 +1362,7 @@ public final class GameServer {
             }
             case FORCE_WIN -> {
                 if (args.length == 0) throw new IllegalArgumentException("USAGE: FORCE_WIN <PLAYER>");
-                Player p = adminPlayer(String.join(" ", args));
+                Player p = AdminCommands.player(activeGame.getPlayers(), String.join(" ", args));
                 if (p.isEliminated()) throw new IllegalArgumentException("Player is eliminated.");
                 clearPendingRefutation();
                 activeGame.finishAdministratively(p);
@@ -1459,7 +1372,7 @@ public final class GameServer {
             }
             case KICK -> {
                 if (args.length == 0) throw new IllegalArgumentException("USAGE: KICK <PLAYER>");
-                Player p = adminPlayer(String.join(" ", args));
+                Player p = AdminCommands.player(activeGame.getPlayers(), String.join(" ", args));
                 ServersClientHandler target = clients.get(p.getPlayerID());
                 if (target == null) throw new IllegalArgumentException("Player is not connected.");
                 if (isHost(target)) throw new IllegalArgumentException("Cannot kick the host; use COLLAPSE.");
@@ -1468,7 +1381,7 @@ public final class GameServer {
                 yield "Disconnected " + p.getName();
             }
             case COLLAPSE -> {
-                adminConfirm(args, "COLLAPSE");
+                AdminCommands.requireConfirmation(args, "COLLAPSE");
                 clearPendingRefutation();
                 activeGame.finishAdministratively(null);
                 completedPracticeMatch = matchManager.getMatchId();

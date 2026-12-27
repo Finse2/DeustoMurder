@@ -75,13 +75,21 @@ No se encontraron defectos P0. Los riesgos principales son de **arquitectura y m
 | `activation/Screen/MainScreen` | 2682 | Menú, ciclo de vida de la conexión (`ClientConnection`, 335 líneas; `openConnection`, 289 líneas) |
 | `ui/match/PlayableMatchController` (antes en `Networking/match`) | 2535 | Controlador de partida: estado, red y presentación |
 | `ui/match/BoardLayout` | 2354 | Modelo del tablero, renderizado y reglas |
-| `Networking/server/GameServer` | 2231 | Red, reglas, lobby, espectadores, bots, administración, temporizadores |
+| `Networking/server/GameServer` | 2144 (antes 2231) | Red, reglas, lobby, espectadores, bots, administración, temporizadores |
 | `game/core/Game` | 1547 | 116 bloques `synchronized`; estado, reglas, historial, estadísticas |
 
 - **Consecuencias:** cada cambio tiene mucho impacto, es difícil probar por partes y abundan los conflictos de merge.
 - **Solución propuesta:** extracciones incrementales sin cambiar el comportamiento. Por ejemplo, en `GameServer`: `AdminCommandHandler` (L1273-1489), `SpectatorService` (L166-275) y `LobbyReturnCoordinator` (L1587-1675).
 - **Riesgo de regresión:** alto si se hace de golpe; bajo por extracción mecánica.
 - **Prioridad:** P1. **Requiere aprobación.**
+- **Estado (lote 11, aprobado): primera extracción hecha en `GameServer`.**
+  - **Red de seguridad primero:** nueva prueba `tests/Networking/server/AdminCommandTest`, que se pasó **antes** del cambio. Monta tres partidas reales por loopback y prueba cada comando de administración: validación de argumentos, `INSPECT_HAND` por ID y por nombre, `REVEAL_SOLUTION`, `PAUSE`/`RESUME`, `SET_TURN_TIME` en pausa y en marcha, `TELEPORT`, `SET_DICE` (la tirada siguiente suma lo fijado), y los finales `COLLAPSE`, `FORCE_WIN` y `KICK`.
+  - **Extraído:** la parte sin estado del bloque de administración pasa a `Networking/server/AdminCommands` (validación de argumentos, búsqueda de jugador, listado de cartas y posición libre en una sala). `GameServer` pierde 87 líneas.
+  - **Se queda en `GameServer`, a propósito:** el `switch` de `executeAdminCommand`, porque modifica más de diez campos del servidor (pausa, temporizador, refutación pendiente, `turnRules`, `remainingMoves`, clientes) bajo su monitor. Sacarlo obligaría a exponer ese estado, lo que empeora el diseño en lugar de mejorarlo.
+  - **Descartado en este lote:**
+    - `SpectatorService` (`handleSpectator`/`spectatorSnapshot`, L166-205): la admisión y la instantánea leen `activeGame`, `matchManager`, `clients` y el estado de pausa dentro del mismo `synchronized`.
+    - `LobbyReturnCoordinator`: son solo dos campos, y la lógica depende de `clients` y `matchManager`. No hay prueba que lo cubra.
+    En ambos casos la extracción movería código sin reducir el acoplamiento. El camino con beneficio real es separar primero el estado de turno (temporizador, pausa, refutación) en un objeto propio. Es un cambio mayor y necesita aprobación.
 
 ### P2 — Medio
 

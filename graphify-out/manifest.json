@@ -522,9 +522,9 @@
     "semantic_hash": ""
   },
   "innerProy/src/Networking/server/GameServer.java": {
-    "mtime": 1798393931.5729022,
-    "seen": 1798394085.595062,
-    "ast_hash": "e161cc7b83213d05755c23fa9d6be729",
+    "mtime": 1798405241.9348946,
+    "seen": 1798405403.0778327,
+    "ast_hash": "789fd7cdb5de61050f4ef3839382f32c",
     "semantic_hash": ""
   },
   "innerProy/src/Networking/server/LocalServerRegistry.java": {
@@ -20562,33 +20562,33 @@
     "semantic_hash": ""
   },
   "scripts/test.ps1": {
-    "mtime": 1798400342.3075778,
-    "seen": 1798400486.2424626,
-    "ast_hash": "0419626244565c97be807033e605519a",
+    "mtime": 1798405249.3165693,
+    "seen": 1798405403.169075,
+    "ast_hash": "bbf329207dc3d605aac850a6413c0c25",
     "semantic_hash": ""
   },
   "scripts/test.sh": {
-    "mtime": 1798400342.3075778,
-    "seen": 1798400486.242471,
-    "ast_hash": "3dfdc341950b32e0a4399bc8a3397f06",
+    "mtime": 1798405249.3165693,
+    "seen": 1798405403.1690786,
+    "ast_hash": "5123c7f4d08ce5cf0b1f6fe7b6337e1a",
     "semantic_hash": ""
   },
   "CHANGELOG_IMPROVEMENTS.md": {
-    "mtime": 1798400520.7952478,
-    "seen": 1798404982.9286382,
-    "ast_hash": "c8cf65ebe58a548798eb30361268251a",
+    "mtime": 1798404984.5242517,
+    "seen": 1798405403.174212,
+    "ast_hash": "4e1fa22c3c1b0672dacaa630a135f9d7",
     "semantic_hash": ""
   },
   "IMPROVEMENT_PLAN.md": {
-    "mtime": 1798400520.79407,
-    "seen": 1798404982.9289696,
-    "ast_hash": "657ba2a119cc3fbe93e10f48ed925485",
+    "mtime": 1798404984.5228634,
+    "seen": 1798405403.1745718,
+    "ast_hash": "9c6da2d4b164c995fed65270591b5b45",
     "semantic_hash": ""
   },
   "TECHNICAL_AUDIT.md": {
-    "mtime": 1798400520.793072,
-    "seen": 1798404982.9295857,
-    "ast_hash": "09d9af2c10e43dea5aa9d1a393d965bc",
+    "mtime": 1798404984.5228634,
+    "seen": 1798405403.1753538,
+    "ast_hash": "81e90b7d658286982949bcc25fb637d9",
     "semantic_hash": ""
   },
   "innerProy/src/utils/AppLog.java": {
@@ -20613,6 +20613,18 @@
     "mtime": 1798400073.8608427,
     "seen": 1798400486.245854,
     "ast_hash": "28a72e955a6f52550bfe0ab2713f0b08",
+    "semantic_hash": ""
+  },
+  "innerProy/src/Networking/server/AdminCommands.java": {
+    "mtime": 1798405230.5807571,
+    "seen": 1798405403.0772943,
+    "ast_hash": "cd7644c3f854b1d0974bb2d5f1a10143",
+    "semantic_hash": ""
+  },
+  "tests/Networking/server/AdminCommandTest.java": {
+    "mtime": 1798405198.8515496,
+    "seen": 1798405403.1690822,
+    "ast_hash": "8f6b5e125488340593530f2ae311d540",
     "semantic_hash": ""
   }
 }

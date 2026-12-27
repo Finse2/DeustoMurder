@@ -137,3 +137,20 @@ Sin un logger, `printStackTrace()` es el único sitio donde se conserva la traza
 - **Efecto comprobado:** ni `game` ni `model` importan nada de `ui`, así que el ciclo `game ↔ ui` (ARQ-02) queda roto.
 - **Lo que no cambia:** las reglas de movimiento, la red y la interfaz. Los mocks dejan de mover la ficha a través del tablero dentro de `Game.movePiece`, pero ningún mock ni ninguna prueba llamaba a ese método.
 - **Verificación:** `scripts/test.sh` y `scripts/test.ps1` dan 13/13 (exit 0) con la prueba nueva añadida a la lista. Los finales de línea están comprobados con `git ls-files --eol`. Graphify actualizado.
+
+## 2026-12-27 · Lote 11 · ARQ-03 — Primera extracción de `GameServer` (aprobado)
+
+- **Primero, la red de seguridad:** nueva prueba `tests/Networking/server/AdminCommandTest`, que se pasó **antes** del cambio. Monta tres partidas reales por loopback (2 jugadores) y prueba:
+  - los errores de uso;
+  - `INSPECT_HAND`, por ID y por nombre;
+  - `REVEAL_SOLUTION`, que da 3 líneas, una por tipo de carta;
+  - `PAUSE` y `RESUME`, incluido repetirlos;
+  - `SET_TURN_TIME`, en pausa y en marcha, comprobado con el paquete del temporizador;
+  - `TELEPORT` y su difusión a los clientes;
+  - `SET_DICE`: la tirada siguiente suma 7;
+  - los finales `COLLAPSE`, `FORCE_WIN` y `KICK`. `KICK` rechaza al anfitrión.
+- **Hallazgo al escribir la prueba (no es un fallo):** teletransportar al jugador que tiene el turno consume su tirada y su movimiento (`TurnRules.registerAdministrativeTeleport`). Es el comportamiento previsto, así que la prueba teletransporta al jugador que espera.
+- **Nueva clase `Networking/server/AdminCommands`:** sin estado y de acceso de paquete. Recibe de `GameServer` `requireArguments`, `requireConfirmation`, `number`, `player`, `cards` y la búsqueda `freeRoomPosition` de `TELEPORT`. Los mensajes de error son idénticos.
+- **`GameServer`:** pasa de 2231 a 2144 líneas. El `switch` de `executeAdminCommand` se queda, porque modifica estado del servidor bajo su monitor.
+- **Descartados, con su motivo, en `TECHNICAL_AUDIT.md` (ARQ-03):** `SpectatorService` y `LobbyReturnCoordinator`.
+- **Verificación:** `scripts/test.sh` y `scripts/test.ps1` dan 14/14 (exit 0). Los finales de línea están comprobados. Graphify actualizado.

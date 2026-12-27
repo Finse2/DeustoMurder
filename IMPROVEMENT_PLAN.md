@@ -25,7 +25,7 @@ Basado en `TECHNICAL_AUDIT.md`. Va por lotes pequeños e independientes. Cada lo
 | ARQ-01 y ARQ-05 | **Hecho** (lote 10): interfaz `BoardGrid`, rama del tablero retirada de `Game` y prueba de equivalencia cliente-servidor. `MoveValidator` (sin uso) borrado. Opcional: unificar el núcleo | Medio-alto |
 | ARQ-04 | Mover `PlayableMatchController` a `ui.match` | **Hecho** (aprobado): el ciclo `Networking ↔ ui` queda roto |
 | ARQ-02 | Romper ciclos entre paquetes siguiendo las capas `model → game → Networking → ui → app` | Medio |
-| ARQ-03 | Extracciones de `GameServer`: `AdminCommandHandler`, `SpectatorService`, `LobbyReturnCoordinator` | Alto si se hace de golpe |
+| ARQ-03 | **Parcial** (lote 11): `AdminCommands` extraído y cubierto por `AdminCommandTest`. `SpectatorService` y `LobbyReturnCoordinator` se descartan por acoplamiento. Siguiente paso con beneficio real, pendiente de aprobación: extraer el estado de turno (temporizador, pausa, refutación) de `GameServer` | Alto si se hace de golpe |
 | CC-01 | Partir los métodos de 150 líneas o más | Bajo-medio |
 
 ## Problemas pendientes (no auditados en profundidad)
