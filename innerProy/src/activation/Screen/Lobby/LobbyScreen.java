@@ -1,5 +1,6 @@
 package activation.Screen.Lobby;
 
+import ui.lobby.LobbyRoster;
 import game.ai.core.BotDifficulty;
 
 import ui.noir.NoirInvestigatorTools;

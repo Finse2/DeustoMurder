@@ -1,6 +1,6 @@
 package mockClasses;
 
-import activation.Screen.Lobby.LobbyRoster;
+import ui.lobby.LobbyRoster;
 import Networking.packets.LobbyReturnPacket;
 import java.util.UUID;
 

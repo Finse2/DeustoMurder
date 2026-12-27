@@ -1,7 +1,7 @@
 package mockClasses;
 
 import Networking.packets.LobbyStatePacket;
-import activation.Screen.Lobby.LobbyRoster;
+import ui.lobby.LobbyRoster;
 import activation.Screen.Lobby.LobbyScene;
 import javax.swing.*;
 import java.awt.BorderLayout;

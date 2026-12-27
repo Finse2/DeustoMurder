@@ -122,6 +122,23 @@ public final class GameHistoryPanel extends JPanel {
         setBackground(BACKGROUND);
         setBorder(BorderFactory.createEmptyBorder(5, 7, 5, 7));
 
+        JPanel titleRow = createTitleRow();
+        configureFilters();
+        add(createHeading(titleRow), BorderLayout.NORTH);
+        scrollPane = createEntriesPane();
+        add(scrollPane, BorderLayout.CENTER);
+        configureTurnBox();
+
+        history.addChangeListener(historyChanged);
+        refreshFromHistory();
+    }
+
+    /**
+     * Builds the journal title row: icon, title, subtitle and the options menu button.
+     *
+     * @return the title row
+     */
+    private JPanel createTitleRow() {
         // JOURNAL TITLE
         JLabel title = new JLabel("CASE JOURNAL");
 
@@ -216,7 +233,15 @@ public final class GameHistoryPanel extends JPanel {
         titleRow.add(journalIcon, BorderLayout.WEST);
         titleRow.add(titleContent, BorderLayout.CENTER);
         titleRow.add(optionsButton, BorderLayout.EAST);
+        titleRow.setAlignmentX(LEFT_ALIGNMENT);
+        return titleRow;
+    }
 
+    /**
+     * Configures the search field, the filter combo boxes and the result counter.
+     * The filters are kept off screen in the compact sidebar journal but still drive the listing.
+     */
+    private void configureFilters() {
         searchField.setToolTipText("Buscar por jugador, tipo o descripción");
         searchField.getDocument().addDocumentListener(new DocumentListener() {
             public void insertUpdate(DocumentEvent event) { refreshFromHistory(); }
@@ -252,11 +277,6 @@ public final class GameHistoryPanel extends JPanel {
 
         resultCount.setForeground(NoirTheme.SECONDARY_TEXT);
         resultCount.setFont(NoirTheme.SUBTITLE_FONT);
-
-        JPanel heading = new JPanel();
-        heading.setOpaque(false);
-        heading.setLayout(new BoxLayout(heading, BoxLayout.Y_AXIS));
-        titleRow.setAlignmentX(LEFT_ALIGNMENT);
         searchField.setAlignmentX(LEFT_ALIGNMENT);
         filters.setPreferredSize(new Dimension(280, 73));
         filters.setMaximumSize(
@@ -265,6 +285,18 @@ public final class GameHistoryPanel extends JPanel {
 
         filters.setAlignmentX(LEFT_ALIGNMENT);
         resultCount.setAlignmentX(LEFT_ALIGNMENT);
+    }
+
+    /**
+     * Builds the journal heading with its separators and event count.
+     *
+     * @param titleRow title row (<code>JPanel</code>)
+     * @return the heading
+     */
+    private JPanel createHeading(JPanel titleRow) {
+        JPanel heading = new JPanel();
+        heading.setOpaque(false);
+        heading.setLayout(new BoxLayout(heading, BoxLayout.Y_AXIS));
         // HEADER
         heading.add(titleRow);
         heading.add(Box.createVerticalStrut(5));
@@ -300,15 +332,21 @@ public final class GameHistoryPanel extends JPanel {
         bottomSeparator.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         heading.add(bottomSeparator);
+        return heading;
+    }
 
-        add(heading, BorderLayout.NORTH);
-
+    /**
+     * Builds the scrollable list of journal entries.
+     *
+     * @return the scroll pane
+     */
+    private JScrollPane createEntriesPane() {
         entries.setLayout(new BoxLayout(entries, BoxLayout.Y_AXIS));
         entries.setBackground(BACKGROUND);
         entries.setBorder(
                 BorderFactory.createEmptyBorder(5, 3, 5, 3)
         );
-        scrollPane = new JScrollPane(
+        JScrollPane scrollPane = new JScrollPane(
                 entries,
                 ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
                 ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER
@@ -321,9 +359,11 @@ public final class GameHistoryPanel extends JPanel {
 
         // CUSTOM SCROLLBAR
         styleScrollBar(scrollPane.getVerticalScrollBar());
+        return scrollPane;
+    }
 
-        add(scrollPane, BorderLayout.CENTER);
-
+    /** Styles the current turn box shown with the journal. */
+    private void configureTurnBox() {
         JLabel turnIcon = new JLabel("◉");
         turnIcon.setForeground(BLUE);
         turnIcon.setFont(new Font("SansSerif", Font.BOLD, 22));
@@ -339,9 +379,6 @@ public final class GameHistoryPanel extends JPanel {
         turnBox.add(turnIcon, BorderLayout.WEST);
         turnBox.add(turnLabel, BorderLayout.CENTER);
         turnBox.add(timerLabel, BorderLayout.EAST);
-
-        history.addChangeListener(historyChanged);
-        refreshFromHistory();
     }
 
     /**

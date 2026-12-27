@@ -1,5 +1,7 @@
 package activation.Screen.Lobby;
 
+import ui.lobby.LobbyRoster;
+
 /** An actor follows its assigned route in either direction. Only the roster may add an actor. */
 final class LobbyActor {
     /**

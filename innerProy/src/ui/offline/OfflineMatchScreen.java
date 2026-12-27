@@ -17,7 +17,7 @@ import model.Card;
 import model.Room;
 import model.Weapon;
 import model.Player;
-import activation.Screen.Lobby.LobbyRoster;
+import ui.lobby.LobbyRoster;
 import game.history.GameHistory;
 import game.history.GameEvent;
 import ui.chat.Chat;

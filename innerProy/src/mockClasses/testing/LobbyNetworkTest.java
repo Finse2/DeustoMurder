@@ -6,7 +6,7 @@ import Networking.packets.JoinAcceptedPacket;
 import Networking.packets.JoinPacket;
 import Networking.packets.LobbyStatePacket;
 import Networking.server.GameServer;
-import activation.Screen.Lobby.LobbyRoster;
+import ui.lobby.LobbyRoster;
 import javax.swing.SwingUtilities;
 import java.awt.image.BufferedImage;
 import Networking.transport.PacketWire;

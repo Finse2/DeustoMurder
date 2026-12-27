@@ -5,7 +5,7 @@ import Networking.common.GameActionType;
 import Networking.packets.*;
 import Networking.server.GameServer;
 import achievements.PendingAchievementResult;
-import activation.Screen.Lobby.LobbyRoster;
+import ui.lobby.LobbyRoster;
 import administration.AdminBootstrap;
 import administration.commands.AdminCommandContext;
 import administration.commands.AdminCommandManager;

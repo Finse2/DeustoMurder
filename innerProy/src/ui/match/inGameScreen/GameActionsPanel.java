@@ -950,74 +950,60 @@ public final class GameActionsPanel extends JPanel {
                 )
         );
 
-        JPanel fields = new JPanel();
-
-        fields.setLayout(
-                new BoxLayout(
-                        fields,
-                        BoxLayout.Y_AXIS
-                )
+        JPanel fields = createSuggestionFields(
+                actorSelector, weaponSelector, currentRoom
         );
 
-        fields.setOpaque(false);
-
-        fields.add(
-                createSuggestionField(
-                        "01 / SELECT SUSPECT",
-                        actorSelector
-                )
+        JPanel footer = createSuggestionFooter(
+                dialog, actorSelector, weaponSelector,
+                actors, weapons, selectedRoom, currentRoom
         );
 
-        fields.add(Box.createVerticalStrut(12));
+        content.add(fields, BorderLayout.CENTER);
+        content.add(footer, BorderLayout.SOUTH);
 
-        fields.add(
-                createSuggestionField(
-                        "02 / SELECT WEAPON",
-                        weaponSelector
-                )
+        dialog.setBody(content);
+
+        dialog.setSize(480, 405);
+
+        dialog.setLocationRelativeTo(owner);
+
+        dialog.addWindowListener(
+                new WindowAdapter() {
+
+                    @Override
+                    public void windowClosed(WindowEvent event) {
+
+                        if (suggestionDialog == dialog) {
+                            suggestionDialog = null;
+                        }
+                    }
+                }
         );
+    }
 
-        fields.add(Box.createVerticalStrut(12));
-
-        fields.add(
-                createSuggestionField(
-                        "03 / CURRENT LOCATION",
-                        createLockedRoomField(currentRoom)
-                )
-        );
-
-        JLabel explanation = new JLabel(
-                "<html>Your suggestion must refer to the room "
-                        + "you entered this turn. Other detectives "
-                        + "may reveal evidence privately.</html>"
-        );
-
-        explanation.setFont(
-                new Font(
-                        "SansSerif",
-                        Font.PLAIN,
-                        11
-                )
-        );
-
-        explanation.setForeground(SECONDARY_TEXT);
-
-        explanation.setBorder(
-                BorderFactory.createEmptyBorder(
-                        8,
-                        2,
-                        0,
-                        2
-                )
-        );
-
-        explanation.setAlignmentX(
-                Component.LEFT_ALIGNMENT
-        );
-
-        fields.add(Box.createVerticalStrut(6));
-        fields.add(explanation);
-
+    /**
+     * Builds the cancel and submit buttons. Submit is enabled only for a full
+     * selection while the suggestion is still allowed from the same room.
+     *
+     * @param dialog suggestion dialog (<code>NoirDialog</code>)
+     * @param actorSelector suspect selector (<code>NoirComboBox&lt;String&gt;</code>)
+     * @param weaponSelector weapon selector (<code>NoirComboBox&lt;String&gt;</code>)
+     * @param actors suspects in selector order (<code>List&lt;Actor&gt;</code>)
+     * @param weapons weapons in selector order (<code>List&lt;Weapon&gt;</code>)
+     * @param selectedRoom room card of the suggestion (<code>Room</code>)
+     * @param currentRoom room name the dialog was opened for (<code>String</code>)
+     * @return the footer panel
+     */
+    private JPanel createSuggestionFooter(
+            NoirDialog dialog,
+            NoirComboBox<String> actorSelector,
+            NoirComboBox<String> weaponSelector,
+            List<Actor> actors,
+            List<Weapon> weapons,
+            Room selectedRoom,
+            String currentRoom
+    ) {
         JButton cancelButton =
                 InvestigationSkin.action(
                         "Cancel",
@@ -1125,27 +1111,92 @@ public final class GameActionsPanel extends JPanel {
         footer.add(cancelButton);
         footer.add(confirmButton);
 
-        content.add(fields, BorderLayout.CENTER);
-        content.add(footer, BorderLayout.SOUTH);
+        return footer;
+    }
 
-        dialog.setBody(content);
+    /**
+     * Builds the suggestion form fields: suspect, weapon, the locked current room
+     * and the explanation below them.
+     *
+     * @param actorSelector suspect selector (<code>NoirComboBox&lt;String&gt;</code>)
+     * @param weaponSelector weapon selector (<code>NoirComboBox&lt;String&gt;</code>)
+     * @param currentRoom current room name (<code>String</code>)
+     * @return the fields panel
+     */
+    private JPanel createSuggestionFields(
+            NoirComboBox<String> actorSelector,
+            NoirComboBox<String> weaponSelector,
+            String currentRoom
+    ) {
+        JPanel fields = new JPanel();
 
-        dialog.setSize(480, 405);
-
-        dialog.setLocationRelativeTo(owner);
-
-        dialog.addWindowListener(
-                new WindowAdapter() {
-
-                    @Override
-                    public void windowClosed(WindowEvent event) {
-
-                        if (suggestionDialog == dialog) {
-                            suggestionDialog = null;
-                        }
-                    }
-                }
+        fields.setLayout(
+                new BoxLayout(
+                        fields,
+                        BoxLayout.Y_AXIS
+                )
         );
+
+        fields.setOpaque(false);
+
+        fields.add(
+                createSuggestionField(
+                        "01 / SELECT SUSPECT",
+                        actorSelector
+                )
+        );
+
+        fields.add(Box.createVerticalStrut(12));
+
+        fields.add(
+                createSuggestionField(
+                        "02 / SELECT WEAPON",
+                        weaponSelector
+                )
+        );
+
+        fields.add(Box.createVerticalStrut(12));
+
+        fields.add(
+                createSuggestionField(
+                        "03 / CURRENT LOCATION",
+                        createLockedRoomField(currentRoom)
+                )
+        );
+
+        JLabel explanation = new JLabel(
+                "<html>Your suggestion must refer to the room "
+                        + "you entered this turn. Other detectives "
+                        + "may reveal evidence privately.</html>"
+        );
+
+        explanation.setFont(
+                new Font(
+                        "SansSerif",
+                        Font.PLAIN,
+                        11
+                )
+        );
+
+        explanation.setForeground(SECONDARY_TEXT);
+
+        explanation.setBorder(
+                BorderFactory.createEmptyBorder(
+                        8,
+                        2,
+                        0,
+                        2
+                )
+        );
+
+        explanation.setAlignmentX(
+                Component.LEFT_ALIGNMENT
+        );
+
+        fields.add(Box.createVerticalStrut(6));
+        fields.add(explanation);
+
+        return fields;
     }
 
     /**

@@ -94,7 +94,7 @@ public final class GameServer {
 
     /** Snapshot on the authoritative thread; expensive deduction runs outside its monitor. */
     private void scheduleBotIfNeeded(long sequence) {
-        if (adminPaused || pendingRefutation != null || activeGame == null || activeGame.isGameOver()
+        if (turnClock.isPaused() || pendingRefutation != null || activeGame == null || activeGame.isGameOver()
                 || (botWork != null && !botWork.isDone()) || System.nanoTime() < nextBotNanos) return;
         Player current = activeGame.getCurrentPlayer();
         if (current == null || current.isEliminated()) return;
@@ -123,8 +123,8 @@ public final class GameServer {
             catch (RuntimeException ex) { System.err.println("[AI] Decision failed: "+ex.getMessage()); decision=Optional.empty(); }
             if (Thread.currentThread().isInterrupted()) return;
             synchronized (GameServer.this) {
-                if (activeGame == null || activeGame.isGameOver() || adminPaused || pendingRefutation != null
-                        || turnSequence != sequence || !matchId.equals(matchManager.getMatchId())
+                if (activeGame == null || activeGame.isGameOver() || turnClock.isPaused() || pendingRefutation != null
+                        || turnClock.sequence() != sequence || !matchId.equals(matchManager.getMatchId())
                         || activeGame.getCurrentPlayer() != current || clients.get(current.getPlayerID()) != endpoint) return;
                 nextBotNanos = System.nanoTime() + 750_000_000L;
                 if (decision.isPresent() && decision.get().matches(snapshot, DeustoBotAdapter.catalogue())) {
@@ -195,7 +195,7 @@ public final class GameServer {
             List<PublicReplay.Piece> publicPieces = activeGame.getPlayers().stream()
                     .map(p -> new PublicReplay.Piece(p.getPlayerID(), p.getName(), p.getPiece().getX(),
                             p.getPiece().getY(), p.isEliminated())).toList();
-            long nanos = adminPaused ? adminRemainingNanos : Math.max(0, turnDeadlineNanos - now);
+            long nanos = turnClock.isPaused() ? turnClock.pausedRemainingNanos() : Math.max(0, turnClock.deadlineNanos() - now);
             int seconds = (int)Math.min(Integer.MAX_VALUE, (nanos + 999_999_999L) / 1_000_000_000L);
             return new SpectatorSnapshotPacket(SpectatorSnapshotPacket.LIVE, matchId.toString(),
                     current == null ? -1 : current.getPlayerID(), seconds, publicPieces);
@@ -228,14 +228,8 @@ public final class GameServer {
     private PendingRefutation pendingRefutation;
     /** Refutation sequence stored as <code>int</code>. */
     private int refutationSequence;
-    /** Turn duration seconds stored as <code>int</code>. */
-    private int turnDurationSeconds = 150;
     /** Admin next dice stored as <code>Integer</code>. */
     private Integer adminNextDice;
-    /** Admin paused stored as <code>boolean</code>. */
-    private boolean adminPaused;
-    /** Admin remaining nanos stored as <code>long</code>. */
-    private long adminRemainingNanos;
     /** Max consecutive AFK turns stored as <code>int</code>. */
     private static final int MAX_CONSECUTIVE_AFK_TURNS = 3;
     /** AFK tracker stored as <code>AfkTracker</code>. */
@@ -249,14 +243,8 @@ public final class GameServer {
         thread.setDaemon(true);
         return thread;
     });
-    /** Turn timer task stored as <code>ScheduledFuture&lt;?&gt;</code>. */
-    private ScheduledFuture<?> turnTimerTask;
-    /** Turn deadline nanos stored as <code>long</code>. */
-    private long turnDeadlineNanos;
-    /** Turn sequence stored as <code>long</code>. */
-    private long turnSequence;
-    /** Last broadcast seconds stored as <code>int</code>. */
-    private int lastBroadcastSeconds = -1;
+    /** Turn timer state, guarded by this server's monitor. */
+    private final TurnClock turnClock = new TurnClock(turnTimerExecutor);
     /** Start positions stored as <code>int[][]</code>. */
     private static final int[][] START_POSITIONS = {
             {0, 5},
@@ -621,13 +609,13 @@ public final class GameServer {
             sendSystemMessage(handler, "Invalid player identity.");
             return;
         }
-        if (adminPaused) {
+        if (turnClock.isPaused()) {
             handler.sendPacket(new GameActionPacket(GameActionType.ADMIN_ACTION_REJECTED,
                     handler.getPlayerID(), 0, 0));
             sendSystemMessage(handler, "The match is paused by an administrator.");
             return;
         }
-        if (turnDeadlineNanos != 0L && System.nanoTime() - turnDeadlineNanos >= 0L) {
+        if (turnClock.deadlineNanos() != 0L && System.nanoTime() - turnClock.deadlineNanos() >= 0L) {
             advanceTurn(true);
             return;
         }
@@ -943,9 +931,9 @@ public final class GameServer {
             }
 
             long now = System.nanoTime();
-            long available = turnDeadlineNanos == 0L ? 0L
+            long available = turnClock.deadlineNanos() == 0L ? 0L
                     : Math.min(TimeUnit.SECONDS.toNanos(REFUTATION_TIMEOUT_SECONDS),
-                    Math.max(0L, turnDeadlineNanos - now));
+                    Math.max(0L, turnClock.deadlineNanos() - now));
             if (available == 0L) {
                 publishRefutation(investigator, opponent, matches.getFirst(), investigatorHandler, theory, passed);
                 return;
@@ -1210,10 +1198,10 @@ public final class GameServer {
             return;
         }
         if (preparationTimeout != null) return;
-        long duration = TimeUnit.SECONDS.toNanos(turnDurationSeconds);
-        if (adminPaused) {
-            adminRemainingNanos = duration;
-            broadcastTurnTimer(turnDurationSeconds);
+        long duration = TimeUnit.SECONDS.toNanos(turnClock.durationSeconds());
+        if (turnClock.isPaused()) {
+            turnClock.setPausedRemainingNanos(duration);
+            broadcastTurnTimer(turnClock.durationSeconds());
             return;
         }
         scheduleAdministrativeTimer(duration);
@@ -1225,13 +1213,13 @@ public final class GameServer {
      * @param sequence sequence (<code>long</code>)
      */
     private synchronized void tickTurnTimer(long sequence) {
-        if (sequence != turnSequence || activeGame == null || activeGame.isGameOver() || !matchManager.isInProgress()) {
+        if (sequence != turnClock.sequence() || activeGame == null || activeGame.isGameOver() || !matchManager.isInProgress()) {
             return;
         }
         if (pendingRefutation != null && System.nanoTime() - pendingRefutation.deadlineNanos() >= 0L) {
             resolvePendingRefutationAutomatically();
         }
-        long remainingNanos = Math.max(0L, turnDeadlineNanos - System.nanoTime());
+        long remainingNanos = Math.max(0L, turnClock.deadlineNanos() - System.nanoTime());
         int remainingSeconds = (int) Math.ceil(remainingNanos / 1_000_000_000.0);
         broadcastTurnTimer(remainingSeconds);
         if (remainingNanos == 0L) {
@@ -1246,24 +1234,17 @@ public final class GameServer {
      * @param remainingSeconds remaining seconds (<code>int</code>)
      */
     private void broadcastTurnTimer(int remainingSeconds) {
-        if (activeGame == null || activeGame.getCurrentPlayer() == null || remainingSeconds == lastBroadcastSeconds) {
+        if (activeGame == null || activeGame.getCurrentPlayer() == null || !turnClock.markBroadcast(remainingSeconds)) {
             return;
         }
-        lastBroadcastSeconds = remainingSeconds;
-        broadcast(new GameActionPacket(GameActionType.TURN_TIMER_UPDATE, activeGame.getCurrentPlayer().getPlayerID(), remainingSeconds, turnDurationSeconds));
+        broadcast(new GameActionPacket(GameActionType.TURN_TIMER_UPDATE, activeGame.getCurrentPlayer().getPlayerID(), remainingSeconds, turnClock.durationSeconds()));
     }
     /**
      * Stops the turn timer.
      * Execution is synchronized on the method's monitor.
      */
     private synchronized void stopTurnTimer() {
-        turnSequence++;
-        if (turnTimerTask != null) {
-            turnTimerTask.cancel(false);
-            turnTimerTask = null;
-        }
-        turnDeadlineNanos = 0L;
-        lastBroadcastSeconds = -1;
+        turnClock.stop();
     }
     /**
      * Performs the schedule administrative timer operation.
@@ -1271,12 +1252,9 @@ public final class GameServer {
      * @param nanos nanos (<code>long</code>)
      */
     private void scheduleAdministrativeTimer(long nanos) {
-        stopTurnTimer();
-        long sequence = turnSequence;
-        turnDeadlineNanos = System.nanoTime() + nanos;
+        long sequence = turnClock.restart(nanos);
         broadcastTurnTimer((int) Math.ceil(nanos / 1_000_000_000.0));
-        turnTimerTask = turnTimerExecutor.scheduleAtFixedRate(
-                () -> tickTurnTimer(sequence), 0, 200, TimeUnit.MILLISECONDS);
+        turnClock.schedule(() -> tickTurnTimer(sequence));
     }
 
     /**
@@ -1295,12 +1273,11 @@ public final class GameServer {
         return switch (command) {
             case PAUSE -> {
                 AdminCommands.requireArguments(args, 0, "PAUSE");
-                if (adminPaused) yield "Match already paused.";
+                if (turnClock.isPaused()) yield "Match already paused.";
                 if (pendingRefutation != null) throw new IllegalStateException("Wait until the refutation is resolved.");
-                long remaining = turnDeadlineNanos - System.nanoTime();
+                long remaining = turnClock.deadlineNanos() - System.nanoTime();
                 if (remaining <= 0) throw new IllegalStateException("Turn is expiring; retry on the next turn.");
-                adminRemainingNanos = remaining;
-                adminPaused = true;
+                turnClock.pause(remaining);
                 stopTurnTimer();
                 broadcast(new GameActionPacket(GameActionType.ADMIN_PAUSE_STATE, -1, 1, 0));
                 broadcastSystemMessage("Match paused by administrator.");
@@ -1308,10 +1285,8 @@ public final class GameServer {
             }
             case RESUME -> {
                 AdminCommands.requireArguments(args, 0, "RESUME");
-                if (!adminPaused) yield "Match is not paused.";
-                adminPaused = false;
-                scheduleAdministrativeTimer(Math.max(1L, adminRemainingNanos));
-                adminRemainingNanos = 0;
+                if (!turnClock.isPaused()) yield "Match is not paused.";
+                scheduleAdministrativeTimer(Math.max(1L, turnClock.resume()));
                 broadcast(new GameActionPacket(GameActionType.ADMIN_PAUSE_STATE, -1, 0, 0));
                 broadcastSystemMessage("Match resumed by administrator.");
                 yield "MATCH RESUMED.";
@@ -1333,14 +1308,14 @@ public final class GameServer {
             case SET_TURN_TIME -> {
                 AdminCommands.requireArguments(args, 1, "SET_TURN_TIME <SECONDS>");
                 if (pendingRefutation != null) throw new IllegalStateException("Wait until the refutation is resolved.");
-                turnDurationSeconds = AdminCommands.number(args[0], 5, 3600);
-                long nanos = TimeUnit.SECONDS.toNanos(turnDurationSeconds);
-                if (adminPaused) {
-                    adminRemainingNanos = nanos;
-                    lastBroadcastSeconds = -1;
-                    broadcastTurnTimer(turnDurationSeconds);
+                turnClock.setDurationSeconds(AdminCommands.number(args[0], 5, 3600));
+                long nanos = TimeUnit.SECONDS.toNanos(turnClock.durationSeconds());
+                if (turnClock.isPaused()) {
+                    turnClock.setPausedRemainingNanos(nanos);
+                    turnClock.forgetBroadcast();
+                    broadcastTurnTimer(turnClock.durationSeconds());
                 } else scheduleAdministrativeTimer(nanos);
-                yield "Turn timer reset to " + turnDurationSeconds + " seconds.";
+                yield "Turn timer reset to " + turnClock.durationSeconds() + " seconds.";
             }
             case TELEPORT -> {
                 if (args.length < 2) throw new IllegalArgumentException("USAGE: TELEPORT <PLAYER_ID> <ROOM>");
@@ -1458,10 +1433,8 @@ public final class GameServer {
         cancelPreparation();
         spectatorsAllowed = false;
         removeVirtualBots();
-        adminPaused = false;
-        adminRemainingNanos = 0;
+        turnClock.reset();
         adminNextDice = null;
-        turnDurationSeconds = 150;
         clearPendingRefutation();
         stopTurnTimer();
         remainingMoves = 0;

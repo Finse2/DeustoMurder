@@ -46,6 +46,7 @@ public final class AdminCommandTest {
         final Client client;
         volatile GameStartPacket start;
         volatile GameActionPacket timer, dice, pause, teleport;
+        volatile int turnChanges;
         Peer(int port) { client = new Client("127.0.0.1", port, this); }
         public boolean defersReady() { return true; }
         public void onGameStarted(GameStartPacket packet) { start = packet; }
@@ -55,6 +56,7 @@ public final class AdminCommandTest {
                 case DICE_RESULT -> dice = p;
                 case ADMIN_PAUSE_STATE -> pause = p;
                 case ADMIN_TELEPORT -> teleport = p;
+                case TURN_CHANGED -> turnChanges++;
                 default -> { }
             }
         }
@@ -138,6 +140,16 @@ public final class AdminCommandTest {
             rejects(server, AdminCommand.TELEPORT, "Teleport only before", firstId, BoardRooms.NAME_CAFETERIA);
             System.out.println("PASS admin validation, inspection, pause, timer, teleport and dice (" + ending + ")");
 
+            if (ending == Ending.COLLAPSE) {
+                // The clock alone ends the turn once the shortest allowed duration runs out.
+                int before = h.turnChanges;
+                check(server.executeAdminCommand(AdminCommand.SET_TURN_TIME, new String[]{"5"})
+                        .equals("Turn timer reset to 5 seconds."), "short timer");
+                long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(9);
+                while (h.turnChanges == before && System.nanoTime() < end) Thread.sleep(25);
+                check(h.turnChanges > before, "turn expires when the clock runs out");
+                System.out.println("PASS turn clock expiry advances the turn");
+            }
             switch (ending) {
                 case COLLAPSE -> check(server.executeAdminCommand(AdminCommand.COLLAPSE, new String[]{"CONFIRM"})
                         .equals("MATCH ENDED WITHOUT WINNER."), "collapse");

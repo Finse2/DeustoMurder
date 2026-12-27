@@ -5,7 +5,7 @@ import game.replay.PublicReplay;
 
 import ui.audio.MusicManager;
 import EasterEgg.Triggers.CaffeineRoomTracker;
-import activation.Screen.Lobby.LobbyRoster;
+import ui.lobby.LobbyRoster;
 import game.history.GameHistory;
 import game.turns.RoundManager;
 import java.awt.*;
@@ -616,6 +616,22 @@ public final class InGameScreen extends JFrame {
         gameRowPanel.setName("area.mainRow");
         gameRowPanel.setOpaque(false);
 
+        defineLeftColumn();
+        defineBoardLayer();
+        defineRightColumn();
+        defineFooter(hand);
+
+        styleSectionPanel(logoPanel);
+        styleSectionPanel(playersPanel);
+        styleSectionPanel(controlsPanel);
+        styleSectionPanel(historyPanel);
+        styleSectionPanel(chatRenderer);
+        styleSectionPanel(actionsPanel);
+        boardScrollPane.setBorder(InvestigationSkin.frame(5));
+    }
+
+    /** Builds the left column: logo above the player list. */
+    private void defineLeftColumn() {
         // LEFT: logo above the player list.
         playersColumnPanel = new JPanel(new BorderLayout(0, GAP));
         playersColumnPanel.setName("area.leftColumn");
@@ -629,7 +645,10 @@ public final class InGameScreen extends JFrame {
 
         playersPanel = createPlayersPanel();
         playersPanel.setName("area.players");
+    }
 
+    /** Builds the board layer with its overlays and the toast manager. */
+    private void defineBoardLayer() {
         // CENTER: the board and its own scrollable viewport.
         boardScrollPane = createBoardScrollPane();
         WoodTablePanel tableSurface = new WoodTablePanel(new BorderLayout(), true);
@@ -686,7 +705,10 @@ public final class InGameScreen extends JFrame {
 
         toastManager = new NoirToastManager(boardLayer);
         toastManager.setBlockedBy(diceRollPanel, turnTransitionOverlay);
+    }
 
+    /** Builds the right column: header controls, history and chat. */
+    private void defineRightColumn() {
         // RIGHT: top controls, with the history and chat below.
         rightColumnPanel = new ResponsiveSidebar();
         rightColumnPanel.setName("area.rightColumn");
@@ -729,7 +751,10 @@ public final class InGameScreen extends JFrame {
         );
 
         historyChatPanel.setResizeWeight(0.30);
+    }
 
+    /** Builds the footer: the player's cards and the game actions. */
+    private void defineFooter(JComponent hand) {
         // BOTTOM: the player's cards on the left and game actions on the right.
         footerPanel = new JPanel(new BorderLayout(GAP, 0));
         footerPanel.setName("area.footer");
@@ -761,14 +786,6 @@ public final class InGameScreen extends JFrame {
         actionsPanel.setMinimumSize(
                 new Dimension(260, 246)
         );
-
-        styleSectionPanel(logoPanel);
-        styleSectionPanel(playersPanel);
-        styleSectionPanel(controlsPanel);
-        styleSectionPanel(historyPanel);
-        styleSectionPanel(chatRenderer);
-        styleSectionPanel(actionsPanel);
-        boardScrollPane.setBorder(InvestigationSkin.frame(5));
     }
 
     /**

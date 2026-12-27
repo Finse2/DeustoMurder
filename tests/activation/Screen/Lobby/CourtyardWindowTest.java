@@ -1,5 +1,6 @@
 package activation.Screen.Lobby;
 
+import ui.lobby.LobbyRoster;
 import Networking.packets.LobbyStatePacket;
 import activation.Screen.connectionValues;
 import mockClasses.LobbyDemo;

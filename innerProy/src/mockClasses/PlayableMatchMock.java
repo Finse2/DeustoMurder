@@ -15,7 +15,7 @@ import java.util.Map;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
-import activation.Screen.Lobby.LobbyRoster;
+import ui.lobby.LobbyRoster;
 import game.core.Game;
 import game.core.GameSetup;
 import game.core.GameStartResult;

@@ -1,5 +1,6 @@
 package activation.Screen.Lobby;
 
+import ui.lobby.LobbyRoster;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;

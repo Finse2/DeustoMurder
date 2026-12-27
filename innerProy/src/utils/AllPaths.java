@@ -1,5 +1,6 @@
 package utils;
 
+import model.board.RoomNames;
 import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.Graphics2D;
@@ -13,7 +14,6 @@ import java.nio.file.Path;
 import java.util.Base64;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import achievements.AchievementType;
 
 /**
  * Centralizes immutable card metadata and images. Each unique image is
@@ -290,28 +290,28 @@ public final class AllPaths {
         /** Decanato stored as <code>String</code>. */
         public static final String DECANATO = ROOM_10;
 
-        // ROOM NAMES
+        // ROOM NAMES (defined in model.board.RoomNames, kept here for existing callers)
 
         /** Name crai stored as <code>String</code>. */
-        public static final String NAME_CRAI = "CRAI";
+        public static final String NAME_CRAI = RoomNames.NAME_CRAI;
         /** Name banos stored as <code>String</code>. */
-        public static final String NAME_BANOS = "Baños";
+        public static final String NAME_BANOS = RoomNames.NAME_BANOS;
         /** Name cafeteria stored as <code>String</code>. */
-        public static final String NAME_CAFETERIA = "Cafeteria";
+        public static final String NAME_CAFETERIA = RoomNames.NAME_CAFETERIA;
         /** Name laboratorios stored as <code>String</code>. */
-        public static final String NAME_LABORATORIOS = "Laboratorios";
+        public static final String NAME_LABORATORIOS = RoomNames.NAME_LABORATORIOS;
         /** Name sala acusacion stored as <code>String</code>. */
-        public static final String NAME_SALA_ACUSACION = "Sala de Acusación";
+        public static final String NAME_SALA_ACUSACION = RoomNames.NAME_SALA_ACUSACION;
         /** Name deustotech stored as <code>String</code>. */
-        public static final String NAME_DEUSTOTECH = "DeustoTech";
+        public static final String NAME_DEUSTOTECH = RoomNames.NAME_DEUSTOTECH;
         /** Name aula e208 stored as <code>String</code>. */
-        public static final String NAME_AULA_E208 = "Aula E208";
+        public static final String NAME_AULA_E208 = RoomNames.NAME_AULA_E208;
         /** Name maquinas stored as <code>String</code>. */
-        public static final String NAME_MAQUINAS = "Maquinas";
+        public static final String NAME_MAQUINAS = RoomNames.NAME_MAQUINAS;
         /** Name polideportivo stored as <code>String</code>. */
-        public static final String NAME_POLIDEPORTIVO = "Polideportivo";
+        public static final String NAME_POLIDEPORTIVO = RoomNames.NAME_POLIDEPORTIVO;
         /** Name decanato stored as <code>String</code>. */
-        public static final String NAME_DECANATO = "Decanato";
+        public static final String NAME_DECANATO = RoomNames.NAME_DECANATO;
     }
 
 

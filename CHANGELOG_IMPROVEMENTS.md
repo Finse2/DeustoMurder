@@ -166,3 +166,81 @@ Sin un logger, `printStackTrace()` es el único sitio donde se conserva la traza
 - **Se dejan como están, con su motivo:** `BoardFactory.createRawRooms` (tabla de datos) y `MainScreen.ClientConnection` (es una clase interna, corresponde a ARQ-03).
 - **Pendientes:** los métodos de diálogos y de conexión de red, que necesitan antes una prueba.
 - **Verificación:** `scripts/test.sh` y `scripts/test.ps1` dan 14/14 (exit 0). Los finales de línea son CRLF, comprobados con `git ls-files --eol`. Graphify actualizado.
+
+## 2026-12-27 · Lote 13 · Cierre de la auditoría: ARQ-02, ARQ-03, CC-01 y PERF (aprobado)
+
+### ARQ-02 · Dos ciclos de paquetes menos (de 15 a 13)
+- **Nuevo `innerProy/src/model/board/RoomNames.java`:** reúne los nombres de las salas.
+  - `utils.AllPaths.BoardRooms.NAME_*` los reexpone como constantes de compilación, así que ningún llamador cambia.
+  - `BoardFactory` deja de importar `utils`. Rompe `model ↔ utils`.
+- **`AllPaths`:** se borra el `import achievements.AchievementType`, que no se usaba.
+- **`LobbyRoster`:** `git mv` de `activation/Screen/Lobby` a `ui/lobby`, con los imports actualizados en 15 archivos (4 de `activation`, 5 mocks, 2 de `ui` y 4 pruebas). Rompe `ui ↔ activation`.
+  - Antes se comprobó que solo tiene miembros públicos o privados, que no usa clases de su paquete y que nadie lo importa con comodín.
+- **No se mueve `utils/JDBC`:** solo renombraría el ciclo. Los motivos y los 13 ciclos restantes están en `TECHNICAL_AUDIT.md`.
+
+### ARQ-03 · `TurnClock` sale de `GameServer`
+- **Nuevo `innerProy/src/Networking/server/TurnClock.java`:** tarea programada, plazo, secuencia, último segundo emitido, duración y pausa de administración.
+- **`GameServer`:** pierde siete campos y 27 líneas netas (34 añadidas, 61 quitadas).
+  - Todos los usos pasan por el reloj: bots, instantánea de espectador, plazo y pausa en `handleGameAction`, refutación, `PAUSE`, `RESUME`, `SET_TURN_TIME` y `closeActiveGame`.
+  - La sincronización no cambia: `TurnClock` solo se usa bajo el monitor de `GameServer`.
+- **`tests/Networking/server/AdminCommandTest.java`:** cuenta los `TURN_CHANGED` y comprueba que, con `SET_TURN_TIME 5`, el turno avanza solo antes de 9 s.
+  - Con el `GameServer` de `HEAD` compilado aparte: 7 PASS.
+  - Con el nuevo: 7 PASS.
+  - Antes de añadir esa comprobación, la prueba se repitió 3 veces y dio 6 PASS cada vez.
+- `MatchLifecycleTest --timeout`: los 4 PASS, incluido el plazo de preparación.
+
+### CC-01 · Seis métodos más
+Los bloques se mueven tal cual, en el mismo orden, a métodos privados.
+
+| Método | Antes | Después | Métodos nuevos |
+|---|---|---|---|
+| `GameHistoryPanel` (constructor) | 230 | 19 | `createTitleRow`, `configureFilters`, `createHeading`, `createEntriesPane`, `configureTurnBox` |
+| `ChatRenderer` (constructor) | 163 | 25 | `configureMessageList`, `createMessageScroll`, `createInputBar`, `configureChannels` |
+| `ChatRenderer.BubbleRenderer.getListCellRendererComponent` | 230 | 30 | `bindMessage`, `sizeBubble` (devuelve el record `BubbleSize`), `alignBubble` |
+| `InGameScreen.defineScreenPanels` | 166 | 25 | `defineLeftColumn`, `defineBoardLayer`, `defineRightColumn`, `defineFooter` |
+| `GameActionsPanel.createSuggestionDialog` | 266 | 100 | `createSuggestionFields`, `createSuggestionFooter` (118; contiene la lógica de envío sin cambios) |
+| `BakerStreetDialog` (constructor) | 234 | 44 | `createHeader`, `createPlaque`, `createLetter`, `createFooter` |
+
+- **Verificación con una herramienta desechable, que no se añade al repositorio:**
+  - Compila la versión anterior y la nueva en *class loaders* separados y monta cada escenario en una ventana real.
+  - Compara el SHA-256 de los píxeles y un volcado del árbol de componentes: clase, límites, visibilidad, fuente, colores, borde, opacidad, tamaño preferido, textos, *tooltips*, número de listeners, elementos de los combos y *layout*.
+
+  | Clase | Casos | Componentes | Resultado |
+  |---|---|---|---|
+  | `GameHistoryPanel` | 2 | 76 | Idénticos |
+  | `ChatRenderer` | 3 | 233 | Idénticos |
+  | `InGameScreen` | 1 | 658 | Idénticos (solo árbol, por sus animaciones) |
+  | Diálogo de sugerencia | 2 | 72 | Idénticos |
+  | `BakerStreetDialog` | 1 | 36 | Idénticos; también el tamaño (540×712), el botón por defecto, la modalidad y el cierre |
+
+  - Partes que dependen del reloj:
+    - El historial usa fechas fijas.
+    - En el chat se enmascara la franja de pestañas, que se anima en reposo.
+    - Dos discrepancias del chat se debieron a que la hora de los mensajes cambió de minuto entre una construcción y otra. Al repetir la comparación, salió idéntica.
+  - **Control negativo:** cambiar una letra de un texto del historial da 4 diferencias, y al revertir vuelve a salir idéntico.
+  - **Comportamiento de la sugerencia** en las dos versiones, con el diálogo visible:
+    - El botón de envío solo se habilita con sospechoso y arma.
+    - Al pulsarlo se invoca el *callback* con la selección.
+    - El diálogo se cierra.
+- **Sin tocar, a propósito:** `MainScreen.openConnection` y `RootTerminalDialog.authenticate`. Son lógica de red y de credenciales sin ninguna prueba, y una red de seguridad útil necesita un servidor y un servicio de administración simulados.
+
+### PERF-02 y PERF-03 · Medidas
+- **PERF-02**, con un microbenchmark desechable: en las 180 casillas de pasillo y 12 pasos, una búsqueda cuesta 0,22, 0,065 y 0,037 ms en tres rondas, y `collectRoomDestinations` entre 0,009 y 0,013 ms. **Descartado.**
+- **PERF-03**, con `CourtyardBenchmark` (1280×900, dos ejecuciones):
+
+  | Fase | Media | p95 | Fotogramas de más de 16,7 ms |
+  |---|---|---|---|
+  | Reposo, con efectos | 4,31-4,71 ms | 8,34-8,70 ms | 0 y 1 de 240 |
+  | Llegada, con efectos | 1,61-1,96 ms | — | 0 de 90 |
+
+  Queda a **baja prioridad**.
+- **PERF-04:** sigue sin confirmar, porque necesita una partida real.
+
+### Segunda pasada, solo estática
+- **Timers:** 60 `new Timer(` en 43 archivos, más 11 clases que usan `AnimationFrameRate.timer`. Toda clase que crea un Timer tiene un camino de `stop()`.
+- **Audio:** los `Clip` se cierran, también si la pantalla se descarta durante la carga, y `AudioManager` libera su semáforo en `finally`.
+- No se encontraron fugas.
+
+### Verificación del lote
+- `scripts/test.sh` y `scripts/test.ps1`: 14/14 (exit 0).
+- Ningún archivo CRLF ha pasado a LF (`git ls-files --eol`), y los dos archivos nuevos son CRLF. Graphify actualizado (`py -m graphify update .`).

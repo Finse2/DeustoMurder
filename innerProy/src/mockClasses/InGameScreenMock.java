@@ -8,7 +8,7 @@ import javax.swing.SwingUtilities;
 import administration.AdminBootstrap;
 import app.ApplicationContext;
 
-import activation.Screen.Lobby.LobbyRoster;
+import ui.lobby.LobbyRoster;
 import game.core.Game;
 import game.core.GameSetup;
 import game.core.GameStartResult;

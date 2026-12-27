@@ -1,4 +1,4 @@
-package activation.Screen.Lobby;
+package ui.lobby;
 
 import Networking.packets.LobbyPortraitPacket;
 import Networking.packets.LobbyStatePacket;

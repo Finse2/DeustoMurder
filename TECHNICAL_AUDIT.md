@@ -55,7 +55,7 @@ No se encontraron defectos P0. Los riesgos principales son de **arquitectura y m
   - `game ↔ Networking`
   - `utils ↔ game`
   - `Networking ↔ achievements`
-  - `ui ↔ activation`
+  - `ui ↔ activation`: **resuelto (lote 13)**. `LobbyRoster` pasa de `activation.Screen.Lobby` a `ui.lobby`.
   - `app ↔ activation`
   - `utils` → `EasterEgg`, `Networking`, `game`
   - `Networking ↔ ui`: **resuelto con ARQ-04**. Tras mover `PlayableMatchController`, `Networking` ya no importa nada de `ui` (comprobado con el análisis de imports); solo queda `ui → Networking`.
@@ -63,6 +63,20 @@ No se encontraron defectos P0. Los riesgos principales son de **arquitectura y m
 - **Solución propuesta:** definir las capas `model → game → Networking/achievements → ui/activation → app` y romper primero los ciclos más baratos: ARQ-01 y ARQ-04.
 - **Riesgo de regresión:** medio, si se hace por pasos.
 - **Prioridad:** P1. **Requiere aprobación.**
+- **Estado (lote 13, aprobado):** de 15 ciclos se pasa a 13, recalculados con el análisis de imports.
+  - **Resueltos:** `model ↔ utils`, porque los nombres de sala pasan a `model.board.RoomNames` y `AllPaths.BoardRooms` los reexpone como constantes, de modo que no cambia ningún llamador. También `ui ↔ activation`, con `LobbyRoster` movido a `ui.lobby`. Además se borra el `import achievements.AchievementType` sin uso de `AllPaths`.
+  - **Quedan 13:**
+    - `EasterEgg ↔ app/ui/utils`
+    - `Networking ↔ achievements/administration/game/utils`
+    - `achievements ↔ game/utils`
+    - `activation ↔ app`
+    - `administration ↔ app`
+    - `app ↔ ui`
+    - `game ↔ utils`
+  - **No se rompen, a propósito:**
+    - Los ciclos con `utils` vienen sobre todo de `utils/JDBC`, con 22 archivos y unos 32 importadores. Moverlo a un paquete `persistence` solo cambiaría el nombre del ciclo, porque `game` y `achievements` llaman a los DAO y los DAO dependen de ellos. La solución real es declarar interfaces de repositorio en el dominio, y eso es un cambio de diseño mayor.
+    - Los ciclos con `app` vienen del *service locator* `ApplicationContext`, que usan `EasterEgg`, `administration` y `ui`. Romperlos obliga a inyectar dependencias por constructor en todas esas clases.
+    - `game → Networking` existe porque `DeustoBotAdapter` usa `GameActionType` y `GameActionPacket`, y `ProfileMatchTracker` usa `GameOverPacket`. Romperlo exige mover esos tipos a un paquete de protocolo común.
 
 #### ARQ-03 · God Classes
 - **Evidencia:** número de líneas y grado en el grafo.
@@ -90,6 +104,11 @@ No se encontraron defectos P0. Los riesgos principales son de **arquitectura y m
     - `SpectatorService` (`handleSpectator`/`spectatorSnapshot`, L166-205): la admisión y la instantánea leen `activeGame`, `matchManager`, `clients` y el estado de pausa dentro del mismo `synchronized`.
     - `LobbyReturnCoordinator`: son solo dos campos, y la lógica depende de `clients` y `matchManager`. No hay prueba que lo cubra.
     En ambos casos la extracción movería código sin reducir el acoplamiento. El camino con beneficio real es separar primero el estado de turno (temporizador, pausa, refutación) en un objeto propio. Es un cambio mayor y necesita aprobación.
+- **Estado (lote 13, aprobado): el reloj de turno sale de `GameServer`.**
+  - Nueva clase de paquete `Networking/server/TurnClock`, que reúne la tarea programada, el plazo, la secuencia, el último segundo emitido, la duración y la pausa de administración.
+  - `GameServer` pierde siete campos y 27 líneas netas, y la sincronización no cambia: `TurnClock` no es *thread-safe* a propósito y solo se usa bajo el monitor de `GameServer`. El `executor` sigue en `GameServer` porque lo comparte con el plazo de preparación.
+  - **Red de seguridad:** `AdminCommandTest` gana una comprobación del vencimiento del reloj. Con `SET_TURN_TIME 5`, el turno debe avanzar solo antes de 9 s. Pasa contra el `GameServer` de `HEAD`, compilado aparte, y contra el nuevo.
+  - **Siguen en `GameServer`:** la refutación pendiente y `MainScreen.ClientConnection`. Separarlas exige rediseñar su sincronización, no solo extraerlas.
 
 ### P2 — Medio
 
@@ -154,26 +173,36 @@ No se encontraron defectos P0. Los riesgos principales son de **arquitectura y m
 - **Evidencia:**
   - `CardInspectionOverlay.paintComponent`: 359 líneas (L934). **Hecho (lote 12):** 35 líneas.
   - `MainScreen.ClientConnection`: 335 líneas (L700)
-  - `MainScreen.openConnection`: 289 líneas (L1045)
-  - `GameActionsPanel.createSuggestionDialog`: 266 líneas (L884)
-  - `BakerStreetDialog`: 234 líneas
-  - `GameHistoryPanel`: 230 líneas
+  - `MainScreen.openConnection`: 289 líneas (L1045). **No se toca** (ver abajo).
+  - `GameActionsPanel.createSuggestionDialog`: 266 líneas (L884). **Hecho (lote 13):** 100 líneas, con `createSuggestionFields` y `createSuggestionFooter` (118 líneas: los botones y la lógica de envío, sin cambios).
+  - `BakerStreetDialog`: 234 líneas. **Hecho (lote 13):** 44 líneas, con `createHeader`, `createPlaque`, `createLetter` y `createFooter`.
+  - `GameHistoryPanel`: 230 líneas. **Hecho (lote 13):** 19 líneas.
   - `BoardFactory.createRawRooms`: 187 líneas
-  - `InGameScreen.defineScreenPanels`: 166 líneas
-  - `ChatRenderer`: 163 líneas
+  - `InGameScreen.defineScreenPanels`: 166 líneas. **Hecho (lote 13):** 25 líneas, con columna izquierda, tablero, columna derecha y pie.
+  - `ChatRenderer`: 163 líneas. **Hecho (lote 13):** 25 líneas. También `BubbleRenderer.getListCellRendererComponent`, que tenía 230 líneas y no estaba en la lista original: ahora tiene 30.
   - `NoirActionButton.paintComponent`: 160 líneas. **Hecho (lote 12):** 30 líneas.
-  - `RootTerminalDialog.authenticate`: 159 líneas
+  - `RootTerminalDialog.authenticate`: 159 líneas. **No se toca** (ver abajo).
   - `CardRenderer.paintComponent`: 158 líneas. **Ya no aplica:** la clase se borró en el lote 7 (CC-06).
   - `CardInspectionOverlay.tick`: 150 líneas. **Hecho (lote 12):** 49 líneas.
 - **Solución propuesta:** extraer métodos privados por bloque visual o lógico, sin cambiar el orden de pintado.
 - **Riesgo de regresión:** bajo-medio.
 - **Prioridad:** P2.
-- **Estado (lote 12, aprobado):** 3 de 12 hechos. Ver CHANGELOG, lote 12.
+- **Estado (lote 13, aprobado):** 9 de 12 hechos, 1 ya no aplica y 2 se dejan sin tocar a propósito. Ver CHANGELOG, lotes 12 y 13.
   - **Método de verificación de los métodos de pintado:** se pinta el componente en una imagen en estados fijos (fijando por reflexión los campos de animación) antes y después del cambio, y se compara el SHA-256 de los píxeles. Las herramientas son desechables y no se añaden al repositorio.
   - **Conviene dejarlos como están:**
     - `BoardFactory.createRawRooms` es una tabla de datos del tablero; partirla no la hace más clara.
     - `MainScreen.ClientConnection` es una clase interna, no un método. Su tratamiento corresponde a ARQ-03.
-  - **Necesitan antes una red de seguridad**, porque no tienen pruebas: `MainScreen.openConnection` (conexión de red), `RootTerminalDialog.authenticate` (autenticación) y los constructores de diálogos (`createSuggestionDialog`, `BakerStreetDialog`, `GameHistoryPanel`, `InGameScreen.defineScreenPanels`, `ChatRenderer`).
+  - **Método de verificación de los constructores de interfaz (lote 13):**
+    - Se compila la versión anterior y la nueva en dos *class loaders* separados.
+    - Se monta cada escenario en una ventana real y se comparan el SHA-256 de los píxeles y un volcado del árbol de componentes: clase, límites, visibilidad, fuente, colores, borde, textos, *tooltips*, número de listeners y *layout*.
+    - Las partes que dependen del reloj se fijan o se enmascaran: fechas fijas en el historial y la animación de las pestañas del chat.
+    - `InGameScreen` solo se compara por árbol (658 componentes), porque tiene animaciones activas.
+    - Control negativo: cambiar una letra de un texto da 4 diferencias.
+    - En la sugerencia se comprobó además el comportamiento en ambas versiones: el botón solo se habilita con sospechoso y arma, al enviar se invoca el *callback* y el diálogo se cierra.
+  - **Se dejan sin tocar, a propósito:**
+    - `MainScreen.openConnection` (conexión de red) y `RootTerminalDialog.authenticate` (credenciales en un `SwingWorker`).
+    - No hay ninguna prueba que los cubra, y una red de seguridad útil exige un servidor y un servicio de administración simulados.
+    - Partirlos sin ella sería un riesgo en código sensible, sin beneficio funcional.
 
 #### CC-02 · Copia duplicada y versionada de un archivo fuente
 - **Archivo:** `assets/innerProy/src/Networking/bluetooth/BluetoothBridge.java`
@@ -190,8 +219,8 @@ No se encontraron defectos P0. Los riesgos principales son de **arquitectura y m
 | ERR-01 | `ui/cosmetics/InventoryDialog.java` L56 | `done()` tragaba cualquier excepción del `SwingWorker` (`catch(Exception ignored){}`); un fallo al verificar el inventario no dejaba rastro. | Registrar el error y restaurar el flag de interrupción. **Corregido (lote 1).** | Nulo |
 | ERR-02 | `Networking/client/GameClient.java` L211-233 | `disconnect()` invoca `listener.onDisconnected()` con el monitor de `GameClient` tomado. Los listeners actuales (`MainScreen` L1746, `Client` L191) no bloquean y usan `invokeLater`, así que **no hay interbloqueo demostrado**; es un riesgo latente si un listener futuro llama a `invokeAndWait`. | Notificar fuera del monitor **no es seguro**: `Client.onDisconnected` llama a `closeBluetooth()`, que hace `getAndSet(null)`, y cerraría el puente de una sesión nueva. Si hiciera falta, usar un contador de generación de sesión. | Medio |
 | ERR-03 | `Networking/server/GameServer.java` L718-724 | `rollDice()` y el consumo de `adminNextDice` ocurren antes de `registerDiceRoll()`. La rama `false` es inalcanzable, porque la misma comprobación se hace bajo el mismo monitor. **Reevaluado:** `Game.rollDice` (L321-343) puede lanzar `IllegalStateException`, así que el orden actual es el seguro. | Ninguna. | — |
-| PERF-02 | `game/turns/DicePathfinder.java` L230-263 | `collectRoomDestinations()` recorre la rejilla entera en cada búsqueda (posible). | Precalcular por tablero. | Bajo |
-| PERF-03 | 50 métodos `paint*`/`draw*`/`render*`; p. ej. `AnimatedBackGround.paintThreshold` (24 asignaciones), `paintCourtyardLoading` (19), `NoirMenuSelector.renderMarker` (16), `LobbyScreen.paintComponent` (15) | Crean `Font`, `Color`, `Stroke` o gradientes en cada frame. Posible presión sobre el recolector; **no medido**. | Constantes `static final` donde los valores sean fijos. | Bajo |
+| PERF-02 | `game/turns/DicePathfinder.java` L230-263 | `collectRoomDestinations()` recorre la rejilla entera en cada búsqueda. **Medido (lote 13):** con 12 pasos, en las 180 casillas de pasillo, una búsqueda cuesta 0,04-0,22 ms y `collectRoomDestinations` unos 0,01 ms. | **Descartado:** el coste es despreciable. | — |
+| PERF-03 | 50 métodos `paint*`/`draw*`/`render*`; p. ej. `AnimatedBackGround.paintThreshold` (24 asignaciones), `paintCourtyardLoading` (19), `NoirMenuSelector.renderMarker` (16), `LobbyScreen.paintComponent` (15) | Crean `Font`, `Color`, `Stroke` o gradientes en cada frame. **Medido (lote 13)** con `CourtyardBenchmark` a 1280×900, dos ejecuciones: el fotograma en reposo con efectos cuesta 4,3-4,7 ms de media (p95 8,3-8,7 ms) y como mucho 1 de 240 supera los 16,7 ms. | **Baja prioridad:** el fotograma usa aproximadamente una cuarta parte del presupuesto, así que no compensa cambiarlo sin un perfil que señale un método concreto. | Bajo |
 | CC-03 | 21 `printStackTrace()` en 12 archivos (7 en `MainScreen`) | Mezclados con `System.err.println`; no hay un criterio de logging común, y la traza salía sin pasar por el `StartupHandler` de `app/StartupConsole`. | **Corregido:** `utils.AppLog.error(...)` sobre `java.util.logging`, que conserva la traza. | Nulo |
 | CC-04 | `.DS_Store` en la raíz | Versionado aunque `.gitignore` lo excluye. | `git rm --cached .DS_Store`. **Corregido** (aprobado). | Nulo |
 | CC-05 | `ui/settings/AnimationFrameRate.java` | Mantiene un registro global de Timers en un `WeakHashMap`, sin `stop()`. Verificado: es una fábrica y los Timers los paran sus dueños. Solo es una nota de diseño. | Ninguna por ahora. | — |
@@ -208,12 +237,24 @@ No se encontraron defectos P0. Los riesgos principales son de **arquitectura y m
 
 ## 4. Áreas no auditadas en profundidad
 
-Ver «Problemas pendientes» en `IMPROVEMENT_PLAN.md`: audio, `EasterEgg`, comandos de administración, lógica de logros, cada Timer de las animaciones y un análisis cuantitativo de duplicación de código.
+Ver «Problemas pendientes» en `IMPROVEMENT_PLAN.md`.
+
+**Segunda pasada (lote 13), solo análisis estático:**
+- **Timers:** hay 60 `new Timer(` en 43 archivos y 11 clases usan la fábrica `AnimationFrameRate.timer`. Toda clase que crea un Timer tiene al menos un `stop()`, salvo la propia fábrica (CC-05) y `TableAnimationTiming`, que solo delega en ella. Esto no demuestra que cada `stop()` se alcance en todos los caminos.
+- **Audio:**
+  - `AudioManager` cierra el `Clip` en `finally` si no llega a registrarse, libera el semáforo `availableSounds` y suelta los clips en bucle al recibir `STOP` o `CLOSE`.
+  - `MusicManager`, `NoirMenuSelector`, `StartupIntro` y `AnimatedBackGround` cierran sus clips, también si la pantalla se descarta durante la carga.
+  - No se encontraron fugas.
+- **Siguen sin auditar:** la lógica de logros ante fallos parciales y un análisis cuantitativo de duplicación de código.
 
 ## 5. Pruebas de referencia
 
-Las 12 pruebas sin interfaz gráfica pasan antes y después del lote 1. Detalle en `CHANGELOG_IMPROVEMENTS.md`.
+Las 12 pruebas sin interfaz gráfica pasaban antes y después del lote 1. Desde el lote 11 son 14 (`MovementEquivalenceTest` y `AdminCommandTest`), y pasan las 14 al cerrar el lote 13 con `test.sh` y `test.ps1`. Detalle en `CHANGELOG_IMPROVEMENTS.md`.
 
 ## 6. Mediciones de rendimiento
 
-No se hicieron. El repositorio incluye `tests/activation/Screen/Lobby/CourtyardBenchmark.java` y `mockClasses/testing/AnimationFrameRateMock.java`; deben usarse como referencia antes de aplicar PERF-01, PERF-02 o PERF-03.
+- **PERF-01:** las imágenes de cartas ya estaban cacheadas. Reconstruir una mano de 6 cartas cuesta unos 0,15 ms (lote 6).
+- **PERF-02:** 0,04-0,22 ms por búsqueda (lote 13).
+- **PERF-03:** escena del patio a 1280×900. En reposo con efectos, 4,3-4,7 ms de media; en llegada, 1,6-2,0 ms. La memoria retenida tras construir la escena sube 183,5 MiB y llega a unos 272 MiB al visitar los seis roles (lote 13).
+- **PERF-04:** no se puede confirmar sin una partida real.
+- **No medidos:** la latencia de red y la CPU de una partida completa.

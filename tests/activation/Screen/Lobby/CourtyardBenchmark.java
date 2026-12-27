@@ -1,5 +1,6 @@
 package activation.Screen.Lobby;
 
+import ui.lobby.LobbyRoster;
 import mockClasses.LobbyDemo;
 import javax.imageio.ImageIO;
 import javax.swing.SwingUtilities;

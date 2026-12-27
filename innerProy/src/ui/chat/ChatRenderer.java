@@ -340,6 +340,29 @@ public final class ChatRenderer extends JPanel {
         // COMMUNICATIONS HEADER
         add(createChatHeader(), BorderLayout.NORTH);
 
+        configureMessageList(playerColors);
+        JScrollPane scroll = createMessageScroll();
+        JPanel bottom = createInputBar();
+        configureChannels(scroll, bottom, playerColors);
+
+        // ADD CHANNELS TO CHAT
+        add(channelsPanel, BorderLayout.CENTER);
+
+        // DEFAULT CHANNEL
+        switchChannel(ChatChannel.GENERAL);
+
+        chat.getHistory().addListener(this::showMessage);
+        if (!messageModel.isEmpty()) {
+            messageList.ensureIndexIsVisible(messageModel.size() - 1);
+        }
+    }
+
+    /**
+     * Configures the general message list and loads the messages already in the history.
+     *
+     * @param playerColors player colors (<code>Map&lt;String, Color&gt;</code>)
+     */
+    private void configureMessageList(Map<String, Color> playerColors) {
         messageList.setBackground(BACKGROUND);
 
         messageList.setSelectionBackground(BACKGROUND);
@@ -379,7 +402,14 @@ public final class ChatRenderer extends JPanel {
         for (ChatHistory.Message message : chat.getHistory().getMessages(ChatChannel.GENERAL)) {
             messageModel.addElement(message);
         }
+    }
 
+    /**
+     * Wraps the message list in a styled scroll pane.
+     *
+     * @return the scroll pane
+     */
+    private JScrollPane createMessageScroll() {
         JScrollPane scroll = new JScrollPane(messageList,
                 ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
                 ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
@@ -393,7 +423,15 @@ public final class ChatRenderer extends JPanel {
         scroll.getViewport().setBackground(BACKGROUND);
         styleScrollBar(scroll.getVerticalScrollBar());
         messageList.attachScrollPane(scroll);
+        return scroll;
+    }
 
+    /**
+     * Builds the input row: text field, emoji button and send button.
+     *
+     * @return the input row
+     */
+    private JPanel createInputBar() {
         // MESSAGE INPUT
         input.setToolTipText("Write a message");
 
@@ -455,6 +493,17 @@ public final class ChatRenderer extends JPanel {
                 actionButtons,
                 BorderLayout.EAST
         );
+        return bottom;
+    }
+
+    /**
+     * Adds the general, private and system channels to the channel container.
+     *
+     * @param scroll general message scroll pane (<code>JScrollPane</code>)
+     * @param bottom input row (<code>JPanel</code>)
+     * @param playerColors player colors (<code>Map&lt;String, Color&gt;</code>)
+     */
+    private void configureChannels(JScrollPane scroll, JPanel bottom, Map<String, Color> playerColors) {
         // GENERAL CHANNEL
         JPanel generalPanel = new JPanel(
                 new BorderLayout(0, 4)
@@ -482,17 +531,6 @@ public final class ChatRenderer extends JPanel {
                 createSystemChannelPanel(),
                 ChatChannel.SYSTEM.name()
         );
-
-        // ADD CHANNELS TO CHAT
-        add(channelsPanel, BorderLayout.CENTER);
-
-        // DEFAULT CHANNEL
-        switchChannel(ChatChannel.GENERAL);
-
-        chat.getHistory().addListener(this::showMessage);
-        if (!messageModel.isEmpty()) {
-            messageList.ensureIndexIsVisible(messageModel.size() - 1);
-        }
     }
 
     /**
@@ -2341,6 +2379,41 @@ public final class ChatRenderer extends JPanel {
                 boolean focused
         ) {
 
+            bindMessage(list, message, index);
+            BubbleSize size = sizeBubble(list, message);
+
+            add(alignBubble(), BorderLayout.CENTER);
+
+            setPreferredSize(
+                    new Dimension(
+                            size.listWidth(),
+                            grouped
+                                    ? size.containerHeight() + 2
+                                    : Math.max(44, size.containerHeight() + 12)
+                    )
+            );
+
+            setToolTipText(
+                    message.sender()
+                            + " · "
+                            + message.time().format(TIME)
+            );
+
+            return this;
+        }
+
+        /** Width of the list row and height of the message block, from the last layout. */
+        private record BubbleSize(int listWidth, int containerHeight) {}
+
+        /**
+         * Copies one message into the reusable labels: grouping, avatar, sender,
+         * time and text, plus the arrival shine.
+         *
+         * @param list message list (<code>JList</code>)
+         * @param message message (<code>ChatHistory.Message</code>)
+         * @param index row index (<code>int</code>)
+         */
+        private void bindMessage(JList<? extends ChatHistory.Message> list, ChatHistory.Message message, int index) {
             removeAll();
             shineProgress = 1.0;
             if (list.getClientProperty("messageShines") instanceof Map<?, ?> shines
@@ -2402,7 +2475,16 @@ public final class ChatRenderer extends JPanel {
                     message.text(),
                     20
             );
+        }
 
+        /**
+         * Sizes the text, the bubble and its container for the current list width.
+         *
+         * @param list message list (<code>JList</code>)
+         * @param message message (<code>ChatHistory.Message</code>)
+         * @return the row width and the container height
+         */
+        private BubbleSize sizeBubble(JList<? extends ChatHistory.Message> list, ChatHistory.Message message) {
             // Calculate available width
             int listWidth = list.getWidth() > 0
                     ? list.getWidth()
@@ -2488,7 +2570,16 @@ public final class ChatRenderer extends JPanel {
             messageContainer.setPreferredSize(
                     new Dimension(bubbleWidth, containerHeight)
             );
+            return new BubbleSize(listWidth, containerHeight);
+        }
 
+        /**
+         * Places the bubble on the right for local messages and on the left, with the
+         * avatar or a spacer, for everyone else.
+         *
+         * @return the aligned row content
+         */
+        private JPanel alignBubble() {
             // Align messages
             JPanel alignment = new JPanel(
                     new BorderLayout(7, 0)
@@ -2543,25 +2634,7 @@ public final class ChatRenderer extends JPanel {
                         BorderLayout.WEST
                 );
             }
-
-            add(alignment, BorderLayout.CENTER);
-
-            setPreferredSize(
-                    new Dimension(
-                            listWidth,
-                            grouped
-                                    ? containerHeight + 2
-                                    : Math.max(44, containerHeight + 12)
-                    )
-            );
-
-            setToolTipText(
-                    message.sender()
-                            + " · "
-                            + message.time().format(TIME)
-            );
-
-            return this;
+            return alignment;
         }
     }
 

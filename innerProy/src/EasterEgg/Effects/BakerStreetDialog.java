@@ -37,8 +37,70 @@ public final class BakerStreetDialog
 
         body.setOpaque(false);
 
+        body.add(createHeader(), BorderLayout.NORTH);
+        body.add(createLetter(), BorderLayout.CENTER);
+
+        NoirActionButton close =
+                new NoirActionButton(
+                        "Seal the letter",
+                        "Return to your investigation.",
+                        NoirActionButton.Style.PRIMARY
+                );
+
+        close.addActionListener(
+                event -> dispose()
+        );
+
+        body.add(createFooter(close), BorderLayout.SOUTH);
+
+        setBody(body);
+
+        getRootPane().setDefaultButton(close);
+
+        pack();
+
+        setSize(
+                Math.max(540, getWidth()),
+                Math.max(590, getHeight())
+        );
+    }
+
+    /**
+     * Builds the 221B plaque and the case file number below it.
+     *
+     * @return the header panel
+     */
+    private JPanel createHeader() {
         // BAKER STREET PLAQUE
 
+        JPanel plaque = createPlaque();
+
+        JLabel fileNumber = new JLabel(
+                "CASE FILE 221-B / LONDON",
+                SwingConstants.CENTER
+        );
+
+        fileNumber.setFont(NoirTheme.SUBTITLE_FONT);
+        fileNumber.setForeground(NoirTheme.GOLD);
+
+        JPanel header = new JPanel(
+                new BorderLayout(0, 8)
+        );
+
+        header.setOpaque(false);
+
+        header.add(plaque, BorderLayout.CENTER);
+        header.add(fileNumber, BorderLayout.SOUTH);
+
+        return header;
+    }
+
+    /**
+     * Builds the gold 221B Baker Street plaque.
+     *
+     * @return the plaque panel
+     */
+    private JPanel createPlaque() {
         JPanel plaque = new JPanel() {
 
             @Override
@@ -145,25 +207,15 @@ public final class BakerStreetDialog
                 new Dimension(200, 125)
         );
 
-        JLabel fileNumber = new JLabel(
-                "CASE FILE 221-B / LONDON",
-                SwingConstants.CENTER
-        );
+        return plaque;
+    }
 
-        fileNumber.setFont(NoirTheme.SUBTITLE_FONT);
-        fileNumber.setForeground(NoirTheme.GOLD);
-
-        JPanel header = new JPanel(
-                new BorderLayout(0, 8)
-        );
-
-        header.setOpaque(false);
-
-        header.add(plaque, BorderLayout.CENTER);
-        header.add(fileNumber, BorderLayout.SOUTH);
-
-        body.add(header, BorderLayout.NORTH);
-
+    /**
+     * Builds the letter from Baker Street.
+     *
+     * @return the letter text area
+     */
+    private JTextArea createLetter() {
         // SECRET LETTER
 
         JTextArea letter = new JTextArea(
@@ -210,8 +262,16 @@ public final class BakerStreetDialog
                 )
         );
 
-        body.add(letter, BorderLayout.CENTER);
+        return letter;
+    }
 
+    /**
+     * Builds the footer with the discovery message and the close button.
+     *
+     * @param close close button (<code>NoirActionButton</code>)
+     * @return the footer panel
+     */
+    private JPanel createFooter(NoirActionButton close) {
         // FOOTER
 
         JLabel discovery = new JLabel(
@@ -220,17 +280,6 @@ public final class BakerStreetDialog
 
         discovery.setFont(NoirTheme.BODY_FONT);
         discovery.setForeground(NoirTheme.SUCCESS);
-
-        NoirActionButton close =
-                new NoirActionButton(
-                        "Seal the letter",
-                        "Return to your investigation.",
-                        NoirActionButton.Style.PRIMARY
-                );
-
-        close.addActionListener(
-                event -> dispose()
-        );
 
         JPanel footer = new JPanel(
                 new BorderLayout(0, 12)
@@ -241,18 +290,7 @@ public final class BakerStreetDialog
         footer.add(discovery, BorderLayout.NORTH);
         footer.add(close, BorderLayout.SOUTH);
 
-        body.add(footer, BorderLayout.SOUTH);
-
-        setBody(body);
-
-        getRootPane().setDefaultButton(close);
-
-        pack();
-
-        setSize(
-                Math.max(540, getWidth()),
-                Math.max(590, getHeight())
-        );
+        return footer;
     }
 
     /**

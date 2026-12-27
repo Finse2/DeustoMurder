@@ -37,7 +37,7 @@ import Networking.packets.GameActionPacket;
 import java.util.function.Consumer;
 import activation.Screen.AnimatedBackGround.AnimatedBackGround;
 import activation.Screen.Lobby.LobbyControl;
-import activation.Screen.Lobby.LobbyRoster;
+import ui.lobby.LobbyRoster;
 import activation.Screen.Lobby.LobbyScreen;
 import game.core.GameSetup;
 import game.history.GameHistory;

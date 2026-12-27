@@ -1,6 +1,6 @@
 # DeustoMurder — Plan de mejora
 
-Basado en `TECHNICAL_AUDIT.md`. Va por lotes pequeños e independientes. Cada lote se compila, se prueba (las 12 pruebas sin interfaz gráfica) y se revisa su diff antes de pasar al siguiente.
+Basado en `TECHNICAL_AUDIT.md`. Va por lotes pequeños e independientes. Cada lote se compila, se prueba (las pruebas sin interfaz gráfica, 14 desde el lote 11) y se revisa su diff antes de pasar al siguiente.
 
 ## Lotes de bajo riesgo (sin aprobación de arquitectura)
 
@@ -15,6 +15,7 @@ Basado en `TECHNICAL_AUDIT.md`. Va por lotes pequeños e independientes. Cada lo
 | — | CC-02 | Eliminar la copia duplicada de `BluetoothBridge.java` en `assets/` | `cmp` (idéntico), sin referencias, 12/12 | **Hecho** (aprobado) |
 | — | CC-04 | `git rm --cached .DS_Store` | `git status` | **Hecho** (aprobado) |
 | 6 | PERF-01 | Caché de imágenes de cartas | Benchmark de la ruta de producción | **Descartado tras medir:** las imágenes ya están cacheadas en los enums de `AllPaths`; reconstruir una mano de 6 cartas cuesta unos 0,15 ms (mediana). Las clases señaladas eran código muerto (CC-06). |
+| 13 | PERF-02, PERF-03 | Medir antes de tocar | Microbenchmark de `DicePathfinder` y `CourtyardBenchmark` (dos ejecuciones) | **Descartado PERF-02:** 0,04-0,22 ms por búsqueda. **PERF-03 a baja prioridad:** 4,3-4,7 ms por fotograma de media, de un presupuesto de 16,7 ms |
 
 ## Requieren tu aprobación
 
@@ -24,15 +25,15 @@ Basado en `TECHNICAL_AUDIT.md`. Va por lotes pequeños e independientes. Cada lo
 | PERF-04 | Sin confirmar: el registro temporal se retiró sin llegar a ejecutar el juego real. Para retomarlo, reintroducir el registro (ver CHANGELOG, lote 7), ejecutar una partida y, si la carga ocurre en el EDT, precargar en segundo plano | Bajo |
 | ARQ-01 y ARQ-05 | **Hecho** (lote 10): interfaz `BoardGrid`, rama del tablero retirada de `Game` y prueba de equivalencia cliente-servidor. `MoveValidator` (sin uso) borrado. Opcional: unificar el núcleo | Medio-alto |
 | ARQ-04 | Mover `PlayableMatchController` a `ui.match` | **Hecho** (aprobado): el ciclo `Networking ↔ ui` queda roto |
-| ARQ-02 | Romper ciclos entre paquetes siguiendo las capas `model → game → Networking → ui → app` | Medio |
-| ARQ-03 | **Parcial** (lote 11): `AdminCommands` extraído y cubierto por `AdminCommandTest`. `SpectatorService` y `LobbyReturnCoordinator` se descartan por acoplamiento. Siguiente paso con beneficio real, pendiente de aprobación: extraer el estado de turno (temporizador, pausa, refutación) de `GameServer` | Alto si se hace de golpe |
-| CC-01 | **Parcial** (lote 12): `NoirActionButton.paintComponent`, `CardInspectionOverlay.paintComponent` y `tick` hechos, con los píxeles verificados idénticos. Pendientes: los de diálogos y conexión, que necesitan antes una prueba. `BoardFactory.createRawRooms` y `ClientConnection` se dejan como están | Bajo-medio |
+| ARQ-02 | **Parcial** (lote 13): de 15 ciclos se pasa a 13. Se resuelven `model ↔ utils` (`RoomNames`) y `ui ↔ activation` (`LobbyRoster` a `ui.lobby`). Los que quedan (`utils/JDBC`, el *service locator* `ApplicationContext` y los paquetes de protocolo) necesitan un rediseño: interfaces de repositorio en el dominio e inyección por constructor. Mover `JDBC` a otro paquete solo renombraría el ciclo | Medio |
+| ARQ-03 | **Parcial** (lotes 11 y 13): `AdminCommands` y `TurnClock` (reloj y pausa del turno) extraídos de `GameServer` y cubiertos por `AdminCommandTest`, que ahora incluye el vencimiento del reloj. Siguen dentro la refutación pendiente y `MainScreen.ClientConnection`, que exigen rediseñar su sincronización | Alto |
+| CC-01 | **Hecho en lo razonable** (lotes 12 y 13): 9 métodos partidos y verificados idénticos, por píxeles o por árbol de componentes. Se dejan sin tocar `createRawRooms` (tabla de datos), `ClientConnection` (es una clase), `openConnection` y `authenticate` (red y credenciales sin pruebas) | Bajo |
 
 ## Problemas pendientes (no auditados en profundidad)
 
-- Audio (`ui/audio/MusicManager`, `AudioManager`): ciclo de vida de los `Clip` en cambios rápidos de pantalla.
-- Cada uno de los 57 `Timer`: confirmar que se paran en `dispose()` o `removeNotify()`.
+- Audio: **revisado en estático (lote 13)**, sin fugas encontradas. Falta probar en ejecución los cambios rápidos de pantalla.
+- Timers: **revisados en estático (lote 13)**. Toda clase con Timer tiene un camino de `stop()`; no se ha probado que se alcance en todos los casos.
 - `EasterEgg/*` y `administration/commands/*`.
 - Lógica de logros (`achievements/*`): consistencia ante fallos parciales.
 - Análisis cuantitativo de código duplicado (no se ejecutó ninguna herramienta de detección).
-- Mediciones de CPU, RAM, FPS y latencia: no se hicieron.
+- Mediciones: PERF-02 y PERF-03 medidas (lote 13; ver la sección 6 de `TECHNICAL_AUDIT.md`). Faltan la latencia de red y la CPU de una partida completa, y PERF-04, que necesita una partida real.
