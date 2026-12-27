@@ -1,45 +1,45 @@
 # Graph Report - DeustoMurder-David  (2026-12-28)
 
 ## Corpus Check
-- 487 files · ~2,707,418 words
+- 485 files · ~2,705,332 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 63 file(s) not represented in the graph (top: .woff 12, .woff2 12, (none) 9)
 
 ## Summary
-- 8541 nodes · 24399 edges · 476 communities (180 shown, 296 thin omitted)
-- Extraction: 82% EXTRACTED · 18% INFERRED · 0% AMBIGUOUS · INFERRED: 4367 edges (avg confidence: 0.85)
+- 8489 nodes · 24268 edges · 501 communities (179 shown, 322 thin omitted)
+- Extraction: 82% EXTRACTED · 18% INFERRED · 0% AMBIGUOUS · INFERRED: 4342 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `58adfce2`
+- Built from commit: `b6bc69da`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - ioexception
-- Card
+- list
 - awt
 - .executeAdminCommand
 - Game
 - GameActionsPanel
-- StatisticsDAO
-- ServersClientHandler
+- DatabaseService
+- GameServer
 - BluetoothBridge
-- RoomsData
+- Card
 - InGameScreen
 - PlayableMatchController
 - SettingKey
 - GameSettings
-- LobbyRoster
-- GameServer.java
-- RootTerminalDialog.java
+- LobbyReturnPacket
+- objects
+- AdminCommandManager
 - ProfileData
 - java.awt.image.BufferedImage
 - MainScreen
 - CardRef
-- OfflineMatchScreen
+- .choosePath
 - NetworkMatchManager
-- util
+- Room
 - jquery-3.7.1.min.js
 - LocalMatchEngine
 - java.util.logging.Logger
@@ -48,17 +48,17 @@
 - AdminPermission
 - TutorialBookPanel
 - NoirMenuSelector
-- StatisticsTableModel
+- .showNotification
 - .execute
 - Player
 - GameHistoryPanel
-- AchievementRecoveryService
+- JDBCDependencyHandler
 - Player
 - Cosmetics
 - AchievementType
 - Migration
 - RootTerminalDialog
-- .main
+- LoreManager
 - Listener
 - .createActors
 - AchievementDAO
@@ -68,13 +68,12 @@
 - BotSnapshot
 - CardInspectionOverlay
 - VirtualProcessor
-- .OfflineMatchScreen
 - AdminAuthenticator
 - PathPlanner
-- AchievementsPanel
+- Status
 - NoirPopupMenu
 - TutorialDemoPanel
-- javax.swing.event.DocumentEvent
+- GameHistoryPanel.java
 - ArchitectDialog
 - DeductionEngine
 - GameHistory
@@ -86,11 +85,11 @@
 - .evaluateMatch
 - DatabaseConfig
 - CardGroupRenderer
-- .main
+- GameStartPacket
 - SettingsDialog
 - DBManager
 - rebuild.py
-- DetectiveCard
+- NoirRadioButton
 - TutorialBookRenderer
 - tools/bluetooth/ble_bridge.py
 - .main
@@ -98,7 +97,7 @@
 - NoirActionButton
 - Peer
 - AchievementType
-- list
+- .main
 - CardRenderer
 - StartupMenuPresentation
 - LoreDiscovery
@@ -116,14 +115,15 @@
 - script.js
 - .getInstance
 - ArtificialDetective
+- GameActionPacket
 - .canInteract
 - Tests
 - NoirScrollBarUI
-- SettingsDialog
+- Server
 - PlayerStatistics
 - .NoirConfirmDialog
 - NoirDetectiveIdentity
-- NoirComboBoxUI
+- RecipientRenderer
 - AdminService
 - AdminCommand
 - CustomOptionPane
@@ -136,17 +136,18 @@
 - RoomInspectionOverlay
 - AudioManager
 - LobbyScene
-- KnowledgeTests
+- DeductionTests
 - NoirToastManager
-- AchievementsDialog
+- DiceRollPanel.java
 - .CardRenderer
 - PlayerMovementAnimator
 - DeckManager
 - DiceRollPanel
 - AnimatedBackGround
 - SoundEffect
+- LobbyRoster.java
 - MatchAchievementTracker
-- LobbyActor
+- LobbyScene
 - NoirImportDialog
 - NoirDivider
 - Tests
@@ -157,23 +158,23 @@
 - LoreChapter
 - DiceRollPanel
 - NetworkAddressResolver
-- GameServer
+- CourtyardCommand
 - NoirTextField
 - ActionButton
 - .CardInspectionOverlay
 - StartupConsole
 - TurnTransitionOverlay
-- Event
+- AdminAuditLog
 - TurnHistoryIntegrationMock
 - LobbyStatePacket
 - EvidenceDeckButton
 - .main
 - InGameScreen.java
 - Clip
-- .main
+- DeustoMurder — Registro de mejoras
 - GameEventProcessorThread
 - .session
-- SettingsDAO
+- .stopPlayerFocus
 - EasterEggManager
 - BotDifficulty
 - SmoothMessageList
@@ -186,42 +187,41 @@
 - scripts/package-common.sh
 - NoirEmojiPicker
 - LobbyDemo
-- .main
+- .isEnabled
 - .main
 - Código de Conducta — DeustoMurder
 - .showStill
 - CardType
 - EvidenceStackOverlay
-- Opcode
+- AchievementsPanel
 - ReplayDialog
-- .installInput
+- AbstractAction
 - EvidenceCardRenderer
 - Type
 - PlayerFocusBubble
-- AdminCommands
+- Direction
 - BoardPreview
-- NoirSliderUI
+- .configure
 - .style
 - search-page.js
 - ArchitectPersonnel
-- .updateTimer
+- WinnerScreen
 - OpeningDealOverlay
 - LiveSpectatorDialog
-- LobbyScreen
-- .solveMatch
+- LobbyRoster
+- Event
 - Step
 - AchievementEvent
 - ProfileButton
-- SoundWaveIcon
-- .main
-- .paintDice
+- OfflineMatchScreen
+- JoinPacket
 - TableEnvelope
 - ProfileDialog
-- java.awt.event.WindowEvent
+- .open
 - EvidenceStackPanel
-- RoomsLook
+- .startAnimation
 - ProfileAchievementPanel
-- .ArchitectDialog
+- StartupHandler
 - TutorialTheme
 - .main
 - Step
@@ -230,27 +230,28 @@
 - .main
 - AnimatedSendButton
 - .logical
-- PlayersCardsRenderer
+- NoirFileChooser
+- java.awt.Color
 - PlayerActivity
 - .plate
 - Cards
-- SettingsTableModel
-- LoreRegistry
+- .MainScreen
+- NoirBrightnessOverlay
 - Dice
 - .run
 - LoadingSpinner
-- NoirToggleSwitch
+- .drawProjectedRaster
 - JComponent
 - Phase
 - AchievementImages
 - Peer
 - 6. Uso responsable de Git y GitHub
-- .hit
+- EventType
 - .revealWindow
 - Type
 - Display
 - WoodTablePanel
-- JPanel
+- .run
 - DeustoMurder — parche Bluetooth y App Builder
 - DeustoMurder — parche Bluetooth y App Builder
 - 2. Objetivos de nuestra comunidad
@@ -266,29 +267,30 @@
 - State
 - InvestigationSkin
 - MouseAdapter
-- AchievementProgressBar
-- MigrationV3
-- NoirAvatarRenderer
+- PublicReplay
+- SpectatorSnapshotPacket
+- Type
 - java.awt.event.MouseEvent
 - SolutionRevealPanel
-- .main
-- MigrationV7
+- AchievementCard
+- .createBody
 - DeustoMurder — mock suite corrections
 - Courtyard cast
 - 10. Participación y responsabilidades
 - 8. Seguridad del proyecto
 - README.md
-- Phase
-- javax.swing.event.DocumentListener
+- LobbyActor
+- .ClientConnection
 - .divider
 - assets/tools/bluetooth/setup-macos.sh
 - 12. Comunicación de incidentes
 - 3. Normas generales de comportamiento
-- assets/tools/bluetooth/diagnose_winrt.py
+- MP4_Image_Extractor.py
 - DejaVu fonts v2.37
 - jQuery v3.7.1
 - jQuery UI v1.14.1
 - Creative Commons CC0 1.0 Universal
+- .setName
 - tools/bluetooth/setup-macos.sh
 - CollapseCommand.java
 - DiceOverrideCommand.java
@@ -307,24 +309,42 @@
 - ClickSequenceTrigger.java
 - IdleTrigger.java
 - game/achievements/AchievementManager.java
-- .main
+- LoreEnding
 - NoirComboBox.java
-- DatabaseMigrationManager.Migration
-- DatabaseMigrationManager.Migration
-- .paintChildren
+- ChatMessagePacket
+- MigrationV2
+- ResponsiveSidebar
 - DeustoMurder — Engineering Instructions
+- .showRefutationChoice
 - PathPreviewRenderer
-- LoreManager
+- LoreContentLoader
 - AbstractAction
 - Kind
+- .main
 - Multiplayer protocol 2
+- .getInstance
 - FrameBorder
-- java.awt.event.FocusAdapter
-- JPanel
+- Host
+- .createSearchField
+- .createPrivateChannelPanel
 - Color
-- Graphics
+- 2026-12-27 · Lote 13 · Cierre de la auditoría: ARQ-02, ARQ-03, CC-01 y PERF (aprobado)
+- 2026-12-27 · Lotes 2 a 5 y borrados aprobados
+- .paintComponent
+- .recordCaffeineRoomEntry
+- java.awt.event.ComponentAdapter
 - BackGround
-- .createMessageInput
+- create_ble_server
+- java.awt.event.MouseAdapter
+- java.awt.event.FocusAdapter
+- BoardPreview
+- AppLog.java
+- create_ble_server
+- SwingWorker<Integer,Void>
+- .createChannelButton
+- GameBlock
+- SwingWorker<Void,Void>
+- TutorialPage
 
 ## God Nodes (most connected - your core abstractions)
 1. `InGameScreen` - 160 edges
@@ -353,111 +373,107 @@
 ## Import Cycles
 - None detected.
 
-## Communities (476 total, 296 thin omitted)
+## Communities (501 total, 322 thin omitted)
 
 ### Community 0 - "ioexception"
-Cohesion: 0.04
-Nodes (3): RoomNames, AllPaths, BoardRooms
-
-### Community 1 - "Card"
 Cohesion: 0.06
-Nodes (12): GameStartResult, GameStartValidator, CardRendererMock, Actor, Card, Room, Cell, Weapon (+4 more)
+Nodes (4): RoomNames, RoomHoverEffect, AllPaths, BoardRooms
+
+### Community 1 - "list"
+Cohesion: 0.06
+Nodes (7): GameConfig, GameSetup, Actor, BoardFactory, RawPiece, Weapon, Chat
 
 ### Community 2 - "awt"
-Cohesion: 0.04
-Nodes (5): Settings, NoirComponents, NoirConfirmDialog, NoirRadioButton, NoirTheme
+Cohesion: 0.05
+Nodes (7): Settings, SecretDossierDialog, InventoryDialog, PlayerTokenRenderer, NoirComponents, NoirTheme, AllThemes
 
 ### Community 4 - "Game"
-Cohesion: 0.06
-Nodes (7): AccusationValidator, Game, GameState, Status, FINISHED, READY, RUNNING
+Cohesion: 0.04
+Nodes (13): Game, GameInitializer, GameStartResult, GameStartValidator, GameState, Status, FINISHED, READY (+5 more)
 
 ### Community 5 - "GameActionsPanel"
-Cohesion: 0.05
-Nodes (6): InGameScreenMock, PlayableMatchMock, MouseAdapter, Chat, GameActionsPanel, WindowAdapter
+Cohesion: 0.04
+Nodes (7): AccusationCard, AccusationSelection, CaseFileLayout, DetectiveCard, GameActionsPanel, WindowAdapter, NoirCheckBox
 
-### Community 6 - "StatisticsDAO"
-Cohesion: 0.09
-Nodes (9): StatisticsTableModel, StatisticsSnapshot, StatisticsDAOMock, StatisticsDAO, LeaderboardEntry, MatchResult, DRAW, LOSS (+1 more)
+### Community 6 - "DatabaseService"
+Cohesion: 0.05
+Nodes (16): 2026-12-27 · Lote 14 · Revisión de logros ante fallos parciales (solo análisis, sin cambios de código), AchievementManager, AchievementUnlock, AchievementService, LegacyStatisticsSnapshot, PlayerStatisticsService, StatisticsSnapshot, StatisticsDAOMock (+8 more)
+
+### Community 7 - "GameServer"
+Cohesion: 0.07
+Nodes (7): Packet, ReadyPacket, GameServer, PendingRefutation, Theory, Watcher, ServersClientHandler
 
 ### Community 8 - "BluetoothBridge"
-Cohesion: 0.06
-Nodes (8): connectionValues, LobbyControl, ServerCode, BluetoothInfo, ServerInfo, BluetoothTransportTest, BluetoothBridge, Endpoint
+Cohesion: 0.11
+Nodes (3): connectionValues, BluetoothBridge, Endpoint
 
-### Community 9 - "RoomsData"
-Cohesion: 0.10
-Nodes (19): RoomsData, AULA_E208, BANOS, CAFETERIA, CRAI, DECANATO, DEUSTOTECH, LABORATORIOS (+11 more)
+### Community 9 - "Card"
+Cohesion: 0.08
+Nodes (3): DeustoBotAdapter, Card, NotebookTest
 
 ### Community 10 - "InGameScreen"
-Cohesion: 0.03
-Nodes (17): InGameScreen, java.awt.event.WindowAdapter, Icon, ComponentAdapter, MouseAdapter, MouseAdapter, JPanel, JComponent (+9 more)
-
-### Community 11 - "PlayableMatchController"
-Cohesion: 0.08
-Nodes (3): GameActionPacket, PlayableMatchController, MouseAdapter
+Cohesion: 0.04
+Nodes (14): InGameScreen, java.awt.event.WindowAdapter, Icon, ComponentAdapter, JPanel, JComponent, JComponent, JPanel (+6 more)
 
 ### Community 12 - "SettingKey"
-Cohesion: 0.06
-Nodes (30): SettingKey, ACHIEVEMENT_NOTIFICATIONS, ANIMATIONS_ENABLED, BRIGHTNESS, CONFIRM_ACCUSATIONS, DEFAULT_SERVER_ADDRESS, DEFAULT_SERVER_PORT, FULLSCREEN (+22 more)
+Cohesion: 0.05
+Nodes (33): SettingKey, ACHIEVEMENT_NOTIFICATIONS, ANIMATIONS_ENABLED, BRIGHTNESS, CONFIRM_ACCUSATIONS, DEFAULT_SERVER_ADDRESS, DEFAULT_SERVER_PORT, FULLSCREEN (+25 more)
 
 ### Community 13 - "GameSettings"
-Cohesion: 0.07
-Nodes (5): SwingWorker<Void, Void>, SwingWorker<Void, Void>, AnimationFrameRateMock, GameSettings, SettingsManager
+Cohesion: 0.08
+Nodes (5): java.awt.event.ComponentAdapter, java.awt.event.ComponentAdapter, AnimationFrameRateMock, GameSettings, SettingsManager
 
-### Community 14 - "LobbyRoster"
-Cohesion: 0.07
-Nodes (9): LobbyReturnRosterMock, LobbyReturnPacket, Phase, CONFIRMED, REJECTED, REQUEST, STATUS, LobbyRoster (+1 more)
+### Community 14 - "LobbyReturnPacket"
+Cohesion: 0.14
+Nodes (6): LobbyReturnPacket, Phase, CONFIRMED, REJECTED, REQUEST, STATUS
 
-### Community 15 - "GameServer.java"
+### Community 15 - "objects"
 Cohesion: 0.04
-Nodes (28): Packet, PacketType, CARD_SHOW, CHAT_MESSAGE, GAME_ACTION, GAME_OVER, GAME_START, JOIN (+20 more)
+Nodes (22): AdminBootstrap, AdminSession, PacketType, CARD_SHOW, CHAT_MESSAGE, GAME_ACTION, GAME_OVER, GAME_START (+14 more)
 
-### Community 16 - "RootTerminalDialog.java"
-Cohesion: 0.17
-Nodes (10): AdminCommandContext, AdminCommandManager, AdminCommandResult, TerminalAction, CLEAR, CLOSE, LOGOUT, NONE (+2 more)
+### Community 16 - "AdminCommandManager"
+Cohesion: 0.15
+Nodes (5): AdminCommandContext, AdminCommandManager, AdminCommandMock, NetworkMatchIntegrationMock, Solution
 
 ### Community 18 - "java.awt.image.BufferedImage"
-Cohesion: 0.06
-Nodes (18): BackAssets, PageCurlRenderer, DefaultCardModels, ActorsData, ANDRADA, ANTAL, BRINGAS, DAVID (+10 more)
+Cohesion: 0.04
+Nodes (31): ImageScaling, RoomsLook, NoirAvatarRenderer, PageCurlRenderer, DefaultCardModels, ActorsData, ANDRADA, ANTAL (+23 more)
 
 ### Community 19 - "MainScreen"
-Cohesion: 0.06
-Nodes (13): ConnectionResult, MainScreen, SwingWorker<Void, Void>, SwingWorker<HostedSession, Void>, WindowAdapter, SwingWorker<Client, Void>, MatchStart, SwingWorker<ProfileData, Void> (+5 more)
+Cohesion: 0.07
+Nodes (9): MainScreen, SwingWorker<HostedSession, Void>, WindowAdapter, SwingWorker<Client, Void>, MatchStart, SwingWorker<ProfileData, Void>, SwingWorker<Void, Void>, WindowAdapter (+1 more)
 
 ### Community 20 - "CardRef"
-Cohesion: 0.09
+Cohesion: 0.10
 Nodes (13): BotKnowledge, CardOwner, KnowledgeConflictException, OwnershipMatrix, OwnershipSnapshot, RefutationObservation, View, CardCatalogue (+5 more)
 
-### Community 21 - "OfflineMatchScreen"
-Cohesion: 0.10
-Nodes (6): OfflineMatchScreen, DefaultListCellRenderer, MouseAdapter, SwingWorker<>, SwingWorker<>, SwingWorker<>
+### Community 21 - ".choosePath"
+Cohesion: 0.15
+Nodes (3): DefaultListCellRenderer, SwingWorker<>, SwingWorker<>
 
 ### Community 22 - "NetworkMatchManager"
-Cohesion: 0.08
-Nodes (14): NetworkMatchManagerMock, NetworkMatchManager, Participant, PlayerData, State, CANCELLED, COMPLETED, IDLE (+6 more)
+Cohesion: 0.09
+Nodes (12): NetworkMatchManagerMock, NetworkMatchManager, Participant, PlayerData, State, CANCELLED, COMPLETED, IDLE (+4 more)
 
-### Community 23 - "util"
-Cohesion: 0.07
-Nodes (7): DeustoBotAdapter, GameSetup, OfflineLaboratory, PublicReplay, BoardFactory, RawPiece, RawRoom
+### Community 23 - "Room"
+Cohesion: 0.06
+Nodes (11): Tile, Room, Cell, PlacedTile, MarbleTilePanel, TileAspect, TileDirection, EAST (+3 more)
 
 ### Community 24 - "jquery-3.7.1.min.js"
 Cohesion: 0.07
 Nodes (40): Ae(), B(), Be(), c(), $e(), ee(), F(), fe() (+32 more)
 
 ### Community 25 - "LocalMatchEngine"
-Cohesion: 0.06
-Nodes (31): BotAction, LocalMatchEngine, Command, Event, EventType, ACCUSED, CLOSED, DICE (+23 more)
-
-### Community 26 - "java.util.logging.Logger"
-Cohesion: 0.08
-Nodes (3): DiceRollMock, MenuAnimationClock, AnimationFrameRate
+Cohesion: 0.09
+Nodes (18): LocalMatchEngine, Command, Event, Participant, PendingRefutation, PublicEvent, PublicPlayer, RefutationChoice (+10 more)
 
 ### Community 27 - "DatabaseService"
 Cohesion: 0.05
-Nodes (11): 2026-12-27 · Lote 14 · Revisión de logros ante fallos parciales (solo análisis, sin cambios de código), PlayerIdentityManager, PlayerProfileService, PlayerDAOMock, LegacyStatisticsMigratorMock, PlayerProfileServiceMock, PlayerProfile, PlayerDAO (+3 more)
+Nodes (17): PlayerIdentityManager, PlayerProfileService, LegacyStatisticsMigrator, MigrationResult, ALREADY_IMPORTED, IMPORTED, NO_LEGACY_FILE, AchievementStatisticsMock (+9 more)
 
 ### Community 28 - "ApplicationContext"
-Cohesion: 0.06
-Nodes (11): AbstractAction, ApplicationContext, Main, InventoryDialog, SwingWorker<Integer,Void>, ProfileStatistics, Counts, Outcome (+3 more)
+Cohesion: 0.08
+Nodes (8): SwingWorker<Void, Void>, ApplicationContext, ProfileStatistics, Counts, Outcome, DRAW, LOSS, WIN
 
 ### Community 29 - "AdminPermission"
 Cohesion: 0.07
@@ -465,31 +481,23 @@ Nodes (26): AdminIdentity, AdminPermission, ACCESS_ADMIN_TERMINAL, COLLAPSE_MATC
 
 ### Community 31 - "NoirMenuSelector"
 Cohesion: 0.06
-Nodes (9): Subscription, NoirMenuSelector, SwingWorker<Clip[], Void>, MenuButton, AbstractAction, AbstractAction, FocusAdapter, MouseAdapter (+1 more)
-
-### Community 32 - "StatisticsTableModel"
-Cohesion: 0.16
-Nodes (3): ProfileStatisticsDialog, WindowAdapter, JTable
+Nodes (8): NoirMenuSelector, SwingWorker<Clip[], Void>, MenuButton, AbstractAction, AbstractAction, FocusAdapter, MouseAdapter, MouseMotionAdapter
 
 ### Community 33 - ".execute"
 Cohesion: 0.06
 Nodes (22): MatchPlayerSnapshot, Result, DISCONNECTED, DRAW, LOSS, PENDING, WIN, MatchSnapshot (+14 more)
 
 ### Community 34 - "Player"
-Cohesion: 0.04
-Nodes (17): 2026-12-27 · Lote 10 · ARQ-01 y ARQ-05 — El dominio deja de depender del tablero Swing (aprobado), DicePathfinder, PlayableMatchMockTest, BoardGrid, Tile, Piece, BoardLayout, PlacedTile (+9 more)
+Cohesion: 0.06
+Nodes (8): 2026-12-27 · Lote 10 · ARQ-01 y ARQ-05 — El dominio deja de depender del tablero Swing (aprobado), DicePathfinder, PlayableMatchMockTest, BoardGrid, Piece, BoardLayout, ARQ-01 · El dominio depende de un componente Swing, MovementEquivalenceTest
 
 ### Community 35 - "GameHistoryPanel"
-Cohesion: 0.06
-Nodes (10): GameHistoryPanel, DocumentListener, JPanel, JComponent, JTextField, FileTask, JButton, RegistryIcon (+2 more)
-
-### Community 36 - "AchievementRecoveryService"
-Cohesion: 0.10
-Nodes (10): AchievementRecoveryService, AwardWriter, RecoveryReport, LegacyStatisticsMigrator, MigrationResult, ALREADY_IMPORTED, IMPORTED, NO_LEGACY_FILE (+2 more)
+Cohesion: 0.08
+Nodes (7): GameHistoryPanel, DocumentListener, JPanel, JComponent, FileTask, SwingWorker<Void, Void>, JSeparator
 
 ### Community 37 - "Player"
-Cohesion: 0.05
-Nodes (7): RoundManager, ServerMovementValidator, TurnRules, TutorialSession, Choice, BoardLayoutMock, Player
+Cohesion: 0.08
+Nodes (6): AccusationValidator, ServerMovementValidator, TurnRules, TutorialSession, Choice, RawRoom
 
 ### Community 38 - "Cosmetics"
 Cohesion: 0.10
@@ -497,90 +505,86 @@ Nodes (11): Cosmetics, Skin, BRONZE, CHAMP, CLASSIC, DIAMOND, GOLD, Slot (+3 mor
 
 ### Community 39 - "AchievementType"
 Cohesion: 0.04
-Nodes (43): AchievementEvaluator, AchievementType, AGAINST_ALL_ODDS, CONSECUTIVE_LOSSES, CONSECUTIVE_WINS, DEFEAT_THE_PREVIOUS_MATCH_WINNER, DEFEAT_THE_SAME_OPPONENT, DISTINCT_OPPONENTS_PLAYED_AGAINST (+35 more)
+Nodes (42): AchievementEvaluator, AchievementType, AGAINST_ALL_ODDS, CONSECUTIVE_LOSSES, CONSECUTIVE_WINS, DEFEAT_THE_PREVIOUS_MATCH_WINNER, DEFEAT_THE_SAME_OPPONENT, DISTINCT_OPPONENTS_PLAYED_AGAINST (+34 more)
 
 ### Community 40 - "Migration"
 Cohesion: 0.10
-Nodes (7): Migration, MigrationV4, MigrationV5, MigrationV6, RequirementUpdate, MigrationV8, MigrationV9
+Nodes (6): Migration, MigrationV4, MigrationV5, MigrationV6, RequirementUpdate, MigrationV9
 
 ### Community 41 - "RootTerminalDialog"
-Cohesion: 0.09
-Nodes (5): RootTerminalDialog, SwingWorker<Optional<LoginResult>, Void>, AbstractAction, SwingWorker<Void, Void>, SwingWorker<AdminCommandResult, Void>
+Cohesion: 0.08
+Nodes (6): RootTerminalDialog, SwingWorker<Optional<LoginResult>, Void>, AbstractAction, SwingWorker<Void, Void>, SwingWorker<AdminCommandResult, Void>, LoginResult
 
-### Community 42 - ".main"
-Cohesion: 0.25
-Nodes (3): LoreCommands, LoreManagerMock, LorePersistenceMock
+### Community 42 - "LoreManager"
+Cohesion: 0.14
+Nodes (5): LoreCommands, LoreManager, DiscoveryStore, LoreProgress, LorePersistenceMock
 
 ### Community 43 - "Listener"
-Cohesion: 0.04
-Nodes (10): Client.Listener, Client.Listener, Client.Listener, GameClient.PacketListener, Listener, ConsoleClientListener, GameStartPacket, CardData (+2 more)
+Cohesion: 0.06
+Nodes (7): L, L, LobbyNetworkTest, Peer, GameClient.PacketListener, Listener, ConsoleClientListener
 
 ### Community 45 - "AchievementDAO"
-Cohesion: 0.07
-Nodes (9): AchievementManager, AchievementUnlock, MatchProgressPlan, AchievementService, PlayerStatisticsService, AchievementStatisticsMock, AchievementDAO, AchievementProgress (+1 more)
+Cohesion: 0.09
+Nodes (3): AchievementDAO, AchievementProgress, AchievementDefinition
 
 ### Community 46 - "MusicManager"
-Cohesion: 0.08
+Cohesion: 0.09
 Nodes (9): MusicManager, ClipLoader, Track, DEFEAT, INVESTIGATION, MENU, TENSION, VICTORY (+1 more)
 
-### Community 49 - "BotSnapshot"
-Cohesion: 0.19
-Nodes (6): BotDecision, BotSnapshot, BotStrategy, DetectiveStrategy, RookieStrategy, StrategySupport
+### Community 47 - "TurnHUD"
+Cohesion: 0.08
+Nodes (5): TurnHUD, JComponent, JComponent, FadeLabel, NoirCircularProgress
 
-### Community 50 - "CardInspectionOverlay"
-Cohesion: 0.12
-Nodes (3): 2026-12-27 · Lote 12 · CC-01 — Partir métodos largos de pintado (aprobado), CardInspectionOverlay, CC-01 · Métodos excesivamente largos (13 de 150 líneas o más)
+### Community 49 - "BotSnapshot"
+Cohesion: 0.14
+Nodes (7): BotDecision, BotAction, BotSnapshot, BotStrategy, DetectiveStrategy, RookieStrategy, StrategySupport
 
 ### Community 51 - "VirtualProcessor"
-Cohesion: 0.20
-Nodes (7): VirtualProcessor, Instruction, Register, A, B, C, D
-
-### Community 52 - ".OfflineMatchScreen"
-Cohesion: 0.07
-Nodes (4): CaffeineRoomTracker, SwingWorker<>, WindowAdapter, WindowAdapter
+Cohesion: 0.08
+Nodes (23): VirtualProcessor, Instruction, Opcode, ADD, AND, CMP, HLT, JMP (+15 more)
 
 ### Community 53 - "AdminAuthenticator"
-Cohesion: 0.10
-Nodes (6): AdminAuthenticator, Credential, AdminSession, LoginResult, AdminAuthenticatorMock, MutableClock
+Cohesion: 0.11
+Nodes (5): AdminAuthenticator, Credential, AdminAuthenticatorMock, MutableClock, AdminServiceMock
 
 ### Community 54 - "PathPlanner"
-Cohesion: 0.24
-Nodes (6): Geometry, PathPlanner, Cell, Plan, RoomGeometry, Routes
+Cohesion: 0.19
+Nodes (7): Geometry, MoveOption, PathPlanner, Cell, Plan, RoomGeometry, Routes
 
-### Community 55 - "AchievementsPanel"
-Cohesion: 0.05
-Nodes (17): AchievementCard, AchievementFilter, Sort, CATALOGUE, NAME, PROGRESS, TIER, Status (+9 more)
+### Community 55 - "Status"
+Cohesion: 0.11
+Nodes (12): AchievementFilter, Sort, CATALOGUE, NAME, PROGRESS, TIER, Status, ALL (+4 more)
 
 ### Community 56 - "NoirPopupMenu"
-Cohesion: 0.06
-Nodes (14): Emblem, ComponentAdapter, ComponentAdapter, NoirPopupMenu, ActionIcon, BasicMenuItemUI, JMenuItem, PopupMenuListener (+6 more)
+Cohesion: 0.08
+Nodes (11): NoirPopupMenu, ActionIcon, BasicMenuItemUI, JMenuItem, PopupMenuListener, MenuIcon, DELETE, EXPORT (+3 more)
 
-### Community 58 - "javax.swing.event.DocumentEvent"
-Cohesion: 0.15
-Nodes (7): DocumentListener, DocumentListener, DocumentListener, changedUpdate(), insertUpdate(), removeUpdate(), DocumentListener
+### Community 58 - "GameHistoryPanel.java"
+Cohesion: 0.09
+Nodes (7): DocumentListener, DocumentListener, DocumentListener, changedUpdate(), insertUpdate(), removeUpdate(), NoirMessageDialog
 
 ### Community 59 - "ArchitectDialog"
-Cohesion: 0.15
-Nodes (3): ArchitectDialog, SwingWorker<String, Void>, SwingWorker<Void, Void>
+Cohesion: 0.10
+Nodes (4): ArchitectDialog, WindowAdapter, SwingWorker<String, Void>, SwingWorker<Void, Void>
 
 ### Community 60 - "DeductionEngine"
-Cohesion: 0.11
-Nodes (12): DeductionEngine, Budget, Clause, DeductionResult, Problem, Quota, Status, SAT (+4 more)
+Cohesion: 0.12
+Nodes (10): DeductionEngine, Budget, Clause, DeductionResult, Problem, Quota, Status, SAT (+2 more)
 
 ### Community 61 - "GameHistory"
-Cohesion: 0.10
+Cohesion: 0.12
 Nodes (3): GameEvent, GameHistory, GameHistoryWriterThread
 
 ### Community 62 - "Achievement"
 Cohesion: 0.04
-Nodes (14): Achievement, AchievementCatalogue, Entry, Tier, AchievementLevel, BRONZE, CHAMP, DIAMOND (+6 more)
+Nodes (18): Achievement, AchievementCatalogue, Entry, Tier, AchievementLevel, BRONZE, CHAMP, DIAMOND (+10 more)
 
 ### Community 63 - "NoirDialog"
 Cohesion: 0.08
-Nodes (9): SecretDossierDialog, NoirDialog, JComponent, MouseAdapter, MouseMotionAdapter, JButton, JPanel, JPanel (+1 more)
+Nodes (10): AchievementsDialog, NoirConfirmDialog, NoirDialog, JComponent, MouseAdapter, MouseMotionAdapter, JButton, JPanel (+2 more)
 
 ### Community 64 - "Report"
-Cohesion: 0.13
+Cohesion: 0.12
 Nodes (6): ProbabilityEngine, Report, SuggestionValue, Sample, WeightedSample, ProbabilityTests
 
 ### Community 65 - "StartupIntro"
@@ -588,63 +592,63 @@ Cohesion: 0.09
 Nodes (6): StartupIntro, JComponent, KeyAdapter, MouseAdapter, WindowAdapter, Renderer
 
 ### Community 66 - "Client"
-Cohesion: 0.08
-Nodes (4): HostedSession, Client, NetworkTestMain, ChatMessagePacket
+Cohesion: 0.07
+Nodes (4): Client, NetworkTestMain, CardShowPacket, PlayerMovePacket
 
 ### Community 68 - "DatabaseConfig"
+Cohesion: 0.08
+Nodes (8): DatabaseConfigMock, DatabaseServiceMock, DatabaseConfig, DatabaseType, RQLITE_MANAGED, RQLITE_REMOTE, SQLITE, Holder
+
+### Community 70 - "GameStartPacket"
+Cohesion: 0.09
+Nodes (5): Client.Listener, Client.Listener, GameStartPacket, CardData, Peer
+
+### Community 71 - "SettingsDialog"
 Cohesion: 0.06
-Nodes (10): DatabaseConfigMock, JDBCDependencyHandlerMock, DatabaseConfig, DatabaseType, RQLITE_MANAGED, RQLITE_REMOTE, SQLITE, Holder (+2 more)
+Nodes (6): NoirSlider, NoirSliderUI, NoirToggleSwitch, SettingsDialog, JButton, SoundWaveIcon
 
 ### Community 72 - "DBManager"
-Cohesion: 0.13
-Nodes (3): BDManagerMock, DBManager, MigrationV2
+Cohesion: 0.10
+Nodes (5): BDManagerMock, DBManager, MigrationV3, MigrationV7, MigrationV8
 
 ### Community 73 - "rebuild.py"
-Cohesion: 0.23
-Nodes (7): export(), load_tiles(), archive(), main(), pack_url(), prepare_models(), write_manifest()
-
-### Community 74 - "DetectiveCard"
-Cohesion: 0.08
-Nodes (4): CaseFileLayout, DetectiveCard, java.awt.event.MouseAdapter, NoirCheckBox
+Cohesion: 0.12
+Nodes (13): main(), export(), load_tiles(), archive(), main(), pack_url(), prepare_models(), write_manifest() (+5 more)
 
 ### Community 76 - "tools/bluetooth/ble_bridge.py"
-Cohesion: 0.06
-Nodes (21): create_ble_server(), guest_mode(), host_mode(), log(), main(), report_windows_adapter(), start_winrt_advertising(), make_callback() (+13 more)
+Cohesion: 0.07
+Nodes (21): guest_mode(), host_mode(), log(), main(), report_windows_adapter(), start_winrt_advertising(), make_callback(), changed() (+13 more)
 
 ### Community 79 - "NoirActionButton"
-Cohesion: 0.12
-Nodes (4): NoirActionButton, java.awt.event.FocusAdapter, MouseAdapter, Palette
+Cohesion: 0.18
+Nodes (3): 2026-12-27 · Lote 12 · CC-01 — Partir métodos largos de pintado (aprobado), NoirActionButton, Palette
 
 ### Community 81 - "AchievementType"
 Cohesion: 0.06
 Nodes (26): Achievement, AchievementType, CHAMPION, DEDICATED, DICE_MASTER, DOUBLE_SIX, EXPLORER, FIRST_GAME (+18 more)
 
-### Community 82 - "list"
-Cohesion: 0.04
-Nodes (6): AdminBootstrap, ArchitectCommands, GameConfig, DatabaseServiceMock, VirtualProcessorMock, TutorialPage
+### Community 82 - ".main"
+Cohesion: 0.20
+Nodes (5): Combination, MatchStarted, PlayerStart, PlayerData, AchievementManagerMock
 
 ### Community 85 - "LoreDiscovery"
-Cohesion: 0.09
-Nodes (20): LoreDiscovery, ANDRADA_DOSSIER, ANTAL_DOSSIER, ARCHIVE_ACCESS, BAKER_STREET, CLASSIFIED_FILES, COUNCIL_DISCOVERED, DAVID_DOSSIER (+12 more)
+Cohesion: 0.08
+Nodes (22): LoreDiscovery, ANDRADA_DOSSIER, ANTAL_DOSSIER, ARCHIVE_ACCESS, BAKER_STREET, CLASSIFIED_FILES, COUNCIL_DISCOVERED, DAVID_DOSSIER (+14 more)
 
 ### Community 87 - "GameActionType"
-Cohesion: 0.04
-Nodes (43): Lote 4 · ERR-02 (descartado tras el análisis), DeustoMurder — Plan de mejora, Lotes de bajo riesgo (sin aprobación de arquitectura), Problemas pendientes (no auditados en profundidad), Requieren tu aprobación, GameActionType, ACCUSATION_CORRECT, ACCUSATION_INCORRECT (+35 more)
+Cohesion: 0.06
+Nodes (32): GameActionType, ACCUSATION_CORRECT, ACCUSATION_INCORRECT, ACCUSATION_REJECTED, ADMIN_ACTION_REJECTED, ADMIN_PAUSE_STATE, ADMIN_TELEPORT, DICE_RESULT (+24 more)
 
 ### Community 88 - "ChatRenderer"
-Cohesion: 0.08
-Nodes (6): ChatChannel, GENERAL, PRIVATE, SYSTEM, ChatRenderer, JButton
-
-### Community 89 - "NoirWindowResizer"
-Cohesion: 0.11
-Nodes (11): NoirWindowResizer, MouseAdapter, Direction, EAST, NORTH, NORTH_EAST, NORTH_WEST, SOUTH (+3 more)
+Cohesion: 0.10
+Nodes (5): ChatChannel, GENERAL, PRIVATE, SYSTEM, ChatRenderer
 
 ### Community 91 - ".MainScreen"
-Cohesion: 0.14
-Nodes (3): NoirInvestigatorTools, Tool, FocusAdapter
+Cohesion: 0.13
+Nodes (4): Subscription, Tool, FocusAdapter, MouseAdapter
 
 ### Community 92 - ".stop"
-Cohesion: 0.16
+Cohesion: 0.15
 Nodes (3): TutorialLauncherButton, AbstractAction, WindowAdapter
 
 ### Community 93 - "NoirTitleBar"
@@ -652,40 +656,44 @@ Cohesion: 0.11
 Nodes (8): NoirTitleBar, Control, CLOSE, MAXIMIZE, MINIMIZE, JButton, DetectiveIcon, MouseAdapter
 
 ### Community 94 - "sqlexception"
-Cohesion: 0.18
-Nodes (3): DatabaseMigrationManagerMock, MigrationV2Mock, DatabaseMigrationManager
+Cohesion: 0.14
+Nodes (4): DatabaseMigrationManagerMock, DatabaseMigrationManager.Migration, MigrationV2Mock, DatabaseMigrationManager
 
 ### Community 97 - "script.js"
 Cohesion: 0.11
 Nodes (20): copySnippet(), copyToClipboard(), createElem(), expand(), getVisibleFilterInput(), handleScroll(), initSectionData(), loadScripts() (+12 more)
 
 ### Community 98 - ".getInstance"
-Cohesion: 0.13
-Nodes (5): AbstractAction, AbstractAction, AbstractAction, FocusAdapter, MouseAdapter
+Cohesion: 0.11
+Nodes (6): AbstractAction, AbstractAction, AbstractAction, FocusAdapter, MouseAdapter, MouseAdapter
 
 ### Community 99 - "ArtificialDetective"
-Cohesion: 0.09
-Nodes (7): ArtificialDetective, BotController, BotDifficulty, DETECTIVE, INSPECTOR, MASTERMIND, ROOKIE
+Cohesion: 0.15
+Nodes (4): ArtificialDetective, BotController, KnowledgeTests, Deal
 
 ### Community 102 - "Tests"
 Cohesion: 0.12
 Nodes (5): EventProvider, Params, Provider3, Provider4, Tests
 
-### Community 104 - "SettingsDialog"
-Cohesion: 0.13
-Nodes (4): SettingsDialog, SwingWorker<Object[], Void>, SwingWorker<Void, Void>, SettingRow
+### Community 104 - "Server"
+Cohesion: 0.15
+Nodes (3): LobbyControl, HostedSession, Server
 
 ### Community 105 - "PlayerStatistics"
 Cohesion: 0.08
 Nodes (6): HistoryMock, LocalProfileStatistics, PlayerStatistics, ProfileMatchTracker, StatisticsManager, ProfileStatisticsIntegrationTest
 
 ### Community 106 - ".NoirConfirmDialog"
-Cohesion: 0.10
-Nodes (4): JButton, JComponent, AbstractAction, NoirFileChooser
+Cohesion: 0.12
+Nodes (3): JButton, JComponent, AbstractAction
+
+### Community 108 - "RecipientRenderer"
+Cohesion: 0.15
+Nodes (4): JComponent, RecipientRenderer, SystemMessageRenderer, NoirComboRenderer
 
 ### Community 109 - "AdminService"
-Cohesion: 0.15
-Nodes (4): AdminAuditLog, Entry, AdminService, AdminServiceMock
+Cohesion: 0.13
+Nodes (9): AdminService, AdminCommandResult, TerminalAction, CLEAR, CLOSE, LOGOUT, NONE, REAUTHENTICATE (+1 more)
 
 ### Community 110 - "AdminCommand"
 Cohesion: 0.07
@@ -700,36 +708,28 @@ Cohesion: 0.14
 Nodes (26): categories, checkUnnamed(), createMatcher(), doSearch(), getClassPrefix(), getPrefix(), searchIndex(), escapeHtml() (+18 more)
 
 ### Community 115 - "CaseSummaryDialog"
-Cohesion: 0.17
+Cohesion: 0.20
 Nodes (3): CaseSummaryDialog, JComponent, JLabel
 
 ### Community 118 - "RoomInspectionOverlay"
 Cohesion: 0.11
 Nodes (3): RoomInspectionOverlay, AbstractAction, MouseAdapter
 
-### Community 120 - "LobbyScene"
-Cohesion: 0.14
-Nodes (3): LobbyScene, ActorView, CourtyardTest
-
-### Community 121 - "KnowledgeTests"
-Cohesion: 0.36
-Nodes (3): Theory, KnowledgeTests, Deal
+### Community 121 - "DeductionTests"
+Cohesion: 0.27
+Nodes (3): Theory, DeductionTests, Deal
 
 ### Community 122 - "NoirToastManager"
-Cohesion: 0.08
-Nodes (11): NoirToastManager, ComponentAdapter, ToastPanel, Type, ACHIEVEMENT, ERROR, EVIDENCE, INFO (+3 more)
+Cohesion: 0.12
+Nodes (3): NoirToastManager, ComponentAdapter, ToastPanel
 
-### Community 128 - "AnimatedBackGround"
-Cohesion: 0.09
-Nodes (4): AnimatedBackGround, Camera, RecursiveAction, RecursiveAction
-
-### Community 132 - "LobbyActor"
+### Community 127 - "DiceRollPanel"
 Cohesion: 0.15
-Nodes (3): CourtyardPath, LobbyActor, CharacterSprites
+Nodes (3): DiceRollPanel, MouseAdapter, Face
 
 ### Community 134 - "NoirImportDialog"
-Cohesion: 0.11
-Nodes (8): NoirImportDialog, java.awt.event.FocusAdapter, JButton, ImportResult, APPEND, CANCEL, REPLACE, AbstractAction
+Cohesion: 0.14
+Nodes (7): NoirImportDialog, JButton, ImportResult, APPEND, CANCEL, REPLACE, AbstractAction
 
 ### Community 135 - "NoirDivider"
 Cohesion: 0.11
@@ -740,112 +740,104 @@ Cohesion: 0.12
 Nodes (5): EventProvider, Params, Provider3, Provider4, Tests
 
 ### Community 137 - "GameOverPacket"
-Cohesion: 0.06
-Nodes (6): GameOverPacket, WinnerScreen, CaseCard, FadePanel, GradientBackground, java.awt.event.WindowAdapter
+Cohesion: 0.04
+Nodes (16): AchievementRecoveryMock, CheckedAction, NetworkAchievementPersistenceMock, CheckedAction, NetworkAchievementResult, NetworkMatchResult, NetworkPlayerResult, Result (+8 more)
 
 ### Community 138 - "Type"
 Cohesion: 0.13
 Nodes (11): Type, ACCUSATION_MADE, CARD_REVEALED, DICE_ROLLED, MATCH_CANCELLED, MATCH_COMPLETED, MATCH_STARTED, PLAYER_MOVED (+3 more)
 
 ### Community 139 - "PendingAchievementStore"
-Cohesion: 0.13
-Nodes (4): PendingAchievementResult, PendingAchievementStore, Receipt, ReceiptRecoveryTest
+Cohesion: 0.10
+Nodes (6): AchievementRecoveryService, AwardWriter, RecoveryReport, PendingAchievementResult, PendingAchievementStore, Receipt
 
 ### Community 140 - "Message"
-Cohesion: 0.11
-Nodes (8): CC-01 · Seis métodos más, ChatHistory, Message, BubbleRenderer, BubbleSize, java.awt.event.ComponentAdapter, java.awt.event.ComponentAdapter, SystemMessageRenderer
+Cohesion: 0.15
+Nodes (5): CC-01 · Seis métodos más, ChatHistory, Message, BubbleRenderer, BubbleSize
 
 ### Community 141 - "LoreChapter"
 Cohesion: 0.14
-Nodes (9): LoreChapter, AWARENESS, BEYOND_THE_ARCHITECTS, COMPLETED, CONTRADICTION, CURIOSITY, THE_UNDEFINED, UNDERSTANDING (+1 more)
+Nodes (10): LoreChapter, AWARENESS, BEYOND_THE_ARCHITECTS, COMPLETED, CONTRADICTION, CURIOSITY, THE_UNDEFINED, UNDERSTANDING (+2 more)
 
 ### Community 142 - "DiceRollPanel"
-Cohesion: 0.17
-Nodes (4): AnimatedDie, Face, Quaternion, Vec3
+Cohesion: 0.23
+Nodes (3): AnimatedDie, Quaternion, Vec3
 
 ### Community 143 - "NetworkAddressResolver"
-Cohesion: 0.12
+Cohesion: 0.14
 Nodes (10): NetworkAddressResolverMock, NetworkAddressResolver, NetworkAddress, NetworkType, ETHERNET, OTHER, TAILSCALE, VIRTUAL (+2 more)
 
-### Community 144 - "GameServer"
-Cohesion: 0.16
-Nodes (6): GameServer, PendingRefutation, Theory, LocalServerRegistry, PlayerSnapshot, ServerSnapshot
+### Community 144 - "CourtyardCommand"
+Cohesion: 0.14
+Nodes (7): CourtyardCommand, java.awt.event.FocusAdapter, java.awt.event.MouseAdapter, Style, DANGER, PRIMARY, SECONDARY
 
 ### Community 145 - "NoirTextField"
 Cohesion: 0.16
-Nodes (3): NoirTextField, GlowCaret, FocusAdapter
+Nodes (3): NoirTextField, GlowCaret, DocumentListener
 
 ### Community 146 - "ActionButton"
-Cohesion: 0.14
-Nodes (4): ActionButton, java.awt.event.FocusAdapter, MouseAdapter, MouseAdapter
-
-### Community 148 - "StartupConsole"
-Cohesion: 0.16
-Nodes (3): 2026-12-27 · Lote 5b · CC-03 — Logger común (aprobado), StartupConsole, StartupHandler
-
-### Community 150 - "Event"
 Cohesion: 0.20
-Nodes (10): Event, CONTEXT_CLOSED, CONTEXT_OPENED, LOGIN_DENIED, LOGIN_GRANTED, LOGOUT_DENIED, LOGOUT_GRANTED, PERMISSION_DENIED (+2 more)
+Nodes (3): ActionButton, java.awt.event.FocusAdapter, MouseAdapter
+
+### Community 150 - "AdminAuditLog"
+Cohesion: 0.13
+Nodes (12): AdminAuditLog, Entry, Event, CONTEXT_CLOSED, CONTEXT_OPENED, LOGIN_DENIED, LOGIN_GRANTED, LOGOUT_DENIED (+4 more)
 
 ### Community 151 - "TurnHistoryIntegrationMock"
 Cohesion: 0.08
 Nodes (5): TurnTimerThread, TurnHistoryIntegrationMock, CheckedTest, SwingWorker<Void, String>, java.awt.event.WindowAdapter
 
 ### Community 152 - "LobbyStatePacket"
-Cohesion: 0.15
-Nodes (4): LobbyNetworkTest, Peer, LobbyStatePacket, Member
-
-### Community 153 - "EvidenceDeckButton"
-Cohesion: 0.10
-Nodes (5): JButton, EvidenceDeckButton, FocusAdapter, mouseClicked(), MouseAdapter
+Cohesion: 0.14
+Nodes (3): Client.Listener, LobbyStatePacket, Member
 
 ### Community 154 - ".main"
-Cohesion: 0.11
-Nodes (9): CareerMatch, AchievementRecoveryMock, CheckedAction, AchievementMatchDAOMock, NetworkAchievementResult, AchievementMatchDAO, AwardResult, ProgressState (+1 more)
-
-### Community 155 - "InGameScreen.java"
-Cohesion: 0.11
-Nodes (4): ImageScaling, PlayerTokenRenderer, AllFonts, AllThemes
+Cohesion: 0.09
+Nodes (8): CareerMatch, MatchProgressPlan, AchievementEvaluatorMock, AchievementMatchDAOMock, AchievementMatchDAO, AwardResult, ProgressState, StoredAward
 
 ### Community 156 - "Clip"
-Cohesion: 0.21
-Nodes (4): LobbyAssets, Clip, Frame, CourtyardAssetsTest
+Cohesion: 0.17
+Nodes (5): LobbyAssets, CharacterSprites, Clip, Frame, CourtyardAssetsTest
 
-### Community 157 - ".main"
-Cohesion: 0.08
-Nodes (23): 2026-12-27 · Lote 11 · ARQ-03 — Primera extracción de `GameServer` (aprobado), 2026-12-27 · Lote 13 · Cierre de la auditoría: ARQ-02, ARQ-03, CC-01 y PERF (aprobado), 2026-12-27 · Lote 15 · ACH-02 · Contador de recibos reconstruible (aprobado), 2026-12-27 · Lote 16 · Análisis cuantitativo de código duplicado (solo análisis, sin cambios de código), 2026-12-27 · Lote 6 · PERF-01 — Medido y no aplicado, 2026-12-27 · Lote 7 · CC-06 (borrado) y PERF-04 (registro temporal), 2026-12-27 · Lote 8 · Retirada del registro temporal PERF-04, 2026-12-27 · Lote 9 · ARQ-04 — `PlayableMatchController` movido a `ui.match` (aprobado) (+15 more)
+### Community 157 - "DeustoMurder — Registro de mejoras"
+Cohesion: 0.14
+Nodes (12): 2026-12-27 · Lote 11 · ARQ-03 — Primera extracción de `GameServer` (aprobado), 2026-12-27 · Lote 15 · ACH-02 · Contador de recibos reconstruible (aprobado), 2026-12-27 · Lote 16 · Análisis cuantitativo de código duplicado (solo análisis, sin cambios de código), 2026-12-27 · Lote 6 · PERF-01 — Medido y no aplicado, 2026-12-27 · Lote 7 · CC-06 (borrado) y PERF-04 (registro temporal), 2026-12-27 · Lote 8 · Retirada del registro temporal PERF-04, 2026-12-27 · Lote 9 · ARQ-04 — `PlayableMatchController` movido a `ui.match` (aprobado), 2026-12-28 · Lote 17 · DUP-01 y DUP-02 (aprobado) (+4 more)
 
-### Community 159 - ".session"
-Cohesion: 0.16
-Nodes (3): MatchHandoffTest, Peer, MatchLifecycleTest
+### Community 160 - ".stopPlayerFocus"
+Cohesion: 0.13
+Nodes (3): MouseAdapter, MouseAdapter, MouseAdapter
 
 ### Community 161 - "EasterEggManager"
 Cohesion: 0.10
 Nodes (4): EasterEggManager, MenuEasterEggs, MemoryPanel, KeySequenceTrigger
 
+### Community 162 - "BotDifficulty"
+Cohesion: 0.25
+Nodes (6): BotDifficulty, DETECTIVE, INSPECTOR, MASTERMIND, ROOKIE, ArtificialDetectivesMock
+
 ### Community 164 - "NoirFullscreenManager"
-Cohesion: 0.11
-Nodes (5): java.awt.event.ComponentAdapter, java.awt.event.ComponentAdapter, NoirFullscreenManager, AbstractAction, AbstractAction
+Cohesion: 0.21
+Nodes (3): NoirFullscreenManager, AbstractAction, AbstractAction
 
 ### Community 168 - "JComponent"
-Cohesion: 0.13
-Nodes (5): JComponent, JComponent, MouseAdapter, JComponent, JButton
+Cohesion: 0.20
+Nodes (3): JComponent, JComponent, JButton
 
 ### Community 169 - "render.py"
-Cohesion: 0.17
+Cohesion: 0.21
 Nodes (10): pose(), aim(), assign(), parent_delta(), add_light(), create_character(), find(), mh_values() (+2 more)
 
 ### Community 170 - "scripts/package-common.sh"
 Cohesion: 0.12
 Nodes (11): build.sh script, jdk.sh script, prepare_package_layout(), package-common.sh script, package-macos.sh script, build.sh script, jdk.sh script, prepare_package_layout() (+3 more)
 
-### Community 173 - ".main"
-Cohesion: 0.19
-Nodes (3): AdminAchievementCommandMock, AdminBootstrapMock, AdminServerMock
+### Community 173 - ".isEnabled"
+Cohesion: 0.15
+Nodes (5): JButton, FocusAdapter, mouseClicked(), MouseAdapter, FocusAdapter
 
 ### Community 174 - ".main"
-Cohesion: 0.10
-Nodes (11): AfkGuestIntegrationTest, L, AfkIntegrationTest, L, AfkTracker, 1. Resumen ejecutivo, 3. Áreas verificadas sin hallazgos, 4. Áreas no auditadas en profundidad (+3 more)
+Cohesion: 0.07
+Nodes (10): AdminServerMock, AfkGuestIntegrationTest, AfkIntegrationTest, MultiplayerIdentityMock, Client.Listener, Client.Listener, Client.Listener, BluetoothTransportTest (+2 more)
 
 ### Community 175 - "Código de Conducta — DeustoMurder"
 Cohesion: 0.12
@@ -855,28 +847,20 @@ Nodes (16): 11. Ámbito de aplicación, 13. Procedimiento de investigación, 14.
 Cohesion: 0.40
 Nodes (4): CardType, ACTOR, ROOM, WEAPON
 
-### Community 179 - "Opcode"
-Cohesion: 0.12
-Nodes (15): Opcode, ADD, AND, CMP, HLT, JMP, JNZ, JZ (+7 more)
-
-### Community 180 - "ReplayDialog"
-Cohesion: 0.11
-Nodes (4): ReplayDialog, BoardPreview, SwingWorker<List<Frame>,Void>, SwingWorker<Void,Void>
-
-### Community 181 - ".installInput"
-Cohesion: 0.17
-Nodes (3): AbstractAction, MouseAdapter, MouseMotionAdapter
-
 ### Community 182 - "EvidenceCardRenderer"
-Cohesion: 0.22
-Nodes (5): EvidenceCardRenderer, Kind, LOCATION, SUSPECT, WEAPON
+Cohesion: 0.19
+Nodes (6): EvidenceCardRenderer, Kind, LOCATION, SUSPECT, WEAPON, Face
 
 ### Community 183 - "Type"
 Cohesion: 0.12
 Nodes (15): Type, ACCUSATION_CORRECT, ACCUSATION_INCORRECT, ACCUSATION_MADE, CUSTOM, GAME_FINISHED, GAME_STARTED, PLAYER_DISCONNECTED (+7 more)
 
+### Community 185 - "Direction"
+Cohesion: 0.15
+Nodes (9): Direction, EAST, NORTH, NORTH_EAST, NORTH_WEST, SOUTH, SOUTH_EAST, SOUTH_WEST (+1 more)
+
 ### Community 188 - ".style"
-Cohesion: 0.26
+Cohesion: 0.29
 Nodes (3): CluedoTableTheme, DefaultTableCellRenderer, DefaultTableCellRenderer
 
 ### Community 189 - "search-page.js"
@@ -884,40 +868,44 @@ Cohesion: 0.24
 Nodes (10): doPageSearch(), renderItem(), renderResults(), renderResult(), renderTable(), schedulePageSearch(), select(), setSearchUrl() (+2 more)
 
 ### Community 190 - "ArchitectPersonnel"
-Cohesion: 0.18
-Nodes (5): ArchitectPersonnel, ANDRADA, ANTAL, DAVID, LUKA
+Cohesion: 0.15
+Nodes (6): ArchitectCommands, ArchitectPersonnel, ANDRADA, ANTAL, DAVID, LUKA
 
 ### Community 192 - "OpeningDealOverlay"
-Cohesion: 0.21
+Cohesion: 0.19
 Nodes (3): OpeningDealOverlay, Flight, Sprite
 
-### Community 193 - "LiveSpectatorDialog"
-Cohesion: 0.06
-Nodes (20): Event, ACCUSATION, DICE, ELIMINATION, FINISHED, MOVE, OTHER, PASSAGE (+12 more)
-
-### Community 194 - "LobbyScreen"
+### Community 194 - "LobbyRoster"
 Cohesion: 0.05
-Nodes (14): LobbyScreen, SwingWorker<T, Void>, SwingWorker<BufferedImage, Void>, CinematicPanel, CourtyardCommand, java.awt.event.FocusAdapter, java.awt.event.MouseAdapter, SwingWorker<ProfileData, Void> (+6 more)
+Nodes (14): LobbyScreen, SwingWorker<T, Void>, SwingWorker<BufferedImage, Void>, CinematicPanel, Emblem, AbstractAction, ComponentAdapter, ComponentAdapter (+6 more)
+
+### Community 195 - "Event"
+Cohesion: 0.14
+Nodes (14): Event, ACCUSATION, DICE, ELIMINATION, FINISHED, MOVE, OTHER, PASSAGE (+6 more)
 
 ### Community 196 - "Step"
 Cohesion: 0.29
 Nodes (7): Step, ANIMATING, FINISHED, JOINING, MOVEMENT_ANIMATING, MOVING, WAIT_ROLL
 
 ### Community 197 - "AchievementEvent"
-Cohesion: 0.20
-Nodes (16): AchievementEvent, AccusationMade, CardKey, CardRevealed, Combination, MatchCancelled, MatchCompleted, MatchStarted (+8 more)
+Cohesion: 0.25
+Nodes (12): AchievementEvent, AccusationMade, CardKey, CardRevealed, MatchCancelled, MatchCompleted, Payload, PlayerMoved (+4 more)
 
-### Community 200 - ".main"
-Cohesion: 0.16
-Nodes (4): MultiplayerIdentityMock, Client.Listener, Client.Listener, Client.Listener
+### Community 203 - "ProfileDialog"
+Cohesion: 0.15
+Nodes (4): ProfileDialog, JComponent, MouseAdapter, JPanel
 
-### Community 204 - "java.awt.event.WindowEvent"
-Cohesion: 0.12
-Nodes (7): WindowAdapter, WindowAdapter, WindowAdapter, WindowAdapter, WindowAdapter, WindowAdapter, WindowAdapter
+### Community 204 - ".open"
+Cohesion: 0.05
+Nodes (14): WindowAdapter, WindowAdapter, SwingWorker<Void, Void>, WindowAdapter, WindowAdapter, WindowAdapter, SwingWorker<>, WindowAdapter (+6 more)
 
 ### Community 205 - "EvidenceStackPanel"
+Cohesion: 0.12
+Nodes (4): EvidenceStackPanel, MouseAdapter, MouseMotionAdapter, Pose
+
+### Community 208 - "ProfileAchievementPanel"
 Cohesion: 0.13
-Nodes (3): EvidenceStackPanel, Face, Pose
+Nodes (3): AchievementProgressBar, ProfileAchievementPanel, SwingWorker<>
 
 ### Community 213 - "Step"
 Cohesion: 0.15
@@ -928,20 +916,20 @@ Cohesion: 0.27
 Nodes (4): AbstractAction, AbstractAction, AbstractAction, AbstractAction
 
 ### Community 216 - ".main"
-Cohesion: 0.18
+Cohesion: 0.20
 Nodes (5): 2026-12-27 · Lote 1, ERR-01 · Excepción ignorada en `InventoryDialog.initialize()`, Verificación, CourtyardBenchmark, CourtyardWindowTest
 
-### Community 218 - "AnimatedSendButton"
-Cohesion: 0.10
-Nodes (8): AnimatedSendButton, NoirMessageDialog, JComponent, Type, ERROR, INFO, SUCCESS, WARNING
+### Community 222 - "java.awt.Color"
+Cohesion: 0.11
+Nodes (5): CardRendererMock, ActorsLook, PlayersCardsRenderer, PlayersHandsRendererCategory, PlayersHandsRendererHeader
 
 ### Community 229 - "Dice"
-Cohesion: 0.12
-Nodes (5): GameInitializer, Dice, GameRandomizer, CountingDice, MouseAdapter
+Cohesion: 0.13
+Nodes (4): Dice, GameRandomizer, DiceRollAnimationTest, CountingDice
 
 ### Community 230 - ".run"
-Cohesion: 0.29
-Nodes (5): AdminCommandTest, Ending, COLLAPSE, FORCE_WIN, KICK
+Cohesion: 0.08
+Nodes (22): Lote 4 · ERR-02 (descartado tras el análisis), DeustoMurder — Plan de mejora, Lotes de bajo riesgo (sin aprobación de arquitectura), Problemas pendientes (no auditados en profundidad), Requieren tu aprobación, 1. Resumen ejecutivo, 2. Hallazgos, 3. Áreas verificadas sin hallazgos (+14 more)
 
 ### Community 235 - "Phase"
 Cohesion: 0.40
@@ -955,6 +943,10 @@ Nodes (4): Resources, AchievementImages, Borders, Icons
 Cohesion: 0.29
 Nodes (7): 6.1. Commits, 6.2. Ramas de desarrollo, 6.3. Pull requests, 6.4. Conflictos de integración, 6.5. Operaciones destructivas, 6.6. Autoría y reconocimiento, 6. Uso responsable de Git y GitHub
 
+### Community 239 - "EventType"
+Cohesion: 0.20
+Nodes (10): EventType, ACCUSED, CLOSED, DICE, MOVED, PASSAGE, STARTED, SUGGESTED (+2 more)
+
 ### Community 240 - ".revealWindow"
 Cohesion: 0.29
 Nodes (3): java.awt.event.MouseAdapter, java.awt.event.MouseMotionAdapter, JComponent
@@ -966,6 +958,10 @@ Nodes (7): Type, ACCUSE, END_TURN, MOVE, ROLL_DICE, SUGGEST, USE_SECRET_PASSAGE
 ### Community 242 - "Display"
 Cohesion: 0.29
 Nodes (7): Display, CARDS, DICE, DOSSIER, MAP, NOTES, THEORY
+
+### Community 244 - ".run"
+Cohesion: 0.31
+Nodes (3): OfflineLaboratory, Report, Row
 
 ### Community 245 - "DeustoMurder — parche Bluetooth y App Builder"
 Cohesion: 0.33
@@ -980,8 +976,8 @@ Cohesion: 0.33
 Nodes (6): 2.1. Colaboración, 2.2. Responsabilidad individual, 2.3. Transparencia, 2.4. Aprendizaje continuo, 2.5. Calidad y sostenibilidad, 2. Objetivos de nuestra comunidad
 
 ### Community 248 - "GameClient"
-Cohesion: 0.06
-Nodes (15): GameClient, PacketListener, PacketWire, Receiver, PLAYER, SERVER, SPECTATOR, PacketWriter (+7 more)
+Cohesion: 0.05
+Nodes (17): GameClient, PacketListener, PingPacket, PacketWire, Receiver, PLAYER, SERVER, SPECTATOR (+9 more)
 
 ### Community 249 - "AchievementLevel"
 Cohesion: 0.33
@@ -1011,9 +1007,17 @@ Nodes (4): Courtyard lobby verification, Desktop acceptance procedure, Executed 
 Cohesion: 0.40
 Nodes (5): State, CANCELLED, COMPLETED, IDLE, IN_PROGRESS
 
+### Community 260 - "PublicReplay"
+Cohesion: 0.40
+Nodes (3): PublicReplay, Frame, Piece
+
+### Community 262 - "Type"
+Cohesion: 0.22
+Nodes (8): Type, ACHIEVEMENT, ERROR, EVIDENCE, INFO, SUCCESS, TURN, WARNING
+
 ### Community 263 - "java.awt.event.MouseEvent"
-Cohesion: 0.11
-Nodes (6): InlaidMenuButton, AbstractAction, MouseAdapter, MouseAdapter, MouseAdapter, MouseAdapter
+Cohesion: 0.10
+Nodes (7): InlaidMenuButton, AbstractAction, MouseAdapter, MouseAdapter, MouseAdapter, MouseAdapter, MouseAdapter
 
 ### Community 267 - "DeustoMurder — mock suite corrections"
 Cohesion: 0.40
@@ -1035,9 +1039,13 @@ Nodes (4): 8.1. Credenciales e información sensible, 8.2. Vulnerabilidades, 8.3
 Cohesion: 0.29
 Nodes (6): 01 — Clonar el repositorio, 02 — Abrir el proyecto en IntelliJ IDEA, Armas, Habitaciones, Requisitos previos, Sospechosos
 
-### Community 272 - "Phase"
-Cohesion: 0.40
-Nodes (5): Phase, ENTERING, IDLE, LEAVING, TURNING
+### Community 272 - "LobbyActor"
+Cohesion: 0.17
+Nodes (7): CourtyardPath, LobbyActor, Phase, ENTERING, IDLE, LEAVING, TURNING
+
+### Community 273 - ".ClientConnection"
+Cohesion: 0.08
+Nodes (15): ConnectionResult, javax.swing.event.DocumentListener, ServerCode, BluetoothInfo, ServerInfo, TextTrigger, ARQ-04 · `PlayableMatchController` está en `Networking` pero es un controlador de UI, ARQ-05 · Pathfinding duplicado entre cliente y servidor (+7 more)
 
 ### Community 276 - "12. Comunicación de incidentes"
 Cohesion: 0.67
@@ -1047,21 +1055,17 @@ Nodes (3): 12.1. Confidencialidad, 12.2. Prohibición de represalias, 12. Comuni
 Cohesion: 0.67
 Nodes (3): 3.1. Comportamientos esperados, 3.2. Comportamientos inaceptables, 3. Normas generales de comportamiento
 
-### Community 278 - "assets/tools/bluetooth/diagnose_winrt.py"
-Cohesion: 0.15
-Nodes (9): watchdog(), main(), extract_frames(), watchdog(), compile_sources(), main(), package_demo(), run_java() (+1 more)
+### Community 305 - "LoreEnding"
+Cohesion: 0.33
+Nodes (3): LoreEnding, PRESERVE_CREATION, QUESTION_CREATION
 
-### Community 305 - ".main"
-Cohesion: 0.17
-Nodes (5): LoreEnding, PRESERVE_CREATION, QUESTION_CREATION, LoreProgress, LoreDAOMock
+### Community 316 - "NoirComboBox.java"
+Cohesion: 0.06
+Nodes (3): NoirComboBox, NoirComboBoxUI, JButton
 
 ### Community 328 - "DeustoMurder — Engineering Instructions"
 Cohesion: 0.33
 Nodes (5): DeustoMurder — Engineering Instructions, Engineering Standards, Quality Assurance, Repository Intelligence, Token Efficiency
-
-### Community 332 - "LoreManager"
-Cohesion: 0.22
-Nodes (3): LoreContentLoader, LoreManager, DiscoveryStore
 
 ### Community 336 - "Kind"
 Cohesion: 0.50
@@ -1071,29 +1075,41 @@ Nodes (4): Kind, PLAYER, PUBLIC, SOLUTION
 Cohesion: 0.50
 Nodes (3): Headless checks on Windows, Multiplayer protocol 2, Session rules
 
-### Community 430 - "JPanel"
+### Community 429 - ".createSearchField"
 Cohesion: 0.11
-Nodes (6): JPanel, JComponent, JButton, JTextField, RecipientRenderer, GameBlock
+Nodes (4): java.awt.event.FocusAdapter, JTextField, JButton, RegistryIcon
+
+### Community 432 - "2026-12-27 · Lote 13 · Cierre de la auditoría: ARQ-02, ARQ-03, CC-01 y PERF (aprobado)"
+Cohesion: 0.33
+Nodes (6): 2026-12-27 · Lote 13 · Cierre de la auditoría: ARQ-02, ARQ-03, CC-01 y PERF (aprobado), ARQ-02 · Dos ciclos de paquetes menos (de 15 a 13), ARQ-03 · `TurnClock` sale de `GameServer`, PERF-02 y PERF-03 · Medidas, Segunda pasada, solo estática, Verificación del lote
+
+### Community 474 - "2026-12-27 · Lotes 2 a 5 y borrados aprobados"
+Cohesion: 0.33
+Nodes (6): 2026-12-27 · Lotes 2 a 5 y borrados aprobados, Borrados aprobados, Lote 2 · TEST-01 — Scripts de pruebas (hecho), Lote 3 · ERR-03 (descartado tras el análisis), Lote 5 · CC-03 (descartado en su forma actual), Verificación final
+
+### Community 491 - ".createChannelButton"
+Cohesion: 0.15
+Nodes (4): JButton, JButton, java.awt.event.FocusAdapter, JTextField
 
 ## Knowledge Gaps
-- **507 isolated node(s):** `MENU`, `INVESTIGATION`, `TENSION`, `VICTORY`, `DEFEAT` (+502 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1899 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **296 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **507 isolated node(s):** `ACHIEVEMENTS`, `AUDIT`, `CLEAR`, `COLLAPSE`, `EXIT` (+502 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1886 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **322 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Card` connect `Card` to `awt`, `.executeAdminCommand`, `Game`, `RoomsData`, `InGameScreen`, `PlayableMatchController`, `java.awt.image.BufferedImage`, `LocalMatchEngine`, `Player`, `.createActors`, `.OfflineMatchScreen`, `CardGroupRenderer`, `.main`, `list`, `CardRenderer`, `GameStartTest`, `RefutationDialog`, `.handleGameStart`, `.CardRenderer`, `DeckManager`, `GameServer.java`, `GameServer`, `InGameScreen.java`, `EvidenceFlightOverlay`, `EvidenceStackOverlay`, `EvidenceCardRenderer`, `AdminCommands`, `PlayersCardsRenderer`?**
-  _High betweenness centrality (0.064) - this node is a cross-community bridge._
-- **What connects `MENU`, `INVESTIGATION`, `TENSION` to the rest of the system?**
+- **Why does `InGameScreen` connect `InGameScreen` to `ioexception`, `list`, `awt`, `Game`, `GameActionsPanel`, `Card`, `PlayableMatchController`, `GameSettings`, `MainScreen`, `ApplicationContext`, `.showNotification`, `Player`, `GameHistoryPanel`, `MusicManager`, `TurnHUD`, `NoirCurtainPanel`, `ChatRenderer`, `NoirWindowResizer`, `NoirTitleBar`, `.canInteract`, `NoirConnectionPanel`, `NoirToastManager`, `DiceRollPanel`, `NoirDivider`, `TurnTransitionOverlay`, `EvidenceDeckButton`, `.stopPlayerFocus`, `NoirFullscreenManager`, `EvidenceFlightOverlay`, `EvidenceStackOverlay`, `WinnerScreen`, `OpeningDealOverlay`, `LobbyRoster`, `OfflineMatchScreen`, `TableEnvelope`, `NoirBrightnessOverlay`, `PublicReplay`, `ResponsiveSidebar`, `.getInstance`, `.recordCaffeineRoomEntry`?**
+  _High betweenness centrality (0.067) - this node is a cross-community bridge._
+- **What connects `ACHIEVEMENTS`, `AUDIT`, `CLEAR` to the rest of the system?**
   _507 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `ioexception` be split into smaller, more focused modules?**
-  _Cohesion score 0.043717152412804584 - nodes in this community are weakly interconnected._
-- **Why does `InGameScreen` connect `InGameScreen` to `Card`, `awt`, `GameActionsPanel`, `PlayableMatchController`, `GameSettings`, `LobbyRoster`, `MainScreen`, `OfflineMatchScreen`, `util`, `TutorialBookPanel`, `Player`, `GameHistoryPanel`, `Player`, `MusicManager`, `TurnHUD`, `.OfflineMatchScreen`, `NoirCurtainPanel`, `ChatRenderer`, `NoirWindowResizer`, `NoirTitleBar`, `NoirConnectionPanel`, `NoirToastManager`, `DiceRollPanel`, `NoirDivider`, `GameOverPacket`, `TurnTransitionOverlay`, `EvidenceDeckButton`, `InGameScreen.java`, `NoirFullscreenManager`, `EvidenceFlightOverlay`, `EvidenceStackOverlay`, `OpeningDealOverlay`, `LiveSpectatorDialog`, `LobbyScreen`, `TableEnvelope`, `Cards`?**
-  _High betweenness centrality (0.062) - this node is a cross-community bridge._
-- **Should `Card` be split into smaller, more focused modules?**
-  _Cohesion score 0.058435255290234904 - nodes in this community are weakly interconnected._
-- **Why does `Player` connect `Player` to `ioexception`, `Card`, `awt`, `.executeAdminCommand`, `Game`, `GameActionsPanel`, `ServersClientHandler`, `InGameScreen`, `PlayableMatchController`, `OfflineMatchScreen`, `util`, `LocalMatchEngine`, `Player`, `.createActors`, `.OfflineMatchScreen`, `list`, `GameStartTest`, `PlayerStatistics`, `DeckManager`, `GameServer.java`, `GameServer`, `InGameScreen.java`, `AdminCommands`, `.setName`?**
-  _High betweenness centrality (0.045) - this node is a cross-community bridge._
+  _Cohesion score 0.05641025641025641 - nodes in this community are weakly interconnected._
+- **Why does `Card` connect `Card` to `ioexception`, `list`, `awt`, `.executeAdminCommand`, `Game`, `GameServer`, `InGameScreen`, `PlayableMatchController`, `java.awt.image.BufferedImage`, `Room`, `LocalMatchEngine`, `Player`, `CardGroupRenderer`, `.main`, `.main`, `CardRenderer`, `GameStartTest`, `RefutationDialog`, `GameActionPacket`, `DeckManager`, `EvidenceFlightOverlay`, `EvidenceStackOverlay`, `EvidenceCardRenderer`, `java.awt.Color`?**
+  _High betweenness centrality (0.052) - this node is a cross-community bridge._
+- **Should `list` be split into smaller, more focused modules?**
+  _Cohesion score 0.061373797588402654 - nodes in this community are weakly interconnected._
+- **Why does `NoirDialog` connect `NoirDialog` to `list`, `awt`, `GameActionsPanel`, `Card`, `objects`, `.choosePath`, `java.util.logging.Logger`, `RootTerminalDialog`, `GameHistoryPanel.java`, `ArchitectDialog`, `SettingsDialog`, `RefutationDialog`, `CaseSummaryDialog`, `JLabel`, `DiceRollPanel.java`, `NoirImportDialog`, `ReplayDialog`, `.configure`, `LiveSpectatorDialog`, `ProfileDialog`, `.open`, `NoirFileChooser`, `.ClientConnection`?**
+  _High betweenness centrality (0.038) - this node is a cross-community bridge._
 - **Should `awt` be split into smaller, more focused modules?**
-  _Cohesion score 0.037765788638527455 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.04638144742103159 - nodes in this community are weakly interconnected._

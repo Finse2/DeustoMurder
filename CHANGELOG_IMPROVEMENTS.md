@@ -319,3 +319,10 @@ Los bloques se mueven tal cual, en el mismo orden, a métodos privados.
     - La herramienta desechable admite ahora una espera por caso (`uicompare.wait`) para que acaben las animaciones del perfil, de hasta 950 ms. La base es estable en tres ejecuciones.
   - **Duplicación:** en producción baja de 917 a 857 líneas (de 1,7 % a 1,6 %).
   - `scripts/test.sh` y `scripts/test.ps1` dan 14/14 (exit 0).
+
+## 2026-12-28 · Lote 19 · Borrado de dos diálogos sin uso (aprobado)
+
+- Se borran `innerProy/src/activation/Screen/ProfileStatisticsDialog.java` y `innerProy/src/activation/Screen/SettingsDialog.java`.
+  - Ninguna clase, prueba ni script los referenciaba. La aplicación abre `ui.settings.SettingsDialog` desde `MainScreen`, `LobbyScreen` e `InGameScreen`, y las estadísticas se muestran en `ui.profile.ProfileDialog`.
+  - Solo los mencionaba el Javadoc generado de `docs/javadoc`, que no se modifica; desaparecerán cuando se vuelva a generar.
+- **Verificación:** `scripts/test.sh` y `scripts/test.ps1` compilan todo `innerProy/src` y dan 14/14 (exit 0).

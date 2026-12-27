@@ -701,22 +701,10 @@
     "ast_hash": "bd8c63e78b912eee836e6aaf0dc8f759",
     "semantic_hash": ""
   },
-  "innerProy/src/activation/Screen/ProfileStatisticsDialog.java": {
-    "mtime": 1798395929.8811445,
-    "seen": 1798396066.2171853,
-    "ast_hash": "bfec6ca92085d9fc5839e0d0c5230c70",
-    "semantic_hash": ""
-  },
   "innerProy/src/activation/Screen/ServerCode.java": {
     "mtime": 1796825403.1413045,
     "seen": 1798393457.7533698,
     "ast_hash": "2b463fb1b0bf4d2aae22efd1f25dd1d3",
-    "semantic_hash": ""
-  },
-  "innerProy/src/activation/Screen/SettingsDialog.java": {
-    "mtime": 1796894645.1040785,
-    "seen": 1798393457.7533715,
-    "ast_hash": "af7e7e4fa9a91cd7024fe0a6b7966888",
     "semantic_hash": ""
   },
   "innerProy/src/activation/Screen/connectionValues.java": {
@@ -20568,21 +20556,21 @@
     "semantic_hash": ""
   },
   "CHANGELOG_IMPROVEMENTS.md": {
-    "mtime": 1798413081.085833,
-    "seen": 1798413111.604712,
-    "ast_hash": "a1d86cfd7c5a65063db2896cc7a21505",
+    "mtime": 1798413427.2863312,
+    "seen": 1798413454.1573544,
+    "ast_hash": "ab5f966b54a900a8e9eed5dd36e2b2ab",
     "semantic_hash": ""
   },
   "IMPROVEMENT_PLAN.md": {
-    "mtime": 1798413081.0848198,
-    "seen": 1798413111.6050196,
-    "ast_hash": "712c100401bd65da0b59449f3407255f",
+    "mtime": 1798413427.2853208,
+    "seen": 1798413454.158286,
+    "ast_hash": "3855b76bf2eb58a289b2e108403075c5",
     "semantic_hash": ""
   },
   "TECHNICAL_AUDIT.md": {
-    "mtime": 1798413081.0835657,
-    "seen": 1798413111.6056273,
-    "ast_hash": "46122dd4795bc51b2397d7ad47c34510",
+    "mtime": 1798413427.2845235,
+    "seen": 1798413454.160061,
+    "ast_hash": "f81fb4629bd2f3a926c4b2e4bd899a08",
     "semantic_hash": ""
   },
   "innerProy/src/utils/AppLog.java": {
