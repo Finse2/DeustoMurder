@@ -1,239 +1,235 @@
-
 <div align="center">
 
-<img src="docs/assets/noir/hero.svg" alt="DEUSTO MURDER — Un misterioso asesinato universitario" width="100%" />
+![Deusto Murder. Un asesinato. Seis sospechosos. Una sola verdad.](docs/media/portada.svg)
 
-<br />
+**Un juego de deducción para hasta cuatro detectives, ambientado en la Universidad de Deusto.**<br />
+Java 21 y Swing, en red o contra inteligencia artificial.
 
-<img src="docs/assets/noir/terminal.gif" alt="Terminal animada del expediente 001 — Caso sin resolver" width="85%" />
-
-<br /><br />
-
-**UN ASESINATO. SEIS SOSPECHOSOS. UNA SOLA VERDAD.**
-
-*Un juego de mesa multijugador de investigación inspirado en Cluedo, desarrollado con Java y Swing.*
-
-[El caso](#the-case) · [La investigación](#the-investigation) · [Las pruebas](#the-evidence) · [Arquitectura](#architecture) · [Instalación](#installation) · [Desarrollo](#development) · [Equipo](#the-team)
+[Tráiler](#tráiler) · [El caso](#el-caso) · [Cómo se juega](#cómo-se-juega) · [Las pruebas](#las-pruebas) · [Jugar](#jugar) · [Arquitectura](#arquitectura) · [Equipo](#equipo)
 
 </div>
 
----
-
-<a id="the-case"></a>
-<div align="center">
-  <img src="docs/assets/noir/headers/case.svg" alt="01 — El caso" width="100%" />
-</div>
-
-Un misterioso crimen ha sacudido la **Universidad de Deusto**. Los pasillos permanecen en silencio, los sospechosos se multiplican y las pruebas todavía son insuficientes.
-
-Cada jugador asume el papel de un detective que deberá reunir pistas, analizar las pruebas y descartar posibilidades antes de formular su acusación definitiva.
-
-El objetivo es descubrir al **sospechoso**, el **arma** y la **habitación** que componen la solución secreta del crimen.
+## Tráiler
 
 <div align="center">
-  <img src="docs/assets/noir/atmosphere.svg" alt="Ilustración conceptual de una mansión de misterio — No es una captura del juego" width="100%" />
-  <sub>Ilustración conceptual creada para este README. No representa una captura real del juego.</sub>
+
+[![Ver el tráiler de Deusto Murder, un minuto, con sonido](docs/media/trailer.webp)](docs/media/trailer.mp4)
+
+<sub>Pulsa la imagen para verlo entero, con sonido. Un minuto.</sub>
+
 </div>
 
-<a id="the-investigation"></a>
+## El caso
+
+Llueve sobre Bilbao y los pasillos permanecen en silencio. Alguien ha cometido un crimen en la universidad, y la respuesta está en un sobre lacrado: **quién**, **con qué** y **dónde**.
+
+Seis sospechosos, seis armas y nueve habitaciones dan **324 combinaciones**. Solo una es cierta. Lánzate a recorrer el edificio, pon a prueba tus teorías y acusa antes que nadie. Si te equivocas, quedas fuera del caso.
+
 <div align="center">
-  <img src="docs/assets/noir/headers/gameplay.svg" alt="02 — La investigación" width="100%" />
+
+![Cuatro investigadores entran caminando en el patio de la universidad, la sala de espera del juego](docs/media/patio.webp)
+
+<sub>El patio, donde se reúnen los detectives antes de cada partida. Las escenas animadas de esta página están grabadas del propio juego.</sub>
 </div>
 
-| Acto | La investigación |
+![](docs/media/hilo.svg)
+
+## Cómo se juega
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+![Dos dados ruedan sobre el tablero y se iluminan en verde las casillas alcanzables](docs/media/dados.webp)
+
+**1. Lanza y muévete**<br />
+Los dados marcan tu alcance y el tablero ilumina cada casilla posible. Los pasadizos secretos unen el CRAI con el Decanato, y la Cafetería con la Sala de máquinas.
+
+</td>
+<td width="50%" valign="top">
+
+![Cuaderno del detective: se tachan sospechosos y armas](docs/media/cuaderno.webp)
+
+**2. Sugiere y descarta**<br />
+Al entrar en una habitación puedes plantear una teoría. Si otro detective tiene una de esas cartas, te la enseña solo a ti. Táchala en tu cuaderno.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+![El sobre se abre y las tres cartas de la solución se dan la vuelta](docs/media/revelacion.webp)
+
+**3. Acusa**<br />
+Entra en la Sala de Acusación cuando estés seguro. Hay una sola oportunidad. Si aciertas, el sobre se abre y el caso es tuyo.
+
+</td>
+<td width="50%" valign="top">
+
+![El manual del detective pasa sus páginas, con reglas y láminas interactivas](docs/media/manual.webp)
+
+**¿Primera vez?**<br />
+El manual del detective explica las reglas con láminas interactivas. Ábrelo desde *Handbook*, en el menú principal.
+
+</td>
+</tr>
+</table>
+
+## Las pruebas
+
+**Seis sospechosos**
+
+![Garaizar, Luka, David, Andrada, Antal y Bringas](docs/media/sospechosos.svg)
+
+**Seis armas**
+
+![Machete, tiza, teclado, cable, silla y destornillador](docs/media/armas.svg)
+
+**Nueve habitaciones**
+
+![CRAI, Baños, Cafetería, Laboratorios, DeustoTech, Aula E208, Sala de máquinas, Polideportivo y Decanato](docs/media/habitaciones.svg)
+
+![](docs/media/hilo.svg)
+
+## Dentro del expediente
+
+![Secuencia inicial del juego: expediente confidencial, medalla con lupa y título Deusto Murder](docs/media/secuencia-inicial.webp)
+
+| En el juego | Qué encontrarás |
 |:--|:--|
-| **I — Preparación** | Crea una partida o únete a una sesión existente y prepárate para comenzar la investigación. |
-| **II — Exploración** | Avanza por turnos, lanza los dados y desplázate por las diferentes casillas del tablero. |
-| **III — Deducción** | Examina tus cartas, registra las pistas descubiertas y descarta las combinaciones imposibles. |
-| **IV — Acusación** | Selecciona un sospechoso, un arma y una habitación para comprobar tu teoría y resolver el misterio. |
+| **Rivales con IA** | Cuatro niveles: *Rookie* juega al azar, *Detective* usa heurísticas, *Inspector* aplica lógica y *Mastermind* calcula probabilidades. |
+| **Partidas en red** | Un jugador hace de anfitrión y los demás se unen por red local o Bluetooth. Admite espectadores, chat y emojis. |
+| **Modo sin conexión** | Una persona contra uno, dos o tres detectives artificiales. Puedes guardar el caso y retomarlo. |
+| **164 logros** | 44 familias con varios niveles, desde ganar en la primera ronda hasta proponer la peor sugerencia posible. |
+| **Perfil y repeticiones** | Rango, estadísticas de tu carrera, historial de la partida y repeticiones. |
+| **Secretos** | Hay cosas que este README no cuenta. |
 
-> **Estado del desarrollo:** DeustoMurder es un proyecto universitario en constante evolución. Actualmente dispone de componentes para la lógica del juego, una interfaz gráfica desarrollada con Swing y funcionalidades de comunicación en red. Sin embargo, la integración y las pruebas del flujo multijugador completo todavía están en desarrollo. Las fases descritas representan la experiencia de juego prevista, no funcionalidades necesariamente finalizadas.
+## Jugar
 
-<a id="the-evidence"></a>
-<div align="center">
-  <img src="docs/assets/noir/headers/evidence-head.svg" alt="03 — Las pruebas" width="100%" />
-  <img src="docs/assets/noir/evidence.svg" alt="Tres cartas de investigación: sospechoso, arma y habitación" width="100%" />
-</div>
-
-Al comenzar una partida, se selecciona una carta de cada categoría para formar la **solución secreta del crimen**.
-
-Las cartas restantes se barajan y se reparten entre los jugadores. Aquellas que no se asignan a ningún participante se convierten en pistas públicas que podrán utilizarse durante la investigación.
-
-Cada detective deberá combinar la información de sus propias cartas con las pistas descubiertas durante la partida para identificar la única combinación correcta.
-
-<details>
-<summary><strong>📂 Abrir el archivo de pruebas — Sospechosos, armas y habitaciones</strong></summary>
-
-### Sospechosos
-
-- Garaizar
-- Luka
-- David
-- Andrada
-- Antal
-- Bringas
-
-### Armas
-
-- Machete
-- Tiza
-- Teclado
-- Cable
-- Silla
-- Destornillador
-
-### Habitaciones
-
-- CRAI
-- Baños
-- Cafetería
-- Sala de máquinas
-- Laboratorios
-- DeustoTech
-- Aula E208
-- Decanato
-- Polideportivo
-
-*Los nombres y las localizaciones corresponden a la configuración documentada del proyecto y pueden modificarse durante su desarrollo.*
-
-</details>
-
-<div align="center">
-  <img src="docs/assets/noir/divider.svg" alt="" width="88%" />
-</div>
-
-<a id="architecture"></a>
-<div align="center">
-  <img src="docs/assets/noir/headers/architecture-head.svg" alt="04 — Bajo la superficie" width="100%" />
-</div>
-
-DeustoMurder utiliza una **arquitectura modular desarrollada en Java**, diseñada para separar las diferentes responsabilidades del sistema y facilitar su mantenimiento, ampliación y evolución.
-
-La estructura distingue entre la interfaz gráfica, las reglas del juego, la gestión de cartas, la comunicación multijugador y los servicios auxiliares.
-
-Los módulos descritos están presentes en el repositorio. El siguiente diagrama representa una visión conceptual de alto nivel, no un mapa verificado de todas las dependencias durante la ejecución.
-
-<div align="center">
-  <img src="docs/assets/noir/architecture.svg" alt="Diagrama de arquitectura: núcleo del juego, interfaz, comunicación TCP, movimiento, cartas, historial y estadísticas" width="100%" />
-</div>
-
-| Capa | Tecnologías y clases principales |
-|:--|:--|
-| **Aplicación e interfaz gráfica** | Java Swing · `app.Main` · `MainScreen` · `LobbyScreen` · `InGameScreen` |
-| **Motor del juego** | `Game` · `GameState` · `GameSetup` · `GameInitializer` |
-| **Gestión de turnos** | `RoundManager` · `MoveValidator` · `TurnTimerThread` · `Dice` |
-| **Cartas y deducción** | `DeckManager` · `AccusationValidator` |
-| **Sistema multijugador** | Sockets TCP · `Client` · `GameServer` · Paquetes serializados |
-| **Servicios auxiliares** | `GameHistory` · `StatisticsManager` · Hilos de procesamiento de eventos en segundo plano |
-
-<details>
-<summary><strong>📁 Explorar la estructura del código fuente</strong></summary>
-
-```text
-DeustoMurder/
-├── innerProy/
-│   ├── src/
-│   │   ├── app/                  # Punto de entrada de la aplicación
-│   │   ├── game/                 # Lógica, turnos, cartas, historial y estadísticas
-│   │   ├── model/                # Jugadores, fichas, cartas y habitaciones
-│   │   ├── ui/                   # Tablero y pantallas del juego
-│   │   └── activation/Screen/    # Menú principal y sala de espera
-│   ├── networking/src/          # Módulo de comunicación en red
-│   └── ressources/              # Recursos gráficos de la interfaz
-├── docs/assets/noir/           # Recursos visuales del README
-└── README.md
-```
-
-*Esta estructura muestra únicamente los directorios más relevantes del proyecto y no constituye un inventario completo de sus archivos.*
-
-</details>
-
-<a id="installation"></a>
-<div align="center">
-  <img src="docs/assets/noir/headers/install.svg" alt="05 — Entra en la mansión" width="100%" />
-</div>
-
-### Requisitos previos
-
-Antes de ejecutar DeustoMurder, asegúrate de disponer de las siguientes herramientas:
-
-- **Java Development Kit (JDK):** una versión compatible con el código fuente del proyecto.
-- **IntelliJ IDEA:** entorno de desarrollo recomendado, con un SDK correctamente configurado.
-- **Git:** necesario para clonar y descargar el repositorio.
-
-### 01 — Clonar el repositorio
-
-Abre una terminal y ejecuta los siguientes comandos:
+Necesitas [Git](https://git-scm.com) y un **JDK 21 o posterior** completo. El proyecto recomienda el 25.
 
 ```bash
 git clone https://github.com/Finse2/DeustoMurder.git
 cd DeustoMurder
 ```
 
-### 02 — Abrir el proyecto en IntelliJ IDEA
+**macOS y Linux**
 
-1. Inicia **IntelliJ IDEA** y abre el repositorio que acabas de clonar.
-2. Accede a **File → Project Structure → Project SDK** y selecciona una versión compatible del JDK.
-3. Si IntelliJ no reconoce automáticamente los directorios del código fuente, marca `innerProy/src` como **Sources Root** y configura las dependencias del módulo de red cuando sea necesario.
-4. Localiza y ejecuta la clase **`app.Main`**, situada en `innerProy/src/app/Main.java`.
+```bash
+sh scripts/build.sh
+java -cp "build/appbuilder/classes:lib/*:innerProy/ressources" app.Main
+```
 
-Al ejecutar correctamente el punto de entrada, se iniciará la interfaz principal del juego, desarrollada con Java Swing.
+**Windows (PowerShell)**
 
-> **Importante:** La versión exacta del JDK y la configuración necesaria para el sistema multijugador deben comprobarse en el entorno local. Actualmente, este README no garantiza una compilación mediante un único comando ni la disponibilidad de una versión ejecutable publicada.
+```powershell
+.\scripts\build.cmd
+java -cp "build/appbuilder/classes;lib/*;innerProy/ressources" app.Main
+```
+
+Añade `--offline` al final para ir directamente al modo sin conexión, que no necesita base de datos.
+
+> [!NOTE]
+> El juego completo guarda perfiles y logros en [rqlite](https://rqlite.io), y lo prepara en el primer arranque. Si falla en ese paso, instala rqlite por tu cuenta o empieza por el modo sin conexión.
 
 <details>
-<summary><strong>🔧 Solución de problemas frecuentes</strong></summary>
+<summary><strong>Abrirlo en IntelliJ IDEA</strong></summary>
 
-| Problema | Posibles comprobaciones |
-|:--|:--|
-| No se encuentran determinadas clases | Revisar el SDK, los directorios Sources Root y las dependencias entre módulos. |
-| No aparecen imágenes o recursos de la interfaz | Comprobar el directorio de trabajo y las rutas de `innerProy/ressources`. |
-| La conexión multijugador falla | Verificar la disponibilidad del anfitrión, la dirección IP, el puerto, el cortafuegos y la integración actual del sistema de red. |
+<br />
+
+1. Abre la carpeta del repositorio.
+2. En **File → Project Structure → Project SDK**, elige un JDK 25. Es la versión configurada en el proyecto.
+3. Ejecuta `app.Main` o la configuración compartida **DeustoMurderDemo**.
 
 </details>
 
-<a id="development"></a>
-<div align="center">
-  <img src="docs/assets/noir/headers/roadmap.svg" alt="06 — Asuntos pendientes" width="100%" />
-</div>
+<details>
+<summary><strong>Crear una aplicación nativa</strong></summary>
 
-DeustoMurder continúa evolucionando mediante la incorporación de nuevas funcionalidades, mejoras en su arquitectura y pruebas de integración.
+<br />
 
-El objetivo es conseguir una experiencia multijugador estable, coherente y completamente funcional.
+El repositorio incluye un generador para Windows (`Build Windows App.cmd`) y macOS (`Build macOS App.command`). Cada uno se ejecuta en su propio sistema operativo. Los requisitos están en [BUILD_APP_README.txt](BUILD_APP_README.txt).
 
-| Etapa del desarrollo | Estado |
+</details>
+
+<details>
+<summary><strong>Pasar las pruebas</strong></summary>
+
+<br />
+
+```bash
+sh scripts/test.sh        # macOS y Linux
+.\scripts\test.ps1        # Windows
+```
+
+Compilan el juego y ejecutan 14 pruebas sin interfaz gráfica: red, turnos, cartas, movimiento, Bluetooth y estadísticas.
+
+</details>
+
+<details>
+<summary><strong>Si algo no arranca</strong></summary>
+
+<br />
+
+| Síntoma | Qué revisar |
 |:--|:--|
-| Estado del juego, barajas, turnos y lógica de acusaciones | Componentes implementados |
-| Pantallas Swing, tablero visual, sala de espera y comunicación TCP | Componentes implementados |
-| Sincronización completa del estado de la partida entre jugadores | Integración en desarrollo |
-| Validación integral de las reglas y la interfaz del juego | Integración en desarrollo |
-| Sistema de logros, persistencia y guardado/carga de partidas | Planificado / En proceso de consolidación |
-| Cobertura de pruebas, estabilidad y preparación de una versión distribuible | En desarrollo continuo |
+| `JDK 21 or newer required` | `java -version` y la variable `JAVA_HOME`. |
+| `Missing jpackage` o `Missing jlink` | Tienes un JRE o un JDK recortado. Instala el JDK completo. |
+| Error con `Baños.png` en Linux | El sistema no usa UTF-8. Arranca con `LC_ALL=C.UTF-8`. |
+| Un invitado no consigue entrar | Que todos tengan la misma versión, y que el cortafuegos del anfitrión permita el puerto. |
 
-*La existencia de un componente no implica necesariamente que todas sus funcionalidades estén completamente integradas, verificadas y preparadas para su uso final.*
+</details>
 
-<a id="the-team"></a>
-<div align="center">
-  <img src="docs/assets/noir/headers/team.svg" alt="07 — Los investigadores" width="100%" />
-</div>
+## Arquitectura
 
-**DeustoMurder** es un proyecto universitario desarrollado de forma colaborativa en la **Universidad de Deusto**.
+![Hasta cuatro clientes Swing se conectan por TCP o Bluetooth a la partida del anfitrión, que se comunica con la IA y con la base de datos rqlite. El modo sin conexión funciona sin servidor.](docs/media/arquitectura.svg)
 
-Su desarrollo combina diferentes áreas de la ingeniería del software, desde la programación de la lógica interna hasta el diseño de interfaces y la comunicación en red.
+<details>
+<summary><strong>Mapa del código</strong></summary>
 
-| Desarrollador | Área principal de contribución |
+<br />
+
+```text
+innerProy/
+├── src/
+│   ├── app/              Arranque y contexto de la aplicación
+│   ├── activation/       Menú principal y patio
+│   ├── ui/               Tablero, cartas, manual, chat y diálogos
+│   ├── game/             Reglas, turnos, dados, repeticiones y estadísticas
+│   │   ├── ai/           Detectives artificiales
+│   │   └── offline/      Partidas sin servidor
+│   ├── Networking/       Servidor, cliente, paquetes y Bluetooth
+│   ├── achievements/     Catálogo y evaluación de logros
+│   ├── administration/   Comandos y permisos de administración
+│   ├── utils/JDBC/       Acceso a rqlite y migraciones
+│   └── EasterEgg/        Sin comentarios
+└── ressources/           Arte, música y efectos
+tests/                    Pruebas automáticas
+scripts/                  Compilación, pruebas y empaquetado
+```
+
+</details>
+
+Para profundizar: [protocolo de red](NETWORKING.md), [auditoría técnica](TECHNICAL_AUDIT.md), [plan de mejoras](IMPROVEMENT_PLAN.md), [registro de cambios](CHANGELOG_IMPROVEMENTS.md) y Javadoc en `docs/javadoc`.
+
+> [!IMPORTANT]
+> Deusto Murder es un proyecto universitario en desarrollo. La conexión entre jugadores no va cifrada ni verifica cuentas remotas, así que juega solo con anfitriones de confianza.
+
+## Equipo
+
+Hecho en la Universidad de Deusto, en Ciencia de Datos e Inteligencia Artificial.
+
+| Detective | Especialidad |
 |:--|:--|
-| **David** | Lógica del juego, backend y sistemas de funcionamiento de las partidas |
+| **David** | Lógica del juego y funcionamiento de las partidas |
 | **Andrada** | Sala de espera multijugador y experiencia de los jugadores |
 | **Antal** | Tablero y componentes de la interfaz |
 | **Luka** | Interfaz principal y representación visual del tablero |
 
+¿Quieres ayudar? Lee el [código de conducta](CODE_OF_CONDUCT.md) y abre una [incidencia](https://github.com/Finse2/DeustoMurder/issues). La licencia está en [LICENSE](LICENSE).
+
 <div align="center">
 
-[**Ver colaboradores**](https://github.com/Finse2/DeustoMurder/graphs/contributors) · [**Explorar el código fuente**](https://github.com/Finse2/DeustoMurder) · [**Reportar una incidencia**](https://github.com/Finse2/DeustoMurder/issues)
-
-<br />
-
-<img src="docs/assets/noir/footer.svg" alt="La verdad sigue ahí fuera — Fin del expediente" width="100%" />
+![Cae el telón del juego con el rótulo Deusto Murder: todos son sospechosos](docs/media/telon.webp)
 
 </div>
