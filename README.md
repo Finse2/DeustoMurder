@@ -1,108 +1,12 @@
-<div align="center">
-
-![Deusto Murder. Un asesinato. Seis sospechosos. Una sola verdad.](docs/media/portada.svg)
-
-**Un juego de deducción para hasta cuatro detectives, ambientado en la Universidad de Deusto.**<br />
-Java 21 y Swing, en red o contra inteligencia artificial.
-
-[Tráiler](#tráiler) · [El caso](#el-caso) · [Cómo se juega](#cómo-se-juega) · [Las pruebas](#las-pruebas) · [Jugar](#jugar) · [Arquitectura](#arquitectura) · [Equipo](#equipo)
-
-</div>
-
-## Tráiler
+<div align="center"><img src="docs/media/portada.svg" alt="Deusto Murder. Un asesinato. Seis sospechosos. Una sola verdad." width="100%" align="top" /><img src="docs/media/panel-caso.svg" alt="El caso. Llueve sobre Bilbao y los pasillos permanecen en silencio. Alguien ha cometido un crimen en la universidad, y la respuesta está en un sobre lacrado: quién, con qué y dónde. Seis sospechosos, seis armas y nueve habitaciones dan 324 combinaciones. Solo una es cierta. Si acusas y te equivocas, quedas fuera del caso." width="100%" align="top" /><a href="docs/media/trailer.mp4"><img src="docs/media/trailer.webp" alt="Ver el tráiler de Deusto Murder, un minuto, con sonido" width="100%" align="top" /></a><img src="docs/media/panel-juego.svg" alt="Cómo se juega" width="100%" align="top" /><img src="docs/media/dados.webp" alt="Dos dados ruedan sobre el tablero y se iluminan las casillas alcanzables" width="50%" align="top" /><img src="docs/media/cuaderno.webp" alt="El cuaderno del detective, con sospechosos y armas tachados" width="50%" align="top" /><img src="docs/media/panel-pasos-1.svg" alt="1. Lanza y muévete. El tablero ilumina cada casilla posible. Los pasadizos secretos unen el CRAI con el Decanato, y la Cafetería con la Sala de máquinas. 2. Sugiere y descarta. Plantea una teoría en cada habitación. Si alguien tiene una de esas cartas, te la enseña solo a ti. Táchala en tu cuaderno." width="100%" align="top" /><img src="docs/media/revelacion.webp" alt="El sobre se abre y se revelan las tres cartas de la solución" width="50%" align="top" /><img src="docs/media/manual.webp" alt="El manual del detective pasa sus páginas" width="50%" align="top" /><img src="docs/media/panel-pasos-2.svg" alt="3. Acusa. Entra en la Sala de Acusación cuando estés seguro. Hay una sola oportunidad. Si aciertas, el sobre se abre. ¿Primera vez?. El manual del detective explica las reglas con láminas interactivas. Ábrelo desde Handbook, en el menú." width="100%" align="top" /><img src="docs/media/sospechosos.svg" alt="Los seis sospechosos: Garaizar, Luka, David, Andrada, Antal y Bringas" width="100%" align="top" /><img src="docs/media/armas.svg" alt="Las seis armas: machete, tiza, teclado, cable, silla y destornillador" width="100%" align="top" /><img src="docs/media/habitaciones.svg" alt="Las nueve habitaciones: CRAI, Baños, Cafetería, Laboratorios, DeustoTech, Aula E208, Sala de máquinas, Polideportivo y Decanato" width="100%" align="top" /><img src="docs/media/panel-expediente.svg" alt="Dentro del expediente. Rivales con IA: Cuatro niveles, del que juega al azar al que calcula probabilidades. Partidas en red: Red local o Bluetooth, con espectadores, chat y emojis. Modo sin conexión: Hasta tres detectives artificiales. Guarda el caso y retómalo. 164 logros: 44 familias, desde ganar en la primera ronda hasta la peor sugerencia. Perfil y repeticiones: Rango, estadísticas, historial y repeticiones de tus partidas. Secretos: Hay cosas que este README no cuenta." width="100%" align="top" /><img src="docs/media/patio.webp" alt="Cuatro investigadores entran en el patio de la universidad, la sala de espera del juego" width="100%" align="top" /></div>
 
 <div align="center">
 
-[![Ver el tráiler de Deusto Murder, un minuto, con sonido](docs/media/trailer.webp)](docs/media/trailer.mp4)
+<sub>Las escenas animadas están grabadas del propio juego. Pulsa el tráiler para verlo entero, con sonido.</sub>
 
-<sub>Pulsa la imagen para verlo entero, con sonido. Un minuto.</sub>
+[Jugar](#jugar) · [Arquitectura](#arquitectura) · [Equipo](#equipo)
 
 </div>
-
-## El caso
-
-Llueve sobre Bilbao y los pasillos permanecen en silencio. Alguien ha cometido un crimen en la universidad, y la respuesta está en un sobre lacrado: **quién**, **con qué** y **dónde**.
-
-Seis sospechosos, seis armas y nueve habitaciones dan **324 combinaciones**. Solo una es cierta. Lánzate a recorrer el edificio, pon a prueba tus teorías y acusa antes que nadie. Si te equivocas, quedas fuera del caso.
-
-<div align="center">
-
-![Cuatro investigadores entran caminando en el patio de la universidad, la sala de espera del juego](docs/media/patio.webp)
-
-<sub>El patio, donde se reúnen los detectives antes de cada partida. Las escenas animadas de esta página están grabadas del propio juego.</sub>
-</div>
-
-![](docs/media/hilo.svg)
-
-## Cómo se juega
-
-<table>
-<tr>
-<td width="50%" valign="top">
-
-![Dos dados ruedan sobre el tablero y se iluminan en verde las casillas alcanzables](docs/media/dados.webp)
-
-**1. Lanza y muévete**<br />
-Los dados marcan tu alcance y el tablero ilumina cada casilla posible. Los pasadizos secretos unen el CRAI con el Decanato, y la Cafetería con la Sala de máquinas.
-
-</td>
-<td width="50%" valign="top">
-
-![Cuaderno del detective: se tachan sospechosos y armas](docs/media/cuaderno.webp)
-
-**2. Sugiere y descarta**<br />
-Al entrar en una habitación puedes plantear una teoría. Si otro detective tiene una de esas cartas, te la enseña solo a ti. Táchala en tu cuaderno.
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-
-![El sobre se abre y las tres cartas de la solución se dan la vuelta](docs/media/revelacion.webp)
-
-**3. Acusa**<br />
-Entra en la Sala de Acusación cuando estés seguro. Hay una sola oportunidad. Si aciertas, el sobre se abre y el caso es tuyo.
-
-</td>
-<td width="50%" valign="top">
-
-![El manual del detective pasa sus páginas, con reglas y láminas interactivas](docs/media/manual.webp)
-
-**¿Primera vez?**<br />
-El manual del detective explica las reglas con láminas interactivas. Ábrelo desde *Handbook*, en el menú principal.
-
-</td>
-</tr>
-</table>
-
-## Las pruebas
-
-**Seis sospechosos**
-
-![Garaizar, Luka, David, Andrada, Antal y Bringas](docs/media/sospechosos.svg)
-
-**Seis armas**
-
-![Machete, tiza, teclado, cable, silla y destornillador](docs/media/armas.svg)
-
-**Nueve habitaciones**
-
-![CRAI, Baños, Cafetería, Laboratorios, DeustoTech, Aula E208, Sala de máquinas, Polideportivo y Decanato](docs/media/habitaciones.svg)
-
-![](docs/media/hilo.svg)
-
-## Dentro del expediente
-
-![Secuencia inicial del juego: expediente confidencial, medalla con lupa y título Deusto Murder](docs/media/secuencia-inicial.webp)
-
-| En el juego | Qué encontrarás |
-|:--|:--|
-| **Rivales con IA** | Cuatro niveles: *Rookie* juega al azar, *Detective* usa heurísticas, *Inspector* aplica lógica y *Mastermind* calcula probabilidades. |
-| **Partidas en red** | Un jugador hace de anfitrión y los demás se unen por red local o Bluetooth. Admite espectadores, chat y emojis. |
-| **Modo sin conexión** | Una persona contra uno, dos o tres detectives artificiales. Puedes guardar el caso y retomarlo. |
-| **164 logros** | 44 familias con varios niveles, desde ganar en la primera ronda hasta proponer la peor sugerencia posible. |
-| **Perfil y repeticiones** | Rango, estadísticas de tu carrera, historial de la partida y repeticiones. |
-| **Secretos** | Hay cosas que este README no cuenta. |
 
 ## Jugar
 
