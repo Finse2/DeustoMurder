@@ -12,6 +12,7 @@ import javax.swing.SwingUtilities;
 import java.util.Arrays;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import ui.intro.TrailerPlayer;
 
 /**
  * Represents the main.
@@ -75,17 +76,25 @@ public final class Main {
                 volume = 65;
             }
 
-            StartupIntro.playAndReveal(volume, () -> {MainScreen menu = new MainScreen();
-                StartupMenuPresentation.install(menu);
-                if (!menu.isVisible()) {
-                    menu.setVisible(true);}
-                return menu;
+            TrailerPlayer.play(volume, () -> {
+                try {
+                    MainScreen menu = new MainScreen();
 
-            }, e -> {
-                LOGGER.log(Level.SEVERE, "Could not open the main menu.", e);
-                context.shutdown();
+                    StartupMenuPresentation.install(menu);
 
-                showError("Could not open the main menu.", e, "Application Error");
+                    if (!menu.isVisible()) {
+                        menu.setVisible(true);
+                    }
+
+                } catch (RuntimeException e) {
+                    LOGGER.log(Level.SEVERE,
+                            "Could not open the main menu.", e);
+
+                    context.shutdown();
+
+                    showError("Could not open the main menu.", e,
+                            "Application Error");
+                }
             });
         });
     }

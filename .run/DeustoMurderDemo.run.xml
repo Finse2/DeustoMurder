@@ -2,6 +2,7 @@
   <configuration default="false" name="DeustoMurderDemo" type="Application" factoryName="Application" singleton="false">
     <option name="MAIN_CLASS_NAME" value="app.Main" />
     <module name="innerProy" />
+    <option name="VM_PARAMETERS" value="--module-path &quot;C:\Users\david.balsategui\Downloads\openjfx-27.0.1.1_windows-x64_bin-sdk\javafx-sdk-27.0.1.1\lib&quot; --add-modules javafx.controls,javafx.media,javafx.swing --enable-native-access=javafx.graphics,javafx.media" />
     <method v="2">
       <option name="Make" enabled="true" />
     </method>
